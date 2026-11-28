@@ -1,8 +1,8 @@
-# Holocubierta · Escenario 7: Simulacro de abordaje
+# Holocubierta · Escenario 7: Peligro biológico
 
 Contenido de la fase 1d: 20 eventos y el jefe. Las reglas están en [plan-holocubierta.md](plan-holocubierta.md) y los holoobjetos, en [holocubierta-estacion.md](holocubierta-estacion.md).
 
-> *Simulacro de abordaje. La holocubierta recrea vuestra propia nave, con una diferencia: algo ha subido a bordo con el último cargamento, y no es amistoso. Las luces de emergencia parpadean. Encontradlo y terminad con la amenaza, como sea.*
+> *Peligro biológico. La holocubierta recrea vuestra propia nave, con una diferencia: algo ha subido a bordo con el último cargamento, y no es amistoso. Las luces de emergencia parpadean. Encontradlo y terminad con la amenaza, como sea.*
 
 ## Cómo leerlo
 
