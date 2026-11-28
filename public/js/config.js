@@ -276,6 +276,12 @@ export const UPDATES = [
     'Nada se bloquea: si no eliges, lo que haces sigue sumando, y el tramo cuenta como Directo.',
     'Los capítulos de historia y las misiones que ya tenías en marcha no tienen tramos.',
   ]},
+  {id:'vr-scenarios-2026-11', kind:'vr', title:'Novedad: escenarios nuevos en VR Training', lines:[
+    'Cinturón de asteroides',
+    'Luna helada',
+    'Planeta desértico',
+    'Simulacro de abordaje',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));
