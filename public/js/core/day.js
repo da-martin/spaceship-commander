@@ -3,6 +3,7 @@ import { effOf, MODS, WEAR_HABIT, WEAR_TASK } from '../config.js';
 import { trimBooks } from './books.js';
 import { crewPayroll, genCandidates, missionCrewXp } from './crew.js';
 import { isDoneToday, isScheduledOn, isScheduledToday } from './habits.js';
+import { pruneHistory } from './history.js';
 import { logShip, logUpdates } from './log.js';
 import { docked, checkContractEnd, logBoardNews, missionNight, tickBoard } from './missions.js';
 import { logWear, mod, selfHeal, wear } from './ship.js';
@@ -56,5 +57,6 @@ export function processDays(){
   if(docked()) logBoardNews();
   const cut=addDays(t,-30); for(const k of Object.keys(sh.activity)) if(k<cut) delete sh.activity[k];
   trimBooks(t);
+  pruneHistory(t);
   logUpdates();   // novedades del juego, una vez por partida
 }

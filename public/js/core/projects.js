@@ -20,4 +20,5 @@ export function projBadge(id){
   const p=projById(id);
   return p?`<span class="mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300">▣ ${escapeHtml(p.name)}</span>`:'';
 }
-export function projTaskCount(id){ let d=0,t=0; for(const x of state.tasks) if(x.projectId===id){ t++; if(x.done) d++; } return {done:d,total:t}; }
+// Las hechas hace tiempo ya no están (core/history.js): cuentan con p.donePast.
+export function projTaskCount(id){ const p=state.projects.find(q=>q.id===id); let d=p?.donePast||0,t=d; for(const x of state.tasks) if(x.projectId===id){ t++; if(x.done) d++; } return {done:d,total:t}; }

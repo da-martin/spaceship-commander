@@ -6,13 +6,15 @@
  *
  * El acceso es por usuario y contraseña, con registro abierto. Las contraseñas
  * se guardan con PBKDF2 (src/password.js) y los intentos se limitan en D1 antes
- * de hashear nada, para que nadie pueda gastarnos la CPU.
+ * de hashear nada, para que nadie pueda gastarnos la CPU. Las URL de los
+ * calendarios y la clave de TaskHero se guardan cifradas (src/lib/secrets.js).
  */
 
 import { alliance } from './alliance.js';
 import { cleanName, json, readBody, str } from './lib/http.js';
 import { bump, clientIp, MIN, throttled, tooMany } from './lib/throttle.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { open, seal } from './lib/secrets.js';
 
 const SESSION_COOKIE = 'sc_sess';
 const SESSION_DAYS = 90;
@@ -407,9 +409,10 @@ async function addCalendar(request, env, user) {
 
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM calendars WHERE user_id = ?').bind(user.id).first();
   if (n >= CAL_MAX) return json({ error: 'too_many' }, 409);
-  if (await env.DB.prepare('SELECT 1 FROM calendars WHERE user_id = ? AND url = ?').bind(user.id, url).first()) {
-    return json({ error: 'duplicate' }, 409);
-  }
+  // Cifradas no se pueden comparar en SQL (cada una lleva su IV): se descifran
+  // las de la cuenta, que son 10 como mucho.
+  const { results: mine } = await env.DB.prepare('SELECT url FROM calendars WHERE user_id = ?').bind(user.id).all();
+  for (const r of mine) if ((await open(env, r.url)).value === url) return json({ error: 'duplicate' }, 409);
 
   let head;
   try {
@@ -423,7 +426,7 @@ async function addCalendar(request, env, user) {
   const name = (calName && icsText(calName[1])) || new URL(url).hostname;
   const cal = { id: crypto.randomUUID(), name: name.slice(0, 80) };
   await env.DB.prepare('INSERT INTO calendars (id, user_id, name, url, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(cal.id, user.id, cal.name, url, Date.now())
+    .bind(cal.id, user.id, cal.name, await seal(env, url), Date.now())
     .run();
   return json({ calendar: cal }, 201);
 }
@@ -436,9 +439,12 @@ async function proxyCalendar(env, user, id) {
   if (await throttled(env, [[key, LIMITS.calFetch]])) return tooMany();
   await bump(env, key, LIMITS.calFetch).run();
 
+  const { value: icsUrl, stale } = await open(env, row.url);
+  if (stale) await env.DB.prepare('UPDATE calendars SET url = ? WHERE id = ?').bind(await seal(env, icsUrl), id).run();
+
   let r;
   try {
-    r = await fetchIcs(row.url);
+    r = await fetchIcs(icsUrl);
   } catch (err) {
     return json({ error: err?.message === 'too_large' ? 'too_large' : 'upstream' }, 502);
   }
@@ -469,7 +475,10 @@ const notReady = () => json({ error: 'not_ready' }, 503);
 
 async function storedAuth(env, user) {
   const row = await env.DB.prepare('SELECT api_key FROM taskhero_links WHERE user_id = ?').bind(user.id).first();
-  return row ? `Bearer ${row.api_key}` : null;
+  if (!row) return null;
+  const { value, stale } = await open(env, row.api_key);
+  if (stale) await env.DB.prepare('UPDATE taskhero_links SET api_key = ? WHERE user_id = ?').bind(await seal(env, value), user.id).run();
+  return `Bearer ${value}`;
 }
 
 function thForward(path, auth, init = {}) {
@@ -589,7 +598,7 @@ async function linkTaskhero(request, env, user) {
     `INSERT INTO taskhero_links (user_id, api_key, created_at) VALUES (?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET api_key = excluded.api_key, created_at = excluded.created_at`
   )
-    .bind(user.id, apiKey, Date.now())
+    .bind(user.id, await seal(env, apiKey), Date.now())
     .run();
   return json({ connected: true });
 }

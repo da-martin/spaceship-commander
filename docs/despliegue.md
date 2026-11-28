@@ -27,10 +27,13 @@ npm run dev      # http://localhost:8787
 npm run deploy
 ```
 
-No hace falta configurar nada más: **no hay secretos ni servicios externos**.
-Las únicas salidas a internet son los calendarios iCal que conecte cada usuario
-(ver [Calendarios iCal](#calendarios-ical)) y TaskHero, solo para quien lo use con
-su clave (ver [TaskHero](#taskhero-importar-y-sincronizar)).
+El único secreto es `SECRETS_KEY`, la clave con la que se cifran las URL de
+los calendarios y las claves de TaskHero (ver [Secretos de los
+usuarios](#secretos-de-los-usuarios)). Sin él, todo funciona igual pero esos
+datos se guardan en claro. Las únicas salidas a internet son los calendarios
+iCal que conecte cada usuario (ver [Calendarios iCal](#calendarios-ical)) y
+TaskHero, solo para quien lo use con su clave (ver
+[TaskHero](#taskhero-importar-y-sincronizar)).
 
 Tras el primer despliegue, desactiva GitHub Pages (Settings → Pages) para que
 no quede sirviéndose una versión vieja en paralelo.
@@ -114,6 +117,35 @@ Las contraseñas viajan siempre en el cuerpo de la petición, nunca en la URL,
 para que no acaben en el historial del navegador ni en los registros del
 servidor.
 
+## Secretos de los usuarios
+
+Las URL privadas de los calendarios y las claves de TaskHero se guardan en D1
+cifradas con **AES-GCM** y una clave de 32 bytes que solo tiene el Worker
+(`src/lib/secrets.js`). Una copia de la base no sirve sin ella.
+
+No es como las contraseñas: aquí no hay PBKDF2 ni iteraciones, porque esos
+datos hay que poder leerlos para llamar a Google o a TaskHero, y la clave ya es
+aleatoria. Cifrar o descifrar unos cientos de bytes con AES-GCM cuesta
+microsegundos, muy lejos de los 10 ms de CPU del plan gratis.
+
+Para activarlo, una sola vez:
+
+```bash
+openssl rand -base64 32                 # genera la clave; guárdala en tu gestor de contraseñas
+npx wrangler secret put SECRETS_KEY     # pégala cuando la pida
+SECRETS_KEY=... npm run seal-secrets    # cifra lo que ya estaba guardado
+```
+
+- **Lo de antes se cifra solo** cuando se usa (al descargar el calendario o
+  enviar a TaskHero). `seal-secrets` cifra de una vez el de quien no ha vuelto;
+  se puede repetir y solo toca lo que sigue en claro. Para comprobarlo:
+  `SELECT COUNT(*) FROM calendars WHERE url NOT LIKE 'aes1$%'`.
+- **No pierdas la clave.** Sin ella (o con otra) no se puede descifrar nada: cada
+  usuario tendría que volver a conectar sus calendarios y TaskHero. No hay más
+  consecuencias: las partidas no van cifradas.
+- **En local**, sin clave se guarda en claro. Para probar el cifrado, pon
+  `SECRETS_KEY=...` en `.dev.vars` (está en `.gitignore`).
+
 ## Cómo funciona la sincronización
 
 El servidor **solo almacena**: la economía se sigue calculando en el cliente.
@@ -125,6 +157,12 @@ El servidor **solo almacena**: la economía se sigue calculando en el cliente.
 - Cada escritura sube `saves.rev`. Si dos dispositivos escriben desde el mismo
   `rev`, el segundo recibe un `409` con la copia del servidor y la app pregunta
   cuál conservar, reutilizando `summary()` y `applySave()`.
+- **La partida tiene un tope de 1 MB.** Para que no llegue, cada cambio de día
+  poda el historial que ya nadie lee (`public/js/core/history.js`): las tareas
+  hechas hace más de 40 días, lo que guarda cada hábito para deshacer pasado ese
+  tiempo y los días de cada hábito de hace más de 400. Lo que se cuenta (tareas
+  completadas, días cumplidos, el avance de cada proyecto) pasa a contadores.
+  Una partida intensa se queda en unos 170 KB.
 - `spaceship-commander:cloud` guarda `{user, rev}` en cada dispositivo. Sirve
   para distinguir «este dispositivo ya estaba al día» de «es la primera vez que
   entro aquí», y así solo preguntar cuando el conflicto es real.
@@ -143,7 +181,8 @@ npm run db:remote
 npm run deploy
 ```
 
-- **Las URL se guardan en claro en D1**, en la tabla `calendars`, por cuenta y
+- **Las URL se guardan cifradas en D1** (ver [Secretos de los
+  usuarios](#secretos-de-los-usuarios)), en la tabla `calendars`, por cuenta y
   nunca en la partida. Son un secreto de quien las pega: la «dirección secreta»
   de Google da lectura del calendario entero. La API nunca las devuelve.
 - **El Worker ahora hace peticiones salientes** a esas URL: una al dar de alta
@@ -235,7 +274,7 @@ cuenta. Desde entonces, lo que se completa aquí llega a TaskHero:
 
 ### En el servidor
 
-- **La clave se guarda en claro en D1**, en `taskhero_links`, por cuenta y nunca
+- **La clave se guarda cifrada en D1**, en `taskhero_links`, por cuenta y nunca
   en la partida, como las URL de calendarios. Da escritura en la cuenta de
   TaskHero de quien la pega. Al conectar se prueba con `GET /me`; la API solo
   dice si hay una conectada, nunca la devuelve.

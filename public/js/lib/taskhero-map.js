@@ -1,7 +1,7 @@
 /* De TaskHero a la app: cómo se convierte cada hábito y tarea leídos de su API.
  * Sin estado ni vista, para poder probarlo fuera del navegador. */
 import { EFFORT, NOTES_MAX } from '../config.js';
-import { habitKind } from '../core/habits.js';
+import { habitKind, hasHistory } from '../core/habits.js';
 import { dayParse, DOW_NAMES, listY, todayStr } from '../util.js';
 
 // Dificultades de TaskHero → las de la app. Una que no conozcamos queda en Normal
@@ -95,4 +95,4 @@ export function thChanges(cur,inc){
 // Con historial, un hábito no cambia de positivo a negativo ni al revés: el
 // historial de uno se leería al revés en el otro. Devuelve hacia qué lado queda
 // fijo ('pos' o 'neg'), o null si se puede elegir.
-export const kindLock = (h) => Object.values(h.log||{}).some(n=>n>0) ? (h.type==='neg'?'neg':'pos') : null;
+export const kindLock = (h) => hasHistory(h) ? (h.type==='neg'?'neg':'pos') : null;

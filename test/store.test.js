@@ -47,7 +47,7 @@ test('una partida sin méritos los calcula con el historial', () => {
   const s = normState(legacy());
   // 1 tarea hecha × 10 + 4 días de hábito cumplidos × 5 (los negativos no cuentan)
   assert.equal(s.cmd.xp, 10 + 4 * 5);
-  assert.deepEqual(s.cmd.stats, { missions: 0, rounds: 0, hires: 0, urgentFails: 0 });
+  assert.deepEqual(s.cmd.stats, { missions: 0, rounds: 0, hires: 0, urgentFails: 0, tasksPast: 0 });
 });
 
 test('acota números de la nave y del monedero', () => {

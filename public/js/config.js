@@ -167,6 +167,10 @@ export const DIFFS = {
 };
 // bitácora de a bordo: lo leído se borra pasados LOG_DAYS días, y nunca hay más de LOG_MAX entradas
 export const LOG_MAX = 60, LOG_DAYS = 30;
+// historial que se guarda (core/history.js): tareas hechas y lo que cada hábito
+// guarda para deshacer, HIST_DAYS días; los días de cada hábito, HABIT_LOG_DAYS
+// (la racha de los mensuales mira ese tiempo atrás)
+export const HIST_DAYS = 40, HABIT_LOG_DAYS = 400;
 // Dificultad de tareas y hábitos: vale puntos de esfuerzo, la unidad de todo lo
 // que se gana al completar y de las cuotas de misión. 1 punto = lo que daba un
 // hábito normal. Las acciones rápidas del Focus cuentan como tareas fáciles.

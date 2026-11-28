@@ -62,6 +62,6 @@ Regla nueva: **una función de `core/` no guarda, no pinta y no avisa.** Si hace
 
 ## A vigilar
 
-- **Tamaño de la partida**: el historial de cada hábito crece cada día y el Worker corta en 1 MB. A largo plazo, `normState` debería podar o compactar lo antiguo.
-- **Secretos en claro en D1**: URL privadas de calendarios y la clave de TaskHero. Cifrarlas con AES-GCM y una clave en un secret del Worker es barato.
+- ~~**Tamaño de la partida**~~ (hecho): una partida intensa llegaba a 1 MB, el tope del Worker, en un año; dos tercios eran tareas hechas. `core/history.js` poda en cada cambio de día lo que ya nadie lee y lo que se cuenta pasa a contadores; ahora se queda en unos 170 KB.
+- ~~**Secretos en claro en D1**~~ (hecho): las URL de calendarios y la clave de TaskHero van cifradas con AES-GCM y el secret `SECRETS_KEY` (`src/lib/secrets.js`, ver docs/despliegue.md).
 - La partida lleva `v:1`, pero las migraciones son implícitas en `normState`. Si un día se renombra un campo, pasos de migración por versión.
