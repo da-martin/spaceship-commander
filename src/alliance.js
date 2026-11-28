@@ -17,6 +17,12 @@
  * votar un viaje a otro; sin el sí del fundador no se viaja. La votación se resuelve sin relojes: cada foto
  * (`overview`) mira antes si toca zarpar o cancelar (`settle`). Las rutas de
  * viaje responden 404 mientras la variable TRAVEL_ON del Worker no sea "1".
+ *
+ * Capítulos de historia en grupo (fase 6): un capítulo se propone y se vota
+ * como un viaje, en las mismas tablas (`kind: 'chapter'`), pero quien no va
+ * sigue en la alianza. Los que van reúnen una sola cuota entre todos; cada uno
+ * envía su total de puntos y `settle` da el capítulo por hecho al llegar a la
+ * cuota. La historia es de la alianza (`alliances.story`).
  */
 
 import { cleanName, json, readBody, str } from './lib/http.js';
@@ -46,14 +52,43 @@ export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS
 const canJump = (from, to) => known(to) && to !== from && (from === HOME || to === HOME);
 const travelOn = (env) => env.TRAVEL_ON === '1';
 
-// ¿Está aplicada la migración 0009? Sin ella las alianzas funcionan como antes
-// (todas en el Sistema Madre, sin viajes) y las rutas de viaje responden 503:
-// así da igual desplegar antes o después de migrar. Una vez lista, no se vuelve a mirar.
+// Capítulos de la historia de cada sistema: los de public/js/systems.js (un
+// test lo comprueba). La cuota de un capítulo es de STORY_PTS por cada uno que
+// va, y la del último, el final de la historia, de STORY_FINAL_PTS (los de
+// public/js/config.js).
+export const SYSTEM_CHAPTERS = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 };
+export const STORY_PTS = 50;
+export const STORY_FINAL_PTS = 75;
+export const chapterPts = (system, n) => (n >= SYSTEM_CHAPTERS[system] ? STORY_FINAL_PTS : STORY_PTS);
+const POINTS_MAX = 1e4;   // tope de lo que se acepta de un cliente, por si acaso
+
+// La historia de una alianza tal como la guarda la base: {"zeta": 3}. Solo
+// sistemas con historia y números dentro de ella.
+function storyOf(x) {
+  let o = x;
+  if (typeof x === 'string') try { o = JSON.parse(x); } catch { o = null; }
+  const out = {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  for (const [k, n] of Object.entries(o)) {
+    const max = SYSTEM_CHAPTERS[k];
+    if (max && Number.isInteger(n) && n > 0) out[k] = Math.min(n, max);
+  }
+  return out;
+}
+
+// ¿Están aplicadas las migraciones 0009 y 0010? Sin ellas las alianzas
+// funcionan como antes (todas en el Sistema Madre, sin viajes ni capítulos) y
+// sus rutas responden 503: así da igual desplegar antes o después de migrar.
+// Una vez listas, no se vuelve a mirar.
 const ready = new WeakSet();
 async function tripsReady(env) {
   if (ready.has(env.DB)) return true;
   try {
-    await env.DB.batch([env.DB.prepare('SELECT system FROM alliances LIMIT 0'), env.DB.prepare('SELECT 1 FROM alliance_trips LIMIT 0')]);
+    await env.DB.batch([
+      env.DB.prepare('SELECT system, story FROM alliances LIMIT 0'),
+      env.DB.prepare('SELECT kind, chapter, quota, done_at FROM alliance_trips LIMIT 0'),
+      env.DB.prepare('SELECT 1 FROM alliance_trip_crew LIMIT 0'),
+    ]);
   } catch (err) {
     if (/no such (table|column)/i.test(String(err?.message))) return false;
     throw err;
@@ -72,7 +107,7 @@ const fail = (error, status = 400) => json({ error }, status);
 
 const membership = async (env, userId) =>
   env.DB.prepare(
-    `SELECT a.id, a.name, a.founder_id AS founderId, a.created_at AS createdAt, ${(await tripsReady(env)) ? 'a.system' : `'${HOME}' AS system`}, m.last_read_id AS lastRead
+    `SELECT a.id, a.name, a.founder_id AS founderId, a.created_at AS createdAt, ${(await tripsReady(env)) ? 'a.system, a.story' : `'${HOME}' AS system, '{}' AS story`}, m.last_read_id AS lastRead
        FROM alliance_members m JOIN alliances a ON a.id = m.alliance_id
       WHERE m.user_id = ?`
   )
@@ -91,7 +126,7 @@ async function overview(env, user) {
       `SELECT a.id AS allianceId, a.name, u.name AS invitedBy, i.created_at AS createdAt,
               (SELECT COUNT(*) FROM alliance_members m WHERE m.alliance_id = a.id) AS members,
               ${trips ? `a.system, (SELECT t.to_system FROM alliance_trips t
-                WHERE t.alliance_id = a.id AND t.status = 'sailing' AND t.arrives_at > ?2) AS bound` : `'${HOME}' AS system, NULL AS bound`}
+                WHERE t.alliance_id = a.id AND t.kind = 'trip' AND t.status = 'sailing' AND t.arrives_at > ?2) AS bound` : `'${HOME}' AS system, NULL AS bound`}
          FROM alliance_invites i
          JOIN alliances a ON a.id = i.alliance_id
          JOIN users u ON u.id = i.invited_by
@@ -102,7 +137,7 @@ async function overview(env, user) {
       .all();
     return { alliance: null, invites: results };
   }
-  const [members, invites, unread, open = { results: [] }, jump = { results: [] }] = await env.DB.batch([
+  const [members, invites, unread, open = { results: [] }, jump = { results: [] }, current = { results: [] }, last = { results: [] }] = await env.DB.batch([
     env.DB.prepare(
       `SELECT u.id, u.name, m.joined_at AS joinedAt, m.progress_day AS progressDay, m.progress_pct AS progressPct
          FROM alliance_members m JOIN users u ON u.id = m.user_id
@@ -122,22 +157,24 @@ async function overview(env, user) {
       `SELECT COUNT(*) AS n FROM alliance_messages
         WHERE alliance_id = ? AND id > ? AND (user_id IS NULL OR user_id != ?)`
     ).bind(mine.id, mine.lastRead, user.id),
-    ...(trips ? tripQueries(env, mine.id) : []),
+    ...(trips ? tripQueries(env, mine.id, user.id) : []),
   ]);
   const trip = open.results[0] ? { ...open.results[0], votes: JSON.parse(open.results[0].votes || '{}') } : null;
   return {
     alliance: {
-      ...mine, max: ALLIANCE_MAX, unread: unread.results[0].n, members: members.results.map(memberOut), invites: invites.results,
+      ...mine, story: storyOf(mine.story), max: ALLIANCE_MAX, unread: unread.results[0].n, members: members.results.map(memberOut), invites: invites.results,
       trip, jump: jump.results[0] ?? null,
+      // `chapter`: el capítulo en curso de la alianza; `mine`: el último en el que vas o fuiste
+      chapter: chapterOut(current.results[0]), mine: chapterOut(last.results[0]),
     },
     invites: [],
   };
 }
 
-const tripQueries = (env, allianceId) => [
-  // La votación abierta, con los votos de quien sigue dentro.
+const tripQueries = (env, allianceId, userId) => [
+  // La votación abierta (de un viaje o de un capítulo), con los votos de quien sigue dentro.
   env.DB.prepare(
-    `SELECT t.id, t.from_system AS "from", t.to_system AS "to", t.proposed_by AS proposedBy, t.created_at AS createdAt, t.closes_at AS closesAt,
+    `SELECT t.id, t.kind, t.chapter, t.from_system AS "from", t.to_system AS "to", t.proposed_by AS proposedBy, t.created_at AS createdAt, t.closes_at AS closesAt,
             (SELECT json_group_object(v.user_id, v.vote) FROM alliance_trip_votes v
                JOIN alliance_members m ON m.user_id = v.user_id AND m.alliance_id = t.alliance_id
               WHERE v.trip_id = t.id) AS votes
@@ -147,10 +184,25 @@ const tripQueries = (env, allianceId) => [
   // zarpar lo aplica al volver.
   env.DB.prepare(
     `SELECT id, from_system AS "from", to_system AS "to", departed_at AS departedAt, arrives_at AS arrivesAt
-       FROM alliance_trips WHERE alliance_id = ? AND status IN ('sailing', 'done')
+       FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status IN ('sailing', 'done')
       ORDER BY departed_at DESC LIMIT 1`
   ).bind(allianceId),
+  // El capítulo en curso, con quién va y cuánto lleva cada uno.
+  env.DB.prepare(`SELECT ${CHAPTER_COLS} FROM alliance_trips t WHERE t.alliance_id = ? AND t.kind = 'chapter' AND t.status = 'sailing'`).bind(allianceId),
+  // El último capítulo en el que vas o fuiste: así tu partida se entera de que
+  // salió, de que cambió la cuota o de que terminó, aunque tuvieras la app cerrada.
+  env.DB.prepare(
+    `SELECT ${CHAPTER_COLS} FROM alliance_trips t JOIN alliance_trip_crew me ON me.trip_id = t.id AND me.user_id = ?
+      WHERE t.alliance_id = ? AND t.kind = 'chapter' AND t.status IN ('sailing', 'done', 'cancelled')
+      ORDER BY t.departed_at DESC LIMIT 1`
+  ).bind(userId, allianceId),
 ];
+
+const CHAPTER_COLS = `t.id, t.to_system AS system, t.chapter, t.quota, t.status, t.departed_at AS departedAt, t.done_at AS doneAt,
+       (SELECT json_group_array(json_object('id', x.id, 'name', x.name, 'points', x.points, 'left', x.gone))
+          FROM (SELECT c.user_id AS id, u.name, c.points, c.left_at IS NOT NULL AS gone
+                  FROM alliance_trip_crew c JOIN users u ON u.id = c.user_id WHERE c.trip_id = t.id ORDER BY c.rowid) x) AS crew`;
+const chapterOut = (r) => r ? { ...r, crew: JSON.parse(r.crew || '[]').map((m) => ({ ...m, left: !!m.left })) } : null;
 
 // `progress`: null si no comparte; si no, el día y el porcentaje (null = nada programado ese día).
 const memberOut = ({ progressDay, progressPct, ...m }) => ({ ...m, progress: progressDay ? { day: progressDay, pct: progressPct } : null });
@@ -177,11 +229,15 @@ export async function alliance(request, env, user, url) {
   if (path === '/invite') return invite(request, env, user);
   if (path === '/invite/cancel') return cancelInvite(request, env, user);
   if (path === '/accept') return accept(request, env, user);
-  if (path.startsWith('/trip') && !travelOn(env)) return fail('not_found', 404);
-  if (path.startsWith('/trip') && !(await tripsReady(env))) return fail('not_ready', 503);
+  const travel = path.startsWith('/trip') || path.startsWith('/chapter');
+  if (travel && !travelOn(env)) return fail('not_found', 404);
+  if (travel && !(await tripsReady(env))) return fail('not_ready', 503);
   if (path === '/trip') return propose(request, env, user);
   if (path === '/trip/vote') return vote(request, env, user);
   if (path === '/trip/withdraw') return withdraw(request, env, user);
+  if (path === '/chapter') return proposeChapter(env, user);
+  if (path === '/chapter/progress') return chapterProgress(request, env, user);
+  if (path === '/chapter/leave') return leaveChapter(request, env, user);
   if (path === '/decline') return decline(request, env, user);
   return fail('not_found', 404);
 }
@@ -190,8 +246,10 @@ async function create(request, env, user) {
   const body = await readBody(request);
   const name = cleanName(body?.name);
   if (name.length < ANAME_MIN || name.length > ANAME_MAX) return fail('bad_name');
-  // La alianza nace donde está quien la funda (lo dice su partida).
+  // La alianza nace donde está quien la funda (lo dice su partida), y con su
+  // historia: quien sale de una alianza sigue la suya desde donde iba.
   const system = known(str(body?.system)) ? body.system : HOME;
+  const story = JSON.stringify(storyOf(body?.story));
 
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -200,7 +258,7 @@ async function create(request, env, user) {
     // lote es una transacción: no queda una alianza sin nadie dentro.
     await env.DB.batch([
       (await tripsReady(env))
-        ? env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system) VALUES (?, ?, ?, ?, ?)').bind(id, name, user.id, now, system)
+        ? env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story) VALUES (?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story)
         : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at) VALUES (?, ?, ?, ?)').bind(id, name, user.id, now),
       env.DB.prepare('INSERT INTO alliance_members (user_id, alliance_id, joined_at) VALUES (?, ?, ?)').bind(user.id, id, now),
       env.DB.prepare('DELETE FROM alliance_invites WHERE user_id = ?').bind(user.id),
@@ -370,24 +428,31 @@ async function decline(request, env, user) {
 /* ---------- viajes ---------- */
 
 const openTrip = (env, allianceId) =>
-  env.DB.prepare(`SELECT id, from_system AS "from", to_system AS "to", proposed_by AS proposedBy, closes_at AS closesAt
+  env.DB.prepare(`SELECT id, kind, chapter, from_system AS "from", to_system AS "to", proposed_by AS proposedBy, closes_at AS closesAt
                     FROM alliance_trips WHERE alliance_id = ? AND status = 'open'`).bind(allianceId).first();
 const sailingTo = (env, allianceId, now) =>
-  env.DB.prepare(`SELECT to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND status = 'sailing' AND arrives_at > ?`).bind(allianceId, now).first();
+  env.DB.prepare(`SELECT to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at > ?`).bind(allianceId, now).first();
+const chapterOn = (env, allianceId) =>
+  env.DB.prepare(`SELECT id, to_system AS system, chapter, quota FROM alliance_trips WHERE alliance_id = ? AND kind = 'chapter' AND status = 'sailing'`).bind(allianceId).first();
+// Lo que llevan los avisos de un capítulo en `body`: sistema, número y, si hace falta, quiénes.
+const chapterBody = (t, names) => JSON.stringify({ s: t.to ?? t.system, c: t.chapter, ...(names ? { n: names } : {}) });
 
 // Mira si la votación abierta ya está decidida y la resuelve; de paso, da por
 // llegado el salto que haya cumplido su plazo. Devuelve true si zarpó o se
 // canceló. Cada cambio de estado es condicional: si dos peticiones resuelven
 // a la vez, solo una escribe los avisos.
 async function settle(env, allianceId, now = Date.now()) {
-  await env.DB.prepare(`UPDATE alliance_trips SET status = 'done' WHERE alliance_id = ? AND status = 'sailing' AND arrives_at <= ?`).bind(allianceId, now).run();
+  await env.DB.prepare(`UPDATE alliance_trips SET status = 'done' WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at <= ?`).bind(allianceId, now).run();
+  const ended = await chapterTick(env, allianceId, now);
   const trip = await openTrip(env, allianceId);
-  if (!trip) return false;
+  if (!trip) return ended;
   const { results } = await env.DB.prepare(
-    `SELECT m.user_id AS id, v.vote, m.user_id = a.founder_id AS founder FROM alliance_members m
+    `SELECT m.user_id AS id, u.name, v.vote, m.user_id = a.founder_id AS founder FROM alliance_members m
        JOIN alliances a ON a.id = m.alliance_id
+       JOIN users u ON u.id = m.user_id
        LEFT JOIN alliance_trip_votes v ON v.trip_id = ? AND v.user_id = m.user_id
-      WHERE m.alliance_id = ?`
+      WHERE m.alliance_id = ?
+      ORDER BY m.joined_at, m.user_id`
   ).bind(trip.id, allianceId).all();
   const yes = results.filter((r) => r.vote === 'yes'), no = results.filter((r) => r.vote === 'no');
   const founder = results.find((r) => r.founder);
@@ -395,20 +460,81 @@ async function settle(env, allianceId, now = Date.now()) {
   // se queda fuera de su propia alianza.
   if (founder?.vote === 'no') return cancel(env, allianceId, trip, founder.id);
   // Todos que sí: se zarpa ya. Más de la mitad que no: se cancela ya (un empate no).
-  if (yes.length === results.length) return sail(env, allianceId, trip, [], now);
+  if (yes.length === results.length) return depart(env, allianceId, trip, results, now);
   if (no.length * 2 > results.length) return cancel(env, allianceId, trip);
-  if (now < trip.closesAt) return false;
+  if (now < trip.closesAt) return ended;
   // Plazo cumplido: sin el sí del fundador no se va nadie; con él, zarpan los
   // que dijeron que sí, a la hora del cierre.
   if (founder?.vote !== 'yes') return cancel(env, allianceId, trip);
-  return sail(env, allianceId, trip, results.filter((r) => r.vote !== 'yes').map((r) => r.id), trip.closesAt);
+  return depart(env, allianceId, trip, results, trip.closesAt);
+}
+
+// Salen los del sí: en un viaje zarpan y los demás se quedan fuera de la
+// alianza; en un capítulo los demás se quedan en el sistema, dentro.
+function depart(env, allianceId, trip, results, at) {
+  const go = results.filter((r) => r.vote === 'yes');
+  if (trip.kind === 'chapter') return startChapter(env, allianceId, trip, go, at);
+  return sail(env, allianceId, trip, results.filter((r) => r.vote !== 'yes').map((r) => r.id), at);
 }
 
 // `by`: el fundador, si se cancela porque votó que no.
 async function cancel(env, allianceId, trip, by = null) {
   const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'cancelled' WHERE id = ? AND status = 'open'`).bind(trip.id).run();
-  if (res.meta.changes) await notice(env, allianceId, 'trip_cancel', by, trip.to).run();
+  if (res.meta.changes) {
+    await (trip.kind === 'chapter' ? notice(env, allianceId, 'chapter_cancel', by, chapterBody(trip)) : notice(env, allianceId, 'trip_cancel', by, trip.to)).run();
+  }
   return !!res.meta.changes;
+}
+
+// El capítulo sale con los del sí: una cuota de chapterPts por cada uno.
+async function startChapter(env, allianceId, trip, go, at) {
+  const quota = chapterPts(trip.to, trip.chapter) * go.length;
+  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, quota = ? WHERE id = ? AND status = 'open'`)
+    .bind(at, quota, trip.id).run();
+  if (!res.meta.changes) return false;
+  await env.DB.batch([
+    ...go.map((r) => env.DB.prepare('INSERT INTO alliance_trip_crew (trip_id, user_id) VALUES (?, ?)').bind(trip.id, r.id)),
+    notice(env, allianceId, 'chapter_go', null, chapterBody(trip, go.map((r) => r.name))),
+  ]);
+  return true;
+}
+
+// El capítulo en curso: quien ya no está en la alianza lo ha abandonado; la
+// cuota es de chapterPts por cada uno que sigue, y al llegar a ella se termina
+// para todos. Si no queda nadie, se cancela. Devuelve true si terminó.
+async function chapterTick(env, allianceId, now) {
+  const ch = await chapterOn(env, allianceId);
+  if (!ch) return false;
+  await env.DB.prepare(
+    `UPDATE alliance_trip_crew SET left_at = ?1
+      WHERE trip_id = ?2 AND left_at IS NULL AND user_id NOT IN (SELECT user_id FROM alliance_members WHERE alliance_id = ?3)`
+  ).bind(now, ch.id, allianceId).run();
+  const { results: crew } = await env.DB.prepare(
+    `SELECT c.points, c.left_at IS NULL AS active, u.name FROM alliance_trip_crew c JOIN users u ON u.id = c.user_id WHERE c.trip_id = ?`
+  ).bind(ch.id).all();
+  const on = crew.filter((c) => c.active);
+  if (!on.length) {
+    const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'cancelled', done_at = ? WHERE id = ? AND status = 'sailing'`).bind(now, ch.id).run();
+    if (res.meta.changes) await notice(env, allianceId, 'chapter_cancel', null, chapterBody(ch)).run();
+    return !!res.meta.changes;
+  }
+  const quota = chapterPts(ch.system, ch.chapter) * on.length;
+  const sum = crew.reduce((a, c) => a + c.points, 0);
+  if (sum + 1e-9 < quota) {
+    if (quota !== ch.quota) await env.DB.prepare(`UPDATE alliance_trips SET quota = ? WHERE id = ? AND status = 'sailing'`).bind(quota, ch.id).run();
+    return false;
+  }
+  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'done', done_at = ?, quota = ? WHERE id = ? AND status = 'sailing'`).bind(now, quota, ch.id).run();
+  if (!res.meta.changes) return false;
+  // La historia avanza para toda la alianza; el final de la historia tiene su propio hito.
+  const last = ch.chapter >= SYSTEM_CHAPTERS[ch.system];
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE alliances SET story = json_set(story, '$.' || ?1, MAX(COALESCE(json_extract(story, '$.' || ?1), 0), ?2)) WHERE id = ?3`
+    ).bind(ch.system, ch.chapter, allianceId),
+    notice(env, allianceId, last ? 'story_done' : 'chapter_done', null, chapterBody(ch, on.map((c) => c.name))),
+  ]);
+  return true;
 }
 
 // Zarpa: la alianza pasa a estar en el destino y quien no dijo que sí (`stay`)
@@ -439,6 +565,7 @@ async function propose(request, env, user) {
   const now = Date.now();
   await settle(env, mine.id, now);
   if (await sailingTo(env, mine.id, now)) return fail('jumping', 409);
+  if (await chapterOn(env, mine.id)) return fail('chapter_on', 409);
   const here = (await membership(env, user.id))?.system;
   if (!here) return fail('no_alliance', 409);
   if (!canJump(here, to)) return fail('bad_destination');
@@ -485,17 +612,88 @@ async function withdraw(request, env, user) {
   if (!trip) return fail('no_trip', 404);
   if (trip.proposedBy !== user.id) return fail('not_proposer', 403);
   const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'withdrawn' WHERE id = ? AND status = 'open'`).bind(trip.id).run();
-  if (res.meta.changes) await notice(env, mine.id, 'trip_withdraw', user.id, trip.to).run();
+  if (res.meta.changes) {
+    await (trip.kind === 'chapter' ? notice(env, mine.id, 'chapter_withdraw', user.id, chapterBody(trip)) : notice(env, mine.id, 'trip_withdraw', user.id, trip.to)).run();
+  }
+  return snapshot(env, user);
+}
+
+/* ---------- capítulos de historia en grupo ---------- */
+
+// Cualquier miembro propone el capítulo siguiente de la alianza en su sistema, y
+// vota sí. Votar y retirar van por /trip/vote y /trip/withdraw.
+async function proposeChapter(env, user) {
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  const now = Date.now();
+  await settle(env, mine.id, now);
+  if (await sailingTo(env, mine.id, now)) return fail('jumping', 409);
+  if (await chapterOn(env, mine.id)) return fail('chapter_on', 409);
+  const a = await membership(env, user.id);
+  if (!a) return fail('no_alliance', 409);
+  const next = (storyOf(a.story)[a.system] || 0) + 1;
+  if (next > (SYSTEM_CHAPTERS[a.system] || 0)) return fail('no_chapter');
+  const id = crypto.randomUUID();
+  const trip = { to: a.system, chapter: next };
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO alliance_trips (id, alliance_id, kind, chapter, from_system, to_system, proposed_by, created_at, closes_at)
+         VALUES (?, ?, 'chapter', ?, ?, ?, ?, ?, ?)`
+      ).bind(id, mine.id, next, a.system, a.system, user.id, now, now + VOTE_MS),
+      env.DB.prepare(`INSERT INTO alliance_trip_votes (trip_id, user_id, vote, voted_at) VALUES (?, ?, 'yes', ?)`).bind(id, user.id, now),
+      notice(env, mine.id, 'chapter_propose', user.id, chapterBody(trip)),
+    ]);
+  } catch (err) {
+    if (/UNIQUE/i.test(String(err?.message))) return fail('trip_open', 409);
+    throw err;
+  }
+  return snapshot(env, user, 201);   // la foto resuelve: una alianza de uno sale ya
+}
+
+// Tu total de puntos en el capítulo (no la diferencia): reenviarlo no cuenta
+// doble y deshacer lo baja. Como mucho, la cuota.
+async function chapterProgress(request, env, user) {
+  const body = await readBody(request);
+  const points = body?.points;
+  if (typeof points !== 'number' || !Number.isFinite(points) || points < 0 || points > POINTS_MAX) return fail('bad_request');
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  await settle(env, mine.id);
+  const ch = await chapterOn(env, mine.id);
+  if (!ch || ch.id !== str(body?.tripId)) return fail('no_chapter', 404);
+  const res = await env.DB.prepare('UPDATE alliance_trip_crew SET points = ? WHERE trip_id = ? AND user_id = ? AND left_at IS NULL')
+    .bind(Math.min(points, ch.quota), ch.id, user.id).run();
+  if (!res.meta.changes) return fail('not_crew', 403);
+  await settle(env, mine.id);   // puede que con esto se llegue a la cuota
+  return snapshot(env, user);
+}
+
+// Abandonar: lo aportado sigue contando y la cuota baja la parte de quien se va.
+async function leaveChapter(request, env, user) {
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  await settle(env, mine.id);
+  const ch = await chapterOn(env, mine.id);
+  if (!ch || ch.id !== str((await readBody(request))?.tripId)) return fail('no_chapter', 404);
+  const res = await env.DB.prepare('UPDATE alliance_trip_crew SET left_at = ? WHERE trip_id = ? AND user_id = ? AND left_at IS NULL')
+    .bind(Date.now(), ch.id, user.id).run();
+  if (!res.meta.changes) return fail('not_crew', 403);
+  await notice(env, mine.id, 'chapter_leave', user.id, chapterBody(ch)).run();
+  await settle(env, mine.id);   // la cuota baja: puede que ya se llegue, o que no quede nadie
   return snapshot(env, user);
 }
 
 /* ---------- chat ---------- */
 
-// Aviso del sistema en el chat: quién entra, sale o es expulsado, y cómo va
+// Aviso del sistema en el chat: quién entra, sale o es expulsado, cómo va
 // un viaje ('trip_propose', 'trip_withdraw', 'trip_cancel', 'trip_sail' y
-// 'trip_stay', quien se queda y sale de la alianza). Los hitos
-// del juego ('rank', 'mission') entran por postEvent.
-// Los avisos de viaje llevan en `body` el sistema del que se habla.
+// 'trip_stay', quien se queda y sale de la alianza) y cómo va un capítulo
+// ('chapter_propose', 'chapter_withdraw', 'chapter_cancel', 'chapter_go',
+// 'chapter_leave', 'chapter_done' y 'story_done', el final de la historia).
+// Los hitos del juego ('rank', 'mission') entran por postEvent.
+// Los avisos de viaje llevan en `body` el sistema del que se habla; los de
+// capítulo, JSON con el sistema, el número y, al salir y al terminar, quiénes.
 const notice = (env, allianceId, kind, userId, body = '') =>
   env.DB.prepare('INSERT INTO alliance_messages (alliance_id, user_id, kind, body, created_at) VALUES (?, ?, ?, ?, ?)').bind(allianceId, userId, kind, body, Date.now());
 

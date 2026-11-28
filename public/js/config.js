@@ -67,6 +67,11 @@ export const SIZES = {
   long: {name:'Larga', pts:60, days:7, w:0.20},
 };
 export const SPEED_BONUS = 0.25;
+// Capítulos de historia en grupo (docs/plan-viajes.md, fase 6): puntos de la
+// cuota por cada participante y días de la bonificación de rapidez. El último
+// capítulo de cada historia, el final, pide más.
+export const STORY_PTS = 50, STORY_WINDOW = 6;
+export const STORY_FINAL_PTS = 75, STORY_FINAL_WINDOW = 7;
 export const ENGINE_PUSH = 0.06;   // Motores: avance extra en misión por nivel efectivo
 // Amenazas de las misiones sin plazo (fase B): cada noche de misión, un impacto de daño fijo
 // (HIT, puntos de estado según la dificultad; ×2 si es fuerte) en un módulo general.

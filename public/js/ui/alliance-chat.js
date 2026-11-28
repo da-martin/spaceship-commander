@@ -2,7 +2,7 @@
  * cada pocos segundos. La lista se va completando sin repintarse entera, para
  * no mover el desplazamiento ni borrar lo que se está escribiendo. */
 import { RANKS } from '../config.js';
-import { sysOf, sysPrep } from '../systems.js';
+import { SYSTEMS, sysOf, sysPrep } from '../systems.js';
 import { ally, fetchMessages, markRead, sendMessage } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { escapeHtml, todayStr, addDays } from '../util.js';
@@ -46,6 +46,27 @@ function dayLabel(t){
   return new Date(t).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});
 }
 const NOTICE={ join:'se ha unido a la alianza', leave:'ha salido de la alianza', kick:'ya no está en la alianza' };
+// «Ana, Bea y Cai»
+const andList=(a)=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1);
+// Los capítulos de historia en grupo: `body` es JSON con el sistema, el número
+// y, al salir y al terminar, quiénes. La propuesta, la salida y el final
+// destacan; el final de la historia, más.
+function chapterHtml(m,name){
+  let b={}; try{ b=JSON.parse(m.body)||{}; }catch{}
+  const sys=sysOf(b.s), n=+b.c||0, ch=SYSTEMS[b.s]?.story[n-1], who=Array.isArray(b.n)?escapeHtml(andList(b.n.map(String))):'';
+  const title=ch?` · «${escapeHtml(ch.title)}»`:'', of=escapeHtml(sysPrep(sys,'de'));
+  const big=(txt,cls)=>`<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border ${cls} break-words">${txt}</div></div>`;
+  if(m.kind==='story_done'){
+    const a=escapeHtml(ally.data?.alliance?.name||'');
+    return big(`✪ <span class="font-semibold">La alianza${a?' '+a:''} ha completado la historia ${of}</span>${who?`<span class="block text-[12px] mt-0.5">${who}</span>`:''}`,'border-amber-600 bg-amber-950/50 text-amber-100 text-[14px] py-2');
+  }
+  const BIG={ chapter_propose:`✦ ${name} propone el capítulo ${n} de la historia ${of}${title}`, chapter_go:`✦ La alianza sale al capítulo ${n}${title}${who?` · van ${who}`:''}`,
+    chapter_done:`✦ Capítulo ${n} completado${title}${who?` · ${who}`:''}` };
+  if(BIG[m.kind]) return big(BIG[m.kind],'border-violet-800 bg-violet-950/40 text-violet-200');
+  const NOTE={ chapter_withdraw:`${name} retira la propuesta del capítulo ${n}`, chapter_leave:`${name} abandona el capítulo ${n}`,
+    chapter_cancel:m.userId?`${name}, el fundador, vota que no: no hay capítulo ${n}`:`El capítulo ${n} no sigue adelante` };
+  return `<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${NOTE[m.kind]||''}</div>`;
+}
 function msgHtml(m,prev){
   const me=cloud.user&&m.userId===cloud.user.id, name=escapeHtml(m.name||'Alguien');
   const day=!prev||todayStr(new Date(prev.createdAt))!==todayStr(new Date(m.createdAt))
@@ -62,6 +83,7 @@ function msgHtml(m,prev){
     return `${day}<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border border-violet-800 bg-violet-950/40 text-violet-200 break-words">${TRIP[m.kind]}</div></div>`;
   const TRIP_NOTE={ trip_withdraw:`${name} retira la propuesta de viajar ${sys('a')}`, trip_cancel:m.userId?`${name}, el fundador, vota que no: la alianza no viaja ${sys('a')}`:`Votación cerrada: la alianza no viaja ${sys('a')}`, trip_stay:`${name} se queda ${sys('en')} y sale de la alianza` };
   if(TRIP_NOTE[m.kind]) return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${TRIP_NOTE[m.kind]}</div>`;
+  if(/^(chapter|story)_/.test(m.kind)) return day+chapterHtml(m,name);
   if(m.kind!=='text')
     return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${name} ${NOTICE[m.kind]||''}</div>`;
   // Seguidos de la misma persona: el nombre solo va en el primero.
@@ -145,7 +167,7 @@ function append(fresh){
   el.innerHTML=listHtml();
   if(stick) toBottom(el); else el.scrollTop=top;
   if(stick) seen();
-  if(fresh.some(m=>NOTICE[m.kind]||m.kind.startsWith('trip_'))) onRoster();   // quién está, o cómo va un viaje
+  if(fresh.some(m=>NOTICE[m.kind]||/^(trip|chapter|story)_/.test(m.kind))) onRoster();   // quién está, o cómo va un viaje o un capítulo
 }
 async function loadOlder(){
   if(chat.busy||!chat.msgs.length) return;

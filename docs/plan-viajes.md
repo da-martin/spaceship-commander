@@ -251,9 +251,9 @@ En el cliente:
 3. **Salto** (hecha, oculta): `core/travel.js` con `startJump`, los fragmentos diarios y la llegada; la historia del sistema en el tablón; la vista del salto y los informes con cita. No hay ningún botón para viajar: lo lanzará la votación de la fase 4, y la alianza de uno se prueba allí.
 4. **Votación en el servidor** (hecha, oculta): tablas, propuesta, votos, salida perezosa e hitos en el chat; en el cliente, aplicar la salida, saltar al entrar en una alianza de otro sistema y la parte de viajes de la vista de alianza.
 5. **Contenido** (escrito, sin activar): los cuatro sistemas de destino con su ficha, su catálogo y su historia; los capítulos llegan al tablón desde la fase 3 (hasta que la fase 6 los pase a la alianza).
-6. **Capítulos en grupo** (por hacer): la migración `0010`, las rutas y `settle` de capítulos en el servidor; en el cliente `core/chapters.js`, la cola de puntos, la vista de alianza y el panel de misión; y los tests. Se hace antes de abrir los viajes.
+6. **Capítulos en grupo** (hecha, oculta): la migración `0010`, las rutas y `settle` de capítulos en el servidor (`src/alliance.js`); en el cliente `core/chapters.js` (`followChapter`, `pointsToSend`), el envío de tus puntos tras cada guardado (`syncChapter`, en la vista de alianza), la vista de alianza, los avisos del chat, el panel de misión con la barra compartida, la tarjeta del capítulo en el tablón y abandonar; y los tests (`test/chapters.test.js` y `test/group-chapters.test.js`). Los puntos no necesitan cola: son el avance del contrato, y se envía el total cuando no coincide con lo que sabe el servidor.
 
-Para abrir los viajes, después de la fase 6, hacen falta dos interruptores: `TRAVEL_ON` a `true` en `config.js` y la variable `TRAVEL_ON` a `"1"` en el Worker (`vars` en `wrangler.jsonc`), con la migración `0009` aplicada. Entonces tocará anunciarlo en las novedades.
+Para abrir los viajes hacen falta las migraciones `0009` y `0010` aplicadas y dos interruptores: `TRAVEL_ON` a `true` en `config.js` y la variable `TRAVEL_ON` a `"1"` en el Worker (`vars` en `wrangler.jsonc`). Entonces tocará anunciarlo en las novedades.
 
 ## Decidido
 
