@@ -13,7 +13,8 @@ import { addDays, escapeHtml, fDate, todayStr } from '../util.js';
 // Como el de llegada, el aviso se toca para abrir la bitácora.
 // Lo que llega ya visto (el ascenso, que se anuncia por su cuenta) no repite aviso.
 export function onLog(e){ if(uiMode==='ship'&&!e.big&&!e.seen){ e.seen=e.read=true; toast(logText(e),undefined,openLog); } }
-export function onLogged(e){ if(uiMode==='ship'&&e.big) openReport(); else paintLog(); }
+// Las novedades del juego no esperan a Spaceship: su ventana sale donde estés.
+export function onLogged(e){ if(e.big&&(e.upd||uiMode==='ship')) openReport(); else paintLog(); }
 export const LOG_TONE={
   win: {label:'text-amber-300', edge:'border-amber-600', panel:'#92400e', ring:'bg-amber-950/60 border-amber-500 text-amber-300', btn:'bg-[#b45309] hover:bg-[#c2410c] border-amber-500',
         icon:'<polyline points="20 6 9 17 4 12"/>'},
@@ -21,7 +22,10 @@ export const LOG_TONE={
         icon:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'},
   bad: {label:'text-red-300',   edge:'border-red-600',   panel:'#7f1d1d', ring:'bg-red-950/60 border-red-500 text-red-300',        btn:'bg-slate-800 hover:bg-slate-700 border-slate-600',
         icon:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'},
-  info:{label:'text-slate-300', edge:'border-slate-600'}
+  info:{label:'text-slate-300', edge:'border-slate-600'},
+  // novedades del juego: su ventana pide un «Entendido» para darse por leída
+  upd: {label:'text-cyan-300',  edge:'border-cyan-600',  panel:'#155e75', ring:'bg-cyan-950/60 border-cyan-500 text-cyan-300',    btn:'bg-cyan-700 hover:bg-cyan-600 border-cyan-500',
+        icon:'<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>'}
 };
 export const LOG_KIND_TXT={mission:'MISIÓN',crew:'TRIPULACIÓN',wear:'DESGASTE',board:'TABLÓN',books:'CONTABILIDAD',travel:'SALTO',rank:'RANGO',vr:'VR TRAINING'};
 export const logDay=(d)=>d===todayStr()?'Hoy':d===addDays(todayStr(),-1)?'Ayer':fDate(d);
@@ -38,7 +42,8 @@ export function shipArrive(){
   const L=state.ship.log, fresh=L.filter(e=>!e.seen&&!e.big);
   if(!L.some(e=>!e.seen)) return;
   fresh.forEach(e=>e.seen=true); save();
-  if(L.some(e=>e.big&&!e.read)) openReport(); else announceLog(fresh);
+  if(rpOpen) return;   // ya hay una ventana abierta (una novedad): al aceptarla sigue la cola
+  if(pendingReports().length) openReport(); else announceLog(fresh);
 }
 export function announceLog(fresh){
   // Tocar el aviso abre la bitácora: no hace falta ir a buscarla al menú.
@@ -47,10 +52,12 @@ export function announceLog(fresh){
   paintLog();
 }
 export let rpOpen=null;
+// Informes por leer que pueden salir ya: fuera de Spaceship, solo las novedades.
+const pendingReports=()=>state.ship.log.filter(e=>e.big&&!e.read&&(e.upd||uiMode==='ship'));
 export function openReport(){
-  const pend=state.ship.log.filter(e=>e.big&&!e.read), e=pend[0];
+  const pend=pendingReports(), e=pend[0];
   if(!e) return;
-  const T=LOG_TONE[e.tone]||LOG_TONE.win;
+  const T=e.upd?LOG_TONE.upd:LOG_TONE[e.tone]||LOG_TONE.win;
   rpOpen=e.id;
   document.getElementById('rpBox').style.borderColor=T.panel;
   const ic=document.getElementById('rpIcon');
@@ -59,23 +66,28 @@ export function openReport(){
   document.getElementById('rpTitle').textContent=e.title;
   const w=document.getElementById('rpWhen'); w.className='mono text-sm mt-1.5 '+T.label; w.textContent=`${logDay(e.day)} · ${fClock(e.at)}`;
   const ch=document.getElementById('rpChips'); ch.innerHTML=rewChips(e.rew); ch.classList.toggle('hidden',!e.rew);
-  document.getElementById('rpKind').textContent=e.kind==='travel'?'Informe de salto':'Informe de misión';
+  document.getElementById('rpKind').textContent=e.upd?'Novedad del juego':e.kind==='travel'?'Informe de salto':'Informe de misión';
   const qt=document.getElementById('rpQuote'); qt.textContent=e.quote?`«${e.quote}»`:''; qt.classList.toggle('hidden',!e.quote);
   const st=document.getElementById('rpStory'); st.textContent=e.story||''; st.classList.toggle('hidden',!e.story);
-  document.getElementById('rpLines').innerHTML=e.lines.map(l=>`<p>${escapeHtml(l)}</p>`).join('');
-  const more=document.getElementById('rpMore'); more.textContent=pend.length>1?`Quedan ${pend.length-1} ${pend.length===2?'informe':'informes'} más`:''; more.classList.toggle('hidden',pend.length<2);
+  const ln=document.getElementById('rpLines'); ln.innerHTML=e.lines.map(l=>`<p>${escapeHtml(l)}</p>`).join('');
+  ln.classList.toggle('text-left',!!e.upd); ln.classList.toggle('w-full',!!e.upd);   // las novedades son listas largas: se leen mejor alineadas
+  const n=pend.length-1, upd=pend.slice(1).every(x=>x.upd);
+  const more=document.getElementById('rpMore'); more.textContent=n?`${n===1?'Queda':'Quedan'} ${n} ${upd?(n===1?'novedad':'novedades'):(n===1?'informe':'informes')} más`:''; more.classList.toggle('hidden',!n);
   const ok=document.getElementById('rpOk'); ok.className='w-full h-12 rounded-xl text-white text-[15px] font-semibold border '+T.btn;
+  ok.textContent=e.upd?'Entendido':'Aceptar';
   document.getElementById('toast').classList.add('hidden');   // el informe sustituye al aviso pequeño
-  document.getElementById('reportModal').classList.remove('hidden');
-  ok.focus(); paintLog();
+  const md=document.getElementById('reportModal'); md.classList.remove('hidden');
+  // se empieza a leer por arriba: el foco en el botón no debe bajar la ventana hasta el final
+  md.scrollTop=0; ok.focus({preventScroll:true}); paintLog();
 }
 export function acceptReport(){
   const e=state.ship.log.find(x=>x.id===rpOpen); rpOpen=null;
   if(e) e.seen=e.read=true;
   save();
-  if(state.ship.log.some(x=>x.big&&!x.read)){ openReport(); return; }
+  if(pendingReports().length){ openReport(); return; }
   document.getElementById('reportModal').classList.add('hidden');
-  announceLog(state.ship.log.filter(x=>!x.big&&!x.read));
+  // fuera de Spaceship (tras una novedad) lo pequeño espera a la llegada a la nave
+  if(uiMode==='ship') announceLog(state.ship.log.filter(x=>!x.big&&!x.read)); else paintLog();
 }
 // La bitácora se pinta con lo no leído resaltado y, al abrirla, todo queda leído.
 export function openLog(){

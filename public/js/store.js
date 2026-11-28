@@ -122,7 +122,7 @@ export function normLog(a){
     story:typeof e.story==='string'&&e.story?e.story.slice(0,900):null,
     quote:typeof e.quote==='string'&&e.quote?e.quote.slice(0,200):null,
     rew:e.rew&&typeof e.rew==='object'?{mc:num(e.rew.mc),xp:num(e.rew.xp),mats:e.rew.mats&&typeof e.rew.mats==='object'?e.rew.mats:{}}:null,
-    got:num(e.got), lost:num(e.lost), seen:!!e.seen, read:!!e.read
+    got:num(e.got), lost:num(e.lost), seen:!!e.seen, read:!!e.read, ...(e.upd?{upd:true}:{})
   })).slice(-LOG_MAX);
 }
 // Una partida nueva ya empieza con lo que anuncian las novedades: no las recibe.

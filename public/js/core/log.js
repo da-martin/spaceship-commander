@@ -25,7 +25,10 @@ export function logShip(e){
 }
 export const logText=(e)=>[e.title,...e.lines].join(' · ');
 // Novedades del juego que esta partida aún no ha recibido: una entrada por cada una.
+// Son grandes (big) y llevan upd: la vista las abre en su ventana, en cualquier
+// pantalla, y no se dan por leídas hasta pulsar «Entendido». Un aviso breve se
+// perdía con tocar cualquier cosa.
 export function logUpdates(){
   const done=state.ship.updates;
-  for(const u of UPDATES) if(!done.includes(u.id)){ done.push(u.id); logShip({kind:u.kind,tone:'info',title:u.title,lines:u.lines.map(l=>'• '+l)}); }
+  for(const u of UPDATES) if(!done.includes(u.id)){ done.push(u.id); logShip({kind:u.kind,tone:'info',big:true,upd:true,title:u.title,lines:u.lines.map(l=>'• '+l)}); }
 }
