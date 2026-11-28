@@ -2,7 +2,7 @@
 
 Un minijuego de rol dentro de Spaceship, aparte del juego principal. Es un simulador a bordo: lo que pasa dentro no tiene ninguna consecuencia en la nave, el monedero, el rango ni la tripulación. Se alimenta del esfuerzo del día y no devuelve nada.
 
-- **Fase 1: Pasillo de decisiones.** Salas con una situación y 2 o 3 opciones que se resuelven con un dado y el rol del tripulante. 100 eventos en 5 escenarios y 3 personajes de serie.
+- **Fase 1: Pasillo de decisiones.** Salas con una situación y 2 o 3 opciones que se resuelven con un dado y el rol del tripulante. 140 eventos en 7 escenarios y 3 personajes de serie.
 - **Fase 2: Dados de escuadrón.** Combates por turnos con dados por rol. Los eventos de la fase 1 pasan a ser las salas de evento del mapa.
 
 ## Nombres
@@ -110,7 +110,7 @@ Así la vida con la que se llega al jefe es el margen para equivocarse, y lo que
 
 ## Escenarios y eventos
 
-100 eventos: **5 escenarios × 20 eventos**, más 5 jefes aparte.
+140 eventos: **7 escenarios × 20 eventos**, más 7 jefes aparte.
 
 Cada escenario se juega de una forma distinta y da protagonismo a roles distintos:
 
@@ -121,8 +121,13 @@ Cada escenario se juega de una forma distinta y da protagonismo a roles distinto
 | 3 | Puerto franco | Ciudad mercado en un asteroide: contrabandistas, subastas, sobornos, apuestas, una facción que te quiere engañar | Social: se resuelve hablando más que esquivando | Comercio, Instrucción, Intendencia |
 | 4 | Cinturón de asteroides | Persecución entre rocas, minería, piratas, averías en marcha | Acción y vehículos: reflejos y decisiones rápidas | Pilotaje, Navegación, Prospección |
 | 5 | Luna helada | Ventiscas, cuevas bajo el hielo, una base científica sepultada | Supervivencia: frío, rescates y, sobre todo, suministros | Intendencia, Mantenimiento |
+| 6 | Planeta desértico | Entrenamiento de supervivencia en Qaraz: calor, tormentas de arena, pozos secos, nómadas | Resistencia: el agua lo es todo y hay que seguir andando | Prospección, Intendencia, Navegación |
+| 7 | Simulacro de abordaje | Una criatura muy hostil ha subido a vuestra propia nave | Terror: ruidos, puertas y sombras; decidir si ir a mirar sin saber si será nada o será ella | Prospección, Ingeniería, Instrucción |
 
-- Se desbloquean en ese orden: vencer al jefe de uno abre el siguiente. La Luna helada es la última y la más dura.
+- Se desbloquean en ese orden: vencer al jefe de uno abre el siguiente. El Simulacro de abordaje es el último y el más duro.
+- Para que el desierto no se parezca a la Luna: en la Luna el frío obliga a resguardarse; en el desierto hay que seguir andando mientras el sol gasta el agua. Los suministros son agua.
+- El Simulacro de abordaje es de terror, pero para todos los públicos: sustos, ruidos y sombras, nunca sangre ni detalles. Muchos eventos son un ruido o una puerta, y a veces no es nada (un cable, el robot de cocina). El jugador no sabe nunca cuál de las dos será.
+- Los dos son originales: la criatura es «el espécimen» y el planeta, Qaraz. No se usan nombres ni elementos propios de películas o novelas.
 - Para que la Luna helada no se parezca a la selva: en la selva se explora y se descubre; en la luna el peligro es quedarse sin nada. Más eventos que gastan o piden suministros, y más opciones seguras con coste alto.
 - Al jugar 8 de 20 eventos por simulación, cada partida es distinta.
 - **Cada escenario tiene su dificultad** (salas 1–3 · 4–6 · 7–9 · jefe), para que cada uno sea algo más difícil que el anterior:
@@ -134,6 +139,8 @@ Cada escenario se juega de una forma distinta y da protagonismo a roles distinto
 | Puerto franco | 11 · 12 · 13 · 12 | ~61 % (~64 % con Comercio, Instrucción e Intendencia; ~54 % con uno mal elegido) |
 | Cinturón de asteroides | 10 · 12 · 13 · 12 | ~52 % (~58 % con Navegación, Prospección y Pilotaje; ~33 % con uno mal elegido) |
 | Luna helada | 11 · 12 · 12 · 12 | ~47 % (~47 % con Intendencia, Ingeniería y Mantenimiento; ~32 % con uno mal elegido) |
+| Planeta desértico | 10 · 12 · 12 · 13 | ~42 % (~46 % con Intendencia, Navegación y Prospección; ~33 % con uno mal elegido) |
+| Simulacro de abordaje | 11 · 12 · 12 · 13 | ~36 % (~41 % con Instrucción, Prospección y Pilotaje; ~32 % con uno mal elegido) |
 
 - Cada paso de cada jefe pide un rol de serie y alguno de los protagonistas de su escenario: así el escuadrón temático puede en los 3 pasos y rinde al menos como el de serie.
 - Con dos dados el jefe pesa mucho: subirle un punto al del Puerto lo baja al ~42 %. Por eso la progresión es algo más suave que con un dado.
@@ -141,7 +148,7 @@ Cada escenario se juega de una forma distinta y da protagonismo a roles distinto
 - Los eventos salen al azar y en cualquier orden, así que ninguno puede dar por hecho que va antes o después de otro, y lo que pasa en un evento se queda en esa sala: solo pasan a la siguiente la vida, los suministros y los holoobjetos.
 - Dos o tres eventos de cada escenario anuncian al jefe, y alguno da una pista para uno de sus pasos.
 
-- Contenido de cada escenario: [Estación](holocubierta-estacion.md) · [Selva](holocubierta-selva.md) · [Puerto](holocubierta-puerto.md) · [Cinturón](holocubierta-cinturon.md) · [Luna](holocubierta-luna.md).
+- Contenido de cada escenario: [Estación](holocubierta-estacion.md) · [Selva](holocubierta-selva.md) · [Puerto](holocubierta-puerto.md) · [Cinturón](holocubierta-cinturon.md) · [Luna](holocubierta-luna.md) · [Desierto](holocubierta-desierto.md) · [Abordaje](holocubierta-abordaje.md).
 
 ### Formato
 
@@ -176,7 +183,7 @@ En `public/js/rpg/data.js`:
 - Texto de la situación: 280 caracteres como mucho. Textos de resultado: 160.
 - Tono: ciencia ficción **seria en la mayoría de eventos**; el humor queda para unos pocos por escenario (en la Estación, más o menos 1 de cada 4). En segunda persona y en el mismo español que el resto de la app.
 - Jefes: el de la Estación (CUSTOD-IA) es humorístico como prueba. Según cómo funcione, se decide si los demás jefes también lo son o van en serio.
-- **Cada rol aparece en al menos 20 de los 100 eventos**, para que ningún tripulante sobre. Los de serie (Pilotaje, Ingeniería, Mantenimiento) no pueden ser los únicos que sirven en ningún escenario.
+- **Cada rol aparece en al menos 20 de los 140 eventos**, para que ningún tripulante sobre. Los de serie (Pilotaje, Ingeniería, Mantenimiento) no pueden ser los únicos que sirven en ningún escenario.
 - Al revés también: **con solo los 3 de serie se tiene que poder ganar cualquier escenario**, aunque cueste más. Importa sobre todo en el Puerto franco, que es de roles que ellos no tienen. Por eso todo evento tiene al menos una opción con un rol de serie o una opción segura.
 - Equilibrio: en cada escenario, la suma de lo que se puede perder en un fallo tiene que dejar ganar la simulación con algo de suerte y buenas decisiones. Se comprueba con un test que simula partidas.
 
@@ -201,6 +208,8 @@ En la pantalla de entrada:
 | Salvoconducto | Vence a la Síndica. |
 | Bandera arriada | Vence a la capitana Vara Kessel. |
 | Después de la tormenta | Vence a la Tormenta Blanca. |
+| Ni una gota de más | Vence al Cazador de Arena. |
+| Amenaza contenida | Vence al espécimen. |
 
 ## Pantallas
 
@@ -250,7 +259,7 @@ Sin cargas, el botón dice cuántos puntos de esfuerzo faltan para la próxima: 
 - **Energía**: cargas con 0, 2,9, 3, 6, 9 y 12 puntos; tope diario; tope del banco; desmarcar y volver a marcar no da cargas extra; cambio de día.
 - **Tiradas**: bono por rol y nivel; éxito, éxito con coste y fallo en los límites; tripulante desconectado no puede tirar.
 - **Eventos**: todos tienen el formato correcto; cada rol aparece en al menos 20; ids únicos; 20 por escenario; cada evento tiene una opción de rol de serie o una segura.
-- **Equilibrio**: 1.500 simulaciones con un jugador automático razonable (`test/rpg-policy.js`). Con el escuadrón de serie: Estación entre el 67 % y el 87 %, Selva entre el 58 % y el 78 %, Puerto entre el 50 % y el 70 %, Cinturón entre el 42 % y el 62 %, Luna entre el 36 % y el 56 %, y cada uno por debajo del anterior. En la Selva, el Puerto, el Cinturón y la Luna, con todos los tripulantes a nivel 1, el escuadrón temático gana al menos como el de serie y uno mal elegido gana claramente menos. Una persona gana algo menos que el jugador automático.
+- **Equilibrio**: 1.500 simulaciones con un jugador automático razonable (`test/rpg-policy.js`). Con el escuadrón de serie: Estación entre el 67 % y el 87 %, Selva entre el 58 % y el 78 %, Puerto entre el 50 % y el 70 %, Cinturón entre el 42 % y el 62 %, Luna entre el 36 % y el 56 %, Desierto entre el 32 % y el 52 %, Abordaje entre el 26 % y el 46 %, y cada uno por debajo del anterior. En la Selva y del Puerto en adelante, con todos los tripulantes a nivel 1, el escuadrón temático gana al menos como el de serie y uno mal elegido gana claramente menos. Una persona gana algo menos que el jugador automático.
 - **Holoperfiles y medallas**: el plantel sigue a la tripulación a bordo (entra, asciende y sale, salvo a media simulación), último escuadrón, desbloqueos en cadena y cada medalla una sola vez.
 - **Partidas guardadas**: `normRpg()` con `undefined`, con basura y con una simulación a medias.
 
@@ -279,6 +288,13 @@ Sin cargas, el botón dice cuántos puntos de esfuerzo faltan para la próxima: 
 
 - **Cinturón de asteroides** y **Luna helada** (40 eventos y 2 jefes: la capitana Vara Kessel y la Tormenta Blanca).
 
+### Fase 1d: dos escenarios más
+
+**Hecha.** Contenido en [holocubierta-desierto.md](holocubierta-desierto.md) y [holocubierta-abordaje.md](holocubierta-abordaje.md).
+
+- **Planeta desértico** y **Simulacro de abordaje** (40 eventos y 2 jefes: el Cazador de Arena y el espécimen).
+- En el abordaje, Ingeniería salía en 15 de los 20 eventos y el escuadrón de serie ganaba a cualquier otro. Se pasaron 5 opciones a otros roles.
+
 ### Fase 2: Dados de escuadrón
 
 Solo esbozo; se planifica aparte.
@@ -293,7 +309,7 @@ Solo esbozo; se planifica aparte.
 - Personajes de serie: Vega Ortiz, Kofi Brandt y Ada Marín.
 - VR Training viene desactivado por defecto.
 - Hasta 3 simulaciones al día (3 cargas diarias, 3 guardadas como máximo).
-- Escenarios (5, 100 eventos): Estación abandonada, Mundo selvático, Puerto franco, Cinturón de asteroides y Luna helada. Nave fantasma se descarta por parecerse demasiado a la Estación.
+- Escenarios (7, 140 eventos): Estación abandonada, Mundo selvático, Puerto franco, Cinturón de asteroides, Luna helada, Planeta desértico y Simulacro de abordaje. Nave fantasma se descarta por parecerse demasiado a la Estación.
 
 ## Por decidir
 

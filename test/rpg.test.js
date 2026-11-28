@@ -345,7 +345,7 @@ function winBoss(r) {
     resolve(r);
   }
 }
-test('desbloqueos: Estación → Selva → Puerto → Cinturón → Luna, y la Luna no abre nada', () => {
+test('desbloqueos: en cadena hasta el Simulacro de abordaje, que no abre nada', () => {
   const r = started();
   winBoss(r);
   assert.equal(r.run.unlocked, 'selva');
@@ -364,8 +364,16 @@ test('desbloqueos: Estación → Selva → Puerto → Cinturón → Luna, y la L
   abandon(r);
   startRun(r, 'luna', SQUAD, rngOf());
   winBoss(r);
+  assert.equal(r.run.unlocked, 'desierto');
+  abandon(r); r.energy.bank = 2;
+  startRun(r, 'desierto', SQUAD, rngOf());
+  winBoss(r);
+  assert.equal(r.run.unlocked, 'abordaje');
+  abandon(r);
+  startRun(r, 'abordaje', SQUAD, rngOf());
+  winBoss(r);
   assert.equal(r.run.unlocked, null);
-  assert.deepEqual(r.unlocked, ['estacion', 'selva', 'puerto', 'cinturon', 'luna']);
+  assert.deepEqual(r.unlocked, SCENARIOS.map((s) => s.id));
   assert.ok(SCENARIOS.every((s) => !s.soon));
 });
 
@@ -391,6 +399,15 @@ test('medallas: tripulación propia, solo sin personajes de serie', () => {
   winBoss(r);
   assert.ok(r.run.medals.includes('tripulacion'));
   assert.equal(MEDALS.length, new Set(MEDALS.map((m) => m.id)).size);
+});
+
+test('medallas de jefe: «Vence al…», «Vence a la…», nunca «a el»', () => {
+  const desc = (esc) => MEDALS.find((m) => m.id === 'jefe-' + esc).desc;
+  assert.equal(desc('estacion'), 'Vence a CUSTOD-IA.');
+  assert.equal(desc('puerto'), 'Vence a la Síndica.');
+  assert.equal(desc('desierto'), 'Vence al Cazador de Arena.');
+  assert.equal(desc('abordaje'), 'Vence al espécimen.');
+  assert.ok(MEDALS.every((m) => !/\ba [EL][a-z]/.test(m.desc)));
 });
 
 /* ---------- partidas guardadas ---------- */
@@ -423,23 +440,26 @@ const CREW = ['trader', 'instructor', 'navigator', 'prospector', 'quarter', 'eng
 const winRate = (esc, squad = SQUAD, N = 1500, seedN = 7) => {
   const rng = rngOf(seedN);
   let wins = 0;
-  for (let i = 0; i < N; i++) if (playRun(normRpg({ unlocked: ['selva', 'puerto', 'cinturon', 'luna'], roster: CREW }), esc, squad, rng) === 'win') wins++;
+  for (let i = 0; i < N; i++) if (playRun(normRpg({ unlocked: SCENARIOS.map((s) => s.id), roster: CREW }), esc, squad, rng) === 'win') wins++;
   return wins / N;
 };
 const pc = (x) => `${(x * 100).toFixed(1)} %`;
 test('equilibrio: cada escenario es algo más difícil que el anterior, y ninguno es imposible', () => {
-  const est = winRate('estacion'), sel = winRate('selva'), pue = winRate('puerto'), cin = winRate('cinturon'), lun = winRate('luna');
-  const txt = `estación ${pc(est)}, selva ${pc(sel)}, puerto ${pc(pue)}, cinturón ${pc(cin)}, luna ${pc(lun)}`;
+  const est = winRate('estacion'), sel = winRate('selva'), pue = winRate('puerto'), cin = winRate('cinturon'), lun = winRate('luna'), des = winRate('desierto'), abo = winRate('abordaje');
+  const txt = `estación ${pc(est)}, selva ${pc(sel)}, puerto ${pc(pue)}, cinturón ${pc(cin)}, luna ${pc(lun)}, desierto ${pc(des)}, abordaje ${pc(abo)}`;
   assert.ok(est >= 0.67 && est <= 0.87, txt);
   assert.ok(sel >= 0.58 && sel <= 0.78, txt);
   assert.ok(pue >= 0.5 && pue <= 0.7, txt);
   assert.ok(cin >= 0.42 && cin <= 0.62, txt);
   assert.ok(lun >= 0.36 && lun <= 0.56, txt);
-  assert.ok(est > sel && sel > pue && pue > cin && cin > lun, txt);
+  assert.ok(des >= 0.32 && des <= 0.52, txt);
+  assert.ok(abo >= 0.26 && abo <= 0.46, txt);
+  assert.ok(est > sel && sel > pue && pue > cin && cin > lun && lun > des && des > abo, txt);
 });
 test('equilibrio: el escuadrón temático rinde al menos como el de serie, y uno mal elegido, peor', () => {
   for (const [esc, tema, malo] of [['selva', ['c2', 'c3', 's-vega'], ['c0', 'c1', 'c5']], ['puerto', ['c0', 'c1', 'c4'], ['c2', 'c3', 's-vega']],
-    ['cinturon', ['c2', 'c3', 's-vega'], ['c0', 'c1', 'c4']], ['luna', ['c4', 's-kofi', 's-ada'], ['c0', 'c2', 'c3']]]) {
+    ['cinturon', ['c2', 'c3', 's-vega'], ['c0', 'c1', 'c4']], ['luna', ['c4', 's-kofi', 's-ada'], ['c0', 'c2', 'c3']],
+    ['desierto', ['c4', 'c2', 'c3'], ['c0', 'c1', 'c5']], ['abordaje', ['c1', 'c3', 's-vega'], ['c0', 'c2', 'c5']]]) {
     const serie = winRate(esc), t = winRate(esc, tema), m = winRate(esc, malo);
     const txt = `${esc}: serie ${pc(serie)}, temático ${pc(t)}, mal elegido ${pc(m)}`;
     assert.ok(t >= serie, txt);

@@ -80,7 +80,7 @@ function lobbyView(r) {
   const scen = SCENARIOS.map((s, i) => {
     const open = r.unlocked.includes(s.id);
     if (!open) {
-      const prev = SCENARIOS[i - 1], why = s.soon ? 'Próximamente' : `Vence a ${bossRef(prev.id)} en ${prev.name}`;
+      const prev = SCENARIOS[i - 1], why = s.soon ? 'Próximamente' : `Vence ${bossRef(prev.id)} en ${prev.name}`;
       return `<div class="flex items-center gap-3 min-h-[60px] px-3 py-2 rounded-lg border border-dashed border-slate-700 opacity-60">
         <span aria-hidden="true">🔒</span>
         <div class="min-w-0"><div class="text-sm font-medium">${s.name}</div><div class="mono text-[11px] text-slate-400">${s.theme} · ${why}</div></div>
