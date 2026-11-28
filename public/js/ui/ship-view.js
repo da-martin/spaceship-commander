@@ -1,6 +1,7 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
 import { AGE_BONUS, AREA_COLORS, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, LEGS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, sweepCost } from '../core/missions.js';
@@ -14,7 +15,7 @@ import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, buildMod, buyMat, chooseLeg, discardOffer, offerDiscarding, offerSailing, repairMod, sellMat, sweep, toggleShield } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
-import { uiMode } from './mode.js';
+import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
 
 /* ---------- render: nave ---------- */
@@ -248,7 +249,7 @@ const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${Strin
 export const missionEndTxt=(c)=>'hasta '+atTxt(c.endsAt);
 // Misiones sin plazo con tamaño: «media · sin plazo» y la bonificación de rapidez
 const BONUS_PCT=Math.round(SPEED_BONUS*100);
-const openTag=(o)=>(SIZES[o.size]?SIZES[o.size].name.toLowerCase()+' · ':'')+'sin plazo';
+const openTag=(o)=>o.group?'en grupo · sin plazo':(SIZES[o.size]?SIZES[o.size].name.toLowerCase()+' · ':'')+'sin plazo';
 // Amenaza y escudo (fase B): el próximo impacto se conoce antes, para decidir cuándo usar el escudo.
 function threatBox(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
@@ -300,15 +301,15 @@ function routeBox(c){
 function bonusLine(c){
   if(!c.bonusAt) return '';
   return Date.now()<c.bonusAt
-    ?`<div class="mono text-[11px] text-emerald-300 mt-1">+${BONUS_PCT} % de ¢ si llegas antes del ${atTxt(c.bonusAt)}</div>`
+    ?`<div class="mono text-[11px] text-emerald-300 mt-1">+${BONUS_PCT} % de ¢ si ${c.group?'la alianza llega':'llegas'} antes del ${atTxt(c.bonusAt)}</div>`
     :'<div class="mono text-[11px] text-slate-400 mt-1">Sin bonificación de rapidez: al llegar cobras lo normal</div>';
 }
 export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5); return h>48?`${Math.round(h/24)}d`:ms>=36e5?`${h}h`:'<1h'; };
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
 // Lo que dice la línea de estado y el chip de la cabecera: el salto no tiene puntos.
 export const jumpTxt=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
-export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(c.progress)}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):'sin plazo'}`;
-const chipTxt=(c)=>isJump(c)?jumpTxt(c):`${c.topic} ${fmtEf(c.progress)}/${c.quota}`;
+export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
+const chipTxt=(c)=>isJump(c)?jumpTxt(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
 // repinta cada minuto el tiempo que queda, sin volver a pintar toda la pantalla
 export function paintMissionLeft(){
   const c=state.ship.contract; if(!hasDeadline(c)) return;
@@ -345,22 +346,24 @@ const repairCards=(dmg)=>dmg.map(k=>{ const m=mod(k), rc=repairCost(k), q=repair
       </div>`; }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center sm:col-span-2 lg:col-span-4">Todos los módulos construidos están al 100%.</div>';
 export function renderMission(c){
   if(isJump(c)){ renderJump(c,document.getElementById('homeMission'),Object.keys(MODS).filter(k=>mod(k).lv>0&&mod(k).cond<100)); return; }
-  const w=state.wallet, pct=Math.min(100,Math.round(c.progress/c.quota*100));
+  const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid];
   const dmg=Object.keys(MODS).filter(k=>mod(k).lv>0&&mod(k).cond<100);
   const el=document.getElementById('homeMission');
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
     <h2 class="text-lg font-bold mt-1">En misión</h2>
     <div class="flex flex-wrap items-center gap-2 mt-1">
-      <h3 class="font-semibold text-cyan-100">${c.topic}</h3>${diffChip(c.diff)}${c.urgent?URGENT_CHIP:''}
+      ${ch?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${ch.chapter}${isGroup(c)?' · EN GRUPO':''}</span>`:''}
+      <h3 class="font-semibold text-cyan-100">${ch?escapeHtml(ch.title):c.topic}</h3>${diffChip(c.diff)}${c.urgent?URGENT_CHIP:''}
       ${hasDeadline(c)?`<span data-mission-left="panel" class="mono text-[11px] ${leftTone(c)}">${missionLeftTxt(c)} · ${missionEndTxt(c)}</span>`:`<span class="mono text-[11px] text-slate-400">${openTag(c)}</span>`}
     </div>
     <div class="text-slate-200 mt-1">${c.flavor}</div>
     <div class="flex items-center gap-2 mt-3">
       ${THREATS[c.threat]?`<span class="mono text-[11px] text-slate-400">${THREATS[c.threat].bar}</span>`:''}
       <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="${THREATS[c.threat]?.bar||'Progreso de la misión'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-cyan-400 rounded-full transition-all" style="width:${pct}%"></div></div>
-      <span class="mono text-sm text-cyan-200">${fmtEf(c.progress)}/${c.quota}</span>
+      <span class="mono text-sm text-cyan-200">${fmtEf(total)}/${c.quota}</span>
     </div>
+    ${groupBox(c)}
     ${bonusLine(c)}
     ${routeBox(c)}
     ${traitList(c,true)}
@@ -374,7 +377,14 @@ export function renderMission(c){
   el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>{ bt.onclick=()=>chooseLeg(bt.dataset.leg); });
-  wireAbandon(el.querySelector('[data-act="abandon"]'),c.urgent?'¿Seguro? Sin pago y mala reputación':'¿Seguro? Sin pago');
+  wireAbandon(el.querySelector('[data-act="abandon"]'),c.urgent?'¿Seguro? Sin pago y mala reputación':isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago');
+}
+// Capítulo en grupo: lo que lleva cada uno (de la última foto de la alianza; lo tuyo, de tu partida).
+function groupBox(c){
+  if(!isGroup(c)) return '';
+  const crew=c.crew?.length?c.crew:[{name:'Tú',points:0,left:false,me:true}];
+  return `<ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">${crew.map(m=>`<li class="flex items-center gap-2 mono text-[11px] ${m.left?'text-slate-500':'text-slate-300'}"><span class="truncate">${escapeHtml(m.name)}${m.me?' (tú)':''}</span><span class="ml-auto">${fmtEf(m.me?c.progress:m.points)}${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
+    <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${chapterPts(here().id,c.chapter)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
 }
 // «Abandonar misión» pide un segundo toque en 3 s
 function wireAbandon(ab,sure){
@@ -478,7 +488,19 @@ export function renderShip(){
   paintSignal();
   const ol=document.getElementById('offerList'); ol.innerHTML='';
   const offers=missionsUnlocked()?b.offers:[];   // bloqueado: la pista ya está en #signalBox
-  if(missionsUnlocked()&&!offers.length) ol.innerHTML='<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center sm:col-span-2">No hay misiones en el tablón. Espera la próxima transmisión o haz un barrido de señal.</div>';
+  const nc=missionsUnlocked()&&nextChapter();     // la historia ya no llega al tablón: se propone en la alianza
+  if(nc){
+    const el=document.createElement('div');
+    el.className='rounded-xl border border-violet-800 bg-violet-950/20 p-3 sm:col-span-2';
+    el.innerHTML=`<div class="flex flex-wrap items-center gap-2"><span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${nc.chapter}</span>${isFinale(here().id,nc.chapter)?'<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-amber-600 text-amber-300">CAPÍTULO FINAL</span>':''}</div>
+      <div class="text-sm font-semibold text-violet-100 mt-1.5">${escapeHtml(nc.title)}</div>
+      <div class="text-sm mt-1">${nc.flavor}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400 flex-1 min-w-[12rem]">Los capítulos de la historia son de toda la alianza: se proponen y se votan en la vista de alianza.</span>
+        <button data-goally class="py-1.5 px-3 rounded-lg text-sm font-semibold bg-violet-800 hover:bg-violet-700 text-white">Ir a la alianza</button></div>`;
+    el.querySelector('[data-goally]').onclick=()=>setMode('alliance');
+    ol.appendChild(el);
+  }
+  if(missionsUnlocked()&&!offers.length) ol.insertAdjacentHTML('beforeend','<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center sm:col-span-2">No hay misiones en el tablón. Espera la próxima transmisión o haz un barrido de señal.</div>');
   offers.forEach(o=>{
     const sure=offerSailing===o.id, drop=offerDiscarding===o.id, age=hasDeadline(o)?offerAge(o):0, open=!hasDeadline(o), ch=o.story&&MISSION_BY_ID[o.mid], el=document.createElement('div');
     el.className='rounded-xl border '+(o.urgent?'border-amber-700':ch?'border-violet-700':'border-slate-700')+' bg-slate-900/70 p-3';

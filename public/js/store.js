@@ -69,17 +69,26 @@ export function normShip(s){
   };
   // con plazo hace falta su fin; sin plazo, cuándo se aceptó (la experiencia de la tripulación cuenta desde ahí)
   const normContract=(c)=>!c?null:hasDeadline(c)?(c.endsOn?timed(unCargo(c,c.acceptedOn||t)):null)
-    :Number.isFinite(+c.acceptedAt)&&c.acceptedOn?unCargo(c,c.acceptedOn):null;
+    :Number.isFinite(+c.acceptedAt)&&c.acceptedOn?grouped(unCargo(c,c.acceptedOn)):null;
+  // capítulo en grupo (fase 6 de los viajes): la propuesta y lo que lleva cada uno de la última foto
+  const grouped=(c)=>{
+    const {group,crew,...r}=c;
+    if(typeof group!=='string'||!group||!r.story) return r;
+    return {...r,group,chapter:clampInt(r.chapter,1,999,1),crew:(Array.isArray(crew)?crew:[]).filter(m=>m&&typeof m.name==='string'&&Number.isFinite(+m.points))
+      .slice(0,10).map(m=>({name:m.name.slice(0,40),points:Math.max(0,+m.points),left:!!m.left,...(m.me?{me:true}:{})}))};
+  };
   return {
     modules,
     name:normShipName(s?.name),
     system:Object.hasOwn(SYSTEMS,s?.system??'')?s.system:HOME,
     // último salto de la alianza ya aplicado (core/travel.js, followJump)
     trip:typeof s?.trip==='string'?s.trip:null,
+    // último capítulo en grupo ya aplicado (core/chapters.js, followChapter)
+    chapter:typeof s?.chapter==='string'?s.chapter:null,
     // el salto no tiene cuota: vale si su destino existe
     contract:normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.quota>0)?sized(kinded(c)):null),
     board:{
-      offers:(Array.isArray(b?.offers)?b.offers:[]).filter(o=>o&&o.id&&o.quota>0&&o.reward&&(!o.story||MISSION_BY_ID[o.mid]?.chapter)).map(o=>o.postedOn?unCargo(o,t):{...unCargo(o,t),expiresOn:todayStr(exp)}).map(kinded).map(sized).map(o=>hasDeadline(o)&&o.days<2?{...o,days:2}:o),   // mínimo 2 días
+      offers:(Array.isArray(b?.offers)?b.offers:[]).filter(o=>o&&o.id&&o.quota>0&&o.reward&&!o.story).map(o=>o.postedOn?unCargo(o,t):{...unCargo(o,t),expiresOn:todayStr(exp)}).map(kinded).map(sized).map(o=>hasDeadline(o)&&o.days<2?{...o,days:2}:o),   // mínimo 2 días
       signal:Math.min(1,Math.max(0,+b?.signal||0)), sigAt:Number.isFinite(+b?.sigAt)&&+b.sigAt>0?+b.sigAt:null,
       repUntil:typeof b?.repUntil==='string'?b.repUntil:null,
       news:{got:clampInt(b?.news?.got,0,999,0),lost:clampInt(b?.news?.lost,0,999,0)}

@@ -75,7 +75,8 @@ export function addEffort(ef,day=todayStr(),g=null,src={}){
 // más corto. `day`: cuándo se hizo lo último (para la bonificación de rapidez).
 export function finishIfDone(day=todayStr()){
   const sh=state.ship, c=sh.contract;
-  if(!c||c.kind==='jump'||!(c.quota>0)||c.progress<c.quota) return false;
+  // un capítulo en grupo lo termina el servidor, al reunir entre todos la cuota (core/chapters.js)
+  if(!c||c.kind==='jump'||c.group||!(c.quota>0)||c.progress<c.quota) return false;
   // la bonificación mira cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
   const when=day===todayStr()?Date.now():dayParse(day).getTime(), fast=!!c.bonusAt&&when<c.bonusAt;
   const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);

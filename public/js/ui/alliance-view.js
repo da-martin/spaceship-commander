@@ -1,7 +1,8 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { TRAVEL_ON } from '../config.js';
+import { SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { checkContractEnd } from '../core/missions.js';
 import { allianceTarget, followJump, joinAlliance, jumping } from '../core/travel.js';
 import { save, state } from '../store.js';
@@ -9,7 +10,7 @@ import { destinations, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
 import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
-import { onShareShown, shareSync } from '../features/alliance-share.js';
+import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
 import { render } from './commander.js';
@@ -34,6 +35,9 @@ const ERR={
   no_trip:'Esa votación ya se ha cerrado.',
   not_proposer:'Solo quien propuso el viaje puede retirarlo.',
   not_ready:'Los viajes aún no están preparados en el servidor.',
+  chapter_on:'La alianza está en pleno capítulo: esperad a que termine.',
+  no_chapter:'Ese capítulo ya no está en curso.',
+  not_crew:'Ya no vas en ese capítulo.',
 };
 
 // Lo que solo vive mientras miras la vista: la confirmación pendiente
@@ -147,12 +151,14 @@ function alliancePanel(a){
       </div>
     </section>
     ${TRAVEL_ON&&(sailing(a)||a.trip)?tripPanel(a):''}
+    ${TRAVEL_ON&&a.chapter?chapterPanel(a):''}
     ${chatPanel()}
     <section class="panel p-4 sm:p-5">
       <div class="sys-label">Miembros</div>
       <ul class="mt-3 space-y-2">${members}</ul>
       ${pending}
     </section>
+    ${TRAVEL_ON&&!sailing(a)&&!a.trip&&!a.chapter?storyPanel(a):''}
     ${TRAVEL_ON&&!sailing(a)&&!a.trip?tripPanel(a):''}
     <section class="panel p-4 sm:p-5">
       <div class="sys-label">Invitar</div>
@@ -200,6 +206,7 @@ function tripPanel(a){
       <p class="text-sm text-violet-200 mt-2">La alianza salta ${escapeHtml(sysPrep(sysOf(j.to),'a'))}. Llegada el ${dayOf(j.arrivesAt)}.</p>
       <p class="text-slate-400 text-xs mt-1">Podréis proponer otro viaje al llegar.</p>
     </section>`;
+  if(t&&t.kind==='chapter') return chapterVote(a,t);
   if(t){
     const mine=t.votes[me], by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract;
     const vb=(v,label)=>`<button type="button" data-ally="vote" data-vote="${v}" data-id="${t.id}" aria-pressed="${mine===v}" class="${mine===v?'btn-primary font-medium':btn} h-11 px-4 rounded-lg text-sm">${label}</button>`;
@@ -217,6 +224,7 @@ function tripPanel(a){
   }
   const dest=destinations(a.system);
   if(!dest.length) return '';
+  if(a.chapter) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Viajar</div><p class="text-slate-400 text-xs mt-2">Podréis proponer viajes cuando termine el capítulo en curso.</p></section>`;
   const solo=a.members.length===1;
   const cards=dest.map(d=>`<li class="${row}">
       <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-semibold text-slate-100">${escapeHtml(d.art+d.name)}</span>
@@ -231,17 +239,100 @@ function tripPanel(a){
     </section>`;
 }
 
-// Lo que hace tu partida con la foto: si la alianza zarpó contigo dentro, saltas con ella.
+/* ---------- capítulos de historia en grupo (fase 6; solo con TRAVEL_ON) ---------- */
+
+const chTitle=(sys,n)=>escapeHtml(chapterOf(sys,n)?.title||'');
+const finaleTag=(sys,n)=>isFinale(sys,n)?tag('CAPÍTULO FINAL','border-amber-600 text-amber-300'):'';
+const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya · +${Math.round(SPEED_BONUS*100)} % de ¢ si llegáis en ${chapterWindow(sys,n)} días`;
+
+// El capítulo siguiente de la alianza, para proponerlo.
+function storyPanel(a){
+  const sys=sysOf(a.system), total=sys.story?.length||0;
+  if(!total) return '';
+  const done=a.story?.[a.system]||0, n=done+1;
+  if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p></section>`;
+  const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping();
+  return `<section class="panel p-4 sm:p-5 border-violet-900">
+      <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: ${escapeHtml(ch.title)}</h3>${finaleTag(a.system,n)}</div>
+      <p class="text-sm text-slate-300 mt-1">${escapeHtml(ch.flavor)}</p>
+      <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(a.system,n)}</p>
+      <div class="flex flex-wrap items-center gap-2 mt-3">
+        ${away?'<span class="mono text-[11px] text-slate-400">Podrás proponerlo cuando llegues.</span>':confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
+      </div>
+      <p class="text-slate-400 text-xs mt-3">Los capítulos son de toda la alianza: se votan como un viaje y los que dicen que sí reúnen una sola cuota entre todos. Quien no va sigue en la alianza, y la historia avanza para todos.</p>
+    </section>`;
+}
+
+function chapterVote(a,t){
+  const me=cloud.user.id, mine=t.votes[me], by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract, sys=t.to, ch=chapterOf(sys,t.chapter);
+  const vb=(v,label)=>`<button type="button" data-ally="vote" data-vote="${v}" data-id="${t.id}" aria-pressed="${mine===v}" class="${mine===v?'btn-primary font-medium':btn} h-11 px-4 rounded-lg text-sm">${label}</button>`;
+  return `<section class="panel p-4 sm:p-5 border-violet-900">
+      <div class="sys-label">Capítulo en votación</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${t.chapter}: ${chTitle(sys,t.chapter)}</h3>${finaleTag(sys,t.chapter)}</div>
+      <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · se cierra en ${hoursLeft(t.closesAt)}</p>
+      ${ch?`<p class="text-sm text-slate-300 mt-2">${escapeHtml(ch.flavor)}</p>`:''}
+      <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(sys,t.chapter)}</p>
+      <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${t.votes[m.id]?voteTag[t.votes[m.id]]:'<span class="mono text-[11px] text-slate-500">sin votar</span>'}</li>`).join('')}</ul>
+      <div class="flex flex-wrap items-center gap-2 mt-4">${vb('yes','Sí, voy')}${vb('no','No')}
+        ${t.proposedBy===me?`<span class="ml-auto">${confirmBtns('withdraw','Retirar propuesta','¿Retirar la propuesta?')}</span>`:''}</div>
+      ${mine==='yes'&&c&&!isGroup(c)?`<p class="text-[12px] text-amber-200 mt-3">Tu misión ${escapeHtml(c.topic)} se cancelará al salir: cobras la parte hecha.</p>`:''}
+      <p class="text-slate-400 text-xs mt-3">${a.founderId===me?'Tienes la última palabra: si votas que no, no hay capítulo.':'Sin el sí del fundador no hay capítulo.'} Si todos dicen que sí, salís en ese momento; si más de la mitad dice que no, se cancela. Al cerrarse, si el fundador ha dicho que sí, salen los del sí. Quien diga que no o no vote se queda ${escapeHtml(sysPrep(sysOf(sys),'en'))} y sigue en la alianza.</p>
+    </section>`;
+}
+
+// El capítulo en curso: la barra de todos y lo que lleva cada uno. Lo tuyo,
+// de tu partida, que puede ir por delante de lo enviado.
+function chapterPanel(a){
+  const ch=a.chapter, me=cloud.user.id, c=state.ship.contract, mineLocal=isGroup(c)&&c.group===ch.id;
+  const pts=(m)=>m.id===me&&mineLocal?Math.min(c.progress,ch.quota):m.points;
+  const total=Math.round(ch.crew.reduce((s,m)=>s+pts(m),0)*100)/100, pct=Math.min(100,Math.round(total/ch.quota*100));
+  const going=ch.crew.some(m=>m.id===me&&!m.left);
+  return `<section class="panel p-4 sm:p-5 border-violet-800">
+      <div class="sys-label">Capítulo en curso</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${ch.chapter}: ${chTitle(ch.system,ch.chapter)}</h3>${finaleTag(ch.system,ch.chapter)}</div>
+      <div class="flex items-center gap-2 mt-3">
+        <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Progreso del capítulo" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-violet-400 rounded-full" style="width:${pct}%"></div></div>
+        <span class="mono text-sm text-violet-200">${fmtPts(total)}/${ch.quota}</span>
+      </div>
+      <ul class="mt-3 space-y-1.5">${ch.crew.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}<span class="mono text-[11px] ml-auto ${m.left?'text-slate-500':'text-slate-300'}">${fmtPts(pts(m))} puntos${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
+      <p class="text-slate-400 text-xs mt-3">${going?'Lo que haces suma a la barra de todos. Termina para todos a la vez, al reunir la cuota, y cada uno cobra la paga entera.':'No vas en este capítulo. Cuando termine, la historia avanza para toda la alianza.'}</p>
+    </section>`;
+}
+const fmtPts=(v)=>String(Math.round(v*10)/10).replace('.',',');
+
+const CHAPTER_TOAST={ go:'La alianza sale al capítulo: ¡en marcha!', done:'Capítulo completado ✓', cancel:'El capítulo se ha cancelado', gone:'Ya no vas en el capítulo' };
+// Lo que hace tu partida con la foto: si la alianza zarpó contigo dentro, saltas
+// con ella; si salió a un capítulo contigo, sales; si terminó, cobras.
 function followAlliance(){
   if(!TRAVEL_ON||!cloud.user||ally.status!=='ready') return;
-  const a=ally.data&&ally.data.alliance; if(!a) return;
+  const a=ally.data&&ally.data.alliance;
+  if(!a){ if(leftAlliance()){ save(); render(); toast(CHAPTER_TOAST.gone); } return; }
   const me=a.members.find(m=>m.id===cloud.user.id); if(!me) return;
-  const had=state.ship.trip;
-  if(!followJump(a.jump,me.joinedAt)){ if(state.ship.trip!==had) save(); return; }
-  checkContractEnd();   // con la app cerrada puede que ya hayáis llegado
-  save(); render();
-  toast('La alianza zarpa '+sysPrep(sysOf(a.jump.to),'a'));
+  const had=state.ship.trip, hadCh=state.ship.chapter;
+  const jumped=followJump(a.jump,me.joinedAt);
+  if(jumped) checkContractEnd();   // con la app cerrada puede que ya hayáis llegado
+  const ev=followChapter(a,cloud.user.id);
+  if(jumped||ev){ save(); render(); }
+  else if(state.ship.trip!==had||state.ship.chapter!==hadCh) save();
+  if(jumped) toast('La alianza zarpa '+sysPrep(sysOf(a.jump.to),'a'));
+  if(CHAPTER_TOAST[ev]) toast(CHAPTER_TOAST[ev],ev==='done'?'win':undefined);
 }
+// Tus puntos del capítulo: se envía tu total cuando no coincide con lo que sabe
+// el servidor. Sin conexión esperan en la partida (son el avance del contrato).
+let pushing=false;
+async function syncChapter(){
+  if(!TRAVEL_ON||pushing||!cloud.user||ally.status!=='ready') return;
+  const send=pointsToSend(ally.data.alliance,cloud.user.id); if(!send) return;
+  pushing=true;
+  const res=await allyAct('/chapter/progress',send);
+  pushing=false;
+  if(!res.ok&&res.error==='network') return;
+  if(!res.ok) await loadAlly();
+  followAlliance();
+  if(uiMode==='alliance') renderAlliance();
+}
+
 // Recién entrado: si la alianza está en otro sistema, saltas hasta ella.
 function afterJoin(){
   if(!TRAVEL_ON) return;
@@ -339,6 +430,7 @@ export function init(){
   // punto de aviso; dentro, para el progreso de cada uno. El chat va aparte.
   setInterval(()=>{ if(cloud.user&&!document.hidden) refreshAlliance(); },BG_POLL_MS);
   onShareShown(paintProgress);
+  onShareSync(syncChapter);
   initChat(body,{
     onGone:()=>{ toast('Ya no estás en esa alianza'); refreshAlliance(); },   // expulsado o disuelta
     onRoster:refreshAlliance,                                                // alguien ha entrado o salido
@@ -352,10 +444,11 @@ export function init(){
     if(a==='no'){ ui.confirm=null; return renderAlliance(); }
     if(a==='yes'){
       const k=ui.confirm||'';
-      if(k==='leave'){ if(await act('/leave',null,'Has salido de la alianza')) resetSearch(); }
+      if(k==='leave'){ if(await act('/leave',null,'Has salido de la alianza')){ resetSearch(); if(leftAlliance()){ save(); render(); } } }
       else if(k==='disband'){ if(await act('/disband',null,'Alianza disuelta')) resetSearch(); }
       else if(k.startsWith('kick:')) await act('/kick',{userId:k.slice(5)},'Expulsado de la alianza');
       else if(k.startsWith('trip:')) await act('/trip',{to:k.slice(5)},'Viaje propuesto ✓');
+      else if(k==='chapter') await act('/chapter',null,'Capítulo propuesto ✓');
       else if(k==='withdraw') await act('/trip/withdraw',null,'Propuesta retirada');
       return;
     }
@@ -382,6 +475,6 @@ export function init(){
     if(name.length<3){ toast(ERR.bad_name); return; }
     // Nace donde estás (o adonde vas, si estás saltando).
     const c=state.ship.contract;
-    await act('',{name,system:jumping()?c.to:state.ship.system},'Alianza fundada ✓');
+    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story},'Alianza fundada ✓');
   });
 }

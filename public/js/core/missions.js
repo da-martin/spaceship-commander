@@ -119,7 +119,7 @@ export function stormLoss(h,day=todayStr()){
   return {c:c.id,n};
 }
 export function stormUndo(x){ const c=state.ship.contract; if(x&&c?.id===x.c) c.progress=r2(c.progress+x.n); }
-function rollMats(days,D){
+export function rollMats(days,D){
   const mats={}, units=1+Math.floor(Math.random()*3)+Math.floor(days/3)+D.mats;
   for(let i=0;i<units;i++){ const k=pick(MATS); mats[k]=(mats[k]||0)+1; }
   return mats;
@@ -134,20 +134,11 @@ export function genOpenOffer(day,safe=false){
   const mats=rollMats(S.days,D), [tlo,thi]=OFFER_TTL;
   return {id:uid(),kind:'open',mid:m.id,topic:m.topic,flavor:m.flavor,size,window:S.days,threat:threatFor(m.topic),traits:rollTraits(diff),quota,diff,reward:{mc,mats},urgent:false,postedOn:day,expiresOn:addDays(day,tlo+Math.floor(Math.random()*(thi-tlo+1))-1)};
 }
-// Historia del sistema: el capítulo pendiente llega al tablón como misión sin plazo,
-// media y de dificultad normal. No caduca ni ocupa hueco, y vuelve si se abandona.
-export const STORY_TTL='9999-12-31';
-export const storyDone=(id=state.ship.system)=>state.ship.story[id]||0;
-export const nextChapter=()=>here().story[storyDone(here().id)]||null;
-export function storyOffer(day=todayStr()){
-  const ch=nextChapter(); if(!ch) return null;
-  const S=SIZES.mid, D=DIFFS.normal, quota=S.pts;
-  return {id:uid(),kind:'open',story:true,chapter:ch.chapter,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:S.days,threat:threatFor(ch.topic),quota,diff:'normal',
-    reward:{mc:Math.round(quota*12*D.pay),mats:rollMats(S.days,D)},urgent:false,postedOn:day,expiresOn:STORY_TTL};
-}
-// Las ofertas que ocupan hueco en el tablón (las de historia, no).
+// Historia del sistema: sus capítulos ya no llegan al tablón. Son de la alianza
+// y se proponen y se votan como un viaje (core/chapters.js).
+// Las ofertas que ocupan hueco en el tablón (las de historia, que ya no llegan, no contaban).
 export const slotsUsed=(b=state.ship.board)=>b.offers.filter(o=>!o.story).length;
-// Al aceptar un capítulo, su relato de entrada va a la bitácora.
+// Al aceptar un capítulo (de los de antes, aceptados en solitario), su relato de entrada va a la bitácora.
 export function onAccepted(c){
   const m=c?.story&&MISSION_BY_ID[c.mid];
   if(m) logShip({kind:'mission',tone:'info',title:`Capítulo ${m.chapter}: ${m.title}`,story:m.brief||null});
@@ -192,8 +183,6 @@ export function tickBoard(){
     at=end; if(at>=now) break;
   }
   b.sigAt=now;
-  const ch=nextChapter();
-  if(ch&&!b.offers.some(o=>o.story)&&state.ship.contract?.mid!==ch.id){ const o=storyOffer(todayStr(new Date(now))); b.offers.unshift(o); }
 }
 // aviso de lo que llegó o caducó desde el último aviso (en misión se acumula hasta volver)
 export function takeBoardNews(){

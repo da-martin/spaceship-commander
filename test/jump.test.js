@@ -3,7 +3,7 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { CREW_XP_DAY } from '../public/js/config.js';
-import { checkContractEnd, contractFrom, docked, onAccepted, slotsUsed, STORY_TTL, tickBoard } from '../public/js/core/missions.js';
+import { checkContractEnd, contractFrom, docked, onAccepted, slotsUsed, tickBoard } from '../public/js/core/missions.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { allianceTarget, arrive, followJump, joinAlliance, jumping, startJump } from '../public/js/core/travel.js';
 import { normShip } from '../public/js/store.js';
@@ -150,8 +150,8 @@ test('la llegada: nuevo sistema, informe con la cita y el relato, y una transmis
   assert.equal(last.big, true);
   assert.equal(last.quote, ZETA.quote);
   assert.equal(last.story, ZETA.intro);
-  const ids = new Set([...ZETA.missions, ...ZETA.story].map((m) => m.id));
-  assert.ok(s.ship.board.offers.length >= 2);   // la transmisión y el capítulo 1
+  const ids = new Set(ZETA.missions.map((m) => m.id));
+  assert.equal(s.ship.board.offers.length, 1);   // la transmisión (el capítulo 1 se propone en la alianza)
   for (const o of s.ship.board.offers) assert.ok(ids.has(o.mid), o.mid);
   assert.equal(s.ship.crew[0].xp, 3 * CREW_XP_DAY);
 });
@@ -181,59 +181,29 @@ test('de vuelta al Sistema Madre, con sus fragmentos de regreso', () => {
   assert.equal(L[5].quote, null);
 });
 
-/* ---------- la historia del sistema en el tablón ---------- */
-const storyOffers = (s) => s.ship.board.offers.filter((o) => o.story);
+/* ---------- la historia ya no está en el tablón ---------- */
 
-test('en un sistema con historia, el capítulo pendiente está en el tablón: no caduca ni ocupa hueco', () => {
+test('en un sistema con historia, los capítulos no llegan al tablón: se proponen en la alianza', () => {
   const s = ready();
   s.ship.system = 'zeta';
-  tickBoard();
-  const [o] = storyOffers(s);
-  assert.equal(o.mid, 'zr-h01');
-  assert.equal(o.chapter, 1);
-  assert.equal(o.kind, 'open');
-  assert.equal(o.expiresOn, STORY_TTL);
-  assert.equal(slotsUsed(), s.ship.board.offers.length - 1);
-  mock.timers.tick(20 * 24 * H);
-  tickBoard();
-  assert.equal(storyOffers(s).length, 1);
-  assert.equal(storyOffers(s)[0].id, o.id);
+  for (let i = 0; i < 5; i++) { mock.timers.tick(24 * H); tickBoard(); }
+  assert.ok(s.ship.board.offers.length > 0);
+  assert.equal(s.ship.board.offers.filter((o) => o.story).length, 0);
+  assert.equal(slotsUsed(), s.ship.board.offers.length);
 });
 
-test('al completar un capítulo llega el siguiente; al abandonarlo vuelve el mismo', () => {
+test('un capítulo aceptado en solitario antes del cambio se termina como antes', () => {
   const s = ready();
   s.ship.system = 'zeta';
-  tickBoard();
-  let o = storyOffers(s)[0];
-  s.ship.contract = contractFrom(o); s.ship.board.offers = s.ship.board.offers.filter((x) => x.id !== o.id);
+  const o = { id: 'h', kind: 'open', story: true, chapter: 1, mid: 'zr-h01', topic: 'Transporte', flavor: 'x', size: 'mid', window: 4, quota: 30, diff: 'normal',
+    reward: { mc: 360, mats: {} }, urgent: false, postedOn: '2026-11-14', expiresOn: '9999-12-31' };
+  s.ship.contract = contractFrom(o);
   onAccepted(s.ship.contract);
-  assert.equal(s.ship.log.at(-1).title, 'Capítulo 1: Carga pesada');
   assert.equal(s.ship.log.at(-1).story, ZETA.story[0].brief);
-  tickBoard();
-  assert.equal(storyOffers(s).length, 0);   // el capítulo en curso no se repite
-  addEffort(o.quota);
+  addEffort(30);
+  assert.equal(s.ship.contract, null);
   assert.equal(s.ship.story.zeta, 1);
   assert.ok(s.ship.log.some((e) => e.title === 'Capítulo 1 completado: Carga pesada'));
-  tickBoard();
-  o = storyOffers(s)[0];
-  assert.equal(o.mid, 'zr-h02');
-  s.ship.contract = contractFrom(o); s.ship.board.offers = s.ship.board.offers.filter((x) => x.id !== o.id);
-  s.ship.contract = null;   // abandonada
-  tickBoard();
-  assert.equal(storyOffers(s)[0].mid, 'zr-h02');
-});
-
-test('al terminar la historia no llegan más capítulos, y en el Sistema Madre nunca hay', () => {
-  const s = ready();
-  s.ship.system = 'zeta';
-  s.ship.story.zeta = ZETA.story.length;
-  tickBoard();
-  assert.equal(storyOffers(s).length, 0);
-  s.ship.system = HOME;
-  s.ship.story = {};
-  s.ship.board.offers = [];
-  for (let i = 0; i < 5; i++) { mock.timers.tick(24 * H); tickBoard(); }
-  assert.equal(storyOffers(s).length, 0);
 });
 
 test('la partida guarda el salto en curso y la historia; descarta lo que no existe', () => {
@@ -245,8 +215,9 @@ test('la partida guarda el salto en curso y la historia; descarta lo que no exis
   assert.equal(sh.contract.told, 1);
   assert.deepEqual(sh.story, { zeta: 3 });
   assert.equal(normShip({ contract: { ...s.ship.contract, to: 'atlantida' } }).contract, null);
-  const bad = { id: 'b', kind: 'open', story: true, mid: 'exp-nebulosa', quota: 5, reward: { mc: 1 }, postedOn: '2026-11-14', expiresOn: STORY_TTL };
-  assert.deepEqual(normShip({ board: { offers: [bad] } }).board.offers, []);
+  // las ofertas de historia del tablón ya no existen: los capítulos se proponen en la alianza
+  const old = { id: 'b', kind: 'open', story: true, chapter: 1, mid: 'zr-h01', quota: 5, reward: { mc: 1 }, postedOn: '2026-11-14', expiresOn: '9999-12-31' };
+  assert.deepEqual(normShip({ board: { offers: [old] } }).board.offers, []);
 });
 
 /* ---------- la alianza lanza el salto (fase 4) ---------- */

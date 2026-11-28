@@ -4,12 +4,14 @@ import { CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, MODS, REP_DA
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, returnHome } from '../core/crew.js';
 import { armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
+import { isGroup } from '../core/chapters.js';
 import { isJump } from '../core/travel.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
 import { pickLeg } from '../core/route.js';
 import { buyPrice, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { dropFocusRef } from '../features/focus.js';
+import { allyAct } from '../sync/alliance.js';
 import { emit } from '../core/events.js';
 import { save, state } from '../store.js';
 import { render } from './commander.js';
@@ -95,12 +97,21 @@ export function toggleShield(){
   if(!armShield(on)) return;
   save(); render(); toast(on?'Escudo activado: bloqueará el próximo impacto':'Escudo desactivado: sigue cargado');
 }
-export function abandonContract(){
+// Un capítulo en grupo se abandona primero en el servidor (lo tuyo sigue
+// contando y la cuota baja la parte de quien se va); sin conexión, no se puede.
+const LEAVE_ERR={ network:'Para abandonar un capítulo en grupo hace falta conexión.', no_chapter:'El capítulo ya ha terminado: espera a que llegue el resultado.', not_crew:'Ya no vas en ese capítulo.' };
+export async function abandonContract(){
   const c=state.ship.contract; if(!c||isJump(c)) return;   // el salto no se puede abandonar
+  if(isGroup(c)){
+    const res=await allyAct('/chapter/leave',{tripId:c.group});
+    if(!res.ok&&res.error!=='not_crew'){ toast(LEAVE_ERR[res.error]||LEAVE_ERR.network); return; }
+    if(state.ship.contract!==c) return;   // mientras tanto llegó otra cosa
+    state.ship.chapter=c.group;
+  }
   tickBoard();
   if(c.urgent) failUrgent(addDays(todayStr(),REP_DAYS-1));
   state.ship.contract=null; const r=[returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
-  toast((c.urgent?'Misión urgente abandonada · reputación dañada':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
+  toast((c.urgent?'Misión urgente abandonada · reputación dañada':isGroup(c)?'Capítulo abandonado · lo que aportaste sigue contando':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
 }
 export function sweep(){
   if(!docked()||!missionsUnlocked()) return;

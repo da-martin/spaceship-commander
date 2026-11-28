@@ -66,7 +66,10 @@ async function syncProgress(){
 
 // Tras cada guardado: se agrupan los toques seguidos en un solo envío.
 export function scheduleShare(){ if(!cloud.user) return; clearTimeout(timer); timer=setTimeout(shareSync,2000); }
-// Con la foto de la alianza recién cargada, o al volver la red.
-export function shareSync(){ flushEvents(); syncProgress(); }
+// Con la foto de la alianza recién cargada, o al volver la red. `onSync` lo
+// pone alliance-view: envía tus puntos del capítulo en grupo, si los hay.
+let onSync=()=>{};
+export function shareSync(){ flushEvents(); syncProgress(); onSync(); }
+export function onShareSync(fn){ onSync=fn; }
 // alliance-view repinta el progreso cuando el tuyo se ha publicado.
 export function onShareShown(fn){ onShown=fn; }

@@ -3,7 +3,8 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { HEAVY_P, HEAVY_P_ART, TRAITS } from '../public/js/config.js';
-import { armShield, contractFrom, genOpenOffer, heavyP, missionNight, rollTraits, storyOffer, traitMult } from '../public/js/core/missions.js';
+import { armShield, contractFrom, genOpenOffer, heavyP, missionNight, rollTraits, traitMult } from '../public/js/core/missions.js';
+import { chapterContract } from '../public/js/core/chapters.js';
 import { negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
@@ -35,8 +36,7 @@ test('fácil trae un rasgo favorable; normal, uno neutro o adverso; difícil, do
 test('las ofertas sin plazo traen rasgos; los capítulos de historia, no', () => {
   const s = fresh();
   for (let i = 0; i < 20; i++) assert.ok(genOpenOffer('2026-11-14').traits.length >= 1);
-  s.ship.system = 'zeta';
-  assert.equal(storyOffer('2026-11-14').traits, undefined);
+  assert.equal(chapterContract('zeta', 1, 't1', 50).traits, undefined);
 });
 
 test('al aceptar una con rasgos, empieza a contar los puntos de cada día', () => {

@@ -1,0 +1,139 @@
+/* Capítulos de historia en grupo (docs/plan-viajes.md, fase 6).
+ *
+ * La historia de cada sistema es de la alianza: un capítulo se propone y se
+ * vota como un viaje, y los que dicen que sí salen juntos y reúnen una sola
+ * cuota entre todos. El servidor lleva la cuenta y decide cuándo se termina;
+ * aquí se aplica a tu partida lo que dice su foto:
+ *
+ * - la salida: tu misión en curso se cancela cobrando la parte hecha y empieza
+ *   el contrato del capítulo (`group` es el id de la propuesta);
+ * - la cuota y lo que lleva cada uno, para pintar la barra compartida;
+ * - el final: cada participante cobra la paga entera del capítulo;
+ * - la historia de la alianza, que pasa a ser la tuya.
+ *
+ * `c.progress` es solo lo tuyo (así deshacer, Motores y demás funcionan como en
+ * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
+ * guarda: lo hace quien lo llama. */
+import { DIFFS, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
+import { returnHome } from './crew.js';
+import { logShip } from './log.js';
+import { contractFrom, finishContract, logBoardNews, missionStory, rollMats } from './missions.js';
+import { addXP } from './rewards.js';
+import { herePrep } from './ship.js';
+import { isJump } from './travel.js';
+import { state } from '../store.js';
+import { SYSTEMS } from '../systems.js';
+import { fmtEf, todayStr, uid } from '../util.js';
+
+export const isGroup=(c)=>!!c?.group;
+export const isFinale=(sys,n)=>n>=(SYSTEMS[sys]?.story.length||0);
+// Cuota por participante y días de la bonificación de rapidez del capítulo `n` de `sys`.
+export const chapterPts=(sys,n)=>isFinale(sys,n)?STORY_FINAL_PTS:STORY_PTS;
+export const chapterWindow=(sys,n)=>isFinale(sys,n)?STORY_FINAL_WINDOW:STORY_WINDOW;
+export const chapterOf=(sys,n)=>SYSTEMS[sys]?.story[n-1]||null;
+// El capítulo que toca en el sistema en el que estás, o null si ya no quedan.
+export const nextChapter=(sys=state.ship.system)=>chapterOf(sys,(state.ship.story[sys]||0)+1);
+
+// Lo que lleva la barra: lo tuyo más lo de los demás (en un capítulo en grupo).
+export const othersPts=(c)=>(c?.crew||[]).reduce((a,m)=>a+(m.me?0:m.points),0);
+export const missionTotal=(c)=>isGroup(c)?Math.round((othersPts(c)+c.progress)*100)/100:c.progress;
+
+// El contrato del capítulo `n` de `sys`, que sale a la hora del servidor. La
+// paga es la de la cuota de una persona (no se multiplica ni se reparte); la
+// cuota de la barra es la compartida.
+export function chapterContract(sys,n,t,quota,now=new Date()){
+  const ch=chapterOf(sys,n); if(!ch) return null;
+  const pts=chapterPts(sys,n), D=DIFFS.normal;
+  const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
+    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(SIZES.mid.days,D)},urgent:false,
+    postedOn:todayStr(now),expiresOn:todayStr(now)};
+  const c=contractFrom(o,now);
+  delete c.postedOn; delete c.expiresOn;
+  c.crew=[];
+  return c;
+}
+
+// La foto dice quién va y cuánto lleva; lo tuyo se marca (`me`) y se cuenta
+// aparte, porque lo de tu partida puede ir por delante de lo enviado.
+const crewOf=(ch,me)=>ch.crew.map(m=>({name:String(m.name||''),points:+m.points||0,left:!!m.left,...(m.id===me?{me:true}:{})}));
+
+// Sales al capítulo: la misión en curso se cancela sin penalización (se cobra
+// la parte hecha, como al zarpar) y su relato de entrada va a la bitácora.
+function depart(ch,me){
+  const sh=state.ship, now=new Date(ch.departedAt), lines=[];
+  let rew=null;
+  const c=sh.contract;
+  if(c){
+    rew=finishContract(c.quota>0?Math.min(1,c.progress/c.quota):0);
+    lines.push(`Misión ${c.topic} cancelada con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha, sin daño a la reputación.`);
+  }
+  const k=chapterContract(ch.system,ch.chapter,ch.id,ch.quota,now); if(!k) return null;
+  k.crew=crewOf(ch,me);
+  sh.contract=k;
+  const m=MISSION_BY_ID[k.mid];
+  logShip({kind:'mission',big:true,tone:'info',title:`Capítulo ${ch.chapter}: ${m.title}`,story:m.brief||null,rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,
+    lines:[...lines,`La alianza sale en grupo: ${ch.crew.map(x=>x.name).join(', ')}. Reunís ${ch.quota} puntos entre todos.`]});
+  return k;
+}
+
+// Terminado: cada participante cobra la paga entera, con la bonificación si la
+// alianza llegó a tiempo, y la historia avanza.
+function finish(c,ch){
+  const sh=state.ship, fast=!!c.bonusAt&&ch.doneAt<c.bonusAt, m=MISSION_BY_ID[c.mid];
+  const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
+  const end=isFinale(ch.system,ch.chapter);
+  logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
+    lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
+  logBoardNews();
+}
+
+// Se acabó sin ti (lo abandonaste en otro dispositivo, saliste de la alianza o
+// abandonaron todos): vuelves sin cobrar, como al abandonar.
+export function dropChapter(why){
+  const sh=state.ship, c=sh.contract; if(!isGroup(c)) return false;
+  sh.contract=null;
+  const m=MISSION_BY_ID[c.mid];
+  logShip({kind:'mission',tone:'warn',title:`Capítulo ${c.chapter} abandonado: ${m?.title||c.topic}`,lines:[why,'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
+  return true;
+}
+
+// Aplica a tu partida la foto de la alianza (`a`, con `story` y `mine`); `me`
+// es tu id. Devuelve qué pasó: 'go' (sales), 'done' (terminado y cobrado),
+// 'cancel' o 'gone' (se acabó sin cobrar), 'quota' (cambió la barra), 'story'
+// (solo la historia) o null.
+export function followChapter(a,me){
+  const sh=state.ship;
+  let out=null;
+  if(a.story&&typeof a.story==='object'){
+    const st=Object.fromEntries(Object.entries(a.story).filter(([k,n])=>Object.hasOwn(SYSTEMS,k)&&Number.isInteger(n)&&n>0));
+    if(JSON.stringify(st)!==JSON.stringify(sh.story)){ sh.story=st; out='story'; }
+  }
+  const ch=a.mine, mine=ch&&ch.crew.find(m=>m.id===me);
+  // La salida, una vez (sh.chapter guarda el último aplicado). Si con la app
+  // cerrada el capítulo ya terminó, se sale y se cobra a la vez.
+  if(ch&&sh.chapter!==ch.id&&!isJump(sh.contract)&&!isGroup(sh.contract)){
+    sh.chapter=ch.id;
+    if(mine&&!mine.left&&ch.status!=='cancelled'&&depart(ch,me)) out='go';
+  }
+  const c=sh.contract; if(!isGroup(c)) return out;
+  if(!ch||ch.id!==c.group||!mine||mine.left){ dropChapter('Ya no vas en el capítulo de la alianza.'); return 'gone'; }
+  if(ch.status==='done'){ finish(c,ch); return 'done'; }
+  if(ch.status==='cancelled'){ dropChapter('Todos lo han abandonado: el capítulo se cancela.'); return 'cancel'; }
+  const crew=crewOf(ch,me);
+  if(c.quota!==ch.quota||JSON.stringify(crew)!==JSON.stringify(c.crew)){ c.quota=ch.quota; c.crew=crew; out=out||'quota'; }
+  return out;
+}
+
+// Sin alianza (te expulsaron o se disolvió), el capítulo en curso se acaba.
+export const leftAlliance=()=>dropChapter('Ya no estás en la alianza: abandonas el capítulo.');
+
+// Lo que tu partida tiene que enviar: tu total en el capítulo, como mucho la
+// cuota, si no coincide con lo que ya sabe el servidor. null si no hay nada.
+export function pointsToSend(a,me){
+  const c=state.ship.contract, ch=a?.mine;
+  if(!isGroup(c)||!ch||ch.id!==c.group||ch.status!=='sailing') return null;
+  const mine=ch.crew.find(m=>m.id===me); if(!mine||mine.left) return null;
+  const want=Math.min(c.progress,ch.quota);
+  return Math.abs(want-mine.points)>1e-9?{tripId:ch.id,points:want}:null;
+}
