@@ -132,11 +132,16 @@ Cada escenario se juega de una forma distinta y da protagonismo a roles distinto
 | Estación abandonada | 10 · 10 · 11 · 11 | ~78 % |
 | Mundo selvático | 10 · 12 · 12 · 11 | ~68 % (~72 % con Navegación y Prospección; ~54 % con un escuadrón mal elegido) |
 | Puerto franco | 11 · 12 · 13 · 12 | ~61 % (~64 % con Comercio, Instrucción e Intendencia; ~54 % con uno mal elegido) |
+| Cinturón de asteroides | 10 · 12 · 13 · 12 | ~52 % (~58 % con Navegación, Prospección y Pilotaje; ~33 % con uno mal elegido) |
+| Luna helada | 11 · 12 · 12 · 12 | ~47 % (~47 % con Intendencia, Ingeniería y Mantenimiento; ~32 % con uno mal elegido) |
 
 - Cada paso de cada jefe pide un rol de serie y alguno de los protagonistas de su escenario: así el escuadrón temático puede en los 3 pasos y rinde al menos como el de serie.
 - Con dos dados el jefe pesa mucho: subirle un punto al del Puerto lo baja al ~42 %. Por eso la progresión es algo más suave que con un dado.
+- La Luna helada tiene dificultades parecidas a las del Cinturón y aun así es la más dura: lo que la hace difícil es lo que se pierde por el camino (opciones seguras de −2 suministros o −1 de vida a todos), no las tiradas. Con el jefe a 13 bajaba al ~27 %.
+- Los eventos salen al azar y en cualquier orden, así que ninguno puede dar por hecho que va antes o después de otro, y lo que pasa en un evento se queda en esa sala: solo pasan a la siguiente la vida, los suministros y los holoobjetos.
+- Dos o tres eventos de cada escenario anuncian al jefe, y alguno da una pista para uno de sus pasos.
 
-- Contenido de cada escenario: [Estación](holocubierta-estacion.md) · [Selva](holocubierta-selva.md) · [Puerto](holocubierta-puerto.md).
+- Contenido de cada escenario: [Estación](holocubierta-estacion.md) · [Selva](holocubierta-selva.md) · [Puerto](holocubierta-puerto.md) · [Cinturón](holocubierta-cinturon.md) · [Luna](holocubierta-luna.md).
 
 ### Formato
 
@@ -194,6 +199,8 @@ En la pantalla de entrada:
 | Encuesta cancelada | Vence a CUSTOD-IA. |
 | Extracción en el valle | Vence a la Madre del Valle. |
 | Salvoconducto | Vence a la Síndica. |
+| Bandera arriada | Vence a la capitana Vara Kessel. |
+| Después de la tormenta | Vence a la Tormenta Blanca. |
 
 ## Pantallas
 
@@ -243,7 +250,7 @@ Sin cargas, el botón dice cuántos puntos de esfuerzo faltan para la próxima: 
 - **Energía**: cargas con 0, 2,9, 3, 6, 9 y 12 puntos; tope diario; tope del banco; desmarcar y volver a marcar no da cargas extra; cambio de día.
 - **Tiradas**: bono por rol y nivel; éxito, éxito con coste y fallo en los límites; tripulante desconectado no puede tirar.
 - **Eventos**: todos tienen el formato correcto; cada rol aparece en al menos 20; ids únicos; 20 por escenario; cada evento tiene una opción de rol de serie o una segura.
-- **Equilibrio**: 1.000 simulaciones con un jugador automático razonable (`test/rpg-policy.js`). Con el escuadrón de serie: Estación entre el 67 % y el 87 %, Selva entre el 58 % y el 78 %, Puerto entre el 50 % y el 70 %, y cada uno por debajo del anterior. En la Selva y el Puerto, con todos los tripulantes a nivel 1, el escuadrón temático gana al menos como el de serie y uno mal elegido gana claramente menos. Una persona gana algo menos que el jugador automático.
+- **Equilibrio**: 1.500 simulaciones con un jugador automático razonable (`test/rpg-policy.js`). Con el escuadrón de serie: Estación entre el 67 % y el 87 %, Selva entre el 58 % y el 78 %, Puerto entre el 50 % y el 70 %, Cinturón entre el 42 % y el 62 %, Luna entre el 36 % y el 56 %, y cada uno por debajo del anterior. En la Selva, el Puerto, el Cinturón y la Luna, con todos los tripulantes a nivel 1, el escuadrón temático gana al menos como el de serie y uno mal elegido gana claramente menos. Una persona gana algo menos que el jugador automático.
 - **Holoperfiles y medallas**: el plantel sigue a la tripulación a bordo (entra, asciende y sale, salvo a media simulación), último escuadrón, desbloqueos en cadena y cada medalla una sola vez.
 - **Partidas guardadas**: `normRpg()` con `undefined`, con basura y con una simulación a medias.
 
@@ -268,7 +275,9 @@ Sin cargas, el botón dice cuántos puntos de esfuerzo faltan para la próxima: 
 
 ### Fase 1c: completar
 
-- **Cinturón de asteroides** y **Luna helada** (40 eventos y 2 jefes).
+**Hecha.** Contenido en [holocubierta-cinturon.md](holocubierta-cinturon.md) y [holocubierta-luna.md](holocubierta-luna.md).
+
+- **Cinturón de asteroides** y **Luna helada** (40 eventos y 2 jefes: la capitana Vara Kessel y la Tormenta Blanca).
 
 ### Fase 2: Dados de escuadrón
 
