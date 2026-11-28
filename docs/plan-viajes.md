@@ -149,6 +149,8 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 
 Hitos como los del viaje, con el número y el título del capítulo: `chapter_propose`, `chapter_go` (salen, con quiénes van) y `chapter_done` destacan; `chapter_withdraw`, `chapter_cancel` y `chapter_leave` (quien abandona) van como avisos.
 
+Al completar el capítulo final, en lugar de `chapter_done` sale `story_done`, un hito propio y destacado: «La alianza Orión ha completado la historia de Canopo», con los nombres de quienes fueron.
+
 ### Pruebas
 
 - Las reglas de la votación son las del viaje, y quien dice que no sigue en la alianza.
@@ -158,7 +160,7 @@ Hitos como los del viaje, con el número y el título del capítulo: `chapter_pr
 - Quien entra con un capítulo en curso no se suma; salir de la alianza lo abandona.
 - No se puede proponer un viaje con un capítulo en curso, ni un capítulo durante un salto.
 - El número de capítulos por sistema del servidor coincide con `systems.js`, y su cuota por participante con `STORY_PTS` y `STORY_FINAL_PTS`.
-- El último capítulo de cada sistema pide 75 puntos por participante y los demás 50.
+- El último capítulo de cada sistema pide 75 puntos por participante y los demás 50, y al completarlo el hito es `story_done`, no `chapter_done`.
 
 ## Invitaciones entre sistemas
 
@@ -223,7 +225,7 @@ Los capítulos en grupo usan las mismas tablas (migración `0010_alliance_chapte
 - `alliances.story`: JSON con los capítulos hechos por sistema.
 - El servidor tiene su copia del número de capítulos por sistema (`SYSTEM_CHAPTERS`) y de la cuota por participante; un test comprueba que coinciden con `systems.js`, `STORY_PTS` y `STORY_FINAL_PTS`.
 - Rutas: `POST /api/alliance/chapter` (propone el siguiente y vota sí), `/chapter/progress` (`{tripId, points}`, el total de quien envía, como mucho la cuota) y `/chapter/leave`. Votar y retirar usan `/trip/vote` y `/trip/withdraw`, que valen para la propuesta abierta sea del tipo que sea. Todo detrás de la misma variable `TRAVEL_ON`.
-- `settle` también resuelve los capítulos: la votación como la del viaje, pero al salir no saca a nadie de la alianza; con un capítulo en curso, si la suma llega a la cuota lo marca hecho, avanza `alliances.story` y escribe el hito.
+- `settle` también resuelve los capítulos: la votación como la del viaje, pero al salir no saca a nadie de la alianza; con un capítulo en curso, si la suma llega a la cuota lo marca hecho, avanza `alliances.story` y escribe el hito (`story_done` si era el final).
 - La foto incluye `story`, la propuesta abierta con su `kind` y el capítulo en curso o el último terminado (`chapter`: cuota, participantes y sus puntos).
 
 En el cliente:
