@@ -108,6 +108,13 @@ test('el ascenso de rango sobrevive en la bitácora al recargar la partida', asy
   assert.equal(e.read, false);
 });
 
+test('la novedad ya entregada en la bitácora muestra el nombre nuevo de Peligro biológico', async () => {
+  const { normLog } = await import('../public/js/store.js');
+  const [e] = normLog([{ id: 'v1', at: 1, day: '2026-11-25', kind: 'vr', tone: 'info', title: 'Novedad: escenarios nuevos en VR Training',
+    lines: ['• Planeta desértico', '• Simulacro de abordaje'] }]);
+  assert.deepEqual(e.lines, ['• Planeta desértico', '• Peligro biológico']);
+});
+
 test('el interruptor de un proyecto (ocultar sus tareas) se guarda y por defecto está a la vista', async () => {
   const { normProjects } = await import('../public/js/store.js');
   const [a, b, c] = normProjects([{ id: 'a', name: 'A', hideTasks: true }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', hideTasks: 'sí' }]);

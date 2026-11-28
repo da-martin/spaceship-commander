@@ -118,11 +118,12 @@ export function normLog(a){
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)).map(e=>({
     id:String(e.id||uid()), at:num(e.at), day:typeof e.day==='string'?e.day:todayStr(), kind:e.kind,
     big:!!e.big, tone:LOG_TONES.includes(e.tone)?e.tone:'info', title:e.title,
-    lines:(Array.isArray(e.lines)?e.lines:[]).filter(x=>typeof x==='string'),
+    // «Simulacro de abordaje» pasó a llamarse «Peligro biológico»: la novedad ya entregada también
+    lines:(Array.isArray(e.lines)?e.lines:[]).filter(x=>typeof x==='string').map(x=>x.replace(/^(• )?Simulacro de abordaje$/,'$1Peligro biológico')),
     story:typeof e.story==='string'&&e.story?e.story.slice(0,900):null,
     quote:typeof e.quote==='string'&&e.quote?e.quote.slice(0,200):null,
     rew:e.rew&&typeof e.rew==='object'?{mc:num(e.rew.mc),xp:num(e.rew.xp),mats:e.rew.mats&&typeof e.rew.mats==='object'?e.rew.mats:{}}:null,
-    got:num(e.got), lost:num(e.lost), seen:!!e.seen, read:!!e.read
+    got:num(e.got), lost:num(e.lost), seen:!!e.seen, read:!!e.read, ...(e.upd?{upd:true}:{})
   })).slice(-LOG_MAX);
 }
 // Una partida nueva ya empieza con lo que anuncian las novedades: no las recibe.

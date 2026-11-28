@@ -345,7 +345,7 @@ function winBoss(r) {
     resolve(r);
   }
 }
-test('desbloqueos: en cadena hasta el Simulacro de abordaje, que no abre nada', () => {
+test('desbloqueos: en cadena hasta Peligro biológico, que no abre nada', () => {
   const r = started();
   winBoss(r);
   assert.equal(r.run.unlocked, 'selva');
@@ -446,7 +446,7 @@ const winRate = (esc, squad = SQUAD, N = 1500, seedN = 7) => {
 const pc = (x) => `${(x * 100).toFixed(1)} %`;
 test('equilibrio: cada escenario es algo más difícil que el anterior, y ninguno es imposible', () => {
   const est = winRate('estacion'), sel = winRate('selva'), pue = winRate('puerto'), cin = winRate('cinturon'), lun = winRate('luna'), des = winRate('desierto'), abo = winRate('abordaje');
-  const txt = `estación ${pc(est)}, selva ${pc(sel)}, puerto ${pc(pue)}, cinturón ${pc(cin)}, luna ${pc(lun)}, desierto ${pc(des)}, abordaje ${pc(abo)}`;
+  const txt = `estación ${pc(est)}, selva ${pc(sel)}, puerto ${pc(pue)}, cinturón ${pc(cin)}, luna ${pc(lun)}, desierto ${pc(des)}, peligro biológico ${pc(abo)}`;
   assert.ok(est >= 0.67 && est <= 0.87, txt);
   assert.ok(sel >= 0.58 && sel <= 0.78, txt);
   assert.ok(pue >= 0.5 && pue <= 0.7, txt);

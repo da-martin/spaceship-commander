@@ -90,3 +90,21 @@ test('las novedades del juego llegan una vez a las partidas que ya existían, no
   const { normLog } = await import('../public/js/store.js');
   assert.equal(normLog(s.ship.log).filter((e) => UPDATES.some((u) => u.title === e.title)).length, UPDATES.length);
 });
+
+test('las novedades del juego abren su ventana y no se dan por leídas solas', async () => {
+  const { UPDATES } = await import('../public/js/config.js');
+  const { normLog, normState, setState, state } = await import('../public/js/store.js');
+  setState(normState({ ship: { lastTick: '2026-11-13' } }));
+  processDays();
+  const news = state.ship.log.filter((e) => UPDATES.some((u) => u.title === e.title));
+  assert.equal(news.length, UPDATES.length);
+  for (const e of news) {
+    assert.equal(e.big, true);   // como un informe: ventana propia con botón, no un aviso que se va solo
+    assert.equal(e.upd, true);
+    assert.equal(e.read, false);
+  }
+  // la marca de novedad se conserva al recargar; las demás entradas no la llevan
+  const back = normLog(state.ship.log);
+  assert.equal(back.filter((e) => e.upd).length, UPDATES.length);
+  assert.equal(normLog([{ kind: 'crew', title: 'Sueldos', at: 1 }])[0].upd, undefined);
+});

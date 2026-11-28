@@ -280,7 +280,7 @@ export const UPDATES = [
     'Cinturón de asteroides',
     'Luna helada',
     'Planeta desértico',
-    'Simulacro de abordaje',
+    'Peligro biológico',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
