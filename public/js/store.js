@@ -152,6 +152,7 @@ export function normProjects(a){
     .map(p=>({id:typeof p.id==='string'&&p.id?p.id:uid(), name:p.name.trim().slice(0,80),
       due:/^\d{4}-\d{2}-\d{2}$/.test(p.due||'')?p.due:null,
       hideTasks:p.hideTasks===true,
+      ...(clampInt(p.donePast,0,1e6,0)?{donePast:clampInt(p.donePast,0,1e6,0)}:{}),
       createdAt:Number.isFinite(+p.createdAt)?+p.createdAt:Date.now()}))
     .filter(p=>!seen.has(p.id)&&seen.add(p.id));
 }
@@ -160,7 +161,7 @@ export function normState(s){
   const items=(a)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&typeof x.title==='string'):[];
   const st={tasks:items(s?.tasks),habits:items(s?.habits)};
   [...st.tasks,...st.habits].forEach(x=>{ if(typeof x.notes==='string'&&x.notes.trim()) x.notes=x.notes.slice(0,NOTES_MAX); else delete x.notes; });
-  st.habits.forEach(h=>{ if(!HABIT_TYPES.includes(h.type)) h.type='daily'; });
+  st.habits.forEach(h=>{ if(!HABIT_TYPES.includes(h.type)) h.type='daily'; const p=clampInt(h.past,0,1e6,0); if(p) h.past=p; else delete h.past; });
   // Mensuales: días del mes 1–31, sin repetir y en orden. Sin ninguno válido, pasa a diario.
   st.habits.forEach(h=>{
     if(h.type!=='monthly'){ delete h.mdays; return; }
@@ -182,7 +183,7 @@ export function normState(s){
   return st;
 }
 // contadores de la hoja de servicios que no se pueden deducir del historial (empiezan en 0 en partidas antiguas)
-export function normStats(x){ const d={missions:0,rounds:0,hires:0,urgentFails:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
+export function normStats(x){ const d={missions:0,rounds:0,hires:0,urgentFails:0,tasksPast:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
 // Usa los valores de antes de las dificultades (tarea 10, hábito 5): solo corre
 // una vez, en partidas que aún no tenían méritos.
 export function retroXP(st){

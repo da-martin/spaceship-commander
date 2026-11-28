@@ -2,6 +2,7 @@
 import { EFFORT, NOTES_MAX } from '../config.js';
 import { on } from '../core/events.js';
 import { projById, projDue } from '../core/projects.js';
+import { hasHistory } from '../core/habits.js';
 import { closeSaveModal } from '../features/saves.js';
 import { thc, thIsLinked } from '../integrations/taskhero.js';
 import { areaName, save, state } from '../store.js';
@@ -123,7 +124,7 @@ export function init(){
       if(editingId){
         const h=state.habits.find(y=>y.id===editingId);
         // El historial de uno se leería al revés en el otro: cumplimientos como caídas.
-        if((h.type==='neg')!==(type==='neg')&&Object.values(h.log||{}).some(n=>n>0)){toast('Con historial, un hábito no puede pasar de positivo a negativo ni al revés');return;}
+        if((h.type==='neg')!==(type==='neg')&&hasHistory(h)){toast('Con historial, un hábito no puede pasar de positivo a negativo ni al revés');return;}
         setThLink(setNotes(Object.assign(h,{title,priority:pri,diff:pickedDiff,type,...sched,areas})));
         if(type!=='monthly') delete h.mdays;
       }

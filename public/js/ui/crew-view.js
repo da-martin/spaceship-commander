@@ -2,6 +2,7 @@
 import { CREW_DAYS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
+import { daysDone } from '../core/habits.js';
 import { docked, missionsUnlocked } from '../core/missions.js';
 import { rankIdx, wageOf } from '../core/rewards.js';
 import { berths, berthsUsable, herePrep } from '../core/ship.js';
@@ -34,8 +35,8 @@ export function renderRank(){
   const pct=next?Math.min(100,Math.round((xp-base)/(next[1]-base)*100)):100;
   document.getElementById('rankBadge').textContent='R'+(i+1);
   document.getElementById('rankSummary').textContent=`· ${RANKS[i][0]} · ${xp} méritos`;
-  const habitDays=state.habits.reduce((a,h)=>h.type==='neg'?a:a+Object.values(h.log||{}).filter(n=>n>=1).length,0);
-  const stats=[['Tareas completadas',state.tasks.filter(x=>x.done).length],['Hábitos cumplidos',habitDays],...(missionsUnlocked()?[[st.urgentFails?`Misiones completadas · ${st.urgentFails} ${st.urgentFails===1?'urgente fallida':'urgentes fallidas'}`:'Misiones completadas',st.missions]]:[]),['Rondas Forster',st.rounds],...(crewUnlocked()?[['Tripulantes contratados',st.hires]]:[]),['Nivel de la nave',Object.values(state.ship.modules).reduce((a,m)=>a+m.lv,0)+'/'+SHIP_LV_MAX]];
+  const habitDays=state.habits.reduce((a,h)=>h.type==='neg'?a:a+daysDone(h),0);
+  const stats=[['Tareas completadas',st.tasksPast+state.tasks.filter(x=>x.done).length],['Hábitos cumplidos',habitDays],...(missionsUnlocked()?[[st.urgentFails?`Misiones completadas · ${st.urgentFails} ${st.urgentFails===1?'urgente fallida':'urgentes fallidas'}`:'Misiones completadas',st.missions]]:[]),['Rondas Forster',st.rounds],...(crewUnlocked()?[['Tripulantes contratados',st.hires]]:[]),['Nivel de la nave',Object.values(state.ship.modules).reduce((a,m)=>a+m.lv,0)+'/'+SHIP_LV_MAX]];
   document.getElementById('rankPanel').innerHTML=`
     <div class="flex items-center gap-2">
       <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Progreso hacia el siguiente rango" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-amber-400 rounded-full transition-all" style="width:${pct}%"></div></div>

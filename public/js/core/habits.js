@@ -1,4 +1,5 @@
 /* Hábitos: qué días tocan, si está hecho y la racha. */
+import { HABIT_LOG_DAYS } from '../config.js';
 import { addDays, dayParse, DOW_NAMES, listY, todayStr } from '../util.js';
 
 /* ---------- habit helpers ---------- */
@@ -23,10 +24,13 @@ export function nextScheduled(h,from=todayStr()){
   return null;
 }
 export function isDoneToday(h){ return countToday(h)>=1; }
+// Días cumplidos en total, también los ya podados (h.past, core/history.js).
+export const daysDone = (h) => (h.past||0)+Object.values(h.log||{}).filter(n=>n>=1).length;
+export const hasHistory = (h) => h.past>0||Object.values(h.log||{}).some(n=>n>0);
 // Días seguidos cumplidos entre los que tocan. Un mensual mira un año atrás: con
 // dos días al mes, 60 días no darían para una racha de más de 4.
 export function streak(h){
-  let s=0; const d=new Date(), span=h.type==='monthly'?400:60;
+  let s=0; const d=new Date(), span=h.type==='monthly'?HABIT_LOG_DAYS:60;
   for(let i=0;i<span;i++,d.setDate(d.getDate()-1)){
     const k=todayStr(d);
     if(!isScheduledOn(h,k)) continue;
