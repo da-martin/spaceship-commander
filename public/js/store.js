@@ -6,6 +6,7 @@ import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
 import { normRpg } from './rpg/state.js';
+import { ROUTE_EVENT_BY_ID } from './route-events.js';
 import { HOME, SYSTEMS } from './systems.js';
 
 export const KEY = 'spaceship-commander:v1';
@@ -41,13 +42,17 @@ export function normShip(s){
   // contratos y ofertas de antes de los viajes: todos eran misiones normales
   const kinded=(o)=>CONTRACT_KINDS[o.kind]?o:{...o,kind:'run'};
   // misiones sin plazo con tamaño (docs/plan-misiones.md): sin un tamaño conocido siguen las reglas de antes
-  // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma
+  // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma.
+  // Fase D2: `adj` (puntos de los eventos) en cada tramo, el evento pendiente del tramo en curso y los ya salidos.
   const normRoute=(rt)=>{
     if(!rt||!Array.isArray(rt.legs)||rt.legs.length<2||rt.legs.length>8) return null;
-    const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done}));
+    const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done,
+      ...(Number.isFinite(+l?.adj)&&+l.adj?{adj:Math.max(-60,Math.min(60,+l.adj))}:{})}));
     if(legs.some(l=>!l.base||!l.len)||!legs[0].kind) return null;
     const at=clampInt(rt.at,0,legs.length-1,0), pick=Array.isArray(rt.pick)?rt.pick.filter(k=>Object.hasOwn(LEG_KINDS,k)):[];
-    return {legs,at,pick:pick.length&&!legs[at].kind?pick:null};
+    const ev=rt.event, seen=[...new Set(Array.isArray(rt.seen)?rt.seen.filter(id=>Object.hasOwn(ROUTE_EVENT_BY_ID,id)):[])];
+    const event=ev&&Object.hasOwn(ROUTE_EVENT_BY_ID,ev.id??'')&&+ev.at===at?{id:ev.id,at}:null;
+    return {legs,at,pick:pick.length&&!legs[at].kind?pick:null,...(event?{event}:{}),...(seen.length?{seen}:{})};
   };
   // su amenaza (fase B): sin una amenaza conocida, sin impactos ni escudo; y sus rasgos (fase C)
   const sized=(o)=>{

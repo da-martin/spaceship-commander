@@ -1,14 +1,21 @@
-/* Rutas por etapas (docs/plan-misiones-rutas.md, fase D1): la misión sin plazo se
+/* Rutas por etapas (docs/plan-misiones-rutas.md, fases D1 y D2): la misión sin plazo se
  * divide en tramos. Al acabar cada uno, menos el último, hay un punto de ruta con
- * cartas para elegir el siguiente. `quota` es siempre la suma de los tramos. */
-import { LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_REPAIR, LEGS, MATS, MODS } from '../config.js';
+ * cartas para elegir el siguiente y, a veces, un evento. `quota` es siempre la suma de los tramos. */
+import { EVENT_P, EVENT_P_MAX, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_REPAIR, LEGS, MATS, MODS, RES, ROLES } from '../config.js';
+import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
-import { repairWorst } from './ship.js';
+import { crewActive } from './rewards.js';
+import { repairWorst, wear } from './ship.js';
+import { ROUTE_EVENT_BY_ID, ROUTE_EVENTS } from '../route-events.js';
 import { state } from '../store.js';
 import { pick, todayStr } from '../util.js';
 
 const half=(v)=>Math.max(1,Math.round(v*2)/2);   // medio punto, mínimo 1
 export const legLen=(base,kind)=>half(base*(LEG_KINDS[kind]?.mult??1));
+// Lo que mide un tramo de tipo `kind` con los puntos que le han sumado o restado los eventos
+// (`adj`). Sin elegir, como Directo. También lo que enseña cada carta.
+export const legLenOf=(l,kind=l.kind||'direct')=>half(legLen(l.base,kind)+(+l.adj||0));
+const lenOf=(l)=>legLenOf(l);
 
 // La ruta de un contrato recién aceptado: tramos iguales, el primero directo y los demás sin elegir.
 export function newRoute(c){
@@ -42,16 +49,102 @@ function legDone(c,l,i){
 }
 
 // Después de sumar a la misión: marca los tramos terminados y prepara las cartas del
-// punto de ruta. Si se termina un tramo sin elegir, cuenta como Directo.
+// punto de ruta. Si se termina un tramo sin elegir, cuenta como Directo. Si se termina con
+// un evento sin contestar, el evento se pierde. Al llegar a un punto de ruta, a veces llega
+// uno nuevo (si un avance cruza varios, solo se sortea en el último).
 export function checkLegs(c){
   const r=c?.route; if(!r) return;
+  let crossed=false;
   while(r.at<r.legs.length-1&&c.progress>=legEnd(r,r.at)){
     const l=r.legs[r.at];
     if(!l.kind){ l.kind='direct'; r.pick=null; }
+    if(r.event&&r.event.at===r.at) loseEvent(r);
     if(!l.done){ l.done=true; legDone(c,l,r.at); }
-    r.at++;
+    r.at++; crossed=true;
     if(!r.legs[r.at].kind) r.pick=legCards();
   }
+  if(crossed&&c.progress<c.quota) rollEvent(c);
+}
+
+// Eventos (fase D2) ------------------------------------------------------------------
+const evOf=(r)=>r?.event?ROUTE_EVENT_BY_ID[r.event.id]||null:null;
+export const pendingEvent=(c=state.ship.contract)=>evOf(c?.route);
+function loseEvent(r){
+  const e=evOf(r); r.event=null;
+  if(e) logShip({kind:'mission',tone:'info',title:`Señal perdida: ${e.title}`,lines:['El tramo terminó sin respuesta.']});
+}
+// Al llegar a un punto de ruta: EVENT_P de que llegue un evento que no haya salido en la misión.
+export function rollEvent(c){
+  const r=c.route; if(!r||r.event||Math.random()>=EVENT_P) return null;
+  const seen=r.seen||[], pool=ROUTE_EVENTS.filter(e=>!seen.includes(e.id)&&(e.needs!=='threat'||!!c.shield));
+  if(!pool.length) return null;
+  const e=pick(pool);
+  r.event={id:e.id,at:r.at}; r.seen=[...seen,e.id];
+  logShip({kind:'mission',tone:'info',title:`Señal en el punto de ruta: ${e.title}`,lines:[e.text,'Decide en el panel de la misión antes de terminar este tramo.']});
+  return e;
+}
+// El que actúa en una opción con rol: el de más nivel trabajando y, con el mismo nivel, el de más XP.
+const roleLead=(role)=>crewActive().filter(m=>m.role===role).sort((a,b)=>b.lv-a.lv||b.xp-a.xp)[0]||null;
+// La probabilidad de una opción con suerte, con el nivel de quien tenga su rol.
+export function chanceOf(ch){
+  const m=ch.role?roleLead(ch.role):null;
+  return Math.min(EVENT_P_MAX,ch.p+(m?EVENT_ROLE_BONUS*m.lv:0));
+}
+// Las opciones del evento pendiente: {i, label, role, ok, why, p}. `ok` falso si hace falta un rol
+// que no hay a bordo trabajando; `p`, la probabilidad si es de suerte.
+export function eventOpts(c=state.ship.contract){
+  const e=evOf(c?.route); if(!e) return [];
+  return e.opts.map((o,i)=>{
+    const ok=!o.role||!!roleLead(o.role);
+    return {i,label:o.label,role:o.role||null,ok,why:ok?null:`Hace falta ${ROLES[o.role].name}`,p:o.chance?chanceOf(o.chance):null};
+  });
+}
+const sgn=(n)=>(n>0?'+':'−')+Math.abs(n);
+// Aplica los efectos de una opción. Devuelve las líneas para la bitácora.
+function applyFx(c,fx){
+  const r=c.route, lines=[];
+  if(fx.dist){
+    const l=r.legs[r.at], before=l.len; l.adj=(+l.adj||0)+fx.dist; l.len=lenOf(l); c.quota=routeTotal(r);
+    const d=Math.round((l.len-before)*2)/2;
+    if(d) lines.push(`${sgn(d)} ${Math.abs(d)===1?'punto':'puntos'} de distancia en este tramo.`);
+  }
+  if(fx.mats>0){
+    const got={}; c.reward.mats=c.reward.mats||{};
+    for(let k=0;k<fx.mats;k++){ const m=pick(MATS); c.reward.mats[m]=(c.reward.mats[m]||0)+1; got[m]=(got[m]||0)+1; }
+    lines.push(Object.entries(got).map(([k,n])=>`+${n} ${RES[k].sym} ${RES[k].name}`).join(', ')+' a la recompensa.');
+  }
+  if(fx.mats<0){
+    const gone={}, mats=c.reward.mats||{};
+    for(let k=0;k<-fx.mats;k++){ const have=Object.keys(mats).filter(m=>mats[m]>0); if(!have.length) break; const m=pick(have); if(!--mats[m]) delete mats[m]; gone[m]=(gone[m]||0)+1; }
+    const t=Object.entries(gone).map(([k,n])=>`−${n} ${RES[k].sym} ${RES[k].name}`).join(', ');
+    lines.push(t?`${t} de la recompensa.`:'No quedaba material en la recompensa.');
+  }
+  if(fx.mc){
+    const before=c.reward.mc||0; c.reward.mc=Math.max(0,before+fx.mc);
+    const d=c.reward.mc-before; if(d) lines.push(`${sgn(d)} ¢ ${d>0?'a':'de'} la recompensa.`);
+  }
+  if(fx.repair){ const h=repairWorst(fx.repair); lines.push(h?`${MODS[h.k].name} +${h.n} %.`:'Todos los módulos estaban al 100 %.'); }
+  if(fx.damage){ const w=wear({},fx.damage); lines.push(w?`${MODS[w.k].name} −${w.n} %.`:'Sin daños.'); }
+  if(fx.shield&&c.shield){ c.shield.readyOn=todayStr(); lines.push('El escudo vuelve a estar listo.'); }
+  if(typeof fx.heavy==='boolean'&&c.shield){ c.heavy=fx.heavy; lines.push(fx.heavy?'El próximo impacto será fuerte.':'El próximo impacto será normal.'); }
+  if(fx.crewXp){ const got=gainCrewXp(crewActive(),fx.crewXp); if(got.length) lines.push(`+${fx.crewXp} XP a la tripulación.`); }
+  return lines;
+}
+// Contestar el evento pendiente con la opción `i`. Aplica sus efectos y lo anota en la bitácora.
+// Devuelve {title, text, good} o null si no se puede. No cobra la misión: si un atajo la deja
+// cumplida, quien llama usa finishIfDone().
+export function resolveEvent(i){
+  const c=state.ship.contract, r=c?.route, e=evOf(r), o=e?.opts[i];
+  if(!o||!eventOpts(c)[i].ok) return null;
+  r.event=null;
+  let fx=o.fx||{}, txt=o.txt||'', good=null;
+  if(o.chance){ good=Math.random()<chanceOf(o.chance); fx=good?o.chance.ok:o.chance.ko; txt=(good?o.chance.okTxt:o.chance.koTxt)||''; }
+  const m=o.role?roleLead(o.role):null;
+  const lines=[...(txt?[txt]:[]),...applyFx(c,fx)];
+  if(!lines.length) lines.push('Sin consecuencias.');
+  logShip({kind:'mission',tone:good===false?'warn':'info',title:`${e.title}: ${o.label}${m?` (${m.name})`:''}`,lines});
+  checkLegs(c);
+  return {title:e.title,text:lines.join(' '),good};
 }
 
 // Elegir el tramo en curso entre las cartas. Cambia su distancia y la total.
@@ -59,7 +152,7 @@ export function pickLeg(kind){
   const c=state.ship.contract, r=c?.route;
   if(!r?.pick||!r.pick.includes(kind)) return false;
   const l=r.legs[r.at];
-  l.kind=kind; l.len=legLen(l.base,kind); r.pick=null;
+  l.kind=kind; l.len=lenOf(l); r.pick=null;
   c.quota=routeTotal(r);
   if(kind==='short'&&c.shield) c.heavy=true;   // la maniobra arriesgada pasa cerca de la amenaza
   checkLegs(c);
