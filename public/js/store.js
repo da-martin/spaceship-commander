@@ -44,7 +44,7 @@ export function normShip(s){
   // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma
   const normRoute=(rt)=>{
     if(!rt||!Array.isArray(rt.legs)||rt.legs.length<2||rt.legs.length>8) return null;
-    const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done,...(+l?.cut>0?{cut:+l.cut}:{})}));
+    const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done}));
     if(legs.some(l=>!l.base||!l.len)||!legs[0].kind) return null;
     const at=clampInt(rt.at,0,legs.length-1,0), pick=Array.isArray(rt.pick)?rt.pick.filter(k=>Object.hasOwn(LEG_KINDS,k)):[];
     return {legs,at,pick:pick.length&&!legs[at].kind?pick:null};
@@ -60,7 +60,7 @@ export function normShip(s){
       if(typeof o.acceptedOn==='string') x.daily=Object.fromEntries(Object.entries(daily&&typeof daily==='object'?daily:{}).filter(([d,n])=>DAY_RE.test(d)&&Number.isFinite(+n)&&+n>0).map(([d,n])=>[d,+n]));
     }
     const rt=typeof o.acceptedOn==='string'&&normRoute(route);
-    if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*100)/100; }
+    if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*2)/2; }
     if(typeof o.acceptedOn==='string') Object.assign(x,normAbilities({cd,used,boost,suppress},tr));
     if(!THREATS[threat]) return x;
     x.threat=threat;

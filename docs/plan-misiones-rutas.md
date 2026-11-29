@@ -114,7 +114,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 ### Cuándo hay habilidades
 
 - Solo en las **misiones sin plazo** (`c.size`, sin `endsAt`), en curso. Ni en las urgentes, ni en el salto, ni atracado.
-- Los **capítulos en grupo** sí las tienen, salvo Rumbo alternativo: su cuota la lleva el servidor y es de todos. Doble turno sí vale, porque lo que envías es tu avance, que ya cambia con los Motores y los rasgos.
+- Los **capítulos en grupo** también las tienen todas. Doble turno y Rumbo alternativo cambian tu avance, que es lo que envías al servidor, como ya hacen los Motores y los rasgos. Ninguna toca la cuota, que es de toda la alianza.
 - Cada **rol** con alguien a bordo trabajando (`working()`: con contrato y el sueldo al día) tiene su habilidad. Si hay dos del mismo rol, la usa el de más nivel (con el mismo nivel, el que más XP tenga).
 - Quien no cobra o está sin contrato aparece en el bloque, apagado: «Lina Okafor no cobra: sin habilidad».
 
@@ -132,7 +132,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 | Ingeniería | Reparación de emergencia | +15 % de estado al módulo construido más dañado | Enfriamiento | Hay algún módulo por debajo del 100 % |
 | Mantenimiento | Refuerzo del escudo | El escudo vuelve a estar listo ya | 1 por misión | La misión tiene escudo y está recargando |
 | Pilotaje | Maniobra evasiva | El próximo impacto, que es fuerte, pasa a normal | Enfriamiento | El próximo impacto es fuerte |
-| Navegación | Rumbo alternativo | La distancia que queda baja un 10 % | 1 por misión | No es un capítulo en grupo |
+| Navegación | Rumbo alternativo | +3 puntos de avance en la misión | 1 por misión | Siempre |
 | Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento | No hay otro Doble turno esperando |
 | Instrucción | Moral alta | Un rasgo adverso deja de contar durante 24 h | Enfriamiento | La misión tiene algún rasgo adverso |
 | Prospección | Sondeo | +1 material a la recompensa | 1 por misión | Siempre |
@@ -140,17 +140,19 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 
 Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos los módulos al 100 %», «El escudo ya está listo», «El próximo impacto ya es normal»…), y la habilidad no se gasta.
 
-**Cambio respecto al esbozo:** Rumbo alternativo iba a sacar 2 cartas nuevas en un punto de ruta. Con 4 tipos de tramo y 3 cartas, de las que una siempre es Directo, solo queda una carta por enseñar. Por eso pasa a acortar la distancia que queda, con ruta o sin ella, y la fase E deja de depender de la D.
+**Cambio respecto al esbozo:** Rumbo alternativo iba a sacar 2 cartas nuevas en un punto de ruta. Con 4 tipos de tramo y 3 cartas, de las que una siempre es Directo, solo queda una carta por enseñar. Por eso pasa a sumar avance, con ruta o sin ella, y la fase E deja de depender de la D.
+
+**Cambio después de publicarla:** Rumbo alternativo quitaba el 10 % de lo que quedaba (mínimo 0,5) acortando la cuota, y por eso no valía en los capítulos en grupo. Ahora suma 3 puntos fijos a tu avance: se entiende mejor, vale lo mismo en cualquier momento de la misión y funciona en grupo.
 
 ### Detalle de cada efecto
 
 - **Reparación de emergencia** y la Parada técnica reparan igual: el módulo construido con menos estado, sin pasar de 100. Se saca `repairWorst(n)` a `core/ship.js` y lo usan las dos.
 - **Refuerzo del escudo**: `c.shield.readyOn = hoy`. Si ya está activado o listo, no se puede usar.
 - **Maniobra evasiva**: `c.heavy = false`. Anula también el impacto fuerte de una Maniobra arriesgada. Esa noche el siguiente impacto se sortea como siempre (con Artillería pesada, la mitad de las veces fuerte).
-- **Rumbo alternativo**: quita el 10 % de lo que queda (`quota − progress`), redondeado a medio punto, mínimo 0,5.
-  - Con ruta, se quita del tramo en curso, que nunca baja de lo que ya se ha hecho en él. Después, `checkLegs()` y `finishIfDone()`: si con eso se llega a la cuota, la misión termina.
-  - Sin ruta, se quita de `quota`.
-  - La recompensa no cambia, como en la Maniobra arriesgada.
+- **Rumbo alternativo**: `c.progress += 3` (`ALT_ROUTE_PTS`). Ni la cuota ni la recompensa cambian.
+  - Después, `checkLegs()` (los tramos que se completen dan lo suyo) y `finishIfDone()`: si con eso se llega a la cuota, la misión termina.
+  - No cuenta como avance del día (`daily`): no evita el retroceso del Regenerativo ni gasta la Ventana de lanzamiento.
+  - En un capítulo en grupo los 3 puntos se envían con el resto de tu avance (`pointsToSend`).
 - **Doble turno**: `c.boost = true`. `addEffort()` lo gasta en lo próximo que sume a la misión: multiplica `cef` por 2, guarda `g.boost = true` y pone `c.boost = false`. Si se deshace eso, `onUndo()` devuelve `c.boost = true`. Cuenta lo que llega del repaso de ayer. Se suma a la Ventana de lanzamiento (×2 × ×2) y a los Motores. El panel avisa de que lo próximo cuenta doble, también si es Micro: elegir cuándo usarlo es parte del juego.
 - **Moral alta**: `c.suppress = {trait, until}`, con `until` = ahora + 24 h. Si hay dos rasgos adversos, se elige cuál con dos botones. Un helper nuevo, `traitOn(c, k, at)` en `core/missions.js`, sustituye a `hasTrait` en los rasgos adversos:
   - `armored`: en `traitMult()`, con `at` = cuándo se hizo (ahora, o el inicio del día si llega del repaso de ayer, como en `finishIfDone`).
@@ -185,10 +187,10 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `ABILITIES`: rol → `{name, desc, once}`. `ABILITY_CD = [72, 60, 48, 36]` (horas por nivel), `ABILITY_XP = 5`, `EMERGENCY_REPAIR = 15`, `ALT_ROUTE = 0.1`, `MORALE_H = 24`, `GOOD_DEAL = 0.1`. |
+| `config.js` | `ABILITIES`: rol → `{name, desc, once}`. `ABILITY_CD = [72, 60, 48, 36]` (horas por nivel), `ABILITY_XP = 5`, `EMERGENCY_REPAIR = 15`, `ALT_ROUTE_PTS = 3`, `MORALE_H = 24`, `GOOD_DEAL = 0.1`. |
 | `core/abilities.js` (nuevo) | `abilitiesFor(c, now)`: por cada rol con alguien a bordo, `{role, m, state, why, readyAt}`, donde `state` es `'ready'`, `'cooldown'`, `'used'`, `'blocked'` (no hace falta ahora, con `why`) o `'off'` (nadie trabajando). `useAbility(role, opt)`: comprueba, aplica el efecto, pone el enfriamiento o lo marca usado, da la XP y escribe en la bitácora. Devuelve `{ok, text}` o `null`. Un efecto por rol, en una tabla. |
 | `core/ship.js` | `repairWorst(n)`. `addEffort()` gasta `boost`; `onUndo()` lo devuelve. |
-| `core/route.js` | La Parada técnica usa `repairWorst()`. `shortenLeg(c, n)` para Rumbo alternativo. |
+| `core/route.js` | La Parada técnica usa `repairWorst()`. |
 | `core/missions.js` | `traitOn()`. `traitMult()`, `missionNight()`, `heavyP()` y `stormLoss()` lo usan. |
 | `store.js` | Normaliza `cd`, `used`, `boost` y `suppress`. |
 | `ui/ship-view.js` | Bloque «Tripulación en misión» en el panel, después de la amenaza: una tarjeta por rol con código, habilidad, quién la usa y su nivel, efecto, estado («Lista», «Recargando · lista el jue 14:00», «Usada en esta misión» o el motivo) y botón «Usar». Moral alta con dos rasgos: un botón por rasgo. La línea de Doble turno esperando bajo la barra. El chip tachado de Moral alta en `traitList()`. |
@@ -199,13 +201,13 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
 ### Pruebas (`test/abilities.test.js`)
 
 - Solo salen los roles a bordo. Quien no cobra o no tiene contrato sale como `'off'`. Con dos del mismo rol cuenta el de más nivel, y con el mismo nivel, el de más XP.
-- No hay habilidades en las misiones urgentes, en el salto ni atracado. En un capítulo en grupo no hay Rumbo alternativo.
+- No hay habilidades en las misiones urgentes, en el salto ni atracado. En un capítulo en grupo, Rumbo alternativo suma a tu avance y no termina el capítulo (lo termina el servidor).
 - Enfriamiento según el nivel: 72, 60, 48 y 36 h. Las de 1 por misión se gastan y vuelven en la misión siguiente. Despedir y volver a contratar el rol no recarga.
 - Cada efecto:
   - Reparación de emergencia, en el módulo más dañado y sin pasar de 100.
   - Refuerzo del escudo, solo si está recargando.
   - Maniobra evasiva, solo con impacto fuerte.
-  - Rumbo alternativo con ruta (no baja de lo hecho en el tramo; puede terminar la misión) y sin ruta.
+  - Rumbo alternativo: +3 de avance sin tocar cuota ni recompensa; completa tramos y puede terminar la misión; no evita el Regenerativo.
   - Sondeo y Buen contrato, en la recompensa.
 - Una habilidad que no hace falta (`'blocked'`) no se gasta.
 - Doble turno: cuenta ×2 una sola vez; deshacer lo devuelve; con la Ventana de lanzamiento, ×4.

@@ -162,14 +162,14 @@ export const ABILITIES = {
   engineer:  {name:'Reparación de emergencia', desc:'+15 % de estado al módulo más dañado'},
   medic:     {name:'Refuerzo del escudo',      desc:'El escudo vuelve a estar listo ya', once:true},
   pilot:     {name:'Maniobra evasiva',         desc:'El próximo impacto fuerte pasa a normal'},
-  navigator: {name:'Rumbo alternativo',        desc:'La distancia que queda baja un 10 %', once:true},
+  navigator: {name:'Rumbo alternativo',        desc:'+3 puntos de avance en la misión', once:true},
   quarter:   {name:'Doble turno',              desc:'Lo próximo que completes cuenta ×2 para la misión'},
   instructor:{name:'Moral alta',               desc:'Un rasgo adverso deja de contar durante 24 h'},
   prospector:{name:'Sondeo',                   desc:'+1 material a la recompensa', once:true},
   trader:    {name:'Buen contrato',            desc:'+10 % de ¢ en la recompensa', once:true},
 };
 export const ABILITY_CD = [72,60,48,36], ABILITY_XP = 5;
-export const EMERGENCY_REPAIR = 15, ALT_ROUTE = 0.1, MORALE_H = 24, GOOD_DEAL = 0.1;
+export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_H = 24, GOOD_DEAL = 0.1;
 // Viajes a otros sistemas (docs/plan-viajes.md): cerrados hasta que estén el salto y la votación.
 export const TRAVEL_ON = false;
 export const URGENT_P = 0.2, URGENT_TTL = [1,2], URGENT_BONUS = 0.5, REP_DAYS = 3;
@@ -295,7 +295,7 @@ export const UPDATES = [
     'En las misiones sin plazo, cada rol con alguien a bordo trabajando tiene una habilidad. Las ves en el panel de la misión, en «Tripulación en misión».',
     'Ingeniería repara un 15 % el módulo más dañado. Pilotaje convierte el próximo impacto fuerte en normal. Intendencia hace que lo próximo que completes cuente ×2. Instrucción anula un rasgo adverso durante 24 h.',
     'Estas cuatro se recargan con el tiempo: 72 h con un aprendiz, 60 h con un veterano, 48 h con un oficial y 36 h con un élite.',
-    'Una vez por misión: Mantenimiento recarga el escudo, Navegación acorta un 10 % la distancia que queda, Prospección suma 1 material a la recompensa y Comercio un 10 % de ¢.',
+    'Una vez por misión: Mantenimiento recarga el escudo, Navegación suma 3 puntos de avance (también en los capítulos en grupo), Prospección suma 1 material a la recompensa y Comercio un 10 % de ¢.',
     'Usar una habilidad da 5 XP a quien la usa. Quien no cobra o no tiene contrato no puede usarla.',
   ]},
   {id:'vr-scenarios-2026-11', kind:'vr', title:'Novedad: escenarios nuevos en VR Training', lines:[

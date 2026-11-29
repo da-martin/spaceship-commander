@@ -1,10 +1,9 @@
 // Habilidades de la tripulación (docs/plan-misiones-rutas.md, fase E).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { ABILITY_XP, CREW_LV, LEG_KINDS } from '../public/js/config.js';
+import { ABILITY_XP, CREW_LV } from '../public/js/config.js';
 import { abilitiesFor, useAbility } from '../public/js/core/abilities.js';
 import { contractFrom, missionNight, stormLoss, traitMult } from '../public/js/core/missions.js';
-import { pickLeg } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -124,54 +123,55 @@ test('Maniobra evasiva: el próximo impacto fuerte pasa a normal', () => {
   assert.equal(s.ship.contract.cd.pilot, Date.now() + 72 * H);
 });
 
-test('Rumbo alternativo sin ruta: quita el 10 % de lo que queda', () => {
+test('Rumbo alternativo: +3 puntos de avance, sin tocar la cuota ni la recompensa', () => {
   const s = fresh();
   s.ship.contract = accept();
-  delete s.ship.contract.route;
   s.ship.contract.progress = 10;
   s.ship.crew = [member('navigator')];
   const r = useAbility('navigator');
-  assert.equal(r.text, 'La distancia baja 2 puntos.');
-  assert.equal(s.ship.contract.quota, 28);
-  assert.equal(s.ship.contract.reward.mc, 360);   // la recompensa no cambia
-});
-
-test('Rumbo alternativo con ruta: se quita del tramo en curso, también si aún no se ha elegido', () => {
-  const s = fresh();
-  s.ship.contract = accept();
-  s.ship.crew = [member('navigator')];
-  addEffort(12, '2026-11-14', {}, { kind: 'task', diff: 'normal' });   // tramo 1 hecho, punto de ruta pendiente
+  assert.equal(r.text, '+3 puntos de avance.');
   const c = s.ship.contract;
-  assert.ok(c.route.pick);
-  assert.ok(useAbility('navigator'));   // quedan 18: −2
-  assert.deepEqual([c.route.legs[1].len, c.route.legs[1].cut, c.quota], [8, 2, 28]);
-  c.route.pick = ['direct', 'mine', 'station'];
-  pickLeg('mine');
-  assert.equal(c.route.legs[1].len, 10 * LEG_KINDS.mine.mult - 2);
-  assert.equal(c.quota, 31);
+  assert.deepEqual([c.progress, c.quota, c.reward.mc], [13, 30, 360]);
+  assert.equal(c.daily, undefined);   // no es avance del día: no evita el Regenerativo
+  assert.deepEqual(c.used, ['navigator']);
+  assert.equal(useAbility('navigator'), null);
 });
 
-test('Rumbo alternativo no baja de lo hecho en el tramo y puede terminar la misión', () => {
+test('Rumbo alternativo completa tramos y puede terminar la misión', () => {
   const s = fresh();
   s.ship.contract = accept();
   s.ship.crew = [member('navigator')];
   const c = s.ship.contract;
-  addEffort(20, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
-  c.route.pick = null; c.route.legs[2].kind = 'direct';
-  c.progress = 29.6;   // quedan 0,4: el mínimo es 0,5, pero no baja de lo hecho
-  assert.ok(useAbility('navigator'));
-  assert.equal(c.quota, 29.6);
+  c.progress = 8;
+  useAbility('navigator');   // 11: tramo 1 hecho, punto de ruta
+  assert.deepEqual([c.route.legs[0].done, c.route.at, !!c.route.pick], [true, 1, true]);
+  s.ship.contract = accept({ id: 'm2' });
+  s.ship.contract.progress = 28;
+  s.ship.contract.route.legs.forEach((l) => { l.kind = l.kind || 'direct'; });
+  useAbility('navigator');
   assert.equal(finishIfDone(), true);
   assert.equal(s.ship.contract, null);
 });
 
-test('en un capítulo en grupo no hay Rumbo alternativo', () => {
+test('Rumbo alternativo con Regenerativo: la noche sin avance sigue retrocediendo', () => {
+  const s = fresh();
+  s.ship.contract = { ...accept({ traits: ['regen'] }), acceptedOn: '2026-11-12' };
+  s.ship.crew = [member('navigator')];
+  const c = s.ship.contract; c.progress = 10;
+  useAbility('navigator');
+  missionNight('2026-11-14');
+  assert.equal(c.progress, 10);   // 13 − 3 (10 % de 30)
+});
+
+test('en un capítulo en grupo, Rumbo alternativo suma a lo que aportas', () => {
   const s = fresh();
   s.ship.contract = { ...accept({ story: true }), group: 't1', chapter: 2 };
-  s.ship.crew = [member('navigator'), member('trader')];
-  assert.equal(stateOf('navigator').state, 'blocked');
-  assert.equal(useAbility('navigator'), null);
-  assert.equal(stateOf('trader').state, 'ready');
+  s.ship.crew = [member('navigator')];
+  s.ship.contract.progress = 4;
+  const r = useAbility('navigator');
+  assert.equal(r.text, '+3 puntos de avance para la alianza.');
+  assert.equal(s.ship.contract.progress, 7);
+  assert.equal(finishIfDone(), false);   // un capítulo en grupo lo termina el servidor
 });
 
 test('Doble turno: lo próximo cuenta ×2 una vez, y deshacerlo lo devuelve', () => {
@@ -287,7 +287,4 @@ test('normShip: basura en las habilidades, recargas a un año vista y misiones d
   assert.equal(bad.contract.suppress, undefined);
   const old = normShip({ contract: c });
   assert.deepEqual([old.contract.cd, old.contract.used, old.contract.boost, old.contract.suppress], [undefined, undefined, undefined, undefined]);
-  // el recorte de Rumbo alternativo se conserva
-  const cut = normShip({ contract: { ...c, route: { ...c.route, legs: c.route.legs.map((l, i) => i === 1 ? { ...l, len: 8, cut: 2 } : l) } } });
-  assert.deepEqual([cut.contract.route.legs[1].cut, cut.contract.quota], [2, 28]);
 });

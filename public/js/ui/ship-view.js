@@ -7,7 +7,7 @@ import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { isJump } from '../core/travel.js';
-import { legLenOf, legName } from '../core/route.js';
+import { legLen, legName } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
@@ -296,7 +296,7 @@ function routeBox(c){
       <div class="text-sm text-slate-300 mt-1">Elige el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo.</div>
       <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>`<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
         <div class="font-semibold text-sm">${LEG_KINDS[k].name}</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLenOf(r.legs[r.at],k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLen(r.legs[r.at].base,k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
     </div>`:'';
   return `<div class="flex gap-1 mt-3" aria-label="Ruta de la misión">${strip}</div>${cards}`;
 }
