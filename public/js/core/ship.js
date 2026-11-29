@@ -44,13 +44,16 @@ export function healFor(x,ef=1){
   return mod(k).cond>before?{k,n:mod(k).cond-before}:null;
 }
 
-export function selfHeal(){
-  const n=Math.round(SELFHEAL*eff('health')); if(n<=0) return;
+// El módulo construido con menos estado gana `n` puntos, sin pasar de 100. Devuelve {k,n} o null.
+// Lo usan la Enfermería, la Parada técnica y la Reparación de emergencia.
+export function repairWorst(n){
   const hurt=Object.keys(MODS).filter(k=>mod(k).lv>0&&mod(k).cond<100);
-  if(!hurt.length) return;
-  const k=hurt.reduce((a,b)=>mod(b).cond<mod(a).cond?b:a);
-  mod(k).cond=Math.min(100,mod(k).cond+n);
+  if(!hurt.length||!(n>0)) return null;
+  const k=hurt.reduce((a,b)=>mod(b).cond<mod(a).cond?b:a), before=mod(k).cond;
+  mod(k).cond=Math.min(100,before+n);
+  return {k,n:mod(k).cond-before};
 }
+export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 
 // Suma puntos de esfuerzo al día y a la misión en curso (solo lo hecho dentro
 // de su plazo, si lo tiene). Devuelve el id de la misión si contó, para poder restarlo.
@@ -63,7 +66,9 @@ export function addEffort(ef,day=todayStr(),g=null,src={}){
   // lo de hoy cuenta hasta la hora del plazo; lo de días pasados (repaso de ayer) si ese día empezó antes del plazo
   if(!c||c.kind==='jump'||(c.acceptedOn||'')>day) return null;   // el salto no tiene cuota
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
-  const cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
+  let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
+  // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
+  if(c.size&&c.boost&&g){ cef=r2(cef*2); c.boost=false; g.boost=true; }
   c.progress=c.size?r2(c.progress+cef):efRound(c.progress+ef);
   if(g&&c.size) g.cef=cef;
   if(c.daily) c.daily[day]=r2((c.daily[day]||0)+cef);
@@ -109,6 +114,7 @@ export function onUndo(g){
   if(g.c&&c?.id===g.c){
     c.progress=Math.max(0,g.cef!=null?r2(c.progress-g.cef):efRound(c.progress-ef));
     if(c.daily&&g.cef!=null&&c.daily[t]>0){ c.daily[t]=r2(c.daily[t]-g.cef); if(!(c.daily[t]>0)) delete c.daily[t]; }
+    if(g.boost) c.boost=true;   // el Doble turno vuelve a esperar
   }
 }
 

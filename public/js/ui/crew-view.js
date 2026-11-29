@@ -1,5 +1,5 @@
 /* Hoja de servicios: rango y tripulación. */
-import { CREW_DAYS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
+import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
 import { daysDone } from '../core/habits.js';
@@ -29,6 +29,8 @@ function crewXp(m){
       <button data-crew="promote" data-id="${m.id}" class="${btnCls(!why)} w-full mt-2" ${why?'disabled':''}>${why||`Ascender · ${cost} ¢ · sueldo ${cost} ¢/sem`}</button>
     </div>`;
 }
+// Su habilidad en las misiones sin plazo (fase E), para saberla antes de contratar.
+const abilityLine=(m)=>{ const A=ABILITIES[m.role]; return A&&missionsUnlocked()?`<div class="mono text-[11px] text-slate-400 mt-1">En misión: ${A.name} · ${A.once?'1 por misión':`recarga ${ABILITY_CD[m.lv-1]} h`}</div>`:''; };
 export const roleTile=(role)=>`<span class="w-10 h-10 shrink-0 rounded-lg grid place-items-center border border-cyan-800 bg-cyan-950/40 mono text-[11px] font-bold text-cyan-300" aria-hidden="true">${ROLES[role].code}</span>`;
 export function renderRank(){
   const xp=state.cmd.xp, i=rankIdx(), next=RANKS[i+1], base=RANKS[i][1], st=state.cmd.stats;
@@ -128,6 +130,7 @@ export function renderCrew(){
         </div>
       </div>
       <div class="text-sm mt-2 ${m.idle?'text-slate-400 line-through':'text-cyan-200'}">${R.desc(R.eff[m.lv-1])}</div>
+      ${abilityLine(m)}
       <div class="mono text-[11px] mt-1">${status}</div>
       ${working(m)?crewXp(m):''}
       <div class="flex flex-wrap items-center gap-1.5 mt-2.5">${main}${m.idle?'':fire}</div>
@@ -152,6 +155,7 @@ export function renderCrew(){
         <span class="mono text-[11px] text-amber-300 shrink-0">${wageOf(L.wage)} ¢/sem</span>
       </div>
       <div class="text-sm text-cyan-200 mt-2">${R.desc(R.eff[x.lv-1])}</div>
+      ${abilityLine(x)}
       <button data-crew="hire" data-id="${x.id}" class="${btnCls(!why)} w-full mt-2.5" ${why?'disabled':''}>${why||`Contratar · ${wageOf(L.wage)} ¢`}</button>
     </div>`;
   }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-4 text-center sm:col-span-2">Ya contrataste a todos los candidatos de esta semana.</div>';

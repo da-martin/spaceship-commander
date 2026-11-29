@@ -1,18 +1,19 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
-import { AGE_BONUS, AREA_COLORS, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, LEGS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, LEGS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
-import { agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, sweepCost } from '../core/missions.js';
+import { agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { isJump } from '../core/travel.js';
-import { legLen, legName } from '../core/route.js';
+import { legLenOf, legName } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, buildMod, buyMat, chooseLeg, discardOffer, offerDiscarding, offerSailing, repairMod, sellMat, sweep, toggleShield } from './actions.js';
+import { abandonContract, acceptOffer, buildMod, buyMat, chooseLeg, discardOffer, offerDiscarding, offerSailing, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { setMode, uiMode } from './mode.js';
@@ -279,7 +280,8 @@ function traitList(o,live=false){
   const ts=(o.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
   return `<div class="flex flex-col gap-1 mt-2">${ts.map(k=>{ const T=TRAITS[k];
     const now=live&&k==='window'?(o.daily?.[todayStr()]>0?' · ya usada hoy':' · <span class="text-emerald-300">lo próximo de hoy cuenta ×${WINDOW_MULT}</span>'):'';
-    return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${T.desc}${now}</span></div>`; }).join('')}</div>`;
+    const off=live&&suppressed(o,k);   // Moral alta (fase E)
+    return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta el ${atTxt(o.suppress.until)}</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
 // Rutas por etapas (fase D): la tira de tramos y, en un punto de ruta, las cartas del siguiente.
 function routeBox(c){
@@ -294,9 +296,28 @@ function routeBox(c){
       <div class="text-sm text-slate-300 mt-1">Elige el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo.</div>
       <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>`<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
         <div class="font-semibold text-sm">${LEG_KINDS[k].name}</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLen(r.legs[r.at].base,k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLenOf(r.legs[r.at],k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
     </div>`:'';
   return `<div class="flex gap-1 mt-3" aria-label="Ruta de la misión">${strip}</div>${cards}`;
+}
+// Habilidades de la tripulación (fase E): una tarjeta por rol a bordo.
+function abilityBox(c){
+  const list=abilitiesFor(c); if(!list.length) return '';
+  const cards=list.map(a=>{
+    const A=ABILITIES[a.role], ready=a.state==='ready';
+    const st=ready?'<span class="text-emerald-300">Lista</span>':a.state==='cooldown'?`Recargando · lista el ${atTxt(a.readyAt)}`:a.state==='used'?'Usada en esta misión':escapeHtml(a.why);
+    const bad=ready&&a.role==='instructor'?badTraits(c):[];
+    const btns=!ready?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
+      :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
+    return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'?' opacity-60':''}">
+      <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownH(a.m)} h`}</span></div>
+      <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
+      <div class="text-sm text-slate-300 mt-1">${A.desc}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400">${st}</span><span class="ml-auto flex flex-wrap gap-1.5">${btns}</span></div>
+    </div>`; }).join('');
+  return `<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>
+    <div class="grid sm:grid-cols-2 gap-2">${cards}</div>
+    <div class="mono text-[11px] text-slate-500 mt-1.5">Cada uso da +${ABILITY_XP} XP a quien la usa. El nivel acorta la recarga.</div></div>`;
 }
 function bonusLine(c){
   if(!c.bonusAt) return '';
@@ -365,10 +386,12 @@ export function renderMission(c){
     </div>
     ${groupBox(c)}
     ${bonusLine(c)}
+    ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-1">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
     ${routeBox(c)}
     ${traitList(c,true)}
     <div class="mono text-[11px] text-slate-400 mt-1.5">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2${c.size&&eff('engines')>0?` · <span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''} · recompensa <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
+    ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones.
       <span class="block mono text-[11px] text-slate-300 mt-2">${boardLine()}</span></p>
     <div class="sys-label mt-5 mb-2">Reparaciones a bordo</div>
@@ -377,6 +400,7 @@ export function renderMission(c){
   el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>{ bt.onclick=()=>chooseLeg(bt.dataset.leg); });
+  el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   wireAbandon(el.querySelector('[data-act="abandon"]'),c.urgent?'¿Seguro? Sin pago y mala reputación':isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago');
 }
 // Capítulo en grupo: lo que lleva cada uno (de la última foto de la alianza; lo tuyo, de tu partida).
@@ -386,10 +410,12 @@ function groupBox(c){
   return `<ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">${crew.map(m=>`<li class="flex items-center gap-2 mono text-[11px] ${m.left?'text-slate-500':'text-slate-300'}"><span class="truncate">${escapeHtml(m.name)}${m.me?' (tú)':''}</span><span class="ml-auto">${fmtEf(m.me?c.progress:m.points)}${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
     <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${chapterPts(here().id,c.chapter)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
 }
-// «Abandonar misión» pide un segundo toque en 3 s
-function wireAbandon(ab,sure){
-  ab.onclick=()=>{ if(ab.dataset.sure){ abandonContract(); return; } ab.dataset.sure='1'; ab.textContent=sure; ab.classList.add('text-red-300','border-red-700'); setTimeout(()=>{ if(ab.isConnected){ delete ab.dataset.sure; ab.textContent='Abandonar misión'; ab.classList.remove('text-red-300','border-red-700'); } },3000); };
+// Un botón que pide un segundo toque en 3 s: «Abandonar misión» y las habilidades de la tripulación.
+function wireConfirm(bt,sure,fn,cls){
+  const label=bt.textContent;
+  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.textContent=sure; bt.classList.add(...cls); setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.textContent=label; bt.classList.remove(...cls); } },3000); };
 }
+const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 
 export const URGENT_CHIP='<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-amber-600 text-amber-300">URGENTE</span>';
 export const diffChip=(d)=>{ const D=DIFFS[d]||DIFFS.normal; return `<span class="mono text-[11px] px-1.5 py-0.5 rounded border ${D.chip}">${D.name.toUpperCase()}</span>`; };

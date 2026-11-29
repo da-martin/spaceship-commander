@@ -220,7 +220,7 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
 ## Orden propuesto
 
 1. **D1** (hecha): rutas y cartas, sin eventos.
-2. **E** (planificada): habilidades de la tripulación. Las pruebas están en su sección.
+2. **E** (hecha): habilidades de la tripulación, en `core/abilities.js` y `test/abilities.test.js`.
 3. **D2**: eventos. Es lo que más texto pide, y se puede ir ampliando el catálogo poco a poco.
 
 Cada parte con sus pruebas, su novedad en la bitácora y su PR.
@@ -244,8 +244,5 @@ D2:
 - **Abandonar no cobra nada**, como hasta ahora, aunque haya tramos completados. Así no compensa abandonar justo al acabar un tramo.
 - **Sin energía**: las habilidades solo se recargan con el tiempo. Una barra que se carga con hábitos volvería a premiar hacer más al día.
 - **Sin módulo Escudos** por ahora: Mantenimiento ya permite recargar el escudo.
-
-## Por decidir
-
-- **El nivel en las de 1 por misión.** Ahora el nivel solo acorta los enfriamientos, así que en Mantenimiento, Navegación, Prospección y Comercio da igual. Podría subir el efecto: Sondeo +1/+1/+2/+2 materiales, Buen contrato +10/15/20/25 %.
-- **Los 5 XP por uso**, que se suman a los 10 por día de misión. Con 72 h de enfriamiento son unos 2 XP más al día: poco, pero se nota que usarla cuenta.
+- **El nivel solo acorta los enfriamientos.** Las habilidades de 1 por misión hacen lo mismo con cualquier nivel.
+- **5 XP por uso** para quien usa la habilidad.
