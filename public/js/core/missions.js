@@ -95,17 +95,22 @@ export function rollTraits(diff){
   return out;
 }
 export const hasTrait=(c,k)=>!!c?.traits?.includes(k);
+// Moral alta (fase E): un rasgo adverso deja de contar hasta `suppress.until`. `at`: cuándo pasa lo que se mira.
+export const suppressed=(c,k,at=Date.now())=>c?.suppress?.trait===k&&at<c.suppress.until;
+export const traitOn=(c,k,at=Date.now())=>hasTrait(c,k)&&!suppressed(c,k,at);
+// Cuándo se hizo lo de `day`: ahora, o el inicio de ese día si llega del repaso de ayer.
+const whenOf=(day)=>day===todayStr()?Date.now():dayParse(day).getTime();
 const r2=(v)=>Math.round(v*100)/100;
 // Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff}) el día `day`.
 export function traitMult(c,src={},day=todayStr()){
   const kind=src.kind==='habit'?'habit':'task', diff=src.diff||'normal';
-  let m=1;
+  let m=1; const at=whenOf(day);
   for(const t of c?.traits||[]){
     if(t==='solar'&&(diff==='hard'||diff==='epic')) m*=1.5;
     else if(t==='window'&&!(c.daily?.[day]>0)) m*=WINDOW_MULT;
     else if(t==='habits') m*=kind==='habit'?1.5:0.5;
     else if(t==='errands') m*=kind==='task'?1.5:0.5;
-    else if(t==='armored'&&(diff==='micro'||diff==='easy')) m*=0.5;
+    else if(t==='armored'&&(diff==='micro'||diff==='easy')&&!suppressed(c,t,at)) m*=0.5;
   }
   return m;
 }
@@ -113,7 +118,7 @@ export function traitMult(c,src={},day=todayStr()){
 // lo que restó ({c,n}) para que deshacer la caída lo devuelva, o null.
 export function stormLoss(h,day=todayStr()){
   const c=state.ship.contract;
-  if(!hasTrait(c,'storm')||hasDeadline(c)||(c.acceptedOn||'')>day) return null;
+  if(!traitOn(c,'storm',whenOf(day))||hasDeadline(c)||(c.acceptedOn||'')>day) return null;
   const n=Math.min(c.progress,effOf(h)); if(!(n>0)) return null;
   c.progress=r2(c.progress-n);
   return {c:c.id,n};
@@ -224,14 +229,15 @@ export function checkContractEnd(){
 // Amenaza (docs/plan-misiones.md, fase B): el impacto de la noche que cierra `day`.
 // El día en que se acepta no hay impacto. El daño es fijo, no depende del ritmo.
 export const hitOf=(c,heavy=c.heavy)=>(HIT[c.diff]||HIT.normal)*(heavy?2:1);
-export const heavyP=(c)=>hasTrait(c,'artillery')?HEAVY_P_ART:HEAVY_P;
+export const heavyP=(c,at=Date.now())=>traitOn(c,'artillery',at)?HEAVY_P_ART:HEAVY_P;
 export function missionNight(day){
   const c=state.ship.contract;
   if(!c||!THREATS[c.threat]||!c.shield||hasDeadline(c)||day<=c.acceptedOn) return;
   const T=THREATS[c.threat], heavy=!!c.heavy, sh=c.shield;
-  c.heavy=Math.random()<heavyP(c);   // el siguiente se sortea ya, para poder avisar
+  const at=dayParse(addDays(day,1)).getTime();   // la medianoche de esa noche, aunque se procese días después
+  c.heavy=Math.random()<heavyP(c,at);   // el siguiente se sortea ya, para poder avisar
   // Regenerativo: un día sin avance, la misión retrocede (el escudo no lo para)
-  if(hasTrait(c,'regen')&&!(c.daily?.[day]>0)&&c.progress>0){
+  if(traitOn(c,'regen',at)&&!(c.daily?.[day]>0)&&c.progress>0){
     const n=Math.min(c.progress,r2(c.quota*REGEN)); c.progress=r2(c.progress-n);
     logShip({kind:'mission',tone:'warn',title:`Regenerativo: la misión retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:['Un día entero sin avanzar.']});
   }
@@ -245,7 +251,7 @@ export function missionNight(day){
   c.hits++;
   const w=wear({},hitOf(c,heavy)), lines=[w?pick(T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
   // Saqueadores: el impacto se lleva 1 material de la recompensa
-  const loot=hasTrait(c,'looters')&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
+  const loot=traitOn(c,'looters',at)&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
   if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; lines.push(`Los saqueadores se llevan 1 ${RES[k].sym} ${RES[k].name} de la recompensa.`); }
   logShip({kind:'mission',tone:'warn',title:`${T.name}: impacto${heavy?' fuerte':''}${w?` en ${MODS[w.k].name} −${w.n} %`:''}`,lines});
 }

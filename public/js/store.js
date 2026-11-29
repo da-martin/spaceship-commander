@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, LOG_MAX, MISSION_BY_ID, MODS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -44,14 +44,14 @@ export function normShip(s){
   // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma
   const normRoute=(rt)=>{
     if(!rt||!Array.isArray(rt.legs)||rt.legs.length<2||rt.legs.length>8) return null;
-    const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done}));
+    const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done,...(+l?.cut>0?{cut:+l.cut}:{})}));
     if(legs.some(l=>!l.base||!l.len)||!legs[0].kind) return null;
     const at=clampInt(rt.at,0,legs.length-1,0), pick=Array.isArray(rt.pick)?rt.pick.filter(k=>Object.hasOwn(LEG_KINDS,k)):[];
     return {legs,at,pick:pick.length&&!legs[at].kind?pick:null};
   };
   // su amenaza (fase B): sin una amenaza conocida, sin impactos ni escudo; y sus rasgos (fase C)
   const sized=(o)=>{
-    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,traits,daily,route,...r}=o;
+    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,traits,daily,route,cd,used,boost,suppress,...r}=o;
     if(!SIZES[size]||hasDeadline(o)) return r;
     const x={...r,size,window:clampInt(w,1,60,SIZES[size].days),...(Number.isFinite(+bonusAt)&&+bonusAt>0?{bonusAt:+bonusAt}:{})};
     const tr=[...new Set(Array.isArray(traits)?traits.filter(k=>Object.hasOwn(TRAITS,k)):[])];
@@ -60,12 +60,28 @@ export function normShip(s){
       if(typeof o.acceptedOn==='string') x.daily=Object.fromEntries(Object.entries(daily&&typeof daily==='object'?daily:{}).filter(([d,n])=>DAY_RE.test(d)&&Number.isFinite(+n)&&+n>0).map(([d,n])=>[d,+n]));
     }
     const rt=typeof o.acceptedOn==='string'&&normRoute(route);
-    if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*2)/2; }
+    if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*100)/100; }
+    if(typeof o.acceptedOn==='string') Object.assign(x,normAbilities({cd,used,boost,suppress},tr));
     if(!THREATS[threat]) return x;
     x.threat=threat;
     if(typeof o.acceptedOn!=='string') return x;   // oferta: solo la amenaza
     return {...x,shield:{armed:!!shield?.armed,readyOn:DAY_RE.test(shield?.readyOn||'')?shield.readyOn:o.acceptedOn},
       heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0)};
+  };
+  // habilidades de la tripulación (fase E): recargas, las de 1 por misión gastadas, el Doble turno
+  // y el rasgo anulado por Moral alta. Una recarga nunca pasa de la más larga desde ahora.
+  // El rasgo anulado se guarda aunque ya haya caducado: las noches sin procesar aún lo miran.
+  const normAbilities=({cd,used,boost,suppress},tr)=>{
+    const now=Date.now(), out={};
+    const cds=Object.entries(cd&&typeof cd==='object'?cd:{}).filter(([k,v])=>ABILITIES[k]&&!ABILITIES[k].once&&Number.isFinite(+v)&&+v>now)
+      .map(([k,v])=>[k,Math.min(+v,now+ABILITY_CD[0]*36e5)]);
+    if(cds.length) out.cd=Object.fromEntries(cds);
+    const us=[...new Set(Array.isArray(used)?used.filter(k=>ABILITIES[k]?.once):[])];
+    if(us.length) out.used=us;
+    if(boost===true) out.boost=true;
+    if(suppress&&tr.includes(suppress.trait)&&TRAITS[suppress.trait].kind==='bad'&&Number.isFinite(+suppress.until))
+      out.suppress={trait:suppress.trait,until:Math.min(+suppress.until,now+MORALE_H*36e5)};
+    return out;
   };
   // con plazo hace falta su fin; sin plazo, cuándo se aceptó (la experiencia de la tripulación cuenta desde ahí)
   const normContract=(c)=>!c?null:hasDeadline(c)?(c.endsOn?timed(unCargo(c,c.acceptedOn||t)):null)

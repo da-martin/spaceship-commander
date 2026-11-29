@@ -262,8 +262,8 @@ Para abrir los viajes hacen falta las migraciones `0009` y `0010` aplicadas y do
 - **Motores**: no afectan al salto. Dura los días del destino para todos, así la alianza llega junta.
 - **Capítulos en grupo**: la historia es de la alianza y cada capítulo se vota como un viaje. Quien no va sigue en la alianza. Una sola cuota compartida, de 50 puntos por participante (75 en el capítulo final), y cada uno cobra la paga entera.
 - **El fundador decide**: un viaje necesita su sí. Se descartaron que nadie saliera de la alianza (repartida entre sistemas), que solo el fundador propusiera y partir la alianza en dos.
+- **Quien dice que sí y luego no aporta** sigue en el capítulo: el juego no lo saca. Sus compañeros siguen adelante y, si les molesta, el fundador lo expulsa de la alianza.
 
 ## Por decidir
 
-- **Quien dice que sí y luego no aporta** hace más grande la cuota de los demás. Se puede esperar a ver si pasa; si pasa, que salga del capítulo tras unos días sin aportar.
 - **Misiones en grupo del tablón** (las que no son de historia): plan aparte.

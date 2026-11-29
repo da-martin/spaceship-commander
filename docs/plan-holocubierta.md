@@ -310,8 +310,5 @@ Solo esbozo; se planifica aparte.
 - VR Training viene desactivado por defecto.
 - Hasta 3 simulaciones al día (3 cargas diarias, 3 guardadas como máximo).
 - Escenarios (7, 140 eventos): Estación abandonada, Mundo selvático, Puerto franco, Cinturón de asteroides, Luna helada, Planeta desértico y Peligro biológico. Nave fantasma se descarta por parecerse demasiado a la Estación.
-
-## Por decidir
-
-- Ajustar los puntos de esfuerzo por carga (3) después de probarlo.
-- Si más adelante habrá un ajuste general **Nivel de juego** (solo productividad / nave / nave + VR Training). Si existe, VR Training se oculta junto con Spaceship.
+- Una carga cada 3 puntos de esfuerzo: se queda así.
+- No habrá un ajuste general **Nivel de juego** (solo productividad / nave / nave + VR Training). VR Training se sigue activando con su propio interruptor.

@@ -1,6 +1,7 @@
 /* Lo que hacen los botones de la nave, la tripulación, los proyectos y las listas:
  * aplican la regla de core/, guardan, repintan y avisan. */
-import { CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
+import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
+import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, returnHome } from '../core/crew.js';
 import { armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
@@ -89,6 +90,13 @@ export function chooseLeg(kind){
   if(!pickLeg(kind)) return;
   const done=finishIfDone();
   save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}`);
+}
+// Habilidad de la tripulación en misión (fase E). `opt`: el rasgo que anula Moral alta.
+// Rumbo alternativo puede dejar la misión ya cumplida.
+export function useCrewAbility(role,opt){
+  const r=useAbility(role,opt||null); if(!r) return;
+  const done=finishIfDone();
+  save(); render(); if(!done) toast(`${ABILITIES[role].name}: ${r.text}`);
 }
 // Escudo de la misión sin plazo: activarlo bloquea el próximo impacto; desactivarlo no lo gasta.
 export function toggleShield(){
