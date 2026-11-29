@@ -3,7 +3,7 @@
 import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
-import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, returnHome } from '../core/crew.js';
+import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
 import { isJump } from '../core/travel.js';
@@ -68,6 +68,26 @@ export function releaseCrew(id){
   const m=state.ship.crew.find(c=>c.id===id); crewReleasing=null; if(!m) return;
   state.ship.crew=state.ship.crew.filter(c=>c.id!==id);
   save(); render(); toast(`${m.name} deja la nave`);
+}
+// Cambiar el nombre de un tripulante: la ficha pasa a un campo de texto. `crewRenameDraft`
+// guarda lo escrito para que un render a mitad no lo borre.
+export let crewRenaming=null, crewRenameDraft='';
+let renameFocus=false;   // el campo recibe el foco al abrirlo, no en cada render
+export const takeRenameFocus=()=>{ const f=renameFocus; renameFocus=false; return f; };
+export function startRename(id){
+  const m=state.ship.crew.find(c=>c.id===id); if(!m) return;
+  crewRenaming=id; crewRenameDraft=m.name; crewReleasing=null; renameFocus=true; render();
+}
+export const draftRename=(v)=>{ crewRenameDraft=v; };
+export function cancelRename(){ if(!crewRenaming) return; crewRenaming=null; crewRenameDraft=''; render(); }
+export function saveRename(id,name){
+  const m=state.ship.crew.find(c=>c.id===id);
+  if(m&&m.name===String(name).replace(/\s+/g,' ').trim()){ cancelRename(); return; }
+  const r=renameCrew(id,name);
+  if(!r){ toast('Escribe un nombre'); return; }
+  crewRenaming=null; crewRenameDraft='';
+  emit('crewRenamed',r.m);
+  save(); render(); toast(`${r.old} ahora se llama ${r.m.name}`);
 }
 
 /* ---------- tablón y misión en curso ---------- */

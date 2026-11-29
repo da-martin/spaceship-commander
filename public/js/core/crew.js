@@ -1,5 +1,5 @@
 /* Tripulación: candidatos, contratos semanales, sueldos, experiencia y ascensos. */
-import { CANDS_N, CREW_DAYS, isAway, CREW_FIRST, CREW_LAST, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, RANKS, ROLES } from '../config.js';
+import { CANDS_N, CREW_DAYS, crewName, isAway, CREW_FIRST, CREW_LAST, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, RANKS, ROLES } from '../config.js';
 import { spend } from './books.js';
 import { logShip } from './log.js';
 import { rankIdx, subW, wageOf } from './rewards.js';
@@ -32,6 +32,12 @@ export function hireBlock(x){
 export const nextLv=(m)=>CREW_LV[m.lv]||null;
 // trabaja quien tiene el sueldo al día: ni sin contrato (idle) ni con deuda (owed)
 export const working=(m)=>!m.idle&&!m.owed;
+// Cambiar el nombre de un tripulante. Devuelve {m, old} o null si no hay nadie o el nombre queda vacío.
+export function renameCrew(id,name){
+  const m=state.ship.crew.find(c=>c.id===id), n=crewName(name); if(!m||!n) return null;
+  const old=m.name; m.name=n;
+  return {m,old};
+}
 export const xpReady=(m)=>working(m)&&!!nextLv(m)&&m.xp>=nextLv(m).xp;
 // por qué no se puede ascender (null si se puede); cuesta lo mismo que el sueldo nuevo
 export function promoteBlock(m){

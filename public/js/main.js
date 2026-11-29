@@ -51,6 +51,7 @@ on('track',thTrack);
 // VR Training: cada contratación deja un holoperfil (lo guarda el save() de la contratación).
 on('crewJoined',()=>syncCrew(state.rpg,state.ship.crew));
 on('crewPromoted',()=>syncCrew(state.rpg,state.ship.crew));
+on('crewRenamed',()=>syncCrew(state.rpg,state.ship.crew));
 // Lo que comparte tu juego con la alianza: hitos al chat y el porcentaje del día.
 on('rankUp',i=>shareEvent({kind:'rank',rank:i}));
 on('missionWon',c=>shareEvent({kind:'mission',topic:c.topic}));

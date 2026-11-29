@@ -1,5 +1,5 @@
 /* Hoja de servicios: rango y tripulación. */
-import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
+import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
 import { daysDone } from '../core/habits.js';
@@ -7,7 +7,7 @@ import { docked, missionsUnlocked } from '../core/missions.js';
 import { rankIdx, wageOf } from '../core/rewards.js';
 import { berths, berthsUsable, herePrep } from '../core/ship.js';
 import { state } from '../store.js';
-import { crewReleasing, hireCrew, promoteCrew, rehireCrew, releaseCrew, settleDebt, toggleCancel } from './actions.js';
+import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
 import { btnCls, showHomeTab } from './ship-view.js';
 import { addDays, dayParse, escapeHtml, fDate, todayStr, weekStart } from '../util.js';
 
@@ -49,6 +49,19 @@ export function renderRank(){
     ${crewUnlocked()?`<p class="mono text-[11px] text-slate-400 mt-1">Tripulación ${CREW_LV[1].name.toLowerCase()} desde ${RANKS[CREW_LV[1].rank][0]} · ${CREW_LV[2].name.toLowerCase()} desde ${RANKS[CREW_LV[2].rank][0]} · ${CREW_LV[3].name.toLowerCase()} desde ${RANKS[CREW_LV[3].rank][0]}, solo ascendiendo. Experiencia de la tripulación con contrato: +${CREW_XP_DAY} XP por día de misión · +${CREW_XP_RUN} XP por simulación de VR Training.</p>`:''}`;
 }
 // Sueldo pendiente: ocupa su litera sin trabajar y su deuda crece cada día.
+// El nombre en la ficha, con su lápiz para cambiarlo; o, mientras se cambia, el campo de texto.
+function nameRow(m){
+  if(crewRenaming===m.id) return `<form data-rename="${m.id}" class="flex flex-wrap items-center gap-1.5">
+      <input name="n" value="${escapeHtml(crewRenameDraft)}" maxlength="${CREW_NAME_MAX}" autocomplete="off" aria-label="Nuevo nombre de ${escapeHtml(m.name)}"
+        class="min-w-0 flex-1 h-10 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm outline-none focus:border-cyan-600">
+      <button type="submit" class="${btnCls(true)} px-3">Guardar</button>
+      <button type="button" data-crew="rename-cancel" class="px-2 py-2 rounded-lg text-sm text-slate-400 hover:text-slate-200 underline underline-offset-2">Cancelar</button>
+    </form>`;
+  return `<div class="flex items-start gap-1"><span class="font-semibold leading-tight break-words min-w-0">${escapeHtml(m.name)}</span>
+    <button type="button" data-crew="rename" data-id="${m.id}" title="Cambiar nombre" aria-label="Cambiar el nombre de ${escapeHtml(m.name)}" class="shrink-0 -mt-1 p-1 rounded text-slate-500 hover:text-cyan-300">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button></div>`;
+}
 // Se le paga, o se le despide: ya en el sistema, o al volver si estás de misión.
 function owedCard(m,fire){
   const R=ROLES[m.role], debt=debtOf(m), total=settleOf(m), ok=state.wallet.mc>=total;
@@ -59,7 +72,7 @@ function owedCard(m,fire){
       <div class="flex items-start gap-3">
         ${roleTile(m.role)}
         <div class="min-w-0 flex-1">
-          <div class="font-semibold leading-tight">${escapeHtml(m.name)}</div>
+          ${nameRow(m)}
           <div class="flex flex-wrap items-center gap-1.5 mt-1"><span class="mono text-[11px] text-slate-300">${R.name}</span><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${CREW_LV_CHIP[m.lv-1]}">${CREW_LV[m.lv-1].name}</span></div>
         </div>
       </div>
@@ -110,6 +123,7 @@ export function renderCrew(){
   const cw=document.getElementById('crewWarn'); cw.classList.toggle('hidden',!risks.length&&!tight.length);
   cw.innerHTML=risks.length||tight.length?payWarn(risks,tight):'';
   const cl=document.getElementById('crewList'), home=docked();
+  const hadFocus=!!document.activeElement?.closest?.('#crewList [data-rename]');   // se escribía en el nombre
   cl.innerHTML=sh.crew.map(m=>{
     const R=ROLES[m.role], conf=crewReleasing===m.id;
     const fire=home?`<button data-crew="release" data-id="${m.id}" class="px-2.5 py-2 rounded-lg text-sm ${conf?'bg-red-900/60 border border-red-700 text-red-200':'text-slate-400 hover:text-red-300 underline underline-offset-2'}">${conf?(m.owed?'¿Seguro? Se va sin cobrar':'¿Seguro? Pierdes lo pagado'):(m.owed?'Despedir':'Despedir ya')}</button>`:'';
@@ -125,7 +139,7 @@ export function renderCrew(){
       <div class="flex items-start gap-3">
         ${roleTile(m.role)}
         <div class="min-w-0 flex-1">
-          <div class="font-semibold leading-tight">${escapeHtml(m.name)}</div>
+          ${nameRow(m)}
           <div class="flex flex-wrap items-center gap-1.5 mt-1"><span class="mono text-[11px] text-slate-300">${R.name}</span><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${CREW_LV_CHIP[m.lv-1]}">${CREW_LV[m.lv-1].name}</span></div>
         </div>
       </div>
@@ -160,6 +174,14 @@ export function renderCrew(){
     </div>`;
   }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-4 text-center sm:col-span-2">Ya contrataste a todos los candidatos de esta semana.</div>';
   const act=(e)=>{ const b=e.target.closest('[data-crew]'); if(!b||b.disabled) return; const id=b.dataset.id, a=b.dataset.crew;
+    if(a==='rename') startRename(id); else if(a==='rename-cancel') cancelRename(); else
     if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') showHomeTab('crew'); };
   cl.onclick=act; cand.onclick=act;
+  // el nombre nuevo: Intro guarda, Escape cancela; lo escrito sobrevive a un render
+  cl.onsubmit=(e)=>{ const f=e.target.closest('[data-rename]'); if(!f) return; e.preventDefault(); saveRename(f.dataset.rename,f.elements.n.value); };
+  cl.oninput=(e)=>{ if(e.target.closest('[data-rename]')) draftRename(e.target.value); };
+  cl.onkeydown=(e)=>{ if(e.key==='Escape'&&e.target.closest('[data-rename]')) cancelRename(); };
+  const inp=cl.querySelector('[data-rename] input');
+  if(takeRenameFocus()) inp?.select();   // al abrirlo, todo seleccionado: lo que escribas lo sustituye
+  else if(hadFocus&&inp){ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }
 }
