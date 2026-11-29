@@ -3,15 +3,15 @@
  * el de más nivel de ese rol. Se recarga con el tiempo (el nivel acorta la recarga) o una vez por
  * misión. Todo se guarda en el contrato (`cd`, `used`, `boost`, `suppress`): la misión siguiente
  * empieza con todo listo. */
-import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE, EMERGENCY_REPAIR, GOOD_DEAL, hasDeadline, MATS, MODS, MORALE_H, RES, TRAITS } from '../config.js';
+import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE_PTS, EMERGENCY_REPAIR, GOOD_DEAL, hasDeadline, MATS, MODS, MORALE_H, RES, TRAITS } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { shieldReady, suppressed } from './missions.js';
 import { crewActive } from './rewards.js';
-import { shortenRoute } from './route.js';
+import { checkLegs } from './route.js';
 import { repairWorst } from './ship.js';
 import { state } from '../store.js';
-import { fmtEf, pick, todayStr } from '../util.js';
+import { pick, todayStr } from '../util.js';
 
 // Solo las misiones sin plazo en curso: ni las urgentes ni el salto.
 export const hasAbilities=(c)=>!!c&&!!c.size&&!hasDeadline(c)&&c.kind!=='jump'&&typeof c.acceptedOn==='string';
@@ -19,9 +19,6 @@ export const cooldownH=(m)=>ABILITY_CD[m.lv-1]??ABILITY_CD[0];
 export const badTraits=(c)=>(c?.traits||[]).filter(k=>TRAITS[k]?.kind==='bad');
 // El que la usa: el de más nivel y, con el mismo nivel, el de más experiencia.
 const lead=(crew)=>crew.slice().sort((a,b)=>b.lv-a.lv||b.xp-a.xp)[0]||null;
-const half=(v)=>Math.round(v*2)/2;
-// Lo que quitaría Rumbo alternativo: el 10 % de lo que queda, a medio punto, mínimo 0,5.
-export const altRouteCut=(c)=>Math.max(0.5,half((c.quota-c.progress)*ALT_ROUTE));
 
 // Por qué no hace falta ahora (null si hace falta). Así no se gasta para nada.
 function why(role,c,now){
@@ -30,7 +27,6 @@ function why(role,c,now){
     case 'engineer': return Object.keys(MODS).some(k=>mods[k].lv>0&&mods[k].cond<100)?null:'Todos los módulos al 100 %';
     case 'medic': return !c.shield?'Esta misión no tiene escudo':c.shield.armed||shieldReady(c)?'El escudo ya está listo':null;
     case 'pilot': return !c.shield?'Esta misión no tiene amenaza':c.heavy?null:'El próximo impacto ya es normal';
-    case 'navigator': return c.group?'La distancia del capítulo es de toda la alianza':null;
     case 'quarter': return c.boost?'Ya hay un Doble turno esperando':null;
     case 'instructor': {
       const b=badTraits(c);
@@ -65,7 +61,9 @@ const EFFECTS={
   engineer(){ const h=repairWorst(EMERGENCY_REPAIR); return h?`${MODS[h.k].name} +${h.n} %.`:null; },
   medic(c){ c.shield.readyOn=todayStr(); return 'El escudo vuelve a estar listo.'; },
   pilot(c){ c.heavy=false; return 'El próximo impacto será normal.'; },
-  navigator(c){ const n=shortenRoute(c,altRouteCut(c)); return n>0?`La distancia baja ${fmtEf(n)} ${n===1?'punto':'puntos'}.`:null; },
+  // Suma a tu avance, no acorta la cuota: así vale también en un capítulo en grupo, donde tu
+  // avance es lo que envías. No cuenta como avance del día (`daily`): no evita el Regenerativo.
+  navigator(c){ c.progress=Math.round((c.progress+ALT_ROUTE_PTS)*100)/100; checkLegs(c); return `+${ALT_ROUTE_PTS} puntos de avance${c.group?' para la alianza':''}.`; },
   quarter(c){ c.boost=true; return 'Lo próximo que completes contará ×2 para la misión.'; },
   instructor(c,opt,now){
     const b=badTraits(c), k=b.includes(opt)?opt:b.length===1?b[0]:null; if(!k) return null;

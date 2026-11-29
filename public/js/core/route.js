@@ -16,10 +16,7 @@ export function newRoute(c){
   const base=c.quota/n;
   return {legs:Array.from({length:n},(_,i)=>({kind:i?null:'direct',base,len:half(base),done:false})),at:0,pick:null};
 }
-// Centésimas: Rumbo alternativo puede dejar un tramo justo donde llega lo hecho.
-export const routeTotal=(r)=>Math.round(r.legs.reduce((a,l)=>a+l.len,0)*100)/100;
-// Distancia de un tramo de ese tipo, con lo que le haya quitado Rumbo alternativo (`cut`).
-export const legLenOf=(l,kind)=>Math.max(0.5,legLen(l.base,kind)-(l.cut||0));
+export const routeTotal=(r)=>Math.round(r.legs.reduce((a,l)=>a+l.len,0)*2)/2;
 // Dónde acaba el tramo i, en puntos de la misión
 export const legEnd=(r,i)=>r.legs.slice(0,i+1).reduce((a,l)=>a+l.len,0);
 
@@ -62,7 +59,7 @@ export function pickLeg(kind){
   const c=state.ship.contract, r=c?.route;
   if(!r?.pick||!r.pick.includes(kind)) return false;
   const l=r.legs[r.at];
-  l.kind=kind; l.len=legLenOf(l,kind); r.pick=null;
+  l.kind=kind; l.len=legLen(l.base,kind); r.pick=null;
   c.quota=routeTotal(r);
   if(kind==='short'&&c.shield) c.heavy=true;   // la maniobra arriesgada pasa cerca de la amenaza
   checkLegs(c);
@@ -70,17 +67,3 @@ export function pickLeg(kind){
 }
 export const legName=(k)=>LEG_KINDS[k]?.name||'Sin elegir';
 
-// Rumbo alternativo (fase E): quita `n` puntos a lo que queda. Con ruta, del tramo en curso,
-// que nunca baja de lo ya hecho en él (si llega, el tramo se completa). Devuelve lo quitado.
-export function shortenRoute(c,n){
-  const r2=(v)=>Math.round(v*100)/100;
-  if(!(n>0)) return 0;
-  const r=c.route;
-  if(!r){ const q=Math.max(0.5,r2(c.quota-n)), cut=r2(c.quota-q); c.quota=q; return cut; }
-  const l=r.legs[r.at], start=legEnd(r,r.at)-l.len;
-  const len=r2(Math.max(0.5,c.progress-start,l.len-n)), cut=r2(l.len-len);
-  if(!(cut>0)) return 0;
-  l.len=len; l.cut=r2((l.cut||0)+cut); c.quota=routeTotal(r);
-  checkLegs(c);
-  return cut;
-}
