@@ -39,45 +39,35 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 | Maniobra arriesgada | ×0,7 | El próximo impacto será fuerte |
 | Yacimiento | ×1,3 | Al completarlo, +2 materiales a la recompensa |
 | Parada técnica | ×1,3 | Al completarla, repara un 10 % el módulo más dañado y recarga el escudo |
-| Señal desconocida | ×1 | Al empezarlo, un evento (D2) |
 
 - Las 3 cartas no se repiten. Directo sale siempre, para que nunca falte una opción neutra.
 - La distancia de cada tramo se redondea a medio punto (mínimo 1).
 - **Si no eliges**, lo hecho sigue sumando al tramo siguiente. Cuando lo eliges, sus efectos se aplican desde ese momento, y lo que ya hiciste cuenta. Si el tramo siguiente se termina sin haber elegido, cuenta como Directo.
 - Los efectos de un tramo se dan una sola vez: si deshaces algo y la misión vuelve a un tramo anterior, no se pierden ni se repiten.
 
-### Eventos (D2)
+### Eventos (D2, hecha)
 
-Un evento es un texto con 2 o 3 opciones. Algunas opciones solo están disponibles si hay a bordo alguien de cierto rol que esté trabajando (`working()`). Catálogo en `public/js/route-events.js`, con unos 12 eventos para empezar.
+**Cambio respecto al esbozo:** no hay carta «Señal desconocida». Los eventos llegan al azar, para que sean algo especial.
 
-Efectos posibles, para que el catálogo sea fácil de ampliar:
+- Al llegar a un punto de ruta hay un 10 % (`EVENT_P`) de que llegue un evento, además de las cartas: en una misión larga ≈27 %, en una media ≈19 % y en una corta 10 %. Si un avance cruza dos puntos, solo se sortea en el último.
+- No se repite un evento en la misma misión. `needs: 'threat'`: solo con amenaza.
+- Sale en el panel de la misión, aparte de las cartas. No dice qué hace cada opción: las de rol sin nadie a bordo trabajando salen apagadas, y las de suerte enseñan su probabilidad. Se confirma con un segundo toque.
+- **Si el tramo termina sin respuesta, la señal se pierde** sin efecto, con una línea en la bitácora.
+- Suerte: probabilidad base + 10 puntos por nivel del mejor del rol indicado (`EVENT_ROLE_BONUS`), hasta el 95 % (`EVENT_P_MAX`).
+- `dist` cambia el tramo en curso (`adj` en el tramo, que se mantiene si luego eliges carta) y la cuota. Si un atajo deja la misión cumplida, se cobra.
+- La novedad de la bitácora dice lo mínimo, para no estropear la sorpresa.
+
+Catálogo en `public/js/route-events.js`: 15 eventos (Baliza de socorro, Anomalía gravitatoria, Contrabandistas, Avería en el reactor, Pecio a la deriva, Lluvia de micrometeoritos, Corriente de plasma, Patrulla aduanera, Colonos sin suministros, Estación abandonada, Emboscada, Mercader ambulante y tres de misterio: Transmisión sin origen, Lo que os acompaña y Siete minutos). Los 8 roles salen al menos una vez.
 
 | Efecto | Qué hace |
 |---|---|
-| `dist` | ± puntos al tramo actual |
+| `dist` | ± puntos al tramo en curso |
 | `mats` | ± materiales a la recompensa |
-| `mc` | ± ¢ a la recompensa |
-| `repair` / `damage` | ± estado al módulo más dañado o a uno general |
-| `shield` | Recarga el escudo |
+| `mc` | ± ¢ a la recompensa (nunca baja de 0) |
+| `repair` / `damage` | + estado al módulo más dañado / − a un módulo (con `wear()`) |
+| `shield` | El escudo vuelve a estar listo |
 | `heavy` | El próximo impacto será fuerte (`true`) o normal (`false`) |
-| `crewXp` | Experiencia para quien tenga el rol |
-| `chance` | Probabilidad de cada resultado. El nivel del tripulante del rol la sube un 10 % por nivel |
-
-Ejemplos:
-
-- **Baliza de socorro.** Una cápsula de emergencia pide ayuda.
-  - Desviarse: +3 de distancia, +1 material, +20 XP a la tripulación.
-  - Seguir: nada.
-- **Anomalía gravitatoria.**
-  - *(Navegación)* Usarla de atajo: −4 de distancia.
-  - Rodearla: +2 de distancia.
-  - Atravesarla a ciegas: 50 %, −4 de distancia; 50 %, impacto fuerte inmediato.
-- **Contrabandistas.** Ofrecen material dudoso.
-  - *(Comercio)* Regatear: +2 materiales por 20 ¢ de la recompensa.
-  - Rechazar: nada.
-- **Avería en el reactor.**
-  - *(Ingeniería)* Repararla sobre la marcha: nada.
-  - Parar a repararla: +3 de distancia.
+| `crewXp` | Experiencia para la tripulación que trabaja |
 
 ### Datos
 
@@ -88,7 +78,8 @@ route: {
   legs: [{kind:'direct', len:10, done:true}, {kind:'mine', len:13, done:false}, …],
   at: 1,                  // tramo en curso
   pick: ['direct','short','station'] | null,   // cartas del punto de ruta pendiente
-  event: {id, opts} | null                     // evento pendiente (D2)
+  event: {id, at} | null,                      // evento pendiente y su tramo (D2)
+  seen: ['beacon', …]                          // eventos ya salidos en la misión (D2)
 }
 ```
 
@@ -223,7 +214,7 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
 
 1. **D1** (hecha): rutas y cartas, sin eventos.
 2. **E** (hecha): habilidades de la tripulación, en `core/abilities.js` y `test/abilities.test.js`.
-3. **D2**: eventos. Es lo que más texto pide, y se puede ir ampliando el catálogo poco a poco.
+3. **D2** (hecha): eventos, en `public/js/route-events.js` y `test/route-events.test.js`. El catálogo se puede ir ampliando poco a poco.
 
 Cada parte con sus pruebas, su novedad en la bitácora y su PR.
 

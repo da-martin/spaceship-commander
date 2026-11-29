@@ -7,13 +7,13 @@ import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { isJump } from '../core/travel.js';
-import { legLen, legName } from '../core/route.js';
+import { eventOpts, legLenOf, legName, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, buildMod, buyMat, chooseLeg, discardOffer, offerDiscarding, offerSailing, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { setMode, uiMode } from './mode.js';
@@ -296,9 +296,24 @@ function routeBox(c){
       <div class="text-sm text-slate-300 mt-1">Elige el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo.</div>
       <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>`<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
         <div class="font-semibold text-sm">${LEG_KINDS[k].name}</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLen(r.legs[r.at].base,k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLenOf(r.legs[r.at],k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
     </div>`:'';
-  return `<div class="flex gap-1 mt-3" aria-label="Ruta de la misión">${strip}</div>${cards}`;
+  return `<div class="flex gap-1 mt-3" aria-label="Ruta de la misión">${strip}</div>${cards}${eventBox(c)}`;
+}
+// Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
+// una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
+function eventBox(c){
+  const e=pendingEvent(c); if(!e) return '';
+  const opts=eventOpts(c);
+  return `<div class="rounded-lg border border-violet-600 p-3 mt-3">
+    <div class="sys-label">Señal en el punto de ruta</div>
+    <div class="font-semibold text-sm mt-1">${e.title}</div>
+    <div class="text-sm text-slate-300 mt-1">${e.text}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1">Si el tramo termina sin respuesta, la señal se pierde.</div>
+    <div class="flex flex-col gap-2 mt-2">${opts.map(o=>`<button data-event="${o.i}" class="text-left rounded-lg border ${o.ok?'border-slate-700 hover:border-violet-400 text-slate-100':'border-slate-800 text-slate-500 cursor-not-allowed'} bg-slate-900 p-2" ${o.ok?'':'disabled'}>
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-sm">${o.label}</span>${o.role?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-300">${ROLES[o.role].code}</span>`:''}${o.p!=null?`<span class="mono text-[11px] text-slate-400">${Math.round(o.p*100)} %</span>`:''}</div>
+      ${o.why?`<div class="mono text-[11px] text-slate-500 mt-0.5">${o.why}</div>`:''}</button>`).join('')}</div>
+  </div>`;
 }
 // Habilidades de la tripulación (fase E): una tarjeta por rol a bordo.
 function abilityBox(c){
@@ -400,6 +415,7 @@ export function renderMission(c){
   el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>{ bt.onclick=()=>chooseLeg(bt.dataset.leg); });
+  el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   wireAbandon(el.querySelector('[data-act="abandon"]'),c.urgent?'¿Seguro? Sin pago y mala reputación':isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago');
 }
@@ -410,10 +426,11 @@ function groupBox(c){
   return `<ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">${crew.map(m=>`<li class="flex items-center gap-2 mono text-[11px] ${m.left?'text-slate-500':'text-slate-300'}"><span class="truncate">${escapeHtml(m.name)}${m.me?' (tú)':''}</span><span class="ml-auto">${fmtEf(m.me?c.progress:m.points)}${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
     <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${chapterPts(here().id,c.chapter)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
 }
-// Un botón que pide un segundo toque en 3 s: «Abandonar misión» y las habilidades de la tripulación.
+// Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación
+// y las opciones de un evento. Guarda el contenido (puede llevar etiquetas) para devolverlo.
 function wireConfirm(bt,sure,fn,cls){
-  const label=bt.textContent;
-  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.textContent=sure; bt.classList.add(...cls); setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.textContent=label; bt.classList.remove(...cls); } },3000); };
+  const label=bt.innerHTML;
+  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.textContent=sure; bt.classList.add(...cls); setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
 }
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 

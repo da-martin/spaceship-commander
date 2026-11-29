@@ -155,6 +155,9 @@ export const LEG_KINDS = {
   station:{name:'Parada técnica',      mult:1.3, desc:'Un 30 % más larga; al completarla, repara un 10 % el módulo más dañado y recarga el escudo'},
 };
 export const LEG_CARDS = 3, LEG_MATS = 2, LEG_REPAIR = 10;
+// Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
+// ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo.
+export const EVENT_P = 0.1, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95;
 // Habilidades de la tripulación (docs/plan-misiones-rutas.md, fase E): una por rol, solo en las
 // misiones sin plazo. `once`: 1 por misión; las demás se recargan en ABILITY_CD[nivel − 1] horas.
 // El nivel solo acorta la recarga: el efecto es el mismo con cualquier nivel.
@@ -303,6 +306,10 @@ export const UPDATES = [
     'Luna helada',
     'Planeta desértico',
     'Peligro biológico',
+  ]},
+  // Fase D2: lo mínimo, para no estropear la sorpresa
+  {id:'missions-events-2026-11', kind:'mission', title:'Novedad en las rutas', lines:[
+    'En los puntos de ruta, a veces, algo os sale al paso. Estad atentos al panel de la misión.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

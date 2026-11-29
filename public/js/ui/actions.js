@@ -9,7 +9,7 @@ import { isGroup } from '../core/chapters.js';
 import { isJump } from '../core/travel.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
-import { pickLeg } from '../core/route.js';
+import { pickLeg, resolveEvent } from '../core/route.js';
 import { buyPrice, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { dropFocusRef } from '../features/focus.js';
 import { allyAct } from '../sync/alliance.js';
@@ -90,6 +90,12 @@ export function chooseLeg(kind){
   if(!pickLeg(kind)) return;
   const done=finishIfDone();
   save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}`);
+}
+// Contestar el evento del punto de ruta (fase D2). Un atajo puede dejar la misión ya cumplida.
+export function chooseEvent(i){
+  const r=resolveEvent(i); if(!r) return;
+  const done=finishIfDone();
+  save(); render(); if(!done) toast(`${r.title}: ${r.text}`);
 }
 // Habilidad de la tripulación en misión (fase E). `opt`: el rasgo que anula Moral alta.
 // Rumbo alternativo puede dejar la misión ya cumplida.
