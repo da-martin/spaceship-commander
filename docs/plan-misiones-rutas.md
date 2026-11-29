@@ -5,7 +5,7 @@ Sigue a [plan-misiones.md](plan-misiones.md), que ya está hecho: misiones sin p
 - **Fase D · Rutas por etapas** (idea 4): la misión se divide en tramos. Al acabar cada uno eliges por dónde seguir, y a veces hay un evento con una decisión.
 - **Fase E · Habilidades de la tripulación** (idea 5): cada rol a bordo tiene una habilidad que se usa durante la misión y luego tarda en recargarse.
 
-Se puede publicar cada fase por separado, y la D en dos partes (D1 sin eventos, D2 con eventos). La E no depende de la D, salvo en la habilidad de Navegación, que se apoya en los puntos de ruta.
+Se puede publicar cada fase por separado, y la D en dos partes (D1 sin eventos, D2 con eventos). La E no depende de la D.
 
 ## Reglas de fondo
 
@@ -109,49 +109,118 @@ route: {
 
 ## Fase E · Habilidades de la tripulación
 
-### Cómo se usan
+Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las habilidades, en misión hay algo que decidir con ella: cuándo gastar cada una.
 
-- Durante una misión sin plazo, cada **rol** con alguien a bordo trabajando tiene un botón con su habilidad. Si hay dos del mismo rol, cuenta el de más nivel.
-- Usarla pone el rol en **enfriamiento**, en horas reales (como el escudo de Task Hero). El nivel lo acorta: Aprendiz 72 h, Veterano 60 h, Oficial 48 h y Élite 36 h.
-- Las de «1 por misión» no tienen enfriamiento: se gastan hasta la misión siguiente.
-- Usar una habilidad da 5 XP al tripulante.
-- Quien no cobra (`owed`) o está sin contrato (`idle`) no puede usarla.
+### Cuándo hay habilidades
+
+- Solo en las **misiones sin plazo** (`c.size`, sin `endsAt`), en curso. Ni en las urgentes, ni en el salto, ni atracado.
+- Los **capítulos en grupo** sí las tienen, salvo Rumbo alternativo: su cuota la lleva el servidor y es de todos. Doble turno sí vale, porque lo que envías es tu avance, que ya cambia con los Motores y los rasgos.
+- Cada **rol** con alguien a bordo trabajando (`working()`: con contrato y el sueldo al día) tiene su habilidad. Si hay dos del mismo rol, la usa el de más nivel (con el mismo nivel, el que más XP tenga).
+- Quien no cobra o está sin contrato aparece en el bloque, apagado: «Lina Okafor no cobra: sin habilidad».
+
+### Recarga
+
+- **Enfriamiento**: en horas reales desde que se usa. El nivel de quien la usa lo acorta: Aprendiz 72 h, Veterano 60 h, Oficial 48 h, Élite 36 h. Se guarda por rol, así que despedir a alguien y contratar a otro del mismo rol no la recarga.
+- **1 por misión**: se gasta hasta la misión siguiente.
+- Todo se guarda en el contrato: al terminar la misión, todo vuelve a estar listo para la siguiente.
+- Usar una habilidad da **5 XP** a quien la usa (`ABILITY_XP`, con `gainCrewXp`, que ya avisa si puede ascender).
 
 ### Habilidades
 
-| Rol | Habilidad | Efecto | Recarga |
-|---|---|---|---|
-| Ingeniería | Reparación de emergencia | +15 % de estado al módulo más dañado | Enfriamiento |
-| Mantenimiento | Refuerzo del escudo | El escudo vuelve a estar listo ya | 1 por misión |
-| Pilotaje | Maniobra evasiva | El próximo impacto fuerte pasa a normal | Enfriamiento |
-| Navegación | Rumbo alternativo | En un punto de ruta, saca 2 cartas nuevas (con la fase D); sin ella, −10 % de la distancia que queda | 1 por misión |
-| Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento |
-| Instrucción | Moral alta | Anula un rasgo adverso durante 24 h | Enfriamiento |
-| Prospección | Sondeo | +1 material a la recompensa | 1 por misión |
-| Comercio | Buen contrato | +10 % de ¢ en la recompensa | 1 por misión |
+| Rol | Habilidad | Efecto | Recarga | Se puede usar si… |
+|---|---|---|---|---|
+| Ingeniería | Reparación de emergencia | +15 % de estado al módulo construido más dañado | Enfriamiento | Hay algún módulo por debajo del 100 % |
+| Mantenimiento | Refuerzo del escudo | El escudo vuelve a estar listo ya | 1 por misión | La misión tiene escudo y está recargando |
+| Pilotaje | Maniobra evasiva | El próximo impacto, que es fuerte, pasa a normal | Enfriamiento | El próximo impacto es fuerte |
+| Navegación | Rumbo alternativo | La distancia que queda baja un 10 % | 1 por misión | No es un capítulo en grupo |
+| Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento | No hay otro Doble turno esperando |
+| Instrucción | Moral alta | Un rasgo adverso deja de contar durante 24 h | Enfriamiento | La misión tiene algún rasgo adverso |
+| Prospección | Sondeo | +1 material a la recompensa | 1 por misión | Siempre |
+| Comercio | Buen contrato | +10 % de ¢ en la recompensa | 1 por misión | Siempre |
 
-- **Doble turno** se guarda en el contrato (`boost`) y lo gasta `addEffort()`. Si deshaces eso que lo gastó, el ×2 vuelve (`g.boost`).
-- **Moral alta** guarda `{trait, until}`, y `traitMult()` y `missionNight()` se saltan ese rasgo hasta esa hora. Si hay dos rasgos adversos, eliges cuál anular.
+Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos los módulos al 100 %», «El escudo ya está listo», «El próximo impacto ya es normal»…), y la habilidad no se gasta.
+
+**Cambio respecto al esbozo:** Rumbo alternativo iba a sacar 2 cartas nuevas en un punto de ruta. Con 4 tipos de tramo y 3 cartas, de las que una siempre es Directo, solo queda una carta por enseñar. Por eso pasa a acortar la distancia que queda, con ruta o sin ella, y la fase E deja de depender de la D.
+
+### Detalle de cada efecto
+
+- **Reparación de emergencia** y la Parada técnica reparan igual: el módulo construido con menos estado, sin pasar de 100. Se saca `repairWorst(n)` a `core/ship.js` y lo usan las dos.
+- **Refuerzo del escudo**: `c.shield.readyOn = hoy`. Si ya está activado o listo, no se puede usar.
+- **Maniobra evasiva**: `c.heavy = false`. Anula también el impacto fuerte de una Maniobra arriesgada. Esa noche el siguiente impacto se sortea como siempre (con Artillería pesada, la mitad de las veces fuerte).
+- **Rumbo alternativo**: quita el 10 % de lo que queda (`quota − progress`), redondeado a medio punto, mínimo 0,5.
+  - Con ruta, se quita del tramo en curso, que nunca baja de lo que ya se ha hecho en él. Después, `checkLegs()` y `finishIfDone()`: si con eso se llega a la cuota, la misión termina.
+  - Sin ruta, se quita de `quota`.
+  - La recompensa no cambia, como en la Maniobra arriesgada.
+- **Doble turno**: `c.boost = true`. `addEffort()` lo gasta en lo próximo que sume a la misión: multiplica `cef` por 2, guarda `g.boost = true` y pone `c.boost = false`. Si se deshace eso, `onUndo()` devuelve `c.boost = true`. Cuenta lo que llega del repaso de ayer. Se suma a la Ventana de lanzamiento (×2 × ×2) y a los Motores. El panel avisa de que lo próximo cuenta doble, también si es Micro: elegir cuándo usarlo es parte del juego.
+- **Moral alta**: `c.suppress = {trait, until}`, con `until` = ahora + 24 h. Si hay dos rasgos adversos, se elige cuál con dos botones. Un helper nuevo, `traitOn(c, k, at)` en `core/missions.js`, sustituye a `hasTrait` en los rasgos adversos:
+  - `armored`: en `traitMult()`, con `at` = cuándo se hizo (ahora, o el inicio del día si llega del repaso de ayer, como en `finishIfDone`).
+  - `regen`, `looters` y `artillery`: en `missionNight(day)` y en `heavyP()`, con `at` = la medianoche que cierra `day`. Así da lo mismo que la noche se procese a la mañana siguiente o días después.
+  - `storm`: en `stormLoss(h, day)`, con `at` = cuándo se marca la caída.
+  - El chip del rasgo anulado sale tachado: «anulado hasta el jue 14:00».
+- **Sondeo**: +1 material al azar (`pick(MATS)`) en `c.reward.mats`.
+- **Buen contrato**: `c.reward.mc = round(c.reward.mc × 1,1)`. Después se aplican Bodega, Navegación y rapidez como siempre.
+
+Cada uso escribe una línea en la bitácora (`kind: 'mission'`, `tone: 'info'`): «Ana Ruiz usa Reparación de emergencia: Motores +15 %». También sale un toast.
 
 ### Datos
 
-En el contrato: `cd: {role: readyAt}` para los enfriamientos, `used: [role]` para los de «1 por misión», `boost` y `suppress`. Todo se normaliza en `store.js` contra `ROLES` y `TRAITS`.
+Campos nuevos en el contrato, solo en las misiones sin plazo ya aceptadas:
+
+```js
+cd: {engineer: 1764432000000, …},   // rol → cuándo vuelve a estar lista (ms)
+used: ['medic', 'trader'],          // las de 1 por misión ya gastadas
+boost: true,                        // Doble turno esperando
+suppress: {trait: 'armored', until: 1764432000000}
+```
+
+`store.js` (`sized()`) los normaliza:
+- `cd`: solo roles de `ABILITIES`, con número finito, y nunca más allá de ahora + 72 h.
+- `used`: solo roles de `ABILITIES` que sean de 1 por misión, sin repetir.
+- `boost`: booleano.
+- `suppress`: solo con un rasgo adverso que tenga la misión y un `until` finito; si no, fuera.
+
+Las misiones que ya estén en marcha no traen nada: todo listo.
 
 ### Cambios en el código
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `ABILITIES` (rol → nombre, descripción, `once` o enfriamiento) y `ABILITY_CD = [72,60,48,36]`. |
-| `core/abilities.js` (nuevo) | `abilitiesFor(c)` (lo que hay a bordo y su estado), `useAbility(role)` y los efectos. |
-| `core/ship.js` | `addEffort()` gasta `boost`; `onUndo()` lo devuelve. |
-| `core/missions.js` | `traitMult()` y `missionNight()` respetan `suppress`. |
-| `ui/ship-view.js` | Bloque «Tripulación» en el panel de misión: un botón por habilidad, con su recarga. |
-| `ui/actions.js` | `useAbility()` con confirmación de un toque (como «Abandonar»). |
+| `config.js` | `ABILITIES`: rol → `{name, desc, once}`. `ABILITY_CD = [72, 60, 48, 36]` (horas por nivel), `ABILITY_XP = 5`, `EMERGENCY_REPAIR = 15`, `ALT_ROUTE = 0.1`, `MORALE_H = 24`, `GOOD_DEAL = 0.1`. |
+| `core/abilities.js` (nuevo) | `abilitiesFor(c, now)`: por cada rol con alguien a bordo, `{role, m, state, why, readyAt}`, donde `state` es `'ready'`, `'cooldown'`, `'used'`, `'blocked'` (no hace falta ahora, con `why`) o `'off'` (nadie trabajando). `useAbility(role, opt)`: comprueba, aplica el efecto, pone el enfriamiento o lo marca usado, da la XP y escribe en la bitácora. Devuelve `{ok, text}` o `null`. Un efecto por rol, en una tabla. |
+| `core/ship.js` | `repairWorst(n)`. `addEffort()` gasta `boost`; `onUndo()` lo devuelve. |
+| `core/route.js` | La Parada técnica usa `repairWorst()`. `shortenLeg(c, n)` para Rumbo alternativo. |
+| `core/missions.js` | `traitOn()`. `traitMult()`, `missionNight()`, `heavyP()` y `stormLoss()` lo usan. |
+| `store.js` | Normaliza `cd`, `used`, `boost` y `suppress`. |
+| `ui/ship-view.js` | Bloque «Tripulación en misión» en el panel, después de la amenaza: una tarjeta por rol con código, habilidad, quién la usa y su nivel, efecto, estado («Lista», «Recargando · lista el jue 14:00», «Usada en esta misión» o el motivo) y botón «Usar». Moral alta con dos rasgos: un botón por rasgo. La línea de Doble turno esperando bajo la barra. El chip tachado de Moral alta en `traitList()`. |
+| `ui/actions.js` | `useAbility(role, opt)`: segundo toque para confirmar en 3 s, como «Abandonar misión» (se saca `wireConfirm()` de `wireAbandon()`). Si es Rumbo alternativo, después `finishIfDone()`. Después `save()`, `render()` y el toast. |
+| `ui/crew-view.js` | En la tarjeta de cada tripulante y de cada candidato, una línea «En misión: Reparación de emergencia · recarga 60 h», para que se sepa antes de contratar. |
+| Bitácora | Novedad del juego explicando las habilidades. |
+
+### Pruebas (`test/abilities.test.js`)
+
+- Solo salen los roles a bordo. Quien no cobra o no tiene contrato sale como `'off'`. Con dos del mismo rol cuenta el de más nivel, y con el mismo nivel, el de más XP.
+- No hay habilidades en las misiones urgentes, en el salto ni atracado. En un capítulo en grupo no hay Rumbo alternativo.
+- Enfriamiento según el nivel: 72, 60, 48 y 36 h. Las de 1 por misión se gastan y vuelven en la misión siguiente. Despedir y volver a contratar el rol no recarga.
+- Cada efecto:
+  - Reparación de emergencia, en el módulo más dañado y sin pasar de 100.
+  - Refuerzo del escudo, solo si está recargando.
+  - Maniobra evasiva, solo con impacto fuerte.
+  - Rumbo alternativo con ruta (no baja de lo hecho en el tramo; puede terminar la misión) y sin ruta.
+  - Sondeo y Buen contrato, en la recompensa.
+- Una habilidad que no hace falta (`'blocked'`) no se gasta.
+- Doble turno: cuenta ×2 una sola vez; deshacer lo devuelve; con la Ventana de lanzamiento, ×4.
+- Moral alta:
+  - Blindado no reduce en esas 24 h y vuelve a reducir después.
+  - Regenerativo, Saqueadores y Artillería pesada miran la medianoche de esa noche, aunque se procese días después.
+  - Tormenta iónica no resta mientras dura.
+  - No se puede anular un rasgo favorable ni uno que la misión no tenga.
+- +5 XP a quien la usa, con el aviso de ascenso si llega.
+- `normShip`: basura en `cd`, `used`, `boost` y `suppress`; un `cd` a un año vista se recorta a 72 h; las misiones de antes siguen igual.
 
 ## Orden propuesto
 
 1. **D1** (hecha): rutas y cartas, sin eventos.
-2. **E**: habilidades. Rumbo alternativo usa los puntos de ruta si existen.
+2. **E** (planificada): habilidades de la tripulación. Las pruebas están en su sección.
 3. **D2**: eventos. Es lo que más texto pide, y se puede ir ampliando el catálogo poco a poco.
 
 Cada parte con sus pruebas, su novedad en la bitácora y su PR.
@@ -165,12 +234,6 @@ D1:
 - Cruzar dos puntos de ruta con un solo avance grande.
 - Las misiones sin `route` y los capítulos de historia siguen como antes.
 
-E:
-- Solo aparecen las habilidades de roles a bordo y trabajando; cuenta el de más nivel.
-- Enfriamiento según el nivel; las de «1 por misión» se gastan.
-- Doble turno con deshacer; Moral alta anula el rasgo y caduca.
-- Maniobra evasiva y Refuerzo del escudo con la fase B.
-
 D2:
 - Las opciones con rol solo están disponibles con ese rol a bordo.
 - Cada efecto del catálogo; probabilidades con semilla fija.
@@ -181,3 +244,8 @@ D2:
 - **Abandonar no cobra nada**, como hasta ahora, aunque haya tramos completados. Así no compensa abandonar justo al acabar un tramo.
 - **Sin energía**: las habilidades solo se recargan con el tiempo. Una barra que se carga con hábitos volvería a premiar hacer más al día.
 - **Sin módulo Escudos** por ahora: Mantenimiento ya permite recargar el escudo.
+
+## Por decidir
+
+- **El nivel en las de 1 por misión.** Ahora el nivel solo acorta los enfriamientos, así que en Mantenimiento, Navegación, Prospección y Comercio da igual. Podría subir el efecto: Sondeo +1/+1/+2/+2 materiales, Buen contrato +10/15/20/25 %.
+- **Los 5 XP por uso**, que se suman a los 10 por día de misión. Con 72 h de enfriamiento son unos 2 XP más al día: poco, pero se nota que usarla cuenta.
