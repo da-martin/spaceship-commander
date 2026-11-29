@@ -224,6 +224,9 @@ export const BERTHS = 2, CANDS_N = 4, CREW_DAYS = 7;
 // Se contrata hasta CREW_HIRE_MAX: a Élite solo se llega ascendiendo.
 export const CREW_LV = [{name:'Aprendiz',wage:45,rank:0,xp:0},{name:'Veterano',wage:90,rank:2,xp:100},{name:'Oficial',wage:150,rank:4,xp:350},{name:'Élite',wage:225,rank:6,xp:850}];
 export const CREW_HIRE_MAX = 3;
+export const CREW_NAME_MAX = 40;   // nombre de un tripulante: lo pone el juego y se puede cambiar
+// Un nombre de tripulante limpio: sin espacios de más y sin pasar de CREW_NAME_MAX. '' si no queda nada.
+export const crewName=(v)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,CREW_NAME_MAX).trim();
 // experiencia del tripulante: por día de misión con contrato y por simulación de VR Training terminada
 export const CREW_XP_DAY = 10, CREW_XP_RUN = 2;
 export const ROLES = {
