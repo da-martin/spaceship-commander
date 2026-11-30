@@ -39,9 +39,15 @@ Todo final de misión salda el anticipo:
 | **Completada**, sola o en grupo | Se cobra la recompensa entera menos `due`. |
 | **Cancelada cobrando la parte hecha** (zarpar en un salto, salir a un capítulo en grupo) | Se cobra la parte hecha menos `due`. Si no llega, la diferencia sale del monedero. |
 | **Abandonada** | No se cobra nada, así que `due` sale entero del monedero. |
-| **Capítulo en grupo que se acaba sin ti** (`dropChapter`: abandonan todos, te expulsan de la alianza…) | `due` sale del monedero, y si no llega, pagas lo que tengas. Sin daño a la reputación: no siempre depende de ti. |
+| **Capítulo en grupo que se acaba sin ti** (`dropChapter`: abandonan todos, te expulsan de la alianza…) | `due` sale del monedero. Si no llega, lo que falta queda como deuda, pero sin daño a la reputación: no siempre depende de ti. |
 
-**Si no llega el monedero**, en los casos voluntarios (abandonar, zarpar, salir a un capítulo): pagas lo que tengas y la **reputación queda dañada** `REP_DAYS` días, como al fallar una urgente. Mientras dura, la señal llega a la mitad y no hay urgentes. Así no se puede cobrar el anticipo, gastarlo y abandonar sin consecuencias.
+**Si no llega el monedero**, pagas lo que tengas y:
+- **Lo que falta queda como deuda** (`board.debt`). Mientras haya deuda **no puedes aceptar misiones del tablón**. Las transmisiones siguen llegando y el barrido funciona. Se salda desde la caja de la señal, entera o a plazos con lo que haya en el monedero.
+- En los casos voluntarios (abandonar, zarpar, salir a un capítulo), además, **la reputación queda dañada** `REP_DAYS` días, como al fallar una urgente: la señal llega a la mitad y no hay urgentes. No suma a las urgentes fallidas de las estadísticas.
+
+Así no se puede cobrar el anticipo, gastarlo y abandonar sin consecuencias.
+
+La deuda solo bloquea el tablón: los capítulos en grupo (se votan en la alianza) y los saltos no.
 
 ## Interfaz
 
@@ -51,7 +57,9 @@ Todo final de misión salda el anticipo:
 - **Abandonar:** con anticipo, el segundo toque avisa: «¿Abandonar? Devuelves 130 ¢ del anticipo». Si el monedero no llega, añade: «y la reputación quedará dañada».
 - **Bitácora:**
   - Al usarla: «Ana Ruiz usa Anticipo: +108 ¢ ahora; al cobrar se descuentan 130 ¢».
-  - Al cobrar, en la línea de la recompensa: «Anticipo devuelto: −130 ¢».
+  - Al saldarlo, una entrada propia en cualquier final: «Anticipo devuelto: 130 ¢», con lo descontado de la paga y lo pagado del monedero. Si falta, «Anticipo: devueltos 50 de 130 ¢», en ámbar, con la deuda y la reputación.
+- **Caja de la señal** (pestaña Misiones), con deuda: «Deuda del anticipo: 80 ¢. Hasta saldarla no puedes aceptar misiones», y un botón «Saldar · 80 ¢», «Pagar 50 ¢» (si no llega para todo) o «Sin ¢».
+- **Ofertas del tablón**, con deuda: el botón pasa a «Deuda pendiente», apagado. En misión, la línea del tablón añade «deuda de 80 ¢».
 - **Toast:** el de siempre de las habilidades.
 - **Novedad del juego** en la bitácora explicando el cambio de Buen contrato a Anticipo.
 
@@ -64,6 +72,7 @@ advance: {mc: 108, due: 130}   // lo adelantado y lo que se descuenta al cobrar
 ```
 
 - `store.js` (`sized()`) lo normaliza: enteros finitos con `0 < mc ≤ due`. Si no, fuera.
+- La deuda va en el tablón: `board.debt`, entero ≥ 0.
 - `used: ['trader']` sigue marcando que ya se gastó.
 - Las misiones en curso que ya usaron Buen contrato conservan su recompensa subida y no traen `advance`: no hace falta migrar nada.
 
@@ -74,10 +83,13 @@ advance: {mc: 108, due: 130}   // lo adelantado y lo que se descuenta al cobrar
 | `config.js` | `ABILITIES.trader`: `{name:'Anticipo', desc:'Cobras ya el 30 % de los ¢; al terminar se descuenta con un 20 % más', once:true}`. `GOOD_DEAL` → `ADVANCE = 0.3`, `ADVANCE_FEE = 0.2`. |
 | `core/abilities.js` | `EFFECTS.trader`: `mc = round(c.reward.mc × ADVANCE)`, `due = ceil(mc × (1 + ADVANCE_FEE))`, `addW('mc', mc)`, `earn(mc, 'mission')` y `c.advance = {mc, due}`. Un helper `advanceQuote(c)` da las cifras para la tarjeta antes de usarla. |
 | `core/missions.js` | `finishContract()` resta `c.advance.due` de lo cobrado. Si el resultado es negativo, cobra 0 y llama a `settleAdvance(resto)`. Devuelve `p.advance = due` para la bitácora. Así lo heredan la misión completada, el capítulo en grupo, el salto y la salida a capítulo sin tocar esos sitios. |
-| `core/missions.js` | `settleAdvance(n, {voluntary})`: paga `min(n, monedero)` con `subW` y `spend(…, 'debt')` (va a «Deudas» del libro). Si falta y es voluntario, daña la reputación (`repUntil`) sin sumar a `stats.urgentFails`. Devuelve `{paid, short}`. |
-| `ui/actions.js` | `abandonContract()`: antes de `contract = null`, `settleAdvance(c.advance.due, {voluntary: true})`. Aviso en la confirmación y en el toast. |
+| `core/missions.js` | `settleAdvance(n, {back, voluntary})`: paga `min(n, monedero)` con `subW` y `spend(…, 'debt')` (va a «Deudas» del libro). Lo que falta va a `board.debt` y, si es voluntario, daña la reputación con `damageRep()` (sacado de `failUrgent()`, sin sumar a `stats.urgentFails`). Escribe la entrada de la bitácora. Devuelve `{paid, short}`. |
+| `core/missions.js` | `advanceDebt()` y `payAdvanceDebt()`: lo que se debe y saldarlo con lo que haya. |
+| `ui/actions.js` | `acceptOffer()` no hace nada con deuda. `abandonContract()`: después de `contract = null`, `settleAdvance(c.advance.due)`. Aviso en la confirmación y en el toast. `payDebtNow()` para el botón. |
 | `core/chapters.js` | `dropChapter()`: `settleAdvance(c.advance.due, {voluntary: false})`. |
-| `ui/ship-view.js` | Cifras en la tarjeta de Comercio, la línea bajo la barra y el descuento en la recompensa. |
+| `ui/ship-view.js` | Cifras en la tarjeta de Comercio, la línea bajo la barra y el descuento en la recompensa. La deuda en la caja de la señal y en la línea del tablón; ofertas apagadas con deuda. |
+| `store.js` | `advance` del contrato y `board.debt`. |
+| `config.js` | Novedad del juego `trader-advance-2026-12`. |
 | `docs/plan-misiones-rutas.md` | La fila de Comercio y su detalle apuntan aquí. |
 
 ## Pruebas (`test/abilities.test.js`)
@@ -87,13 +99,14 @@ advance: {mc: 108, due: 130}   // lo adelantado y lo que se descuenta al cobrar
 - **Capítulo en grupo:** al terminar, se descuenta igual.
 - **Cancelada con poca parte hecha** (salto): la diferencia sale del monedero.
 - **Abandonar con monedero suficiente:** paga `due` y la reputación no cambia.
-- **Abandonar sin monedero suficiente:** paga lo que hay y la reputación queda dañada `REP_DAYS` días, sin sumar a `urgentFails`.
-- **`dropChapter` sin monedero suficiente:** paga lo que hay, sin daño a la reputación.
+- **Abandonar sin monedero suficiente:** paga lo que hay, el resto queda como deuda y la reputación queda dañada `REP_DAYS` días, sin sumar a `urgentFails`.
+- **`dropChapter` sin monedero suficiente:** paga lo que hay y el resto queda como deuda, sin daño a la reputación.
+- **La deuda** se salda entera o a plazos, y va a «Deudas» del libro.
 - **La siguiente misión** no trae `advance` y la habilidad vuelve a estar lista.
-- **`store.js`:** descarta `advance` mal formado.
+- **`store.js`:** descarta `advance` mal formado y normaliza `board.debt`.
 
-## Por decidir
+## Decisiones tomadas
 
-1. **¿30 % y 20 %?** Con estos números, una misión media adelanta 108 ¢: casi dos mejoras de nivel 1 (60 ¢) o casi la mitad de una de nivel 3 (250 ¢). Si se queda corto, 40 % y 20 % da 144 ¢ y cuesta un 8 %.
-2. **¿Que el nivel abarate la comisión?** Por ejemplo, 20/15/10/5 % de Aprendiz a Élite. Hoy el nivel solo acorta la recarga, y en las de 1 por misión no hace nada. Esto le daría sentido, pero rompe la regla de que «el efecto es el mismo con cualquier nivel».
-3. **¿La reputación es castigo suficiente** si abandonas sin poder devolverlo? La alternativa es dejarlo como deuda pendiente (como los sueldos sin pagar) que bloquea el tablón hasta saldarla. Es más justo, pero tiene más piezas.
+1. **30 % y 20 %**, como se proponía.
+2. **El nivel no abarata la comisión**: el efecto es el mismo con cualquier nivel, como en el resto de habilidades.
+3. **Si no puedes devolverlo: reputación dañada y deuda.** La deuda bloquea el tablón hasta saldarla.

@@ -3,7 +3,8 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { ABILITY_XP, CREW_LV } from '../public/js/config.js';
 import { abilitiesFor, useAbility } from '../public/js/core/abilities.js';
-import { contractFrom, missionNight, stormLoss, traitMult } from '../public/js/core/missions.js';
+import { dropChapter } from '../public/js/core/chapters.js';
+import { advanceDebt, contractFrom, finishContract, missionNight, payAdvanceDebt, settleAdvance, stormLoss, traitMult } from '../public/js/core/missions.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -252,17 +253,92 @@ test('Moral alta: no anula un rasgo favorable ni uno que la misión no tiene', (
   assert.equal(s.ship.contract.suppress.trait, 'armored');
 });
 
-test('Sondeo y Buen contrato: a la recompensa, una vez por misión', () => {
+test('Sondeo y Anticipo, una vez por misión; el anticipo no cambia la recompensa base', () => {
   const s = fresh();
   s.ship.contract = accept();
   s.ship.crew = [member('prospector'), member('trader')];
   assert.ok(useAbility('prospector'));
-  assert.ok(useAbility('trader'));
+  const r = useAbility('trader');
+  assert.match(r.text, /\+108 ¢ ahora; al cobrar se descuentan 130 ¢/);
   const c = s.ship.contract;
   assert.equal(Object.values(c.reward.mats).reduce((a, n) => a + n, 0), 1);
-  assert.equal(c.reward.mc, 396);
+  assert.equal(c.reward.mc, 360);
+  assert.deepEqual(c.advance, { mc: 108, due: 130 });   // 30 % de 360, y eso + 20 %
+  assert.equal(s.wallet.mc, 108);
+  assert.equal(s.ship.books.days['2026-11-14'].in.mission, 108);
   assert.deepEqual(c.used, ['prospector', 'trader']);
   assert.equal(useAbility('trader'), null);
+});
+
+test('Anticipo: al completar se descuenta con su comisión; en total, un 6 % de la base menos', () => {
+  const s = fresh();
+  s.ship.contract = accept();
+  s.ship.crew = [member('trader')];
+  useAbility('trader');
+  s.ship.contract.progress = 30;
+  assert.ok(finishIfDone());
+  // 360 × 1,25 por rapidez = 450; −130 del anticipo
+  assert.equal(s.wallet.mc, 108 + 320);
+  assert.equal(450 - (108 + 320), 22);   // 0,2 × 108
+  assert.equal(s.ship.books.days['2026-11-14'].in.mission, 428);
+  assert.ok(s.ship.log.some((e) => e.title === 'Anticipo devuelto: 130 ¢' && e.lines.includes('130 ¢ descontados de la paga')));
+  s.ship.contract = accept({ id: 'm2' });   // la siguiente misión empieza sin anticipo y con la habilidad lista
+  assert.equal(s.ship.contract.advance, undefined);
+  assert.equal(stateOf('trader').state, 'ready');
+});
+
+test('Anticipo: cancelada con poca parte hecha, lo que falta sale del monedero', () => {
+  const s = fresh({ wallet: { mc: 200 } });
+  s.ship.contract = { ...accept(), advance: { mc: 108, due: 130 } };
+  const p = finishContract(0.1);   // 36 ¢ de la parte hecha
+  assert.equal(p.mc, 0);
+  assert.equal(p.advance, 130);
+  assert.equal(s.wallet.mc, 200 - 94);
+  assert.equal(s.ship.books.days['2026-11-14'].out.debt, 94);
+  assert.equal(s.ship.board.debt, 0);
+  assert.equal(s.ship.board.repUntil, null);
+});
+
+test('Anticipo: abandonar sin ¢ para devolverlo deja deuda y reputación dañada', () => {
+  const s = fresh({ wallet: { mc: 50 } });
+  const urgentFails = s.cmd.stats.urgentFails;
+  assert.deepEqual(settleAdvance(130), { paid: 50, short: 80 });
+  assert.equal(s.wallet.mc, 0);
+  assert.equal(advanceDebt(), 80);
+  assert.equal(s.ship.board.repUntil, '2026-11-16');   // REP_DAYS desde hoy
+  assert.equal(s.cmd.stats.urgentFails, urgentFails);  // no es una urgente fallida
+  const e = s.ship.log.find((x) => x.title === 'Anticipo: devueltos 50 de 130 ¢');
+  assert.equal(e.tone, 'warn');
+});
+
+test('Anticipo: con ¢ suficientes, abandonar lo devuelve entero sin más', () => {
+  const s = fresh({ wallet: { mc: 500 } });
+  assert.deepEqual(settleAdvance(130), { paid: 130, short: 0 });
+  assert.equal(s.wallet.mc, 370);
+  assert.equal(advanceDebt(), 0);
+  assert.equal(s.ship.board.repUntil, null);
+});
+
+test('Anticipo: un capítulo en grupo que se acaba sin ti deja deuda, pero no daña la reputación', () => {
+  const s = fresh({ wallet: { mc: 30 } });
+  s.ship.contract = { ...accept(), group: 't1', advance: { mc: 108, due: 130 } };
+  assert.ok(dropChapter('Todos lo han abandonado.'));
+  assert.equal(s.wallet.mc, 0);
+  assert.equal(advanceDebt(), 100);
+  assert.equal(s.ship.board.repUntil, null);
+});
+
+test('la deuda del anticipo bloquea el tablón hasta saldarla, también a plazos', () => {
+  const s = fresh({ wallet: { mc: 60 } });
+  s.ship.board.debt = 100;
+  assert.equal(payAdvanceDebt(), 60);
+  assert.equal(advanceDebt(), 40);
+  assert.equal(payAdvanceDebt(), 0);   // sin ¢, nada
+  s.wallet.mc = 75;
+  assert.equal(payAdvanceDebt(), 40);
+  assert.equal(advanceDebt(), 0);
+  assert.equal(s.wallet.mc, 35);
+  assert.equal(s.ship.books.days['2026-11-14'].out.debt, 100);
 });
 
 test(`cada uso da ${ABILITY_XP} XP a quien la usa, con el aviso de ascenso`, () => {
@@ -285,6 +361,12 @@ test('normShip: basura en las habilidades, recargas a un año vista y misiones d
   assert.deepEqual(sh.contract.suppress, { trait: 'armored', until: now + 24 * H });
   const bad = normShip({ contract: { ...c, suppress: { trait: 'solar', until: now + H } } });
   assert.equal(bad.contract.suppress, undefined);
+  const adv = normShip({ contract: { ...c, advance: { mc: 108, due: 130 } }, board: { debt: 80.7 } });
+  assert.deepEqual(adv.contract.advance, { mc: 108, due: 130 });
+  assert.equal(adv.board.debt, 80);
+  for (const advance of [{ mc: 130, due: 108 }, { mc: 0, due: 10 }, { mc: 'x', due: 10 }, 5])
+    assert.equal(normShip({ contract: { ...c, advance } }).contract.advance, undefined);
+  assert.equal(normShip({ board: { debt: -3 } }).board.debt, 0);
   const old = normShip({ contract: c });
   assert.deepEqual([old.contract.cd, old.contract.used, old.contract.boost, old.contract.suppress], [undefined, undefined, undefined, undefined]);
 });

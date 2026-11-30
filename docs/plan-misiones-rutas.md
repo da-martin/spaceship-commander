@@ -127,7 +127,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 | Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento | No hay otro Doble turno esperando |
 | Instrucción | Moral alta | Un rasgo adverso deja de contar durante 24 h | Enfriamiento | La misión tiene algún rasgo adverso |
 | Prospección | Sondeo | +1 material a la recompensa | 1 por misión | Siempre |
-| Comercio | Buen contrato | +10 % de ¢ en la recompensa | 1 por misión | Siempre |
+| Comercio | Anticipo (antes Buen contrato, ver docs/plan-anticipo.md) | Cobras ya el 30 % de los ¢; al cobrar se descuenta con un 20 % más | 1 por misión | Siempre |
 
 Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos los módulos al 100 %», «El escudo ya está listo», «El próximo impacto ya es normal»…), y la habilidad no se gasta.
 
@@ -151,7 +151,7 @@ Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos
   - `storm`: en `stormLoss(h, day)`, con `at` = cuándo se marca la caída.
   - El chip del rasgo anulado sale tachado: «anulado hasta el jue 14:00».
 - **Sondeo**: +1 material al azar (`pick(MATS)`) en `c.reward.mats`.
-- **Buen contrato**: `c.reward.mc = round(c.reward.mc × 1,1)`. Después se aplican Bodega, Navegación y rapidez como siempre.
+- **Anticipo** (sustituye a Buen contrato, que hacía `c.reward.mc = round(c.reward.mc × 1,1)`): ver docs/plan-anticipo.md.
 
 Cada uso escribe una línea en la bitácora (`kind: 'mission'`, `tone: 'info'`): «Ana Ruiz usa Reparación de emergencia: Motores +15 %». También sale un toast.
 
@@ -199,7 +199,7 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
   - Refuerzo del escudo, solo si está recargando.
   - Maniobra evasiva, solo con impacto fuerte.
   - Rumbo alternativo: +3 de avance sin tocar cuota ni recompensa; completa tramos y puede terminar la misión; no evita el Regenerativo.
-  - Sondeo y Buen contrato, en la recompensa.
+  - Sondeo, en la recompensa. Anticipo: ver docs/plan-anticipo.md.
 - Una habilidad que no hace falta (`'blocked'`) no se gasta.
 - Doble turno: cuenta ×2 una sola vez; deshacer lo devuelve; con la Ventana de lanzamiento, ×4.
 - Moral alta:
