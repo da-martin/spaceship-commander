@@ -283,22 +283,35 @@ function traitList(o,live=false){
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta el ${atTxt(o.suppress.until)}</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
+// Una carta del punto de ruta: cuánto mide el tramo, cuánto cambia respecto a Directo y en
+// cuánto queda la misión, y aparte lo que hace al completarse.
+function legCard(c,k){
+  const L=LEG_KINDS[k], l=c.route.legs[c.route.at];
+  const len=legLenOf(l,k), d=Math.round((len-legLenOf(l,'direct'))*2)/2, total=Math.round((c.quota-l.len+len)*2)/2;
+  const diff=d?` <span class="${d>0?'text-amber-300':'text-emerald-300'}">(${d>0?'+':'−'}${fmtEf(Math.abs(d))})</span>`:'';
+  return `<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
+    <div class="font-semibold text-sm">${L.name}${k==='direct'?' <span class="mono text-[11px] font-normal text-slate-400">· si no eliges</span>':''}</div>
+    <div class="mono text-[11px] text-slate-300 mt-0.5">Tramo de ${fmtEf(len)} puntos${diff} · misión de ${fmtEf(total)}</div>
+    <div class="text-[13px] text-slate-400 mt-0.5">${!c.shield&&L.calm||L.desc}</div></button>`;
+}
 // Rutas por etapas (fase D): la tira de tramos y, en un punto de ruta, las cartas del siguiente.
 function routeBox(c){
   const r=c.route; if(!r) return '';
   const n=r.legs.length;
   const strip=r.legs.map((l,i)=>{
     const cls=l.done?'border-emerald-800 text-emerald-300':i===r.at?'border-cyan-600 text-cyan-200':'border-slate-700 text-slate-400';
-    return `<div class="flex-1 min-w-0 rounded border ${cls} px-1.5 py-1"><div class="mono text-[11px] truncate">${l.done?'✓ ':''}${i+1}. ${legName(l.kind)}</div><div class="mono text-[11px] text-slate-400">${fmtEf(l.len)} pts</div></div>`;
+    // El tramo que se está eligiendo no repite nombre ni puntos: eso está en las cartas de abajo.
+    const choosing=r.pick&&i===r.at;
+    const name=choosing?'Por elegir ↓':l.kind?legName(l.kind):'Por decidir';
+    return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1.5 py-1"><div class="mono text-[11px] truncate">${l.done?'✓ ':''}${i+1}. ${name}</div><div class="mono text-[11px] text-slate-400">${choosing?'elige abajo':`${fmtEf(l.len)} pts`}</div></div>`;
   }).join('');
   const cards=r.pick?`<div class="rounded-lg border border-amber-600 p-3 mt-3">
       <div class="sys-label">Punto de ruta</div>
-      <div class="text-sm text-slate-300 mt-1">Elige el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo.</div>
-      <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>`<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
-        <div class="font-semibold text-sm">${LEG_KINDS[k].name}</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLenOf(r.legs[r.at],k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
+      <div class="text-sm text-slate-300 mt-1">Elige cómo será el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo. Toca dos veces para confirmar.</div>
+      <div class="mono text-[11px] text-slate-400 mt-1">Los puntos son de esfuerzo, lo que llena la barra: 1 punto = 1 tarea normal (fácil 0,5 · difícil 2).</div>
+      <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>legCard(c,k)).join('')}</div>
     </div>`:'';
-  return `<div class="flex gap-1 mt-3" aria-label="Ruta de la misión">${strip}</div>${cards}${eventBox(c)}`;
+  return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${cards}${eventBox(c)}`;
 }
 // Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
 // una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
@@ -407,7 +420,7 @@ export function renderMission(c){
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${c.advance.due} ¢</div>`:''}
     ${routeBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2${c.size&&eff('engines')>0?` · <span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''} · recompensa <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones.
@@ -417,7 +430,7 @@ export function renderMission(c){
     <div class="flex mt-5"><button data-act="abandon" class="ml-auto text-sm px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-red-500 text-slate-300">Abandonar misión</button></div>`;
   el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
-  el.querySelectorAll('[data-leg]').forEach(bt=>{ bt.onclick=()=>chooseLeg(bt.dataset.leg); });
+  el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   const adv=c.advance?` · devuelves ${c.advance.due} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
@@ -430,11 +443,14 @@ function groupBox(c){
   return `<ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">${crew.map(m=>`<li class="flex items-center gap-2 mono text-[11px] ${m.left?'text-slate-500':'text-slate-300'}"><span class="truncate">${escapeHtml(m.name)}${m.me?' (tú)':''}</span><span class="ml-auto">${fmtEf(m.me?c.progress:m.points)}${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
     <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${chapterPts(here().id,c.chapter)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
 }
-// Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación
-// y las opciones de un evento. Guarda el contenido (puede llevar etiquetas) para devolverlo.
-function wireConfirm(bt,sure,fn,cls){
+// Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación,
+// las opciones de un evento y las cartas de un punto de ruta. Guarda el contenido (puede llevar etiquetas) para devolverlo.
+// Con `keep`, el contenido se queda y el aviso se añade debajo (las cartas de ruta, para no perder sus datos).
+function wireConfirm(bt,sure,fn,cls,keep=false){
   const label=bt.innerHTML;
-  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.textContent=sure; bt.classList.add(...cls); setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
+  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.classList.add(...cls);
+    if(keep) bt.insertAdjacentHTML('beforeend',`<div class="text-sm font-semibold text-amber-300 mt-1.5">${sure}</div>`); else bt.textContent=sure;
+    setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
 }
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 

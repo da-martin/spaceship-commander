@@ -149,10 +149,11 @@ export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de la
 // y Directo sale siempre. `mult`: distancia del tramo sobre la base.
 export const LEGS = {short:2, mid:3, long:4};
 export const LEG_KINDS = {
+// `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
-  short:  {name:'Maniobra arriesgada', mult:0.7, desc:'Un 30 % más corta, pero el próximo impacto será fuerte'},
-  mine:   {name:'Yacimiento',          mult:1.3, desc:'Un 30 % más largo; al completarlo, +2 materiales a la recompensa'},
-  station:{name:'Parada técnica',      mult:1.3, desc:'Un 30 % más larga; al completarla, repara un 10 % el módulo más dañado y recarga el escudo'},
+  short:  {name:'Maniobra arriesgada', mult:0.7, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
+  mine:   {name:'Yacimiento',          mult:1.3, desc:'Al completarlo, +2 materiales a la recompensa'},
+  station:{name:'Parada técnica',      mult:1.3, desc:'Al completarla, repara un 10 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 10 % el módulo más dañado'},
 };
 export const LEG_CARDS = 3, LEG_MATS = 2, LEG_REPAIR = 10;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
