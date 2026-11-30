@@ -8,10 +8,7 @@ export default {
   days:2,
   travel:[
     'La nave salta hacia Betelgeuse. Durante horas, la pantalla delantera solo muestra un resplandor rojo que no deja de crecer.',
-    'Los sensores captan las primeras emisiones del sistema: anuncios en bucle, en cien idiomas, que viajan por el vacío sin nadie que los mire.',
-    'La tripulación cena en silencio. Alguien comenta que la estrella que tienen delante podría apagarse mañana o dentro de cien mil años. Nadie sabe qué le inquieta más.',
-    'La luz roja lo tiñe todo a bordo: las manos, el café, las caras. El médico reparte gafas filtrantes y, por una vez, nadie protesta.',
-    'Hollín aparece bajo un manto de nubes. Entre ellas asoman torres iluminadas, tan altas que parecen sostener el cielo. Abajo llueve, como siempre.',
+    'Los sensores captan la publicidad en bucle en cien idiomas, sin nadie que la mire. A bordo nadie cena: alguien comenta que la estrella de enfrente podría apagarse mañana o dentro de cien mil años. Entonces Hollín asoma bajo un manto de nubes, con torres iluminadas tan altas que parecen sostener el cielo. Abajo llueve, como siempre.',
   ],
   intro:'Betelgeuse se muere, y todos lo saben. Bajo su luz roja, el planeta Hollín levanta ciudades verticales donde la lluvia no para y los anuncios brillan más que el sol. La Corporación Aldane fabrica a los sintéticos que mueven las fundiciones: obreros que comen, duermen y se cansan como cualquiera. Para distinguirlos de una persona hace falta un escáner. En Altamar, mucha gente prefiere no usarlo.',
   market:{nexos:2, bio:1.5, ecos:0.7},

@@ -136,7 +136,7 @@ test('al cabo de 3 días zarpan los del sí; los demás se quedan y salen de la 
   assert.equal(r.alliance.founderId, ana.id);
   assert.equal(r.alliance.system, 'betelgeuse');
   assert.equal(r.alliance.jump.departedAt, T0 + 3 * DAY);
-  assert.equal(r.alliance.jump.arrivesAt, T0 + 8 * DAY);
+  assert.equal(r.alliance.jump.arrivesAt, T0 + 5 * DAY);
   for (const p of [cai, dan]) assert.equal((await p.get()).alliance, null);
   const kinds = (await chat(bea)).sort();
   assert.deepEqual(kinds, ['trip_propose:Bea:betelgeuse', 'trip_sail::betelgeuse', 'trip_stay:Cai:madre', 'trip_stay:Dan:madre']);
