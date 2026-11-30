@@ -5,7 +5,7 @@ export default {
   id:'betelgeuse', name:'Betelgeuse', art:'',
   quote:'Todos esos momentos se perderán en el tiempo, como lágrimas en la lluvia.',
   desc:'Una estrella roja que se apaga despacio, un mundo donde nunca deja de llover y ciudades que crecen hacia arriba para escapar del barro. Aquí, quien trabaja a tu lado puede no haber nacido nunca.',
-  days:5,
+  days:2,
   travel:[
     'La nave salta hacia Betelgeuse. Durante horas, la pantalla delantera solo muestra un resplandor rojo que no deja de crecer.',
     'Los sensores captan las primeras emisiones del sistema: anuncios en bucle, en cien idiomas, que viajan por el vacío sin nadie que los mire.',
