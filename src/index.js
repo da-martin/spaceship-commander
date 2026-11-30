@@ -8,12 +8,14 @@
  * se guardan con PBKDF2 (src/password.js) y los intentos se limitan en D1 antes
  * de hashear nada, para que nadie pueda gastarnos la CPU. Las URL de los
  * calendarios y la clave de TaskHero se guardan cifradas (src/lib/secrets.js).
+ * Las notificaciones push de la alianza van en src/push.js.
  */
 
 import { alliance } from './alliance.js';
 import { cleanName, json, readBody, str } from './lib/http.js';
 import { bump, clientIp, MIN, throttled, tooMany } from './lib/throttle.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { dropOrphans, push, pushReady } from './push.js';
 import { open, seal } from './lib/secrets.js';
 
 const SESSION_COOKIE = 'sc_sess';
@@ -48,11 +50,11 @@ const LIMITS = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
-      return await handleApi(request, env, url);
+      return await handleApi(request, env, url, ctx);
     } catch (err) {
       console.error('api error', err);
       return json({ error: 'internal' }, 500);
@@ -110,6 +112,8 @@ async function createSession(env, userId) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
     env.DB.prepare('DELETE FROM auth_throttle WHERE reset_at < ?').bind(now),
+    // Los dispositivos con avisos de sesiones caducadas o cerradas en otro sitio.
+    ...((await pushReady(env)) ? [dropOrphans(env)] : []),
     env.DB.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').bind(
       await sha256(token),
       userId,
@@ -122,7 +126,7 @@ async function createSession(env, userId) {
 
 /* ---------- router ---------- */
 
-async function handleApi(request, env, url) {
+async function handleApi(request, env, url, ctx) {
   const path = url.pathname;
   const secure = url.protocol === 'https:';
 
@@ -148,7 +152,14 @@ async function handleApi(request, env, url) {
 
   if (path === '/api/auth/logout' && request.method === 'POST') {
     const token = readCookie(request, SESSION_COOKIE);
-    if (token) await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(await sha256(token)).run();
+    if (token) {
+      const id = await sha256(token);
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id),
+        // Este dispositivo deja de recibir avisos aunque el navegador no se haya desuscrito.
+        ...((await pushReady(env)) ? [env.DB.prepare('DELETE FROM push_subscriptions WHERE session_id = ?').bind(id)] : []),
+      ]);
+    }
     return json({ ok: true }, 200, { 'set-cookie': clearCookie(SESSION_COOKIE, secure) });
   }
 
@@ -169,7 +180,13 @@ async function handleApi(request, env, url) {
   if (path === '/api/alliance' || path.startsWith('/api/alliance/')) {
     const user = await currentUser(request, env);
     if (!user) return json({ error: 'unauthorized' }, 401);
-    return alliance(request, env, user, url);
+    return alliance(request, env, user, url, ctx);
+  }
+
+  if (path.startsWith('/api/push/')) {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    return push(request, env, user, await sha256(readCookie(request, SESSION_COOKIE)), path);
   }
 
   if (path.startsWith('/api/taskhero/')) {

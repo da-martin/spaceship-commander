@@ -10,6 +10,7 @@ import { destinations, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
 import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
+import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refreshPush } from '../sync/push.js';
 import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
@@ -153,6 +154,7 @@ function alliancePanel(a){
     ${TRAVEL_ON&&(sailing(a)||a.trip)?tripPanel(a):''}
     ${TRAVEL_ON&&a.chapter?chapterPanel(a):''}
     ${chatPanel()}
+    ${pushCard()}
     <section class="panel p-4 sm:p-5">
       <div class="sys-label">Miembros</div>
       <ul class="mt-3 space-y-2">${members}</ul>
@@ -168,6 +170,19 @@ function alliancePanel(a){
       ${confirmBtns('leave','Salir de la alianza',a.members.length===1?'Eres el último: la alianza desaparecerá. ¿Salir?':founder?'El cargo de fundador pasará al más antiguo. ¿Salir?':'¿Salir de la alianza?')}
       ${founder&&a.members.length>1?confirmBtns('disband','Disolver','Se disolverá para todos. ¿Seguro?'):''}
     </section>`;
+}
+
+/* ---------- notificaciones push (docs/plan-notificaciones.md) ---------- */
+
+// Bajo el chat, una vez por dispositivo: activar los avisos o explicar por qué aún no se puede.
+function pushCard(){
+  if(!askPush()) return '';
+  const what=TRAVEL_ON?'cuando escriban en la alianza o haya una votación':'cuando escriban en la alianza';
+  const box=(txt,btns)=>`<section class="panel p-4 sm:p-5"><div class="flex flex-wrap items-center gap-3"><p class="text-sm text-slate-300 flex-1 basis-56">${txt}</p><span class="flex gap-2 shrink-0">${btns}</span></div></section>`;
+  if(push.status==='ios-install') return box(`Para recibir avisos ${what} en el iPhone, añade Commander a la pantalla de inicio: Compartir › Añadir a pantalla de inicio.`,
+    `<button type="button" data-ally="push-later" class="${btn}">Entendido</button>`);
+  return box(`¿Te aviso en este dispositivo ${what}?`,
+    `<button type="button" data-ally="push-on" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-medium">Activar</button><button type="button" data-ally="push-later" class="${btn}">Ahora no</button>`);
 }
 
 /* ---------- viajes (docs/plan-viajes.md, fase 4; solo con TRAVEL_ON) ---------- */
@@ -404,6 +419,7 @@ async function act(path,body,done){
 // se repinta solo si cambió, para no pisar el buscador.
 export async function refreshAlliance(){
   if(!ui.known) return;
+  refreshPush();   // con la misma cuenta ya mirada no hace nada
   if(!cloud.user){ ui.confirm=null; resetSearch(); renderAlliance(); return; }
   const pending=loadAlly();
   if(ally.status==='loading') renderAlliance();
@@ -431,6 +447,7 @@ export function init(){
   setInterval(()=>{ if(cloud.user&&!document.hidden) refreshAlliance(); },BG_POLL_MS);
   onShareShown(paintProgress);
   onShareSync(syncChapter);
+  onPush(()=>{ if(uiMode==='alliance') renderAlliance(); });   // la tarjeta de avisos aparece o se va
   initChat(body,{
     onGone:()=>{ toast('Ya no estás en esa alianza'); refreshAlliance(); },   // expulsado o disuelta
     onRoster:refreshAlliance,                                                // alguien ha entrado o salido
@@ -440,6 +457,8 @@ export function init(){
     const a=b.dataset.ally, id=b.dataset.id;
     if(a==='login') return openAuthModal('login');
     if(a==='retry'){ ally.data=null; return refreshAlliance(); }
+    if(a==='push-on'){ const r=await enablePush(); toast(PUSH_RESULT[r]||PUSH_RESULT.error); if(r!=='on') dismissPushAsk(); return renderAlliance(); }
+    if(a==='push-later'){ dismissPushAsk(); return renderAlliance(); }
     if(a==='ask'){ ui.confirm=b.dataset.key; return renderAlliance(); }
     if(a==='no'){ ui.confirm=null; return renderAlliance(); }
     if(a==='yes'){

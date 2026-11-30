@@ -5,6 +5,7 @@ import { loadCalEvents, paintCalendars, resetIcal } from '../integrations/calend
 import { paintTh, thc, thInit } from '../integrations/taskhero.js';
 import { KEY, normState, setState, state } from '../store.js';
 import { resetAlly } from './alliance.js';
+import { disablePush } from './push.js';
 import { closeAuthModal, openAuthModal, paintAccount } from './auth.js';
 import { refreshAlliance } from '../ui/alliance-view.js';
 import { render } from '../ui/commander.js';
@@ -114,6 +115,9 @@ export function keepLocal(srv){
 }
 
 export async function logout(){
+  // Antes de salir: la desuscripción va con la sesión que se cierra. Si falla, el
+  // servidor ya corta los avisos de esta sesión al cerrarla.
+  await disablePush();
   try{ await api('/api/auth/logout',{method:'POST'}); }catch{}
   localStorage.removeItem(CLOUDKEY);
   cloud.user=null; cloud.rev=0; cloud.pending=false; cloud.hold=false;

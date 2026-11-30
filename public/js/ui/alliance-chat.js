@@ -5,6 +5,7 @@ import { RANKS } from '../config.js';
 import { SYSTEMS, sysOf, sysPrep } from '../systems.js';
 import { ally, fetchMessages, markRead, sendMessage } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
+import { clearPushNotes } from '../sync/push.js';
 import { escapeHtml, todayStr, addDays } from '../util.js';
 import { uiMode } from './mode.js';
 import { toast } from './toast.js';
@@ -135,6 +136,7 @@ function seen(){
   const id=lastId(), a=ally.data&&ally.data.alliance;
   if(!a||!chat.loaded||!watching()) return;
   a.unread=0;
+  clearPushNotes();   // lo que avisaba de esto ya sobra en la bandeja
   if(id>chat.readSent&&id>(a.lastRead||0)){ chat.readSent=id; a.lastRead=id; markRead(id); }
 }
 

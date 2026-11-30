@@ -316,6 +316,45 @@ abrirlos, además de `TRAVEL_ON` en `public/js/config.js`, se añade en
 "vars": { "TRAVEL_ON": "1" }
 ```
 
+## Notificaciones push de la alianza
+
+Avisan en el móvil o en el ordenador, con la app cerrada, cuando alguien escribe
+en el chat de la alianza o propone un viaje o un capítulo (detalle en
+docs/plan-notificaciones.md). Necesitan la migración `0011_push.sql` y un par de
+claves VAPID, que identifican al Worker ante los servicios de avisos de Google,
+Apple y Mozilla. Una sola vez:
+
+```bash
+npm run db:remote
+node scripts/vapid-keys.mjs              # imprime las dos claves; guarda la privada en tu gestor de contraseñas
+npx wrangler secret put VAPID_PRIVATE_KEY
+```
+
+y en `wrangler.jsonc`, junto a las demás variables:
+
+```jsonc
+"vars": { "VAPID_PUBLIC_KEY": "B…", "VAPID_SUBJECT": "mailto:tu-correo@ejemplo.com" }
+```
+
+`VAPID_SUBJECT` es un contacto que exigen los servicios de avisos por si el
+envío les da problemas; no lo ve nadie más.
+
+- **Mientras falte algo** (la migración, el secret o las variables), las rutas
+  `/api/push/*` responden `503 not_ready`, la app no ofrece los avisos y el chat
+  funciona igual. Da igual desplegar antes o después.
+- **Cada dispositivo se activa por separado**, desde la tarjeta bajo el chat o
+  Menú → Ajustes → Alianza. En iPhone solo funciona con la app añadida a la
+  pantalla de inicio (iOS 16.4 o posterior). El APK de Android no los recibe
+  (su WebView no tiene Web Push): ahí sirve la web instalada desde Chrome.
+- **El texto va cifrado de extremo a extremo** (RFC 8291): Google o Apple lo
+  llevan, pero no lo pueden leer. Cada aviso cuesta una subpetición y unos
+  milisegundos de CPU por dispositivo; con 5 miembros como mucho, lejos de los
+  límites del plan gratis.
+- **No cambies las claves** sin motivo: las suscripciones de todos dejan de
+  valer. La app se vuelve a suscribir sola al abrirse si el permiso sigue
+  concedido.
+- En local, pon las tres variables en `.dev.vars`.
+
 ## Límites conocidos
 
 1. **El progreso es falsificable.** Cualquiera puede editar `localStorage` o

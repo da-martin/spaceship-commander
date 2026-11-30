@@ -30,8 +30,12 @@ export function d1(skip = []) {
 }
 
 // Una base nueva y sus jugadores. `vars`: variables del Worker (TRAVEL_ON…).
+// `flush()` espera lo que el Worker dejó en ctx.waitUntil (los avisos push).
 export function server(vars = {}, skip = []) {
   const env = { DB: d1(skip), ...vars };
+  const pending = [];
+  const ctx = { waitUntil: (p) => pending.push(p) };
+  const flush = async () => { while (pending.length) await Promise.all(pending.splice(0)); };
   let n = 0;
   // Una cuenta con la sesión ya abierta: registrarse de verdad cuesta un PBKDF2.
   function player(name) {
@@ -39,14 +43,15 @@ export function server(vars = {}, skip = []) {
     env.DB.raw.prepare('INSERT INTO users (id, name, key_hash, created_at) VALUES (?, ?, ?, ?)').run(id, name, 'k-' + id, n);
     env.DB.raw.prepare('INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
       .run(createHash('sha256').update(token).digest('hex'), id, 0, 8.64e15);
-    const call = async (method, path, body) => {
-      const r = await worker.fetch(new Request('https://x.test/api/alliance' + path, {
+    const api = async (method, path, body) => {
+      const r = await worker.fetch(new Request('https://x.test' + path, {
         method, headers: { cookie: 'sc_sess=' + token, 'content-type': 'application/json' },
         body: body ? JSON.stringify(body) : undefined,
-      }), env);
+      }), env, ctx);
       return { status: r.status, ...(await r.json()) };
     };
-    return { id, name, get: (p = '') => call('GET', p), post: (p, b) => call('POST', p, b ?? {}) };
+    const call = (method, path, body) => api(method, '/api/alliance' + path, body);
+    return { id, name, token, api, get: (p = '') => call('GET', p), post: (p, b) => call('POST', p, b ?? {}) };
   }
   // El primero funda una alianza y mete en ella a los demás.
   async function allianceOf(founder, ...others) {
@@ -57,5 +62,5 @@ export function server(vars = {}, skip = []) {
     }
     return alliance.id;
   }
-  return { env, player, allianceOf };
+  return { env, player, allianceOf, flush };
 }

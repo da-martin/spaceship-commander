@@ -45,6 +45,7 @@
   .switch[aria-checked="true"]::before{background:#0e7490;border-color:#22d3ee}
   .switch[aria-checked="true"] .switch-knob{transform:translateX(18px);background:#fff}
   .switch:focus{outline:none}
+  .switch:disabled{opacity:.4;cursor:not-allowed}
   .switch:focus-visible::before{outline:2px solid #22d3ee;outline-offset:2px}
   .gear-menu button.danger{color:#fca5a5}
   .gear-menu button.danger:hover{background:#3b1212}
@@ -1000,6 +1001,14 @@
         <div class="mono text-[11px] text-slate-400 mt-0.5">Ascensos de rango y misiones completadas</div>
       </div>
       <button id="setAllyEvents" type="button" role="switch" aria-checked="true" aria-labelledby="lblAllyEvents" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
+    </div>
+    <!-- Notificaciones push: son de cada dispositivo, no de la partida (sync/push.js). -->
+    <div id="allyPushRow" class="hidden items-center gap-3 mt-1">
+      <div class="flex-1 min-w-0">
+        <div id="lblAllyPush" class="text-sm font-medium">Avisos en este dispositivo</div>
+        <div id="allyPushSub" class="mono text-[11px] text-slate-400 mt-0.5"></div>
+      </div>
+      <button id="setAllyPush" type="button" role="switch" aria-checked="false" aria-labelledby="lblAllyPush" aria-describedby="allyPushSub" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
     </div>
 
     <div class="sys-label mt-6 mb-2">VR Training</div>
