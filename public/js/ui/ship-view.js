@@ -420,7 +420,7 @@ export function renderMission(c){
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${c.advance.due} ¢</div>`:''}
     ${routeBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2${c.size&&eff('engines')>0?` · <span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''} · recompensa <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones.
@@ -430,7 +430,7 @@ export function renderMission(c){
     <div class="flex mt-5"><button data-act="abandon" class="ml-auto text-sm px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-red-500 text-slate-300">Abandonar misión</button></div>`;
   el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
-  el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,`¿${LEG_KINDS[bt.dataset.leg].name}? Toca otra vez`,()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400']));
+  el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   const adv=c.advance?` · devuelves ${c.advance.due} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
@@ -445,9 +445,12 @@ function groupBox(c){
 }
 // Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación,
 // las opciones de un evento y las cartas de un punto de ruta. Guarda el contenido (puede llevar etiquetas) para devolverlo.
-function wireConfirm(bt,sure,fn,cls){
+// Con `keep`, el contenido se queda y el aviso se añade debajo (las cartas de ruta, para no perder sus datos).
+function wireConfirm(bt,sure,fn,cls,keep=false){
   const label=bt.innerHTML;
-  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.textContent=sure; bt.classList.add(...cls); setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
+  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.classList.add(...cls);
+    if(keep) bt.insertAdjacentHTML('beforeend',`<div class="text-sm font-semibold text-amber-300 mt-1.5">${sure}</div>`); else bt.textContent=sure;
+    setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
 }
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 
