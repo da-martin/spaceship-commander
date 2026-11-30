@@ -4,7 +4,7 @@ import { AREA_RES, EF_MC, effOf, FREE_MC, MODS, payRound, RANKS, RES, ROLES, WAG
 import { earn, unearn } from './books.js';
 import { emit } from './events.js';
 import { stormLoss, stormUndo } from './missions.js';
-import { eff, mod, onComplete, onUndo, wear } from './ship.js';
+import { addMissionEffort, eff, mod, onComplete, onUndo, undoMissionEffort, wear } from './ship.js';
 import { state } from '../store.js';
 import { dayParse, fmtEf, todayStr } from '../util.js';
 
@@ -66,8 +66,11 @@ export function tapFree(h,k){
   const first=(h.log?.[k]||0)===0;
   const g={mc:freeTap(h,k),res:null};
   addW('mc',g.mc); earn(g.mc,'free',k);
-  // solo el primer registro del día cuenta como actividad (material, contrato, reparación, méritos)
+  // solo el primer registro del día cuenta como actividad (material, reparación, méritos)
   if(first){ g.res=pickAreaRes(h); if(g.res) addW(g.res,1); g.ef=effOf(h); g.tap=g.mc; h.g=h.g||{}; h.g[k]=g; onComplete(h,g,k,'habit'); }
+  // la misión en curso, en cambio, suma cada toque, con los puntos que fijó el primero.
+  // Lo que sumó cada toque extra va en h.g[k].more, para que −1 reste exactamente eso.
+  else if(h.g?.[k]){ const p=h.g[k], m={ef:p.ef??effOf(h)}; const c=addMissionEffort(m.ef,k,m,{kind:'habit',diff:h.diff||'normal'}); if(c) m.c=c; (p.more=p.more||[]).push(m); }
   h.log=h.log||{}; h.log[k]=(h.log[k]||0)+1;
   if(h.g?.[k]) h.g[k].at=Date.now();   // último toque: la mecha de la fila marca cuándo se sincroniza
   emit('track',h,'habit','+',k,first?effOf(h):0);   // con pareja, cada toque es una repetición allí
@@ -103,6 +106,7 @@ export function untapFree(h,k){
   h.log=h.log||{}; if(h.log[k]>0) emit('track',h,'habit','-',k);
   h.log[k]=Math.max(0,(h.log[k]||0)-1);
   const n=freeTap(h,k); subW('mc',n); unearn(n,'free',k);
+  const m=h.log[k]>0&&h.g?.[k]?.more?.pop(); if(m) undoMissionEffort(m,k);   // los toques de antes de contar cada uno no tienen registro
   if(h.log[k]>0&&h.g?.[k]) h.g[k].at=Date.now();
   if(h.log[k]===0&&h.g?.[k]){ if(h.g[k].res) subW(h.g[k].res,1); onUndo(h.g[k]); delete h.g[k]; }
 }

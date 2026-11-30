@@ -10,7 +10,8 @@ import { toast } from '../ui/toast.js';
 import { view } from '../ui/view.js';
 import { addDays, escapeHtml, mondayOf, todayStr } from '../util.js';
 
-// Eventos de los calendarios iCal, ya parseados: {at, user, calendars:[{id, name, events, error, okAt}]}.
+// Eventos de los calendarios iCal, ya parseados: {at, user, to, calendars:[{id, name, events, error, okAt}]}.
+// `to`: último día descargado (AAAA-MM-DD).
 // Es caché de este dispositivo, no partida: se borra al cerrar sesión.
 export const ICALKEY='spaceship-commander:ical';
 export const ICAL_EMPTY={at:0,user:null,calendars:[]};
@@ -29,20 +30,22 @@ export const CAL_ERR={bad_url:'Pega una dirección que empiece por https:// o we
 export async function loadCalEvents(force=false){
   if(!cloud.user||view.calBusy) return;
   const mine=ical.user===cloud.user.id;
-  if(!force&&mine&&Date.now()-ical.at<CAL_STALE) return;
+  // Se descargan siempre 26 semanas, lo más largo que enseña el horizonte. Una
+  // caché que no llega tan lejos (las de antes guardaban 13) se renueva ya.
+  const from=mondayOf(todayStr()), to=addDays(from,26*7-1);
+  if(!force&&mine&&Date.now()-ical.at<CAL_STALE&&ical.to>=to) return;
   view.calBusy=true;
   try{
     const r=await api('/api/calendars'); if(!r.ok) return;
     const {calendars}=await r.json();
     const prev=new Map((mine?ical.calendars:[]).map(c=>[c.id,c]));
-    const from=mondayOf(todayStr()), to=addDays(from,90);
     const got=await Promise.allSettled(calendars.map(async c=>{
       const x=await api(`/api/calendars/${encodeURIComponent(c.id)}/ics`);
       if(!x.ok) throw new Error(x.status);
       return parseIcs(await x.text(),from,to);
     }));
     // Si uno falla, conserva los eventos que tenía y lo dice en Ajustes.
-    ical={at:Date.now(),user:cloud.user.id,calendars:calendars.map((c,i)=>got[i].status==='fulfilled'
+    ical={at:Date.now(),user:cloud.user.id,to,calendars:calendars.map((c,i)=>got[i].status==='fulfilled'
       ? {id:c.id,name:c.name,events:got[i].value,error:null,okAt:Date.now()}
       : {id:c.id,name:c.name,events:prev.get(c.id)?.events||[],error:'no se pudo descargar',okAt:prev.get(c.id)?.okAt||null})};
     view.calBusy=false;   // antes de pintar: si no, una lista vacía diría «Cargando…»
@@ -61,7 +64,7 @@ export function paintCalendars(){
   list.innerHTML=cals.map(c=>{
     const meta=c.error
       ? `<span class="text-red-300">${c.error}${c.okAt?` · se muestran los de ${new Date(c.okAt).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}`:''}</span>`
-      : `${c.events.length} ${c.events.length===1?'evento':'eventos'} en 13 semanas`;
+      : `${c.events.length} ${c.events.length===1?'evento':'eventos'} en 26 semanas`;
     const btns=view.calRemoving===c.id
       ? `<button type="button" data-cr="ok" data-id="${c.id}" class="shrink-0 px-3 h-11 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200 hover:border-red-600">Quitar</button>
          <button type="button" data-cr="no" class="shrink-0 px-2.5 h-11 rounded-lg text-xs text-slate-300 hover:text-white">Cancelar</button>`

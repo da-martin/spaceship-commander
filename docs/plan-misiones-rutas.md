@@ -41,6 +41,8 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 | Parada técnica | ×1,3 | Al completarla, repara un 10 % el módulo más dañado y recarga el escudo |
 
 - Las 3 cartas no se repiten. Directo sale siempre, para que nunca falte una opción neutra.
+- Cada carta dice cuánto mide el tramo en puntos de esfuerzo, la diferencia con Directo y en cuánto queda la misión (p. ej. «Tramo de 10 puntos (+2,5) · misión de 17,5»), y aparte lo que hace al completarse. Una línea recuerda que 1 punto = 1 tarea normal. Sin amenaza, la Maniobra arriesgada y la Parada técnica no hablan de impactos ni de escudo.
+- Una carta se confirma con un segundo toque, para no elegir rumbo por error: la carta conserva sus datos y añade «Toca otra vez para confirmar». Mientras hay cartas, la línea de puntos de esfuerzo de debajo de la misión no se repite. En la tira de tramos, el que se está eligiendo sale como «Por elegir» (sus puntos están en las cartas) y los que aún no han llegado, como «Por decidir».
 - La distancia de cada tramo se redondea a medio punto (mínimo 1).
 - **Si no eliges**, lo hecho sigue sumando al tramo siguiente. Cuando lo eliges, sus efectos se aplican desde ese momento, y lo que ya hiciste cuenta. Si el tramo siguiente se termina sin haber elegido, cuenta como Directo.
 - Los efectos de un tramo se dan una sola vez: si deshaces algo y la misión vuelve a un tramo anterior, no se pierden ni se repiten.
@@ -127,7 +129,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 | Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento | No hay otro Doble turno esperando |
 | Instrucción | Moral alta | Un rasgo adverso deja de contar durante 24 h | Enfriamiento | La misión tiene algún rasgo adverso |
 | Prospección | Sondeo | +1 material a la recompensa | 1 por misión | Siempre |
-| Comercio | Buen contrato | +10 % de ¢ en la recompensa | 1 por misión | Siempre |
+| Comercio | Anticipo (antes Buen contrato, ver docs/plan-anticipo.md) | Cobras ya el 30 % de los ¢; al cobrar se descuenta con un 20 % más | 1 por misión | Siempre |
 
 Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos los módulos al 100 %», «El escudo ya está listo», «El próximo impacto ya es normal»…), y la habilidad no se gasta.
 
@@ -151,7 +153,7 @@ Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos
   - `storm`: en `stormLoss(h, day)`, con `at` = cuándo se marca la caída.
   - El chip del rasgo anulado sale tachado: «anulado hasta el jue 14:00».
 - **Sondeo**: +1 material al azar (`pick(MATS)`) en `c.reward.mats`.
-- **Buen contrato**: `c.reward.mc = round(c.reward.mc × 1,1)`. Después se aplican Bodega, Navegación y rapidez como siempre.
+- **Anticipo** (sustituye a Buen contrato, que hacía `c.reward.mc = round(c.reward.mc × 1,1)`): ver docs/plan-anticipo.md.
 
 Cada uso escribe una línea en la bitácora (`kind: 'mission'`, `tone: 'info'`): «Ana Ruiz usa Reparación de emergencia: Motores +15 %». También sale un toast.
 
@@ -199,7 +201,7 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
   - Refuerzo del escudo, solo si está recargando.
   - Maniobra evasiva, solo con impacto fuerte.
   - Rumbo alternativo: +3 de avance sin tocar cuota ni recompensa; completa tramos y puede terminar la misión; no evita el Regenerativo.
-  - Sondeo y Buen contrato, en la recompensa.
+  - Sondeo, en la recompensa. Anticipo: ver docs/plan-anticipo.md.
 - Una habilidad que no hace falta (`'blocked'`) no se gasta.
 - Doble turno: cuenta ×2 una sola vez; deshacer lo devuelve; con la Ventana de lanzamiento, ×4.
 - Moral alta:

@@ -149,10 +149,11 @@ export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de la
 // y Directo sale siempre. `mult`: distancia del tramo sobre la base.
 export const LEGS = {short:2, mid:3, long:4};
 export const LEG_KINDS = {
+// `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
-  short:  {name:'Maniobra arriesgada', mult:0.7, desc:'Un 30 % más corta, pero el próximo impacto será fuerte'},
-  mine:   {name:'Yacimiento',          mult:1.3, desc:'Un 30 % más largo; al completarlo, +2 materiales a la recompensa'},
-  station:{name:'Parada técnica',      mult:1.3, desc:'Un 30 % más larga; al completarla, repara un 10 % el módulo más dañado y recarga el escudo'},
+  short:  {name:'Maniobra arriesgada', mult:0.7, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
+  mine:   {name:'Yacimiento',          mult:1.3, desc:'Al completarlo, +2 materiales a la recompensa'},
+  station:{name:'Parada técnica',      mult:1.3, desc:'Al completarla, repara un 10 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 10 % el módulo más dañado'},
 };
 export const LEG_CARDS = 3, LEG_MATS = 2, LEG_REPAIR = 10;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
@@ -169,10 +170,13 @@ export const ABILITIES = {
   quarter:   {name:'Doble turno',              desc:'Lo próximo que completes cuenta ×2 para la misión'},
   instructor:{name:'Moral alta',               desc:'Un rasgo adverso deja de contar durante 24 h'},
   prospector:{name:'Sondeo',                   desc:'+1 material a la recompensa', once:true},
-  trader:    {name:'Buen contrato',            desc:'+10 % de ¢ en la recompensa', once:true},
+  trader:    {name:'Anticipo',                 desc:'Cobras ya el 30 % de los ¢; al terminar se descuenta con un 20 % más', once:true},
 };
 export const ABILITY_CD = [72,60,48,36], ABILITY_XP = 5;
-export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_H = 24, GOOD_DEAL = 0.1;
+export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_H = 24;
+// Anticipo (Comercio, docs/plan-anticipo.md): la parte de los ¢ de la recompensa base que se
+// adelanta y la comisión sobre lo adelantado que se descuenta al cobrar (en total, un 6 % menos).
+export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
 // Viajes a otros sistemas (docs/plan-viajes.md): cerrados hasta que estén el salto y la votación.
 export const TRAVEL_ON = false;
 export const URGENT_P = 0.2, URGENT_TTL = [1,2], URGENT_BONUS = 0.5, REP_DAYS = 3;
@@ -301,7 +305,7 @@ export const UPDATES = [
     'En las misiones sin plazo, cada rol con alguien a bordo trabajando tiene una habilidad. Las ves en el panel de la misión, en «Tripulación en misión».',
     'Ingeniería repara un 15 % el módulo más dañado. Pilotaje convierte el próximo impacto fuerte en normal. Intendencia hace que lo próximo que completes cuente ×2. Instrucción anula un rasgo adverso durante 24 h.',
     'Estas cuatro se recargan con el tiempo: 72 h con un aprendiz, 60 h con un veterano, 48 h con un oficial y 36 h con un élite.',
-    'Una vez por misión: Mantenimiento recarga el escudo, Navegación suma 3 puntos de avance (también en los capítulos en grupo), Prospección suma 1 material a la recompensa y Comercio un 10 % de ¢.',
+    'Una vez por misión: Mantenimiento recarga el escudo, Navegación suma 3 puntos de avance (también en los capítulos en grupo), Prospección suma 1 material a la recompensa y Comercio te adelanta parte de la paga.',
     'Usar una habilidad da 5 XP a quien la usa. Quien no cobra o no tiene contrato no puede usarla.',
   ]},
   {id:'vr-scenarios-2026-11', kind:'vr', title:'Novedad: escenarios nuevos en VR Training', lines:[
@@ -313,6 +317,11 @@ export const UPDATES = [
   // Fase D2: lo mínimo, para no estropear la sorpresa
   {id:'missions-events-2026-11', kind:'mission', title:'Novedad en las rutas', lines:[
     'En los puntos de ruta, a veces, algo os sale al paso. Estad atentos al panel de la misión.',
+  ]},
+  {id:'trader-advance-2026-12', kind:'mission', title:'Novedad: Anticipo', lines:[
+    'La habilidad de Comercio en misión ya no es Buen contrato: ahora es Anticipo.',
+    `Cobras ya el ${ADVANCE*100} % de los ¢ de la recompensa. Al terminar, se descuenta lo adelantado más un ${ADVANCE_FEE*100} %: en total cobras un ${Math.round(ADVANCE*ADVANCE_FEE*100)} % menos, pero tienes los ¢ cuando los necesitas.`,
+    `Si abandonas la misión, devuelves el anticipo con su comisión. Si no te llega, pagas lo que tengas, la reputación queda dañada ${REP_DAYS} días y el resto queda como deuda: no podrás aceptar misiones del tablón hasta saldarla.`,
   ]},
   {id:'ship-sheet-2026-11', kind:'wear', title:'Novedades: Situación táctica primero y ficha del módulo', lines:[
     'En la pestaña Nave, la Situación táctica va ahora la primera: lo que pasa en el Sistema Madre, en la misión o en el salto se ve nada más entrar. Debajo va el esquema de la nave.',

@@ -1,4 +1,4 @@
-/* Panel de las próximas 13 semanas y su modal de detalle. */
+/* Panel de las próximas 13 (o 26) semanas y su modal de detalle. */
 import { on } from '../core/events.js';
 import { projTaskCount } from '../core/projects.js';
 import { chip } from '../features/focus.js';
@@ -14,7 +14,16 @@ import { addDays, dayParse, escapeHtml, etaDays, fmtDate, isoWeek, mondayOf, tod
 export const WEEKS_KEY='spaceship-commander:weeks';
 export let weeksOpen=(()=>{ try{ return localStorage.getItem(WEEKS_KEY)==='1'; }catch{ return false; } })();
 export const wideMQ=matchMedia('(min-width:1024px)');
-export function weeksData(){
+// «Ver más semanas» / «Ver menos semanas», al pie del panel, alterna entre 13
+// y 26; se recuerda en este dispositivo.
+export const WEEKS_SPAN_KEY='spaceship-commander:weeksSpan', WEEKS_SPANS=[13,26];
+export let weeksSpan=(()=>{ try{ return localStorage.getItem(WEEKS_SPAN_KEY)==='26'?26:13; }catch{ return 13; } })();
+export function toggleWeeksSpan(){
+  weeksSpan=weeksSpan===26?13:26;
+  try{ localStorage.setItem(WEEKS_SPAN_KEY,String(weeksSpan)); }catch{}
+  renderWeeks();
+}
+export function weeksData(span=weeksSpan){
   // Con los proyectos ocultos en Ajustes, el panel queda solo como calendario.
   const t=todayStr(), mon=mondayOf(t), dated=state.settings.showProjects?state.projects.filter(p=>p.due).sort((a,b)=>a.due<b.due?-1:1):[];
   // Los eventos que ya pasaron no son atraso: simplemente no se enseñan.
@@ -22,7 +31,7 @@ export function weeksData(){
     ? ical.calendars.flatMap(c=>c.events.map(e=>({...e,cal:c.name}))).filter(e=>e.date>=t)
     : [];
   const weeks=[];
-  for(let i=0;i<13;i++){
+  for(let i=0;i<span;i++){
     const start=addDays(mon,7*i), end=addDays(start,6), a=dayParse(start), b=dayParse(end);
     const rangeLabel=a.getMonth()===b.getMonth()
       ? `${a.getDate()}–${fmtDate(end)}`
@@ -32,7 +41,7 @@ export function weeksData(){
       items:dated.filter(p=>p.due>=start&&p.due<=end&&p.due>=t),
       events:evs.filter(e=>e.date>=start&&e.date<=end)});
   }
-  const last=weeks[12].start, endAll=addDays(last,6);
+  const last=weeks[weeks.length-1].start, endAll=addDays(last,6);
   return {weeks, overdue:dated.filter(p=>p.due<t), later:dated.filter(p=>p.due>endAll).length};
 }
 // Lo que pinta el panel, en orden: cada línea abre su detalle por índice.
@@ -102,9 +111,10 @@ export function renderWeeks(){
   badge.textContent=now; badge.classList.toggle('hidden',!now);
   badge.classList.toggle('bg-amber-600',!!wkO); badge.classList.toggle('bg-cyan-700',!wkO);
   const parts=[wkP&&`${wkP} ${wkP===1?'proyecto':'proyectos'} esta semana`,wkO&&`${wkO} ${wkO===1?'atrasado':'atrasados'}`,wkE&&`${wkE} ${wkE===1?'evento':'eventos'}`].filter(Boolean);
-  document.getElementById('btnWeeks').setAttribute('aria-label',`Próximas 13 semanas${parts.length?' · '+parts.join(', '):''}`);
+  document.getElementById('btnWeeks').setAttribute('aria-label',`Próximas ${weeksSpan} semanas${parts.length?' · '+parts.join(', '):''}`);
   const showP=state.settings.showProjects, showE=state.settings.showEvents;
-  document.getElementById('weeksRange').textContent=`${fmtDate(d.weeks[0].start)} – ${fmtDate(addDays(d.weeks[12].start,6))}${showP?` · ${total} ${total===1?'proyecto':'proyectos'}`:''}${nev?` · ${nev} ${nev===1?'evento':'eventos'}`:''}`;
+  document.getElementById('weeksSpanN').textContent=weeksSpan;
+  document.getElementById('weeksRange').textContent=`${fmtDate(d.weeks[0].start)} – ${fmtDate(addDays(d.weeks[d.weeks.length-1].start,6))}${showP?` · ${total} ${total===1?'proyecto':'proyectos'}`:''}${nev?` · ${nev} ${nev===1?'evento':'eventos'}`:''}`;
 
   let h='';
   if(d.overdue.length){
@@ -128,9 +138,12 @@ export function renderWeeks(){
   const note=(t)=>`<p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center mt-4">${t}</p>`;
   if(!showP&&!showE) h+=note('Proyectos y eventos ocultos. Actívalos en Ajustes › Calendarios.');
   else if(showP&&!state.projects.some(p=>p.due)&&!nev) h+=note('Ningún proyecto tiene fecha límite. Pónsela en Commander › Tareas › Proyectos y aparecerá en su semana.');
+  // Lo último del panel: ampliar a 26 semanas o volver a 13.
+  h+=`<button type="button" id="weeksSpan" class="mt-4 w-full h-11 rounded-lg bg-slate-800 border border-slate-700 text-sm text-slate-300 hover:text-white hover:border-cyan-600">${weeksSpan===13?'Ver más semanas':'Ver menos semanas'}</button>`;
   const body=document.getElementById('weeksBody');
   body.innerHTML=h;
   body.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>openWkModal(wkItems[+b.dataset.wk]));
+  document.getElementById('weeksSpan').onclick=toggleWeeksSpan;
 }
 export function measureBars(){
   const s=document.documentElement.style, hdr=document.querySelector('header').offsetHeight;
@@ -149,7 +162,7 @@ export function applyWeeks(){
   const full=!ship&&wide&&view.fullSec==='tasks'&&view.fullWeeks;
   document.body.classList.toggle('weeks-full',full);
   const fb=document.getElementById('btnFullWeeks');
-  fb.setAttribute('aria-pressed',String(full)); fb.title=full?'Cerrar las 13 semanas':'Ver las 13 semanas';
+  fb.setAttribute('aria-pressed',String(full)); fb.title=full?'Cerrar el horizonte':'Ver el horizonte';
   const b=document.getElementById('btnWeeks');
   b.classList.toggle('hidden',ship); b.setAttribute('aria-expanded',String(on));
 }

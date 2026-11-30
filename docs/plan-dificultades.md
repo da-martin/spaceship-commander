@@ -39,15 +39,15 @@ Por punto de esfuerzo. Redondeo:
 |---|---|---|
 | Tarea | 10 ¢ (15 ¢ con ★) · 10 méritos | 5 ¢ · 5 méritos |
 | Hábito diario/semanal | 5 ¢ (8 ¢ con ★) · 5 méritos | 5 ¢ · 5 méritos |
-| Hábito libre, cada toque | 2 ¢ | 2 ¢ |
-| Hábito libre, primer toque del día | 5 méritos y +1 a la misión | 5 méritos y sus puntos a la misión |
+| Hábito libre, cada toque | 2 ¢ | 2 ¢ y sus puntos a la misión |
+| Hábito libre, primer toque del día | 5 méritos y +1 a la misión | 5 méritos |
 | Material del área | +1 | +1 (no depende de la dificultad) |
 | Reparación del módulo | 2 % | 2 % |
 
 Ejemplos: tarea o hábito fácil 2 ¢ y 2 méritos; hábito difícil 10 ¢ y 10 méritos; un toque de un hábito libre fácil da 1 ¢.
 
 - **★ Prioridad**: deja de dar ¢ extra. Solo sirve para ordenar y filtrar.
-- **Hábitos libres**: también tienen dificultad. Se mantiene la regla actual: solo el primer toque del día cuenta para misión, méritos, material y reparación. Cada toque paga 2 ¢ × puntos. El primer toque del día fija lo que vale cada toque ese día, para que «−1» reste lo mismo aunque la dificultad cambie a media jornada.
+- **Hábitos libres**: también tienen dificultad. Solo el primer toque del día cuenta para méritos, material, reparación y la actividad del día (cargas holo). Cada toque paga 2 ¢ × puntos y suma sus puntos a la misión en curso. El primer toque del día fija lo que vale cada toque ese día (en ¢ y en puntos), para que «−1» reste lo mismo aunque la dificultad cambie a media jornada.
 - **Material del área**: siempre +1, sea cual sea la dificultad. La Prospección sigue igual.
 - **Protocolo Forster (modo Focus)**: «Completado» da lo mismo que completar el elemento desde su lista. El «Progreso» se queda en una recompensa pequeña (ver abajo).
 

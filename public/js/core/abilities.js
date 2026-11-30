@@ -3,11 +3,12 @@
  * el de más nivel de ese rol. Se recarga con el tiempo (el nivel acorta la recarga) o una vez por
  * misión. Todo se guarda en el contrato (`cd`, `used`, `boost`, `suppress`): la misión siguiente
  * empieza con todo listo. */
-import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE_PTS, EMERGENCY_REPAIR, GOOD_DEAL, hasDeadline, MATS, MODS, MORALE_H, RES, TRAITS } from '../config.js';
+import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE_PTS, EMERGENCY_REPAIR, hasDeadline, MATS, MODS, MORALE_H, RES, TRAITS } from '../config.js';
+import { earn } from './books.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
-import { shieldReady, suppressed } from './missions.js';
-import { crewActive } from './rewards.js';
+import { advanceQuote, shieldReady, suppressed } from './missions.js';
+import { addW, crewActive } from './rewards.js';
 import { checkLegs } from './route.js';
 import { repairWorst } from './ship.js';
 import { state } from '../store.js';
@@ -71,7 +72,12 @@ const EFFECTS={
     return `${TRAITS[k].name} deja de contar durante ${MORALE_H} h.`;
   },
   prospector(c){ const k=pick(MATS); c.reward.mats=c.reward.mats||{}; c.reward.mats[k]=(c.reward.mats[k]||0)+1; return `+1 ${RES[k].sym} ${RES[k].name} a la recompensa.`; },
-  trader(c){ const before=c.reward.mc; c.reward.mc=Math.round(before*(1+GOOD_DEAL)); return `+${c.reward.mc-before} ¢ a la recompensa.`; },
+  // Anticipo: los ¢ ya, y al cobrar se descuenta lo adelantado con su comisión (finishContract).
+  trader(c){
+    const q=advanceQuote(c); if(!(q.mc>0)) return null;
+    addW('mc',q.mc); earn(q.mc,'mission'); c.advance=q;
+    return `+${q.mc} ¢ ahora; al cobrar se descuentan ${q.due} ¢.`;
+  },
 };
 
 // Usar la habilidad de un rol. `opt`: el rasgo que anula Moral alta si hay más de uno.
