@@ -28,7 +28,7 @@ const run = (over = {}) => ({ id: 'r', kind: 'run', mid: 'exp-nebulosa', topic: 
 test('el salto dura los días del destino; para volver al Sistema Madre, los del origen', () => {
   assert.equal(jumpDays(HOME, 'zeta'), 3);
   assert.equal(jumpDays(HOME, 'umbral'), 1);
-  assert.equal(jumpDays('betelgeuse', HOME), 5);
+  assert.equal(jumpDays('betelgeuse', HOME), 2);
   const s = ready();
   const j = startJump('zeta');
   assert.equal(j.kind, 'jump');
@@ -172,13 +172,13 @@ test('de vuelta al Sistema Madre, con sus fragmentos de regreso', () => {
   const s = ready();
   s.ship.system = 'betelgeuse';
   startJump(HOME);
-  mock.timers.tick(5 * 24 * H);
+  mock.timers.tick(2 * 24 * H);
   checkContractEnd();
   assert.equal(s.ship.system, HOME);
   const L = travelLog(s);
-  assert.deepEqual(L.slice(0, 5).map((e) => e.story), SYSTEMS[HOME].travel);
-  assert.equal(L[5].title, 'Llegada al Sistema Madre');
-  assert.equal(L[5].quote, null);
+  assert.deepEqual(L.slice(0, 2).map((e) => e.story), SYSTEMS[HOME].travel.slice(0, 2));
+  assert.equal(L[2].title, 'Llegada al Sistema Madre');
+  assert.equal(L[2].quote, null);
 });
 
 /* ---------- la historia ya no está en el tablón ---------- */

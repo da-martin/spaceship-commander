@@ -46,7 +46,7 @@ const VOTE_MS = 3 * DAY;             // la votación de un viaje dura 3 días
 // comprueba). El Sistema Madre es el centro: desde él se va a cualquiera, y
 // desde los demás solo se vuelve a él. Volver dura los días del sistema que se deja.
 const HOME = 'madre';
-export const SYSTEM_DAYS = { madre: 0, zeta: 3, umbral: 1, canopo: 4, betelgeuse: 5 };
+export const SYSTEM_DAYS = { madre: 0, zeta: 3, umbral: 1, canopo: 4, betelgeuse: 2 };
 const known = (id) => Object.hasOwn(SYSTEM_DAYS, id);
 export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS[from] || 1);
 const canJump = (from, to) => known(to) && to !== from && (from === HOME || to === HOME);
