@@ -53,6 +53,7 @@
   #projBox.open .proj-chev{transform:rotate(90deg)}
   .acc.open .acc-chev{transform:rotate(90deg)}
   .acc-head:hover h2{color:#67e8f9}
+  @media (max-width:639px){ #modSheet .panel{border-radius:16px 16px 0 0;border-bottom:0} }
   .home-tab{padding:.4rem .75rem;border-radius:.375rem;font-size:.875rem;color:#cbd5e1}
   .home-tab:hover{color:#fff;background:#1e293b}
   .home-tab[aria-selected="true"]{background:#155e75;color:#fff;font-weight:600}
@@ -465,7 +466,42 @@
 <main id="spaceship-view" class="hidden max-w-6xl mx-auto px-4 pb-24 pt-5 space-y-5">
   <div id="walletBar" class="flex flex-wrap gap-1.5"></div>
 
-  <!-- 3) Esquema de la nave + estado (en el Sistema Madre / en misión) -->
+  <!-- 1) Situación táctica: Sistema Madre (misiones, tripulantes, mercado, astillero) o misión en curso.
+       Va primero: es lo que cambia cada día y lo que se viene a mirar. -->
+  <section id="homePanel" class="panel corner p-4 sm:p-5">
+    <div id="homeDock">
+      <div class="sys-label">Situación táctica</div>
+      <h2 id="homeTitle" class="text-lg font-bold mt-1">En Sistema Madre</h2>
+      <div id="homeTabs" role="tablist" aria-label="Sistema Madre" class="grid grid-cols-2 sm:flex gap-1 mt-3 p-1 rounded-lg bg-slate-900 border border-slate-700">
+        <button type="button" role="tab" data-tab="yard" class="home-tab">Astillero</button>
+        <button type="button" role="tab" data-tab="market" class="home-tab">Mercado</button>
+        <button type="button" role="tab" data-tab="missions" class="home-tab">Misiones</button>
+        <button type="button" role="tab" data-tab="crew" class="home-tab">Tripulantes</button>
+      </div>
+      <div class="mt-4">
+        <div data-pane="yard" role="tabpanel">
+          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Construye y mejora módulos. El descuido los desgasta y reduce su bonus; completar hábitos y tareas los repara poco a poco, y para repararlos al momento basta tocarlos en el esquema de la nave.</p>
+          <div id="modList" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </div>
+        <div data-pane="market" role="tabpanel" class="hidden">
+          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Los precios cambian cada día. Venta al 60% del precio de compra.</p>
+          <div id="marketList" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+        <div data-pane="missions" role="tabpanel" class="hidden">
+          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Las misiones llegan con la señal y esperan en el tablón hasta que caducan; cuanto más esperan, más pagan. Al aceptar una zarpas y <span data-sys>el Sistema Madre</span> queda atrás hasta que termine. Cada hábito o tarea completada suma sus puntos de esfuerzo: micro 0,1 · fácil 0,5 · normal 1 · difícil 2 · épica 3.</p>
+          <div id="signalBox" class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 mb-3"></div>
+          <div id="offerList" class="grid sm:grid-cols-2 gap-3"></div>
+        </div>
+        <div data-pane="crew" role="tabpanel" class="hidden">
+          <div class="flex flex-wrap items-baseline gap-x-2 mb-3"><span class="sys-label">Candidatos de la semana</span><span id="crewBoardNote" class="mono text-[11px] text-slate-400"></span></div>
+          <div id="candList" class="grid sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </div>
+    <div id="homeMission" class="hidden"></div>
+  </section>
+
+  <!-- 2) Esquema de la nave + estado (en el Sistema Madre / en misión) -->
   <section class="panel corner p-4 sm:p-5">
     <div class="sys-label">Esquema de la nave</div>
     <div class="flex flex-wrap items-center gap-2 mt-1 mb-3">
@@ -490,7 +526,7 @@
     </div>
   </section>
 
-  <!-- 4) Tripulación a bordo -->
+  <!-- 3) Tripulación a bordo -->
   <section class="panel p-4 sm:p-5">
     <div class="sys-label">Tripulación</div>
     <h2 class="text-lg font-bold mt-1 mb-1">A bordo <span id="crewBerths" class="text-slate-400 font-medium text-sm"></span></h2>
@@ -499,41 +535,7 @@
     <div id="crewList" class="grid sm:grid-cols-2 gap-3"></div>
   </section>
 
-  <!-- 5) Sistema Madre (misiones, tripulantes, mercado, astillero) o misión en curso -->
-  <section id="homePanel" class="panel corner p-4 sm:p-5">
-    <div id="homeDock">
-      <div class="sys-label">Situación táctica</div>
-      <h2 id="homeTitle" class="text-lg font-bold mt-1">En Sistema Madre</h2>
-      <div id="homeTabs" role="tablist" aria-label="Sistema Madre" class="grid grid-cols-2 sm:flex gap-1 mt-3 p-1 rounded-lg bg-slate-900 border border-slate-700">
-        <button type="button" role="tab" data-tab="yard" class="home-tab">Astillero</button>
-        <button type="button" role="tab" data-tab="market" class="home-tab">Mercado</button>
-        <button type="button" role="tab" data-tab="missions" class="home-tab">Misiones</button>
-        <button type="button" role="tab" data-tab="crew" class="home-tab">Tripulantes</button>
-      </div>
-      <div class="mt-4">
-        <div data-pane="yard" role="tabpanel">
-          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Construye y mejora módulos. El descuido los desgasta y reduce su bonus; completar hábitos y tareas los repara poco a poco.</p>
-          <div id="modList" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
-        </div>
-        <div data-pane="market" role="tabpanel" class="hidden">
-          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Los precios cambian cada día. Venta al 60% del precio de compra.</p>
-          <div id="marketList" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-        </div>
-        <div data-pane="missions" role="tabpanel" class="hidden">
-          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Las misiones llegan con la señal y esperan en el tablón hasta que caducan; cuanto más esperan, más pagan. Al aceptar una zarpas y <span data-sys>el Sistema Madre</span> queda atrás hasta que termine. Cada hábito o tarea completada suma sus puntos de esfuerzo: micro 0,1 · fácil 0,5 · normal 1 · difícil 2 · épica 3.</p>
-          <div id="signalBox" class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 mb-3"></div>
-          <div id="offerList" class="grid sm:grid-cols-2 gap-3"></div>
-        </div>
-        <div data-pane="crew" role="tabpanel" class="hidden">
-          <div class="flex flex-wrap items-baseline gap-x-2 mb-3"><span class="sys-label">Candidatos de la semana</span><span id="crewBoardNote" class="mono text-[11px] text-slate-400"></span></div>
-          <div id="candList" class="grid sm:grid-cols-2 gap-3"></div>
-        </div>
-      </div>
-    </div>
-    <div id="homeMission" class="hidden"></div>
-  </section>
-
-  <!-- 6) Hoja de servicios: rango y estadísticas (acordeón) -->
+  <!-- 4) Hoja de servicios: rango y estadísticas (acordeón) -->
   <section class="panel acc p-4 sm:p-5" data-acc="service">
     <button type="button" class="acc-head w-full flex items-center gap-3 text-left" aria-expanded="false">
       <span id="rankBadge" class="w-10 h-10 shrink-0 rounded-lg grid place-items-center border border-amber-600 bg-amber-950/40 mono text-sm font-bold text-amber-300" aria-hidden="true"></span>
@@ -701,6 +703,21 @@
 </div>
 
 <!-- CONTABILIDAD: de dónde sale una cifra -->
+<!-- FICHA DEL MÓDULO: la abre el esquema de la nave (ui/ship-view.js). En el
+     teléfono sale desde abajo; en sm+ va centrada como los demás modales. -->
+<div id="modSheet" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="msTitle" class="panel w-full sm:max-w-md p-5 pb-7 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start gap-2">
+      <div class="min-w-0 flex-1">
+        <div id="msMeta" class="flex flex-wrap items-center gap-2"></div>
+        <h3 id="msTitle" class="text-xl font-bold mt-1.5"></h3>
+      </div>
+      <button id="msClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
+    </div>
+    <div id="msBody"></div>
+  </div>
+</div>
+
 <div id="booksModal" class="hidden fixed inset-0 z-50 overflow-y-auto p-4 bg-black/70 backdrop-blur-sm">
   <div role="dialog" aria-modal="true" aria-labelledby="booksTitle" class="panel w-full max-w-md p-5 mx-auto my-8">
     <div class="flex items-start gap-2">

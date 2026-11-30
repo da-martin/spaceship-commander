@@ -323,6 +323,13 @@ export const UPDATES = [
     `Cobras ya el ${ADVANCE*100} % de los ¢ de la recompensa. Al terminar, se descuenta lo adelantado más un ${ADVANCE_FEE*100} %: en total cobras un ${Math.round(ADVANCE*ADVANCE_FEE*100)} % menos, pero tienes los ¢ cuando los necesitas.`,
     `Si abandonas la misión, devuelves el anticipo con su comisión. Si no te llega, pagas lo que tengas, la reputación queda dañada ${REP_DAYS} días y el resto queda como deuda: no podrás aceptar misiones del tablón hasta saldarla.`,
   ]},
+  {id:'ship-sheet-2026-11', kind:'wear', title:'Novedades: Situación táctica primero y ficha del módulo', lines:[
+    'En la pestaña Nave, la Situación táctica va ahora la primera: lo que pasa en el Sistema Madre, en la misión o en el salto se ve nada más entrar. Debajo va el esquema de la nave.',
+    'Toca cualquier módulo del esquema para abrir su ficha: su nivel, lo que te da ahora y su estado.',
+    'Los módulos dañados llevan una llave inglesa del color de su estado. Se reparan desde la ficha, en casa, en misión o en un salto. Si no llega el dinero, se repara lo que alcanza.',
+    'Desde la ficha también vas al astillero a mejorar el módulo. En misión o en un salto, el astillero vuelve al terminar.',
+    'Las reparaciones ya no están en el panel de la misión ni en las tarjetas del astillero: todo está en la ficha.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

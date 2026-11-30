@@ -16,7 +16,7 @@ import { cloud, CLOUDKEY, hydrate, initCloud, pushState, readLink, schedulePush 
 import { allianceBoot, init as initUiAllianceView, refreshAlliance } from './ui/alliance-view.js';
 import { render } from './ui/commander.js';
 import { setMode, SHIP_TABS, UIKEY, uiMode } from './ui/mode.js';
-import { paintMissionLeft, paintSignal, renderShip } from './ui/ship-view.js';
+import { init as initUiShipView, paintMissionLeft, paintSignal, renderShip } from './ui/ship-view.js';
 import { toast } from './ui/toast.js';
 import { init as initUiModal } from './ui/modal.js';
 import { init as initUiCommander } from './ui/commander.js';
@@ -58,6 +58,7 @@ on('missionWon',c=>shareEvent({kind:'mission',topic:c.topic}));
 on('saved',scheduleShare);
 // Cada módulo engancha sus botones, en el mismo orden que antes.
 initUiModal();
+initUiShipView();
 initUiCommander();
 initFeaturesSaves();
 initUiSettings();

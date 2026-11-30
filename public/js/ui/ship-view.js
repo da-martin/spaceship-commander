@@ -207,19 +207,94 @@ export const SYS_ORDER=['bridge','engines','cargo','comms','quarters','spirit','
 export function shipSystems(){
   const m=state.ship.modules;
   // Siempre en el orden de la nave: el desgaste se lee en la barra de cada fila.
+  // Cada fila abre la ficha del módulo; la llave inglesa marca los que piden reparación.
   return SYS_ORDER.map(k=>{
-    const x=m[k], up=x.lv>0, col=condColor(x.cond);
+    const x=m[k], up=x.lv>0, col=condColor(x.cond), hurt=up&&x.cond<100;
     const pips=[0,1,2,3,4].map(i=>`<i class="block w-2.5 h-1.5 rounded-sm ${i<x.lv?'bg-cyan-300':'bg-slate-700'}"></i>`).join('');
-    const label=up?`${MODS[k].name}, nivel ${x.lv} de 5, estado ${x.cond} por ciento`:`${MODS[k].name}, sin mejoras`;
-    return `<button type="button" data-slot="${k}" aria-label="${label}" class="flex items-center gap-2.5 px-2.5 py-2 min-h-[44px] rounded-lg border border-[#1f2a3d] bg-[#0f1729] hover:border-cyan-700 text-left">
+    const label=(up?`${MODS[k].name}, nivel ${x.lv} de 5, estado ${x.cond} por ciento${hurt?', necesita reparación':''}`:`${MODS[k].name}, sin mejoras`)+'. Abrir ficha';
+    return `<button type="button" data-slot="${k}" aria-label="${label}" class="flex items-center gap-2.5 pl-2.5 pr-1.5 py-1.5 min-h-[44px] rounded-lg border border-[#1f2a3d] bg-[#0f1729] hover:border-cyan-700 text-left">
       <span class="flex-1 min-w-0 text-sm truncate ${up?'text-slate-100':'text-slate-400'}">${MODS[k].name}</span>
       <span class="flex gap-0.5 shrink-0" aria-hidden="true">${pips}</span>
       ${up?`<span class="flex items-center gap-1.5 w-[86px] shrink-0" aria-hidden="true">
         <span class="flex-1 h-1.5 rounded-full bg-slate-700 overflow-hidden"><i class="block h-full rounded-full" style="width:${x.cond}%;background:${col}"></i></span>
         <span class="mono text-[11px] text-slate-400 w-5 text-right">${x.cond}</span>
       </span>`:`<span class="mono text-[11px] text-slate-400 w-[86px] shrink-0 text-right" aria-hidden="true">sin mejoras</span>`}
+      <span class="w-7 h-7 shrink-0 grid place-items-center rounded-md ${hurt?condTone(x.cond):'text-slate-500'}" aria-hidden="true">${hurt?WRENCH:'<span class="mono text-sm">›</span>'}</span>
     </button>`;
   }).join('');
+}
+// Llave inglesa: marca en el esquema los módulos dañados y va en el botón de reparar.
+const WRENCH='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>';
+const condTone=(c)=>'border '+(c>=70?'border-emerald-700 bg-emerald-950/40 text-emerald-300':c>=35?'border-amber-600 bg-amber-950/40 text-amber-300':'border-red-700 bg-red-950/40 text-red-300');
+
+/* ---------- ficha del módulo (#modSheet) ---------- */
+// La abre cualquier fila del esquema. Aquí se repara (en casa o en misión: reparar
+// no depende de dónde esté la nave) y desde aquí se va a mejorar al astillero.
+let sheetMod=null;
+export function openModSheet(k){
+  sheetMod=k; paintModSheet();
+  document.getElementById('modSheet').classList.remove('hidden');
+  document.getElementById('msClose').focus();
+}
+function closeModSheet(){
+  if(!sheetMod) return;
+  const k=sheetMod; sheetMod=null;
+  document.getElementById('modSheet').classList.add('hidden');
+  document.querySelector(`#shipSystems [data-slot="${k}"]`)?.focus();
+}
+function paintModSheet(){
+  const k=sheetMod; if(!k) return;
+  const def=MODS[k], m=mod(k), up=m.lv>0, hurt=up&&m.cond<100, c=state.ship.contract, away=isAway(c);
+  document.getElementById('msTitle').textContent=def.name;
+  document.getElementById('msMeta').innerHTML=`
+    <span class="mono text-[11px] px-1.5 py-0.5 rounded border ${def.kind==='area'?AREA_COLORS[def.area]:'border-slate-600 text-slate-300'}">${def.kind==='area'?escapeHtml(areaName(def.area)):'GENERAL'}</span>
+    <span class="mono text-[11px] ${m.lv>=5?'text-emerald-300':'text-slate-400'}">${'●'.repeat(m.lv)}${'○'.repeat(5-m.lv)} ${up?`nivel ${m.lv}`:'sin construir'}</span>`;
+
+  let state_='';
+  if(!up) state_=`<p class="mono text-[11px] text-slate-400 mt-2">Aún no está construido.</p>`;
+  else{
+    const q=repairQuote(k), miss=100-m.cond, rc=repairCost(k), ok=q.pts>0, after=m.cond+q.pts;
+    state_=`
+      <div class="flex items-center gap-2"><span class="sys-label">Estado</span>
+        <span class="mono text-sm text-slate-200 ml-auto">${m.cond}%${hurt&&ok?` <span class="text-cyan-300">→ ${after}%</span>`:''}</span></div>
+      <div class="flex h-2.5 mt-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label="Estado de ${def.name}" aria-valuenow="${m.cond}" aria-valuemin="0" aria-valuemax="100">
+        <div class="h-full ${condBar(m.cond)}" style="width:${m.cond}%"></div>${hurt&&ok?`<div class="h-full bg-cyan-300/60" style="width:${q.pts}%"></div>`:''}
+      </div>
+      ${hurt?`<p class="mono text-[11px] text-slate-400 mt-2.5 leading-relaxed">El desgaste reduce su bonus. Faltan ${miss} puntos: ${rc} ¢ para dejarlo al 100%.${ok&&q.pts<miss?` <span class="text-amber-300">Con tu saldo llegas al ${after}%.</span>`:''}</p>
+        <button type="button" data-ms-repair class="${btnCls(ok)} w-full mt-3 min-h-[48px] flex items-center justify-center gap-2" ${ok?'':'disabled'}>${WRENCH}<span>${!ok?`Reparar · ${rc} ¢`:q.pts<miss?`Reparar +${q.pts}% · ${q.mc} ¢`:`Reparar · ${q.mc} ¢`}</span></button>`
+      :'<p class="mono text-[11px] text-emerald-300 mt-2.5">En perfecto estado.</p>'}`;
+  }
+
+  // Mejorar: solo en el astillero, que no está abierto lejos de casa.
+  const closed=yardClosed(k);
+  const yard=m.lv>=5?'<p class="mono text-[11px] text-emerald-300 mt-3 text-center">Nivel máximo</p>'
+    :away?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">Para ${up?'mejorarlo':'construirlo'}, el astillero vuelve al terminar ${isJump(c)?'el salto':'la misión'}.</p>`
+    :closed?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">No se mejora ${escapeHtml(herePrep('en'))}.</p>`
+    :`<button type="button" data-ms-yard class="w-full mt-3 min-h-[48px] rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">${up?'Mejorar':'Construir'} en el astillero · ${fmtCost(modCost(k))} ›</button>`;
+
+  const body=document.getElementById('msBody');
+  body.innerHTML=`
+    ${up?`<p class="mono text-xs text-cyan-200 mt-3">Ahora: ${effNow(k)}</p>`:''}
+    <p class="mono text-[11px] text-slate-400 mt-1 leading-relaxed">${def.desc}${def.kind==='area'?' · opcional':''}</p>
+    <div class="mt-4 rounded-xl border border-[#1f2a3d] bg-[#0b1322] p-3.5">${state_}</div>
+    ${yard}`;
+  body.querySelector('[data-ms-repair]:not([disabled])')?.addEventListener('click',()=>repairMod(k));
+  body.querySelector('[data-ms-yard]')?.addEventListener('click',()=>{
+    closeModSheet(); showHomeTab('yard',false);
+    document.getElementById('mod-'+k)?.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+}
+// Lo que da el módulo ahora mismo, con su nivel y su desgaste.
+function effNow(k){
+  return {bridge:`${boardCap()} huecos en el tablón`,engines:`+${Math.round(ENGINE_PUSH*eff(k)*100)}% de avance en misión · urgentes de hasta ${maxDays()} días`,cargo:`+${Math.round(eff(k)*10)}% ¢ en misiones`,comms:`${fmtNum(baseSignal())} misiones/día`,
+    quarters:`${berths()} literas`+(berthsUsable()<berths()?` · ${berths()-berthsUsable()} dañada${berths()-berthsUsable()>1?'s':''}`:''),
+    spirit:`+${Math.round(XP_BONUS*eff(k)*100)}% de méritos`,social:`−${Math.round(WAGE_CUT*eff(k)*100)}% en los sueldos`,
+    craft:`−${Math.round(YARD_CUT*eff(k)*100)}% en el astillero`,health:`+${Math.round(SELFHEAL*eff(k))} de estado al día`}[k];
+}
+export function init(){
+  document.getElementById('msClose').onclick=closeModSheet;
+  document.getElementById('modSheet').addEventListener('click',e=>{ if(e.target.id==='modSheet') closeModSheet(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModSheet(); });
 }
 // pestañas del Sistema Madre: se recuerda la última abierta
 export const HOMEKEY='spaceship-commander:home';
@@ -371,7 +446,7 @@ export function paintMissionLeft(){
   }
 }
 // El salto: sin cuota ni recompensa, con barra de tiempo y sin botón de abandonar.
-function renderJump(c,el,dmg){
+function renderJump(c,el){
   const pct=Math.min(100,Math.max(0,Math.round((Date.now()-c.acceptedAt)/(c.endsAt-c.acceptedAt)*100)));
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
@@ -384,21 +459,11 @@ function renderJump(c,el,dmg){
       <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Progreso del salto" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-violet-400 rounded-full transition-all" style="width:${pct}%"></div></div>
       <span class="mono text-sm text-violet-200">${pct}%</span>
     </div>
-    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Durante el salto no hay tablón, mercado ni astillero, y el salto no se puede interrumpir. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>
-    <div class="sys-label mt-5 mb-2">Reparaciones a bordo</div>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">${repairCards(dmg)}</div>`;
-  el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
+    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Durante el salto no hay tablón, mercado ni astillero, y el salto no se puede interrumpir. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}. Para reparar, toca un módulo en el esquema de la nave.</p>`;
 }
-const repairCards=(dmg)=>dmg.map(k=>{ const m=mod(k), rc=repairCost(k), q=repairQuote(k), ok=q.pts>0;
-      return `<div id="rep-${k}" class="rounded-xl border ${m.cond>=70?'border-emerald-800':m.cond>=35?'border-amber-700':'border-red-800'} bg-slate-900/70 p-3">
-        <div class="flex items-center gap-2"><span class="font-semibold text-sm">${MODS[k].name}</span><span class="mono text-[11px] text-slate-300 ml-auto">${m.cond}%</span></div>
-        <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2"><div class="h-full ${condBar(m.cond)} rounded-full" style="width:${m.cond}%"></div></div>
-        <button data-rep="${k}" class="${btnCls(ok)} w-full mt-2.5" ${ok?'':'disabled'}>Reparar · ${ok?q.mc:rc} ¢</button>
-      </div>`; }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center sm:col-span-2 lg:col-span-4">Todos los módulos construidos están al 100%.</div>';
 export function renderMission(c){
-  if(isJump(c)){ renderJump(c,document.getElementById('homeMission'),Object.keys(MODS).filter(k=>mod(k).lv>0&&mod(k).cond<100)); return; }
+  if(isJump(c)){ renderJump(c,document.getElementById('homeMission')); return; }
   const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid];
-  const dmg=Object.keys(MODS).filter(k=>mod(k).lv>0&&mod(k).cond<100);
   const el=document.getElementById('homeMission');
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
@@ -423,12 +488,9 @@ export function renderMission(c){
     <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
-    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones.
+    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.
       <span class="block mono text-[11px] text-slate-300 mt-2">${boardLine()}</span></p>
-    <div class="sys-label mt-5 mb-2">Reparaciones a bordo</div>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">${repairCards(dmg)}</div>
     <div class="flex mt-5"><button data-act="abandon" class="ml-auto text-sm px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-red-500 text-slate-300">Abandonar misión</button></div>`;
-  el.querySelectorAll('[data-rep]').forEach(bt=>{ if(!bt.disabled) bt.onclick=()=>repairMod(bt.dataset.rep); });
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
@@ -520,7 +582,7 @@ export function renderShip(){
   if(away&&hasDeadline(c)) ss.dataset.missionLeft='status'; else delete ss.dataset.missionLeft;
   ss.onclick=()=>document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
 
-  // esquema: tocar un módulo lleva al astillero (o a las reparaciones a bordo en misión)
+  // esquema: tocar un módulo abre su ficha (reparar y, en casa, ir a mejorarlo)
   const tot=Object.values(sh.modules).reduce((a,m)=>a+m.lv,0);
   document.getElementById('shipLevel').textContent=`Nv. total ${tot}/${SHIP_LV_MAX}`;
   // Solo se repinta si cambia: rehacerla en cada render reiniciaría las estrellas.
@@ -534,11 +596,8 @@ export function renderShip(){
     shipArtRO.observe(document.getElementById('shipArt'));
   }
   const sc=document.getElementById('shipSystems'); sc.innerHTML=shipSystems();
-  sc.querySelectorAll('[data-slot]').forEach(g=>g.onclick=()=>{
-    const k=g.dataset.slot;
-    if(!away&&homeTab!=='yard') showHomeTab('yard',false);
-    (document.getElementById((away?'rep-':'mod-')+k)||document.getElementById('homePanel')).scrollIntoView({behavior:'smooth',block:'center'});
-  });
+  sc.querySelectorAll('[data-slot]').forEach(g=>g.onclick=()=>openModSheet(g.dataset.slot));
+  paintModSheet();   // la ficha abierta sigue al día: tras reparar, al zarpar o al volver
 
   // el sistema o la misión en curso
   const sys=here();
@@ -599,11 +658,7 @@ export function renderShip(){
   // módulos
   const ml=document.getElementById('modList'); ml.innerHTML='';
   for(const [k,def] of Object.entries(MODS)){
-    const m=mod(k), up=m.lv>0, closed=yardClosed(k), cost=modCost(k), ok=!closed&&cost&&canAfford(cost), rc=repairCost(k), q=repairQuote(k);
-    const effTxt={bridge:`${boardCap()} huecos en el tablón`,engines:`+${Math.round(ENGINE_PUSH*eff(k)*100)}% de avance en misión · urgentes de hasta ${maxDays()} días`,cargo:`+${Math.round(eff(k)*10)}% ¢ en misiones`,comms:`${fmtNum(baseSignal())} misiones/día`,
-      quarters:`${berths()} literas`+(berthsUsable()<berths()?` · ${berths()-berthsUsable()} dañada${berths()-berthsUsable()>1?'s':''}`:''),
-      spirit:`+${Math.round(XP_BONUS*eff(k)*100)}% de méritos`,social:`−${Math.round(WAGE_CUT*eff(k)*100)}% en los sueldos`,
-      craft:`−${Math.round(YARD_CUT*eff(k)*100)}% en el astillero`,health:`+${Math.round(SELFHEAL*eff(k))} de estado al día`}[k];
+    const m=mod(k), up=m.lv>0, closed=yardClosed(k), cost=modCost(k), ok=!closed&&cost&&canAfford(cost), effTxt=effNow(k);
     const el=document.createElement('div'); el.id='mod-'+k;
     el.className='rounded-xl border p-3 bg-slate-900/70 '+(!up?'border-slate-700':m.cond>=70?'border-emerald-800':m.cond>=35?'border-amber-700':'border-red-800');
     el.innerHTML=`
@@ -621,10 +676,8 @@ export function renderShip(){
       <div class="flex flex-col gap-1.5 mt-2.5">
         ${m.lv<5&&closed?`<button data-act="build" class="${btnCls(false)}" disabled>No se mejora ${herePrep('en')}</button>`
           :`<button data-act="build" class="${m.lv>=5?'px-2 py-2 rounded-lg text-sm font-semibold bg-emerald-900/40 text-emerald-300 cursor-default':btnCls(ok)}" ${m.lv>=5||!ok?'disabled':''}>${m.lv>=5?'MAX':`Mejorar · ${fmtCost(cost)}`}</button>`}
-        ${up&&m.cond<100?`<button data-act="repair" class="${btnCls(q.pts>0)}" ${q.pts>0?'':'disabled'}>Reparar · ${q.pts>0?q.mc:rc} ¢</button>`:''}
       </div>`;
     if(m.lv<5&&ok) el.querySelector('[data-act="build"]').onclick=()=>buildMod(k);
-    const rb=el.querySelector('[data-act="repair"]'); if(rb&&q.pts>0) rb.onclick=()=>repairMod(k);
     ml.appendChild(el);
   }
 
