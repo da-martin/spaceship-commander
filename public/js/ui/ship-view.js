@@ -5,7 +5,7 @@ import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
-import { agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
+import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { isJump } from '../core/travel.js';
 import { eventOpts, legLenOf, legName, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
@@ -13,7 +13,7 @@ import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, hereP
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { setMode, uiMode } from './mode.js';
@@ -315,6 +315,8 @@ function eventBox(c){
       ${o.why?`<div class="mono text-[11px] text-slate-500 mt-0.5">${o.why}</div>`:''}</button>`).join('')}</div>
   </div>`;
 }
+// Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
+const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${q.mc} ¢ · al cobrar se descuentan ${q.due} ¢`; };
 // Habilidades de la tripulación (fase E): una tarjeta por rol a bordo.
 function abilityBox(c){
   const list=abilitiesFor(c); if(!list.length) return '';
@@ -327,7 +329,7 @@ function abilityBox(c){
     return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'?' opacity-60':''}">
       <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownH(a.m)} h`}</span></div>
       <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
-      <div class="text-sm text-slate-300 mt-1">${A.desc}</div>
+      <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):A.desc}</div>
       <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400">${st}</span><span class="ml-auto flex flex-wrap gap-1.5">${btns}</span></div>
     </div>`; }).join('');
   return `<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>
@@ -402,9 +404,10 @@ export function renderMission(c){
     ${groupBox(c)}
     ${bonusLine(c)}
     ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-1">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
+    ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${c.advance.due} ¢</div>`:''}
     ${routeBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2${c.size&&eff('engines')>0?` · <span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''} · recompensa <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2${c.size&&eff('engines')>0?` · <span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''} · recompensa <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones.
@@ -417,7 +420,8 @@ export function renderMission(c){
   el.querySelectorAll('[data-leg]').forEach(bt=>{ bt.onclick=()=>chooseLeg(bt.dataset.leg); });
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
-  wireAbandon(el.querySelector('[data-act="abandon"]'),c.urgent?'¿Seguro? Sin pago y mala reputación':isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago');
+  const adv=c.advance?` · devuelves ${c.advance.due} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
+  wireAbandon(el.querySelector('[data-act="abandon"]'),(c.urgent?'¿Seguro? Sin pago y mala reputación':isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago')+adv);
 }
 // Capítulo en grupo: lo que lleva cada uno (de la última foto de la alianza; lo tuyo, de tu partida).
 function groupBox(c){
@@ -444,7 +448,7 @@ export function signalEta(){ const h=(1-state.ship.board.signal)/signalRate(toda
 // línea de solo lectura del tablón para la vista de misión
 export function boardLine(){
   const b=state.ship.board, hoy=b.offers.filter(o=>o.expiresOn<=todayStr()).length;
-  return `Tablón: ${slotsUsed(b)}/${boardCap()}${hoy?` · ${hoy} ${hoy===1?'caduca':'caducan'} hoy`:''} · señal ${Math.floor(b.signal*100)}%${repDamaged()?` · reputación dañada (${repLeftTxt()})`:''}`;
+  return `Tablón: ${slotsUsed(b)}/${boardCap()}${hoy?` · ${hoy} ${hoy===1?'caduca':'caducan'} hoy`:''} · señal ${Math.floor(b.signal*100)}%${repDamaged()?` · reputación dañada (${repLeftTxt()})`:''}${advanceDebt()?` · deuda de ${advanceDebt()} ¢`:''}`;
 }
 // barra de señal y barrido (se repinta sola cada minuto)
 export function paintSignal(){
@@ -453,6 +457,7 @@ export function paintSignal(){
   // temporizador de cada minuto, y un id ausente reventaría cada 60 s.
   if(!missionsUnlocked()){ el.innerHTML=`<p class="mono text-[11px] text-slate-400 text-center py-1">${missionHint()}</p>`; return; }
   const b=state.ship.board, cap=boardCap(), full=slotsUsed(b)>=cap, pct=Math.floor(b.signal*100), cost=sweepCost(), ok=!full&&state.wallet.mc>=cost, rep=repDamaged();
+  const debt=advanceDebt(), payable=Math.min(debt,state.wallet.mc);
   el.innerHTML=`
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="sys-label">Señal</span>
@@ -464,11 +469,15 @@ export function paintSignal(){
       <span class="mono text-[11px] text-slate-300 w-9 text-right">${pct}%</span>
     </div>
     ${rep?`<p class="mono text-[11px] text-amber-300 mt-2">Reputación dañada · ${repLeftTxt()}: la señal llega a la mitad y no hay misiones urgentes.</p>`:''}
+    ${debt?`<div class="flex flex-wrap items-center gap-2 mt-2 rounded-lg border border-red-800 bg-red-950/30 p-2">
+      <span class="mono text-[11px] text-red-300 flex-1 min-w-[10rem]">Deuda del anticipo: ${debt} ¢. Hasta saldarla no puedes aceptar misiones.</span>
+      <button id="btnDebt" class="${btnCls(payable>0)} px-3" ${payable>0?'':'disabled'}>${payable>=debt?`Saldar · ${debt} ¢`:payable>0?`Pagar ${payable} ¢`:'Sin ¢'}</button></div>`:''}
     <div class="flex flex-wrap items-center gap-2 mt-2.5">
       <span class="mono text-[11px] text-slate-400 flex-1 min-w-[10rem]">${fmtNum(signalRate(todayStr()))} misiones al día · el barrido adelanta la próxima pagando lo que le falta a la barra</span>
       <button id="btnSweep" class="${btnCls(ok)} px-3" ${ok?'':'disabled'}>${full?'Tablón lleno':`⌁ Barrido de señal · ${cost} ¢`}</button>
     </div>`;
   if(ok) document.getElementById('btnSweep').onclick=sweep;
+  if(debt&&payable>0) document.getElementById('btnDebt').onclick=payDebtNow;
 }
 
 export let lastShipArt='', shipArtRO=null;
@@ -531,6 +540,7 @@ export function renderShip(){
   paintSignal();
   const ol=document.getElementById('offerList'); ol.innerHTML='';
   const offers=missionsUnlocked()?b.offers:[];   // bloqueado: la pista ya está en #signalBox
+  const debt=advanceDebt();                       // con deuda del Anticipo no se acepta nada (el aviso, en #signalBox)
   const nc=missionsUnlocked()&&nextChapter();     // la historia ya no llega al tablón: se propone en la alianza
   if(nc){
     const el=document.createElement('div');
@@ -562,9 +572,10 @@ export function renderShip(){
       ${o.urgent?`<div class="mono text-[11px] text-amber-300 mt-1">Si fallas: sin cobro y reputación dañada ${REP_DAYS} días</div>`:''}
       <div class="flex flex-wrap items-center gap-2 mt-2">
         <span class="mono text-xs text-amber-300">${rewardText({mc:Math.floor(agedMc(o)*cargoMult()),mats:o.reward.mats})}</span>
-        <button data-offer="${o.id}" class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold ${sure?'bg-cyan-500 text-slate-950 hover:bg-cyan-400':'bg-cyan-700 hover:bg-cyan-600 text-white'}">${sure?'¿Zarpar? Confirmar':'Aceptar y zarpar'}</button>
+        ${debt?'<button disabled class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold bg-slate-800 text-slate-500 cursor-not-allowed">Deuda pendiente</button>'
+          :`<button data-offer="${o.id}" class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold ${sure?'bg-cyan-500 text-slate-950 hover:bg-cyan-400':'bg-cyan-700 hover:bg-cyan-600 text-white'}">${sure?'¿Zarpar? Confirmar':'Aceptar y zarpar'}</button>`}
       </div>`;
-    el.querySelector('[data-offer]').onclick=()=>acceptOffer(o.id);
+    const ob=el.querySelector('[data-offer]'); if(ob) ob.onclick=()=>acceptOffer(o.id);
     const dr=el.querySelector('[data-drop]'); if(dr) dr.onclick=()=>discardOffer(o.id);
     ol.appendChild(el);
   });

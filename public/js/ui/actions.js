@@ -4,7 +4,7 @@ import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, M
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
-import { armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
+import { advanceDebt, armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
 import { isJump } from '../core/travel.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
@@ -94,7 +94,7 @@ export function saveRename(id,name){
 /* acciones del tablón, módulos y mercado */
 export let offerSailing=null;   // primer toque de «Aceptar y zarpar» pide confirmación
 export function acceptOffer(id){
-  const sh=state.ship; if(sh.contract||!missionsUnlocked()) return;
+  const sh=state.ship; if(sh.contract||!missionsUnlocked()||advanceDebt()>0) return;   // con deuda del Anticipo, el tablón está bloqueado
   const o=sh.board.offers.find(x=>x.id===id); if(!o) return;
   if(offerSailing!==id){ offerSailing=id; offerDiscarding=null; render(); return; }
   offerSailing=null;
@@ -144,8 +144,17 @@ export async function abandonContract(){
   }
   tickBoard();
   if(c.urgent) failUrgent(addDays(todayStr(),REP_DAYS-1));
-  state.ship.contract=null; const r=[returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
+  state.ship.contract=null;
+  // Anticipo: abandonar no cobra nada, así que se devuelve entero del monedero
+  const adv=c.advance?settleAdvance(c.advance.due):null;
+  const r=[adv&&(adv.short?`devuelves ${adv.paid} ¢ del anticipo · deuda de ${adv.short} ¢ y reputación dañada`:`devuelves ${adv.paid} ¢ del anticipo`),returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
   toast((c.urgent?'Misión urgente abandonada · reputación dañada':isGroup(c)?'Capítulo abandonado · lo que aportaste sigue contando':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
+}
+// Saldar la deuda del Anticipo con lo que haya: si no llega para todo, paga una parte.
+export function payDebtNow(){
+  const n=payAdvanceDebt(); if(!n) return;
+  const left=advanceDebt(); save(); render();
+  toast(left?`Pagas ${n} ¢ de la deuda · quedan ${left} ¢`:`Deuda saldada (${n} ¢) · ya puedes aceptar misiones`);
 }
 export function sweep(){
   if(!docked()||!missionsUnlocked()) return;

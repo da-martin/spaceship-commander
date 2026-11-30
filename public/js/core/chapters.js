@@ -17,7 +17,7 @@
 import { DIFFS, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
 import { returnHome } from './crew.js';
 import { logShip } from './log.js';
-import { contractFrom, finishContract, logBoardNews, missionStory, rollMats } from './missions.js';
+import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
 import { addXP } from './rewards.js';
 import { herePrep } from './ship.js';
 import { isJump } from './travel.js';
@@ -93,6 +93,8 @@ function finish(c,ch){
 export function dropChapter(why){
   const sh=state.ship, c=sh.contract; if(!isGroup(c)) return false;
   sh.contract=null;
+  // el Anticipo se devuelve igual, pero sin daño a la reputación: no siempre ha dependido de ti
+  if(c.advance) settleAdvance(c.advance.due,{voluntary:false});
   const m=MISSION_BY_ID[c.mid];
   logShip({kind:'mission',tone:'warn',title:`Capítulo ${c.chapter} abandonado: ${m?.title||c.topic}`,lines:[why,'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
   return true;

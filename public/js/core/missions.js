@@ -1,8 +1,8 @@
-import { AGE_BONUS, DIFFS, effOf, hasDeadline, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
-import { earn } from './books.js';
+import { earn, spend } from './books.js';
 import { logShip } from './log.js';
-import { addW, perk } from './rewards.js';
+import { addW, perk, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRate, wear } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { arrive, isJump, tellJump } from './travel.js';
@@ -24,11 +24,45 @@ export function finishContract(frac,fast=false){
   const c=state.ship.contract; if(!c) return null;
   const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*(1+perk('navigator'))*(fast?1+SPEED_BONUS:1)),mats:{}};
   if(fast) p.fast=true;
+  // Anticipo: se descuenta de lo que se cobra; lo que no llegue, del monedero (settleAdvance)
+  const due=c.advance?.due||0, back=Math.min(due,p.mc);
+  p.mc-=back;
   addW('mc',p.mc); earn(p.mc,'mission');
   for(const [k,n] of Object.entries(c.reward.mats||{})){ const q=Math.floor(n*frac); if(q){ addW(k,q); p.mats[k]=q; } }
   missionCrewXp(c,true);
   state.ship.contract=null;
+  if(due){ p.advance=due; settleAdvance(due-back,{back}); }
   return p;
+}
+
+/* ---------- Anticipo (Comercio, docs/plan-anticipo.md) ---------- */
+// Lo que adelanta y lo que se descuenta al cobrar, para la recompensa base de `c`.
+export function advanceQuote(c){
+  const mc=Math.round((c?.reward?.mc||0)*ADVANCE);
+  return {mc,due:Math.ceil(mc*(1+ADVANCE_FEE)-1e-9)};
+}
+// Paga del monedero `n` ¢ del anticipo (`back`: lo ya descontado de la paga, solo para la
+// bitácora). Lo que no llegue queda como deuda, que bloquea el tablón hasta saldarla, y si
+// el final fue cosa tuya (`voluntary`) la reputación queda dañada. No guarda.
+export function settleAdvance(n,{back=0,voluntary=true}={}){
+  const b=state.ship.board, paid=Math.min(Math.max(0,n),state.wallet.mc), short=Math.max(0,n-paid);
+  if(paid){ subW('mc',paid); spend(paid,'debt'); }
+  if(short){ b.debt=(b.debt||0)+short; if(voluntary) damageRep(addDays(todayStr(),REP_DAYS-1)); }
+  logShip({kind:'mission',tone:short?'warn':'info',title:short?`Anticipo: devueltos ${back+paid} de ${back+n} ¢`:`Anticipo devuelto: ${back+n} ¢`,lines:[
+    ...(back?[`${back} ¢ descontados de la paga`]:[]),
+    ...(paid?[`${paid} ¢ del monedero`]:[]),
+    ...(short?[`Faltan ${short} ¢: quedan como deuda. Hasta saldarla no puedes aceptar misiones del tablón.`]:[]),
+    ...(short&&voluntary?[`Reputación dañada hasta el ${fDate(b.repUntil)}: la señal llega a la mitad y no hay misiones urgentes.`]:[]),
+  ]});
+  return {paid,short};
+}
+export const advanceDebt=()=>state.ship.board.debt||0;
+// Saldar la deuda del anticipo con lo que haya en el monedero. Devuelve lo pagado. No guarda.
+export function payAdvanceDebt(){
+  const b=state.ship.board, n=Math.min(advanceDebt(),state.wallet.mc);
+  if(!(n>0)) return 0;
+  subW('mc',n); spend(n,'debt'); b.debt-=n;
+  return n;
 }
 // Ritmo diario de los últimos 14 días (sin hoy), en puntos de esfuerzo. Se lee del historial real de
 // tareas y hábitos, y del contador de la nave para lo que ya no está (tareas
@@ -203,7 +237,8 @@ export function boardText(r){
 }
 export function boardNews(){ const r=takeBoardNews(); return r?boardText(r):null; }
 export function logBoardNews(){ const r=takeBoardNews(); if(r) logShip({kind:'board',...r,title:boardText(r)}); }
-export function failUrgent(until){ const b=state.ship.board; if(!b.repUntil||b.repUntil<until) b.repUntil=until; state.cmd.stats.urgentFails++; }
+export function damageRep(until){ const b=state.ship.board; if(!b.repUntil||b.repUntil<until) b.repUntil=until; }
+export function failUrgent(until){ damageRep(until); state.cmd.stats.urgentFails++; }
 
 // La misión vence a la hora exacta del plazo: se comprueba en cada tick y cada minuto.
 // Devuelve true si terminó. Sin repaso de ayer pendiente: lo marcado allí aún puede contar.
