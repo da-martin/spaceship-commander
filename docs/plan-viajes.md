@@ -52,7 +52,7 @@ Cada sistema tiene un catálogo de 16 misiones (2 por tema, 2 o 3 sin plazo) y s
 | Zeta Reticuli (`zeta`) | Alien | 3 días | aleaciones ×0,6 · biomasa ×0 · nexos ×1,5 | ×0,8; Enfermería cerrada | 9 capítulos |
 | el Umbral (`umbral`) | Interstellar | 1 día | biomasa ×2,5 · aleaciones ×1,3 · ecos ×0,5 | ×1,5 | 5 capítulos |
 | Canopo (`canopo`) | Dune | 4 días | biomasa ×3 · ecos ×0,4 · aleaciones ×1,4 | ×1,2; Motores cerrados | 6 capítulos |
-| Betelgeuse (`betelgeuse`) | Blade Runner | 5 días | nexos ×2 · biomasa ×1,5 · ecos ×0,7 | ×1 | 9 capítulos |
+| Betelgeuse (`betelgeuse`) | Blade Runner | 2 días | nexos ×2 · biomasa ×1,5 · ecos ×0,7 | ×1 | 9 capítulos |
 
 Zeta Reticuli no tiene Instrucción ni Comercio en el tablón de tripulación; el Umbral, ni Comercio ni Intendencia.
 
