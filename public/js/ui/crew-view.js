@@ -20,7 +20,7 @@ function crewXp(m){
   const base=CREW_LV[m.lv-1].xp, pct=Math.max(0,Math.min(100,Math.round((m.xp-base)/(L.xp-base)*100)));
   const bar=`<div class="flex items-center gap-2 mt-1.5">
       <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Experiencia hacia ${L.name}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full ${pct>=100?'bg-amber-400':'bg-cyan-400'} rounded-full" style="width:${pct}%"></div></div>
-      <span class="mono text-[11px] text-slate-400">${Math.min(m.xp,L.xp)}/${L.xp} XP · ${L.name}</span>
+      <span class="mono text-[11px] text-slate-400">${Math.max(0,Math.min(m.xp,L.xp)-base)}/${L.xp-base} XP · ${L.name}</span>
     </div>`;
   if(!xpReady(m)) return bar;
   const why=promoteBlock(m), cost=wageOf(L.wage), R=ROLES[m.role];
