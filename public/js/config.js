@@ -314,6 +314,13 @@ export const UPDATES = [
   {id:'missions-events-2026-11', kind:'mission', title:'Novedad en las rutas', lines:[
     'En los puntos de ruta, a veces, algo os sale al paso. Estad atentos al panel de la misión.',
   ]},
+  {id:'ship-sheet-2026-11', kind:'wear', title:'Novedades: Situación táctica primero y ficha del módulo', lines:[
+    'En la pestaña Nave, la Situación táctica va ahora la primera: lo que pasa en el Sistema Madre, en la misión o en el salto se ve nada más entrar. Debajo va el esquema de la nave.',
+    'Toca cualquier módulo del esquema para abrir su ficha: su nivel, lo que te da ahora y su estado.',
+    'Los módulos dañados llevan una llave inglesa del color de su estado. Se reparan desde la ficha, en casa, en misión o en un salto. Si no llega el dinero, se repara lo que alcanza.',
+    'Desde la ficha también vas al astillero a mejorar el módulo. En misión o en un salto, el astillero vuelve al terminar.',
+    'Las reparaciones ya no están en el panel de la misión ni en las tarjetas del astillero: todo está en la ficha.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));
