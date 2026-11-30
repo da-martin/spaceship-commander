@@ -61,8 +61,14 @@ export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 // lo que contó se guarda en `g.cef` para que deshacer reste exactamente eso.
 // `src`: de dónde llega ({kind:'task'|'habit', diff}), para los rasgos.
 export function addEffort(ef,day=todayStr(),g=null,src={}){
-  const sh=state.ship, c=sh.contract;
+  const sh=state.ship;
   sh.activity[day]=efRound((sh.activity[day]||0)+ef);
+  return addMissionEffort(ef,day,g,src);
+}
+// Solo el avance de la misión en curso, sin la actividad del día: lo usan los
+// toques repetidos de un hábito libre, que cuentan para la misión y nada más.
+export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
+  const c=state.ship.contract;
   // lo de hoy cuenta hasta la hora del plazo; lo de días pasados (repaso de ayer) si ese día empezó antes del plazo
   if(!c||c.kind==='jump'||(c.acceptedOn||'')>day) return null;   // el salto no tiene cuota
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
@@ -110,7 +116,11 @@ export function onUndo(g){
   if(g.bonus&&g.res) subW(g.res,g.bonus);
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);
-  const c=sh.contract;
+  undoMissionEffort(g,t);
+}
+// Resta de la misión lo que sumó addMissionEffort (g.c, g.cef, g.boost), si sigue en curso.
+export function undoMissionEffort(g,t=g.day||todayStr()){
+  const c=state.ship.contract, ef=g.ef??1;
   if(g.c&&c?.id===g.c){
     c.progress=Math.max(0,g.cef!=null?r2(c.progress-g.cef):efRound(c.progress-ef));
     if(c.daily&&g.cef!=null&&c.daily[t]>0){ c.daily[t]=r2(c.daily[t]-g.cef); if(!(c.daily[t]>0)) delete c.daily[t]; }

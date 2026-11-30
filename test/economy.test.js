@@ -78,6 +78,42 @@ test('hábito libre: cada toque paga y −1 resta lo mismo', () => {
   assert.equal(h.g['2026-11-14'], undefined);
 });
 
+test('hábito libre: cada toque suma a la misión; méritos y actividad, solo el primero', () => {
+  const s = fresh();
+  s.ship.contract = { id: 'c1', mid: 'exp-nebulosa', topic: 'Exploración', diff: 'normal', quota: 20, progress: 0,
+    reward: { mc: 100, mats: {} }, acceptedOn: '2026-11-13', endsAt: new Date('2026-11-16T10:00:00').getTime() };
+  const h = { id: 'w', title: 'Agua', type: 'free', diff: 'hard', areas: [], log: {} };
+  tapFree(h, '2026-11-14'); tapFree(h, '2026-11-14'); tapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 6);           // 3 toques × 2 puntos
+  assert.equal(s.ship.activity['2026-11-14'], 2);      // la actividad del día, solo el primero
+  assert.equal(s.cmd.xp, 10);                          // los méritos, solo el primero
+  h.diff = 'easy';                                     // cambiar la dificultad a media jornada no cambia lo que vale
+  tapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 8);
+  untapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 6);
+  untapFree(h, '2026-11-14'); untapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 2);
+  assert.equal(s.cmd.xp, 10);
+  untapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 0);
+  assert.equal(s.cmd.xp, 0);
+  assert.equal(h.g['2026-11-14'], undefined);
+});
+
+test('hábito libre: los toques de antes del cambio no restan a la misión al quitarlos', () => {
+  const s = fresh();
+  s.ship.contract = { id: 'c1', mid: 'exp-nebulosa', topic: 'Exploración', diff: 'normal', quota: 20, progress: 5,
+    reward: { mc: 100, mats: {} }, acceptedOn: '2026-11-13', endsAt: new Date('2026-11-16T10:00:00').getTime() };
+  // tres toques guardados con la regla anterior: solo el primero sumó (g.c), sin registro de los demás
+  const h = { id: 'w', title: 'Agua', type: 'free', areas: [], log: { '2026-11-14': 3 },
+    g: { '2026-11-14': { mc: 2, tap: 2, ef: 1, c: 'c1', day: '2026-11-14' } } };
+  tapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 6);
+  untapFree(h, '2026-11-14'); untapFree(h, '2026-11-14'); untapFree(h, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 5);
+});
+
 test('hábito negativo: el toque daña un módulo y −1 lo repara', () => {
   const s = fresh({ modules: { bridge: { lv: 1, cond: 90 } } });
   const h = { id: 'n', title: 'Redes', type: 'neg', areas: [], log: {} };
