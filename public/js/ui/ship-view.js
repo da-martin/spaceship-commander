@@ -283,6 +283,17 @@ function traitList(o,live=false){
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta el ${atTxt(o.suppress.until)}</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
+// Una carta del punto de ruta: cuánto mide el tramo, cuánto cambia respecto a Directo y en
+// cuánto queda la misión, y aparte lo que hace al completarse.
+function legCard(c,k){
+  const L=LEG_KINDS[k], l=c.route.legs[c.route.at];
+  const len=legLenOf(l,k), d=Math.round((len-legLenOf(l,'direct'))*2)/2, total=Math.round((c.quota-l.len+len)*2)/2;
+  const diff=d?` <span class="${d>0?'text-amber-300':'text-emerald-300'}">(${d>0?'+':'−'}${fmtEf(Math.abs(d))})</span>`:'';
+  return `<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
+    <div class="font-semibold text-sm">${L.name}${k==='direct'?' <span class="mono text-[11px] font-normal text-slate-400">· si no eliges</span>':''}</div>
+    <div class="mono text-[11px] text-slate-300 mt-0.5">Tramo de ${fmtEf(len)} puntos${diff} · misión de ${fmtEf(total)}</div>
+    <div class="text-[13px] text-slate-400 mt-0.5">${!c.shield&&L.calm||L.desc}</div></button>`;
+}
 // Rutas por etapas (fase D): la tira de tramos y, en un punto de ruta, las cartas del siguiente.
 function routeBox(c){
   const r=c.route; if(!r) return '';
@@ -297,9 +308,8 @@ function routeBox(c){
   const cards=r.pick?`<div class="rounded-lg border border-amber-600 p-3 mt-3">
       <div class="sys-label">Punto de ruta</div>
       <div class="text-sm text-slate-300 mt-1">Elige cómo será el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo. Toca dos veces para confirmar.</div>
-      <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>`<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
-        <div class="font-semibold text-sm">${LEG_KINDS[k].name}${k==='direct'?' <span class="mono text-[11px] font-normal text-slate-400">· si no eliges</span>':''}</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">${fmtEf(legLenOf(r.legs[r.at],k))} puntos · ${LEG_KINDS[k].desc}</div></button>`).join('')}</div>
+      <div class="mono text-[11px] text-slate-400 mt-1">Los puntos son de esfuerzo, lo que llena la barra: 1 punto = 1 tarea normal (fácil 0,5 · difícil 2).</div>
+      <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>legCard(c,k)).join('')}</div>
     </div>`:'';
   return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${cards}${eventBox(c)}`;
 }
