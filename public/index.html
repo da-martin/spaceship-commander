@@ -214,11 +214,14 @@
   .warp{animation:warp 7s linear infinite}
   .warp.far{animation-duration:16s}
   @keyframes warp{from{transform:translateY(0)}to{transform:translateY(300px)}}
-  /* salto entre sistemas: el túnel crece desde delante del morro */
-  .tun{animation:tun 1.8s linear infinite;opacity:0}.tun.t2{animation-delay:-.6s}.tun.t3{animation-delay:-1.2s}
-  @keyframes tun{0%{transform:scale(.35);opacity:0}25%{opacity:1}100%{transform:scale(2.6);opacity:0}}
-  .jring{animation:jring 2.4s ease-in-out infinite}.jring.r2{animation-delay:-1.2s}
-  @keyframes jring{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+  /* salto entre sistemas (ui/ship-view.js, JUMP_BACKDROP): cada estela sale del núcleo
+     hacia fuera y se estira, acelerando; la duración y el desfase van en cada una */
+  .tun{transform-box:fill-box;transform-origin:0 50%;animation:tun 1.4s cubic-bezier(.55,0,1,.45) infinite;opacity:0}
+  @keyframes tun{0%{transform:translateX(6px) scaleX(3);opacity:0}25%{opacity:1}100%{transform:translateX(330px) scaleX(80);opacity:.3}}
+  .tun.fast{animation-name:tun-fast;animation-timing-function:cubic-bezier(.6,0,1,.4)}
+  @keyframes tun-fast{0%{transform:translateX(10px) scaleX(4);opacity:0}30%{opacity:1}100%{transform:translateX(360px) scaleX(130);opacity:.5}}
+  .jcore{transform-origin:150px 34px;animation:jcore 2.4s ease-in-out infinite}
+  @keyframes jcore{0%,100%{transform:scale(.92);opacity:.75}50%{transform:scale(1.08);opacity:1}}
   /* muelle orbital (ui/dock-art.js): piezas que flotan, drones que recorren el anillo y luces que parpadean */
   .dk-bob,.dk-drift{transform-box:fill-box;transform-origin:center}
   .dk-bob{animation:dk-bob 3.4s ease-in-out infinite}
@@ -233,7 +236,7 @@
   @keyframes dk-spin{to{transform:rotate(360deg)}}
   .dk-blink{animation:dk-blink 1s ease-in-out infinite}.dk-blink.b2{animation-delay:-.5s}
   @keyframes dk-blink{0%,100%{opacity:1}50%{opacity:.2}}
-  @media (prefers-reduced-motion:reduce){.warp,.tun,.jring,.dk-bob,.dk-drift,.dk-slide,.dk-flow,.dk-drones,.dk-blink{animation:none}.tun{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.warp,.tun,.jcore,.dk-bob,.dk-drift,.dk-slide,.dk-flow,.dk-drones,.dk-blink{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
   /* Próximas 13 semanas. En lg+ es un panel a la derecha que entra
      deslizándose desde el borde, y solo #views le deja sitio con padding: las
      vistas se recentran sin tocar su max-w y la cabecera no se mueve.
