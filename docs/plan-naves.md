@@ -361,7 +361,7 @@ Cómo ha quedado (`ui/hull-art.js`, tests en `test/hull-art.test.js`):
 - **Las estelas** salen de las toberas de cada boceto: 7 en el Halcón, 4 en la Sombra, el Tridente y el Arca, y 3 en el Halo y el Bastión. Se ensanchan con el nivel de Motores. En el salto se alargan hacia atrás, sin subir por el casco.
 - **El Faro** se dibuja exactamente igual que antes.
 
-### Fase 5 — La escena del muelle
+### Fase 5 — La escena del muelle (hecha)
 
 - Cuando el contrato es de cambio, `shipScene()` devuelve `'refit'` y se dibuja la propuesta 5:
   - el anillo con el progreso;
@@ -369,6 +369,30 @@ Cómo ha quedado (`ui/hull-art.js`, tests en `test/hull-art.test.js`):
   - los drones.
 - **Al cancelar:** la variante en ámbar, que va al revés.
 - **Con `prefers-reduced-motion`:** sin animaciones.
+
+Cómo ha quedado (`ui/dock-art.js`):
+
+- **Vale para los siete cascos:** cada casco dice en `ui/hull-art.js` dónde están sus cápsulas y su puente, y cuál es su silueta. La escena:
+  - separa las cápsulas hacia fuera, sujetas por los brazos;
+  - sube el puente;
+  - baja los motores.
+
+  Los brazos salen del anillo en la dirección de cada cápsula, así que se adaptan al casco.
+- **Mientras se cambia:**
+  - las piezas esperan fuera;
+  - el puente y los motores flotan;
+  - hay líneas discontinuas de cada pieza a su sitio;
+  - el arco cian se llena en el sentido del reloj;
+  - los drones giran en 30 s.
+- **Al cancelar:**
+  - las piezas se van acercando a su sitio según avanza la vuelta;
+  - del casco nuevo queda el contorno en ámbar discontinuo;
+  - del cambio queda un arco cian tenue donde se quedó;
+  - un arco ámbar avanza contra el reloj;
+  - los anclajes de los brazos parpadean;
+  - los drones giran al revés en 20 s.
+- **El progreso** se calcula en centésimas y el dibujo se repinta cada minuto, solo si ha cambiado. Así las animaciones no se reinician a cada momento.
+- **Las animaciones** son clases de CSS (`dk-bob`, `dk-drones`, `dk-blink`) y se paran con `prefers-reduced-motion`. El anillo sigue marcando el progreso.
 
 ### Fase 6 — Especialidades
 

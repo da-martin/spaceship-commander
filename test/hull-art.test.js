@@ -5,12 +5,18 @@ import assert from 'node:assert/strict';
 import { HULLS } from '../public/js/config.js';
 import { HULL_ART } from '../public/js/ui/hull-art.js';
 
-const parts = ['exh', 'engines', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods'];
+const parts = ['exh', 'engines', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods', 'podAt', 'bridgeY', 'outline'];
 const tags = (s) => ({ open: (s.match(/<g[\s>]/g) || []).length, close: (s.match(/<\/g>/g) || []).length });
 
 test('cada casco del catálogo tiene su dibujo con todas las piezas', () => {
   assert.deepEqual(Object.keys(HULL_ART), Object.keys(HULLS));
-  for (const [id, H] of Object.entries(HULL_ART)) for (const k of parts) assert.ok(H[k] !== undefined, `${id}: ${k}`);
+  for (const [id, H] of Object.entries(HULL_ART)) {
+    for (const k of parts) assert.ok(H[k] !== undefined, `${id}: ${k}`);
+    // la escena del muelle (ui/dock-art.js): dónde está cada cápsula, a babor o a estribor
+    assert.equal(H.podAt.length, 4, id);
+    assert.ok(H.podAt[0][0] < 150 && H.podAt[1][0] > 150 && H.podAt[2][0] < 150 && H.podAt[3][0] > 150, id);
+    assert.match(H.outline, /^M[\d .,MLHVZAaz-]+$/, id);
+  }
 });
 
 test('con cualquier nivel salen números y etiquetas cerradas', () => {

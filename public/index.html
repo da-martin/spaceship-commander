@@ -219,7 +219,14 @@
   @keyframes tun{0%{transform:scale(.35);opacity:0}25%{opacity:1}100%{transform:scale(2.6);opacity:0}}
   .jring{animation:jring 2.4s ease-in-out infinite}.jring.r2{animation-delay:-1.2s}
   @keyframes jring{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.15);opacity:1}}
-  @media (prefers-reduced-motion:reduce){.warp,.tun,.jring{animation:none}.tun{opacity:1}}
+  /* muelle orbital (ui/dock-art.js): piezas que flotan, drones que recorren el anillo y luces que parpadean */
+  .dk-bob{animation:dk-bob 3.4s ease-in-out infinite}.dk-bob.b2{animation-duration:3.9s;animation-delay:-1.3s}
+  @keyframes dk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .dk-drones{animation:dk-spin 30s linear infinite}.dk-drones.back{animation-duration:20s;animation-direction:reverse}
+  @keyframes dk-spin{to{transform:rotate(360deg)}}
+  .dk-blink{animation:dk-blink 1s ease-in-out infinite}.dk-blink.b2{animation-delay:-.5s}
+  @keyframes dk-blink{0%,100%{opacity:1}50%{opacity:.2}}
+  @media (prefers-reduced-motion:reduce){.warp,.tun,.jring,.dk-bob,.dk-drones,.dk-blink{animation:none}.tun{opacity:1}}
   /* Próximas 13 semanas. En lg+ es un panel a la derecha que entra
      deslizándose desde el borde, y solo #views le deja sitio con padding: las
      vistas se recentran sin tocar su max-w y la cabecera no se mueve.

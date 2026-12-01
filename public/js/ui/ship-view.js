@@ -19,6 +19,7 @@ import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
 import { HULL_ART } from './hull-art.js';
+import { refitArt } from './dock-art.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
 
@@ -158,10 +159,11 @@ const JUMP_BACKDROP=(()=>{
 export const SHIP_SCALE = 0.65;
 // Dónde está la nave para el dibujo: en el sistema, en órbita (capítulo de la
 // historia de un sistema), en misión (con plazo o sin él) o saltando a otro sistema.
-// En el muelle orbital, de momento, como en el sistema (la escena propia llega en la fase 5 de docs/plan-naves.md).
-export const shipScene=(c=state.ship.contract)=>!c||isRefit(c)?'home':c.kind==='jump'?'jump':c.story?'orbit':'away';
+// En el muelle orbital, la escena propia del cambio de casco (ui/dock-art.js).
+export const shipScene=(c=state.ship.contract)=>!c?'home':isRefit(c)?'refit':c.kind==='jump'?'jump':c.story?'orbit':'away';
 export function shipArt(){
   const m=state.ship.modules, scene=shipScene();
+  if(scene==='refit') return refitArt(state.ship.contract);
   const tot=Object.values(m).reduce((a,x)=>a+x.lv,0);
   // Todos los módulos existen desde el día uno: una nave necesita puente y
   // motores para volar. El nivel solo decide cuánto crece cada pieza.
@@ -187,7 +189,7 @@ export function shipArt(){
   const big=scene==='jump'?1.65:1, n1=(v)=>+v.toFixed(1);
   const exh=scene==='home'?'':H.exh(m.engines.lv,big).map(([x,y,rx,ry,back])=>`<ellipse cx="${x}" cy="${n1(back?y+ry-ry/big:y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#exhG)"/>`).join('');
   const eng=`<g opacity="${op('engines')}">${exh}${H.engines}</g>`;
-  s+=(H.wrap?`<g transform="${H.wrap}">`:'<g>')+(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'');
+  s+=(H.wrap?`<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">`:'<g>')+(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'');
   s+=`<g opacity="${op('bridge')}">${H.bridge}</g>`;
   s+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;
   // Camarotes: un ojo de buey por litera, las de serie incluidas
@@ -445,6 +447,12 @@ export function paintMissionLeft(){
     el.textContent=k==='chip'?shortLeft(c):k==='status'?statusTxt(c):`${missionLeftTxt(c)} · ${missionEndTxt(c)}`;
     if(k==='panel') el.className=`mono text-[11px] ${leftTone(c)}`;
   }
+  // en el muelle orbital, el anillo avanza con el reloj (solo se repinta si ha cambiado)
+  if(isRefit(c)&&uiMode==='ship') paintShipArt();
+}
+function paintShipArt(){
+  const art=shipArt();
+  if(art!==lastShipArt){ document.getElementById('shipArt').innerHTML=art; lastShipArt=art; }
 }
 // El salto: sin cuota ni recompensa, con barra de tiempo y sin botón de abandonar.
 function renderJump(c,el){
@@ -596,8 +604,7 @@ export function renderShip(){
   const tot=Object.values(sh.modules).reduce((a,m)=>a+m.lv,0);
   document.getElementById('shipLevel').textContent=`Nv. total ${tot}/${SHIP_LV_MAX}`;
   // Solo se repinta si cambia: rehacerla en cada render reiniciaría las estrellas.
-  const art=shipArt();
-  if(art!==lastShipArt){ document.getElementById('shipArt').innerHTML=art; lastShipArt=art; }
+  paintShipArt();
   if(!shipArtRO){
     // En sm+ el recuadro es más alto que ancho y el dibujo (slice) recorta los
     // lados: el planeta se corre lo recortado para seguir asomando igual.
