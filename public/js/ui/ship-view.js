@@ -508,11 +508,19 @@ function groupBox(c){
 // Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación,
 // las opciones de un evento y las cartas de un punto de ruta. Guarda el contenido (puede llevar etiquetas) para devolverlo.
 // Con `keep`, el contenido se queda y el aviso se añade debajo (las cartas de ruta, para no perder sus datos).
+// Solo un botón espera confirmación a la vez: tocar otro devuelve el anterior a su estado normal,
+// y volver a él pide otra vez los dos toques.
+let armed=null;   // {bt, reset} del botón que espera el segundo toque
 function wireConfirm(bt,sure,fn,cls,keep=false){
   const label=bt.innerHTML;
-  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.classList.add(...cls);
+  let timer=0;
+  const reset=()=>{ clearTimeout(timer); if(armed?.bt===bt) armed=null;
+    if(bt.isConnected&&bt.dataset.sure){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } };
+  bt.onclick=()=>{ if(bt.dataset.sure){ reset(); fn(); return; }
+    if(armed&&armed.bt!==bt) armed.reset();
+    bt.dataset.sure='1'; bt.classList.add(...cls); armed={bt,reset};
     if(keep) bt.insertAdjacentHTML('beforeend',`<div class="text-sm font-semibold text-amber-300 mt-1.5">${sure}</div>`); else bt.textContent=sure;
-    setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
+    timer=setTimeout(reset,3000); };
 }
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 
