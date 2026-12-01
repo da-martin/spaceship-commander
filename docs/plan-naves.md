@@ -16,7 +16,7 @@ Cada casco tiene su carácter (sus propias frases en la bitácora) y una especia
 | Bastión | Al acabar la historia de Canopo (`canopo`, homenaje a Dune) | Último capítulo de `story[]` del sistema |
 | Tridente | Al acabar la historia de Betelgeuse (`betelgeuse`, homenaje a Blade Runner) | Último capítulo de `story[]` del sistema |
 | Arca | Al acabar la historia de Zeta Reticuli (`zeta`, homenaje a Alien) | Último capítulo de `story[]` del sistema |
-| Halcón | Al superar el rango de Capitán de fragata, es decir, al llegar a Capitán de navío (2400 XP en `RANKS`, `config.js`) | Rango del comandante |
+| Halcón | Al llegar a Capitán de fragata (1500 XP en `RANKS`, `config.js`) | Rango del comandante |
 | Sombra | Igual que el Halcón | Rango del comandante |
 
 Las historias son de toda la alianza (docs/plan-viajes.md), así que acabar una desbloquea su casco a cada miembro que la haya completado.
@@ -210,7 +210,7 @@ De arriba abajo:
 
    Cada fila, según su estado:
    - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («800 ¢ · 2 días») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
-   - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de navío · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
+   - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de fragata · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
 
@@ -259,7 +259,7 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
 
 - **`HULLS` en `config.js`:** los siete cascos. Cada uno lleva:
   - el nombre;
-  - cómo se desbloquea: por rango (Capitán de navío) o por historia (el sistema cuya historia hay que acabar);
+  - cómo se desbloquea: por rango (Capitán de fragata) o por historia (el sistema cuya historia hay que acabar);
   - el precio del primer montaje (800 o 1500 ¢);
   - la especialidad: un tamaño (`short`/`long`) o dos temas.
 - **Partida (`normShip`, `store.js`):**
