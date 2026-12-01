@@ -243,8 +243,8 @@ export const HULLS = {
 export const HULL_SPEC = 0.08;
 // Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.
 export const HULL_REMOUNT_MC = 150;
-export const REFIT_H = {first:48, worn:24};
-export const REFIT_BACK_MAX = 8;   // cancelar: tantas horas como llevaba, de 1 a 8
+export const REFIT_H = {first:24, worn:12};
+export const REFIT_BACK_MAX = 4;   // cancelar: tantas horas como llevaba, de 1 a 4
 
 /* ---------- tripulación: contratos semanales prepagados ---------- */
 // BERTHS: literas de serie; los Camarotes suman una más por nivel

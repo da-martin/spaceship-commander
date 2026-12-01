@@ -34,7 +34,7 @@ test('en el muelle, de qué casco a cuál y cuánto lleva, de 5 en 5 %', () => {
   const s = fresh({ wallet: { mc: 2000 } });
   s.cmd.xp = 2400;
   startRefit('halcon');
-  clock(new Date(Date.now() + 0.33 * 48 * 36e5).toISOString());
+  clock(new Date(Date.now() + 0.33 * 24 * 36e5).toISOString());
   const c = shipCard();
   assert.equal(c.scene, 'refit');
   assert.deepEqual(c.refit, { from: 'faro', to: 'halcon', back: false, p: 0.35, was: 0 });

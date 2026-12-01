@@ -107,7 +107,7 @@ Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En 
 
 ### Especialidad
 
-Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igual que el Faro. Como cambiar de casco tarda días, elegir uno es elegir qué misiones prefieres.
+Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igual que el Faro. Como cambiar de casco tarda horas, elegir uno es elegir qué misiones prefieres.
 
 | Casco | Especialidad | Ventaja en esas misiones |
 |---|---|---|
@@ -143,16 +143,16 @@ Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igu
 
 ### Cuánto tarda: el muelle orbital
 
-El cambio no es inmediato. La nave pasa unos días en el **muelle orbital**, para crear anticipación y que el casco nuevo se sienta como un logro.
+El cambio no es inmediato. La nave pasa un tiempo en el **muelle orbital**, para crear anticipación y que el casco nuevo se sienta como un logro.
 
-- Funciona como un salto: un contrato de reacondicionamiento sin cuota que dura los días del cambio (tabla de abajo).
-- Cada día llega a la bitácora un fragmento («Día 1: los técnicos retiran las placas del casco…»), como los `travel[]` de los saltos (docs/plan-viajes.md). Al terminar llega un informe grande que enseña la nave con el casco nuevo por primera vez.
+- Funciona como un salto: un contrato de reacondicionamiento sin cuota que dura lo que diga la tabla de abajo.
+- Cada 12 h llega a la bitácora un fragmento («los técnicos retiran las placas del casco…»), como los `travel[]` de los saltos (docs/plan-viajes.md). Al terminar llega un informe grande que enseña la nave con el casco nuevo por primera vez.
 - Mientras dura no se pueden aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢, y la tripulación sigue cobrando su sueldo (el aviso de impago de Contabilidad lo tiene en cuenta como cualquier otro día).
 - La tripulación y los módulos se conservan con su nivel y su estado.
-- **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **lo mismo que llevaba el cambio, en horas completas, con un mínimo de 1 hora y un máximo de 8**:
-  - Las horas que llevaba se redondean hacia arriba: a los 20 minutos, tardas 1 hora; a las 7 h 30 min, tardas 8.
-  - Nunca menos de 1 hora (aunque se cancele en el mismo minuto) ni más de 8: a las 20 horas, tardas 8.
-  - Es decir, `min(8, max(1, ceil(horas que llevaba)))`.
+- **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **lo mismo que llevaba el cambio, en horas completas, con un mínimo de 1 hora y un máximo de 4**:
+  - Las horas que llevaba se redondean hacia arriba: a los 20 minutos, tardas 1 hora; a las 2 h 40 min, tardas 3.
+  - Nunca menos de 1 hora (aunque se cancele en el mismo minuto) ni más de 4: a las 20 horas, tardas 4.
+  - Es decir, `min(4, max(1, ceil(horas que llevaba)))`.
   - Antes de cancelar sale una confirmación con ese tiempo: «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el casco nuevo queda pagado».
   - Mientras se vuelve, la nave sigue en el muelle orbital: no se pueden aceptar misiones ni viajar. Al terminar llega una entrada a la bitácora.
   - No se devuelve nada de lo pagado, pero un casco nuevo queda comprado: más adelante se puede montar sin volver a pagarlo (tabla de abajo).
@@ -178,13 +178,13 @@ Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship
 
 | Cambio | Precio | Tiempo |
 |---|---|---|
-| Halcón o Sombra (por rango), la primera vez | 800 ¢ | 2 días |
-| Halo, Bastión, Tridente o Arca (por historia), la primera vez | 1500 ¢ | 2 días |
-| Montar un casco ya pagado que aún no has llevado (porque cancelaste su primer montaje) | 150 ¢ | 2 días |
-| Volver a un casco que ya has llevado (el Faro incluido) | 150 ¢ | 1 día |
+| Halcón o Sombra (por rango), la primera vez | 800 ¢ | 1 día |
+| Halo, Bastión, Tridente o Arca (por historia), la primera vez | 1500 ¢ | 1 día |
+| Montar un casco ya pagado que aún no has llevado (porque cancelaste su primer montaje) | 150 ¢ | 1 día |
+| Volver a un casco que ya has llevado (el Faro incluido) | 150 ¢ | 12 h |
 
 - Desbloquear un casco no basta: hay que pagarlo la primera vez que se monta. Desde entonces es tuyo.
-- **El primer montaje de un casco siempre tarda 2 días**, aunque ya esté pagado. El cambio de 1 día solo vale para cascos que ya has llevado. Así cancelar nunca sirve de atajo: empezar un cambio, cancelarlo y volver a pedirlo nunca es más rápido que esperar los 2 días.
+- **El primer montaje de un casco siempre tarda 1 día**, aunque ya esté pagado. El cambio de 12 h solo vale para cascos que ya has llevado. Así cancelar nunca sirve de atajo: empezar un cambio, cancelarlo y volver a pedirlo nunca es más rápido que esperar el día entero.
 - Los de historia cuestan más porque piden acabar un sistema concreto; 1500 ¢ es más que el último nivel de un módulo (1000 ¢).
 - Es un gasto de astillero: lo abarata el Taller (`yardMult`) y se anota en el libro de cuentas como `yard`.
 
@@ -198,18 +198,18 @@ Es la propuesta D del lienzo, página «Tienda»: https://claude.ai/artifact/B1b
 
 De arriba abajo:
 
-1. **Texto de entrada:** «Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda unos días.»
+1. **Texto de entrada:** «Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda un día, o medio si vuelves a un casco que ya has llevado.»
 2. **Colección de cascos:** cuántos tienes de los 7 («3 de 7»), con una barra, y el saldo de ¢. Cuentan los cascos pagados, el Faro incluido.
 3. **Tu flota:** los cascos que ya tienes, en tarjetas de dos columnas con el dibujo grande.
    - El que llevas: borde verde y marca «EN USO», sin botón.
-   - Uno que ya has llevado: «150 ¢ · 1 día» y **Montar**.
-   - Uno pagado que aún no has llevado (porque cancelaste su primer montaje): «Sin estrenar», «150 ¢ · 2 días» y **Montar**.
+   - Uno que ya has llevado: «150 ¢ · 12 h» y **Montar**.
+   - Uno pagado que aún no has llevado (porque cancelaste su primer montaje): «Sin estrenar», «150 ¢ · 1 día» y **Montar**.
 4. **Por conseguir:** los demás, en filas con una miniatura a la izquierda, en dos grupos:
    - **Por rango:** Halcón y Sombra.
    - **Por historia:** Halo, Bastión, Tridente y Arca.
 
    Cada fila, según su estado:
-   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («800 ¢ · 2 días») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
+   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («800 ¢ · 1 día») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
    - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de fragata · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
@@ -241,7 +241,7 @@ Al pulsar **Cancelar el cambio** sale otra hoja, en ámbar:
 
 - «¿Volver al Faro?», con el casco nuevo → el anterior.
 - Cuánto llevas («2 h 40 min»), cuánto tarda la vuelta («3 h», con la regla de «Cuánto tarda») y lo que se devuelve («0 ¢»).
-- «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el Sombra queda pagado y podrás montarlo más adelante por 150 ¢ (2 días).»
+- «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el Sombra queda pagado y podrás montarlo más adelante por 150 ¢ (1 día).»
 - Botones **Cancelar el cambio** y **Seguir con el Sombra**.
 
 Mientras se vuelve, la tarjeta de arriba pasa a ámbar: «Volviendo al Faro · faltan 3 h», sin botón de cancelar.
@@ -278,11 +278,11 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
   - cobra el precio, lo anota como `yard` en el libro de cuentas y marca el casco como pagado;
   - crea el contrato con las horas de la tabla de precios.
 - **Mientras dura:**
-  - un fragmento de bitácora cada 24 h (con un contador `told`, como en `tellJump`);
+  - un fragmento de bitácora cada 12 h (con un contador `told`, como en `tellJump`);
   - al terminar, el informe grande y el casco nuevo puesto y marcado como llevado;
   - se engancha en `checkContractEnd`, igual que `arrive()`.
 - **Cancelar:**
-  - pasa el contrato a vuelta, con `min(8, max(1, ceil(horas)))` horas;
+  - pasa el contrato a vuelta, con `min(4, max(1, ceil(horas)))` horas;
   - el casco nuevo queda pagado;
   - al terminar la vuelta, una entrada en la bitácora.
 - **Que las misiones ignoren el contrato de cambio:** el avance, `finishIfDone` y el tablón tratan ya aparte los saltos (`c.kind==='jump'`). Hay que tratar igual este contrato.
@@ -298,7 +298,7 @@ Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
 - **La tripulación** no gana experiencia en el muelle, porque no es una misión. Al salir, desembarcan los que tenían el contrato terminado, igual que al volver de una misión.
 - **Bitácora:** las entradas son de un tipo nuevo, `refit` («MUELLE», «Informe del muelle»).
   - Al empezar: el informe grande.
-  - Si el cambio dura 2 días: el fragmento del día 2.
+  - Si el cambio dura 1 día: a las 12 h, el fragmento de la parte 2.
   - Al terminar: «Casco nuevo: Halcón» o, si ya lo habías llevado, «De nuevo con el Faro».
   - Al cancelar: «Cambio cancelado: vuelta al Faro».
   - Al acabar la vuelta: «Vuelta al Faro terminada».
