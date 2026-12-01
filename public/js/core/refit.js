@@ -3,7 +3,7 @@
  * Es un contrato `kind: 'refit'` sin cuota, como el salto: mientras dura la nave
  * está fuera del sistema (sin tablón, mercado ni astillero) y no se puede
  * aceptar misiones ni viajar. Al empezar se paga y el casco nuevo queda
- * comprado; cada 24 h llega un fragmento a la bitácora y, al cumplirse el plazo,
+ * comprado; cada 12 h llega un fragmento a la bitácora y, al cumplirse el plazo,
  * la nave sale con el casco nuevo puesto.
  *
  * Se puede cancelar: el contrato pasa a la vuelta (`back`), que tarda tantas
@@ -42,14 +42,15 @@ export function spanTxt(ms){
 // hacia arriba, de 1 a REFIT_BACK_MAX.
 export const backHours=(c,now=Date.now())=>Math.min(REFIT_BACK_MAX,Math.max(1,Math.ceil(Math.max(0,now-c.acceptedAt)/H)));
 
-// Fragmentos de la bitácora, uno por día del cambio ({to}: el casco nuevo con artículo; {de from}: «del Faro»).
-// El de 1 día solo cuenta el primero.
+// Fragmentos de la bitácora, uno cada STEP horas del cambio ({to}: el casco nuevo con artículo; {de from}: «del Faro»).
+// El de 12 h solo cuenta el primero.
 export const REFIT_STORY=[
   'Los remolcadores acercan la nave al muelle orbital. Los técnicos sueltan los módulos uno a uno y los brazos del anillo los sujetan mientras retiran las placas {de from}.',
   'El casco nuevo ya está en el centro del anillo y {to} empieza a tomar forma. Hoy toca volver a colocar cada módulo en su sitio: el puente, los motores, la bodega, la antena, los camarotes y las cuatro cápsulas.',
 ];
 const fill=(t,c)=>t.replace('{de from}',hullPrep(c.from,'de')).replace('{to}',HULLS[c.to].the);
-const days=(c)=>Math.max(1,Math.ceil(c.hours/24));
+// Un cambio de antes (de 48 h) no repite fragmentos: como mucho, uno por cada uno escrito.
+const STEP=12, parts=(c)=>Math.min(REFIT_STORY.length,Math.max(1,Math.ceil(c.hours/STEP)));
 const title=(c)=>`Muelle orbital: ${HULLS[c.from].name} → ${HULLS[c.to].name}`;
 
 // Empieza a montar `id`. Devuelve el contrato, o null si no se puede (refitBlock dice por qué).
@@ -67,17 +68,17 @@ export function startRefit(id,now=new Date(),{voting=false}={}){
   return c;
 }
 
-// Los fragmentos que tocan: el primero al empezar (informe grande) y uno cada 24 h.
+// Los fragmentos que tocan: el primero al empezar (informe grande) y uno cada STEP horas.
 // `told` cuenta los ya contados. La vuelta de una cancelación no cuenta nada.
 export function tellRefit(now=new Date()){
   const c=state.ship.contract; if(!isRefit(c)||c.back) return;
-  const due=Math.min(days(c),Math.floor(Math.max(0,now.getTime()-c.acceptedAt)/864e5)+1);
+  const due=Math.min(parts(c),Math.floor(Math.max(0,now.getTime()-c.acceptedAt)/(STEP*H))+1);
   for(;c.told<due;c.told++){
     const i=c.told, story=fill(REFIT_STORY[i]||REFIT_STORY[REFIT_STORY.length-1],c);
     if(i===0) logShip({kind:'refit',big:true,tone:'warn',title:title(c),story,
       lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
         'Mientras la nave esté en el muelle orbital no hay tablón, mercado ni astillero, y no puedes aceptar misiones ni viajar.']});
-    else logShip({kind:'refit',title:`${title(c)} · día ${i+1} de ${days(c)}`,story});
+    else logShip({kind:'refit',title:`${title(c)} · parte ${i+1} de ${parts(c)}`,story});
   }
 }
 

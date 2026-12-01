@@ -130,7 +130,7 @@ export function renderDock(){
   const byRank=rest.filter(id=>HULLS[id].unlock.rank), byStory=rest.filter(id=>HULLS[id].unlock.story);
   const group=(t,ids)=>ids.length?`<div class="mono text-xs text-slate-400 mt-3 mb-2">${t}</div><ul class="grid lg:grid-cols-2 gap-2">${ids.map(getRow).join('')}</ul>`:'';
   el.innerHTML=`
-    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda unos días.</p>
+    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda un día, o medio si vuelves a un casco que ya has llevado.</p>
     ${allianceVoting()?'<p class="text-sm text-amber-200 border border-amber-700/70 bg-amber-950/30 rounded-lg p-3 mb-3">Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.</p>':''}
     <div class="rounded-xl border border-slate-700 bg-slate-900 p-3 mb-4">
       <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ORDER.length}</span></div>
