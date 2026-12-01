@@ -43,8 +43,8 @@ test('al cruzar un punto de ruta, a veces llega un evento; casi siempre, no', ()
 
 test('un avance que cruza dos puntos de ruta sortea solo en el último', () => {
   const s = fresh();
-  s.ship.contract = accept({ size: 'long', quota: 60 });   // cuatro tramos de 15
-  rnd(0); go(31);
+  s.ship.contract = accept({ size: 'long', quota: 60 });   // seis tramos de 10
+  rnd(0); go(25);
   const r = s.ship.contract.route;
   assert.deepEqual(r.event, { id: ROUTE_EVENTS[0].id, at: 2 });
   assert.equal(r.seen.length, 1);

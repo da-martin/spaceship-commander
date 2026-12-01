@@ -23,8 +23,11 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 | Tamaño | Tramos | Decisiones | Tramo base |
 |---|---|---|---|
 | Corta (20) | 2 | 1 | 10 puntos |
-| Media (40) | 3 | 2 | 13,5 · 13 · 13,5 puntos |
-| Larga (60) | 4 | 3 | 15 puntos |
+| Media (40) | 4 | 3 | 10 puntos |
+| Larga (60) | 6 | 5 | 10 puntos |
+
+- Todos los tramos miden `LEG_PTS` = 10 puntos: hay un tramo por cada 10 de la cuota, como mínimo 2 (`legCount`). Una oferta de antes del cambio (15 o 30) reparte su cuota en tramos que suman justo la cuota (7,5 · 7,5).
+- Con más de 4 tramos, la tira solo enseña número y puntos de cada uno, y una línea debajo dice el tramo en curso.
 
 - El primer tramo siempre es directo. Al terminar cada tramo menos el último, llegas a un **punto de ruta** y eliges el siguiente entre **3 cartas** sorteadas.
 - La distancia total (`quota`) es la suma de los tramos. Si eliges un tramo más largo, la misión crece. Lo que acorta no encoge el tramo: **suma esos puntos a tu avance** al elegirlo (`gain` en el tramo). Para acabar la misión es lo mismo, pero así lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». Restar avance por alargar no se hace: al elegir estás justo al principio del tramo y te devolvería al anterior, y perder trabajo hecho se siente como un castigo.
@@ -91,7 +94,7 @@ route: {
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `LEGS = {short:2, mid:3, long:4}` y `LEG_KINDS` (nombre, ×distancia, efecto, peso). |
+| `config.js` | `LEG_PTS = 10` (tramos de 10 puntos) y `LEG_KINDS` (nombre, ×distancia, efecto, peso). |
 | `core/route.js` (nuevo) | `newRoute(c)`, `legEnd(r, i)`, `checkLegs(c)` (marca tramos hechos, aplica sus efectos y prepara las cartas), `pickLeg(i)` y, en D2, `resolveEvent(opt)`. |
 | `core/missions.js` | `contractFrom()` crea la ruta. `missionNight()` aplica el «próximo impacto fuerte» de la maniobra arriesgada. |
 | `core/ship.js` | `addEffort()` llama a `checkLegs()` después de sumar. La parte de «misión completada» pasa a `finishIfDone()`, que también se usa al elegir un tramo más corto. |

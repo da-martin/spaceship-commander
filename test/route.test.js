@@ -1,9 +1,9 @@
 // Rutas por etapas (docs/plan-misiones-rutas.md, fase D1): tramos, puntos de ruta y cartas.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEG_KINDS, LEG_MATS, LEGS, SIZES } from '../public/js/config.js';
+import { LEG_KINDS, LEG_MATS, SIZES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
-import { legCards, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
+import { legCards, legCount, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -16,19 +16,21 @@ const accept = (over = {}) => contractFrom({ id: 'm1', kind: 'open', mid: 'esc-m
   reward: { mc: 360, mats: {} }, urgent: false, postedOn: '2026-11-14', threat: 'pirates', ...over });
 const go = (n) => addEffort(n, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
 
-test('tramos por tamaño: el primero directo y la cuota es su suma', () => {
+test('tramos de 10 puntos: el primero directo y la cuota es su suma', () => {
   fresh();
-  for (const [size, n] of Object.entries(LEGS)) {
-    for (const quota of [{ short: 15, mid: 30, long: 60 }[size], SIZES[size].pts]) {
-      const r = newRoute({ size, quota });
-      assert.equal(r.legs.length, n, size);
-      assert.equal(r.legs[0].kind, 'direct');
-      assert.ok(r.legs.slice(1).every((l) => l.kind === null));
-      assert.equal(r.legs.reduce((a, l) => a + l.len, 0), quota, size);
-    }
+  assert.deepEqual(Object.values(SIZES).map((S) => legCount(S.pts)), [2, 4, 6]);
+  for (const [size, S] of Object.entries(SIZES)) {
+    const r = newRoute({ size, quota: S.pts });
+    assert.equal(r.legs.length, S.pts / 10, size);
+    assert.ok(r.legs.every((l) => l.len === 10 && l.base === 10), size);
+    assert.equal(r.legs[0].kind, 'direct');
+    assert.ok(r.legs.slice(1).every((l) => l.kind === null));
   }
-  // 40 no se reparte en 3 tramos iguales de medio punto
-  assert.deepEqual(newRoute({ size: 'mid', quota: 40 }).legs.map((l) => l.len), [13.5, 13, 13.5]);
+  // ofertas de antes del cambio: la cuota no es múltiplo de 10, pero los tramos suman la cuota exacta
+  for (const [quota, lens] of [[15, [7.5, 7.5]], [30, [10, 10, 10]], [45, [9, 9, 9, 9, 9]]]) {
+    const r = newRoute({ size: 'mid', quota });
+    assert.deepEqual(r.legs.map((l) => l.len), lens, String(quota));
+  }
 });
 
 test('las misiones sin plazo traen ruta; los capítulos de historia y las urgentes, no', () => {
@@ -112,10 +114,10 @@ test('la parada técnica alarga el tramo, repara el módulo más dañado y recar
 
 test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos puntos de ruta', () => {
   const s = fresh();
-  s.ship.contract = accept({ size: 'long', quota: 60 });   // cuatro tramos de 15
-  go(31);
+  s.ship.contract = accept({ size: 'long', quota: 60 });   // seis tramos de 10
+  go(25);
   const r = s.ship.contract.route;
-  assert.deepEqual(r.legs.map((l) => l.kind), ['direct', 'direct', null, null]);
+  assert.deepEqual(r.legs.map((l) => l.kind), ['direct', 'direct', null, null, null, null]);
   assert.equal(r.at, 2);
   assert.equal(r.pick.length, 3);
 });

@@ -1,13 +1,13 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, LEGS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { isJump } from '../core/travel.js';
-import { eventOpts, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
+import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
@@ -373,21 +373,26 @@ function legCard(c,k){
 // Rutas por etapas (fase D): la tira de tramos y, en un punto de ruta, las cartas del siguiente.
 function routeBox(c){
   const r=c.route; if(!r) return '';
-  const n=r.legs.length;
+  const n=r.legs.length, compact=n>4;
   const strip=r.legs.map((l,i)=>{
     const cls=l.done?'border-emerald-800 text-emerald-300':i===r.at?'border-cyan-600 text-cyan-200':'border-slate-700 text-slate-400';
     // El tramo que se está eligiendo no repite nombre ni puntos: eso está en las cartas de abajo.
     const choosing=r.pick&&i===r.at;
     const name=choosing?'Por elegir ↓':l.kind?legName(l.kind):'Por decidir';
+    // Con más de 4 tramos (la larga tiene 6) no caben los nombres en un móvil: solo número y
+    // puntos, y el tramo en curso se cuenta en la línea de debajo.
+    if(compact) return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1 py-1 text-center" title="${i+1}. ${name} · ${fmtEf(l.len)} pts"><div class="mono text-[11px] truncate">${l.done?'✓':''}${i+1}</div><div class="mono text-[11px] text-slate-400">${choosing?'?':fmtEf(l.len)}</div></div>`;
     return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1.5 py-1"><div class="mono text-[11px] truncate">${l.done?'✓ ':''}${i+1}. ${name}</div><div class="mono text-[11px] text-slate-400">${choosing?'elige abajo':`${fmtEf(l.len)} pts`}</div></div>`;
   }).join('');
+  const cur=r.legs[r.at];
+  const curLine=compact?`<div class="mono text-[11px] text-slate-400 mt-1">Tramo ${r.at+1} de ${n}: ${r.pick?'<span class="text-amber-300">por elegir ↓</span>':`${cur.kind?legName(cur.kind):'Por decidir'} · ${fmtEf(cur.len)} pts`}</div>`:'';
   const cards=r.pick?`<div class="rounded-lg border border-amber-600 p-3 mt-3">
       <div class="sys-label">Punto de ruta</div>
       <div class="text-sm text-slate-300 mt-1">Elige cómo será el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo. Toca dos veces para confirmar.</div>
       <div class="mono text-[11px] text-slate-400 mt-1">Los puntos son de esfuerzo, lo que llena la barra: 1 punto = 1 tarea normal (fácil 0,5 · difícil 2).</div>
       <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>legCard(c,k)).join('')}</div>
     </div>`:'';
-  return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${cards}${eventBox(c)}`;
+  return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${curLine}${cards}${eventBox(c)}`;
 }
 // Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
 // una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
@@ -649,7 +654,7 @@ export function renderShip(){
       </div>
       ${ch?`<div class="text-sm font-semibold text-violet-100 mt-1.5">${escapeHtml(ch.title)}</div>`:''}
       <div class="text-sm font-medium mt-1.5">${o.flavor}</div>
-      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${LEGS[o.size]&&!o.story?` en ${LEGS[o.size]} tramos`:''}, sin plazo${o.window?` · <span class="text-emerald-300">+${BONUS_PCT} % si llegas en ${o.window} días</span>`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
+      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${SIZES[o.size]&&!o.story?` en ${legCount(o.quota)} tramos`:''}, sin plazo${o.window?` · <span class="text-emerald-300">+${BONUS_PCT} % si llegas en ${o.window} días</span>`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
       ${THREATS[o.threat]?`<div class="mono text-[11px] text-slate-400 mt-1">Amenaza: ${THREATS[o.threat].name} · −${HIT[o.diff]||HIT.normal} % a un módulo cada noche</div>`:''}
       ${traitList(o)}
       ${ch?'':`<div class="mono text-[11px] mt-1 ${o.expiresOn<=todayStr()?'text-amber-300':'text-slate-400'}">${expiryTxt(o)}${age?` · <span class="text-emerald-300">+${Math.round(AGE_BONUS*age*100)}% por espera</span>`:''}</div>`}

@@ -4,7 +4,7 @@
  * Lo que acorta (Maniobra arriesgada, los atajos de los eventos) no encoge el tramo: suma esos
  * puntos al avance. Lo que alarga sí alarga el tramo. Para acabar la misión es lo mismo, pero así
  * lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». */
-import { EVENT_P, EVENT_P_MAX, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_REPAIR, LEGS, MATS, MODS, RES, ROLES } from '../config.js';
+import { EVENT_P, EVENT_P_MAX, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, RES, ROLES, SIZES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { crewActive } from './rewards.js';
@@ -32,11 +32,14 @@ export function legPlan(l,kind){
 // Suma puntos al avance (atajos y maniobras). Quien llama marca luego los tramos con checkLegs.
 function gainProgress(c,n){ c.progress=r2(c.progress+n); }
 
-// La ruta de un contrato recién aceptado: tramos casi iguales, el primero directo y los demás sin
+// Cuántos tramos tiene una misión: uno por cada LEG_PTS puntos, como mínimo 2.
+export const legCount=(quota)=>Math.max(2,Math.round(quota/LEG_PTS));
+// La ruta de un contrato recién aceptado: tramos de LEG_PTS, el primero directo y los demás sin
 // elegir. Cada tramo acaba en su parte de la cuota redondeada a medio punto, así que suman la
-// cuota exacta aunque no se reparta igual (40 en 3: 13,5 · 13 · 13,5).
+// cuota exacta aunque no sea múltiplo de 10 (una oferta antigua de 15: 7,5 · 7,5).
 export function newRoute(c){
-  const n=LEGS[c.size]; if(!n||c.story) return null;
+  if(!SIZES[c.size]||c.story||!(c.quota>0)) return null;
+  const n=legCount(c.quota);
   const end=(i)=>h2(c.quota*i/n);
   return {legs:Array.from({length:n},(_,i)=>{ const base=end(i+1)-end(i); return {kind:i?null:'direct',base,len:half(base),done:false}; }),at:0,pick:null};
 }

@@ -27,13 +27,13 @@ Cada oferta sortea un tamaño, independiente de la dificultad. **La distancia es
 
 | Tamaño | Distancia | Bonificación si llegas en | Probabilidad |
 |---|---|---|---|
-| Corta | 20 puntos | 3 días | 35 % |
-| Media | 40 puntos | 5 días | 45 % |
-| Larga | 60 puntos | 7 días | 20 % |
+| Corta | 20 puntos | 2 días | 35 % |
+| Media | 40 puntos | 4 días | 45 % |
+| Larga | 60 puntos | 6 días | 20 % |
 
-- Las cifras son constantes (`SIZES` en `config.js`) para poder ajustarlas tras jugar unas semanas. Están calibradas a **10 puntos al día**: a ese ritmo una misión dura 2, 4 o 6 días, y la bonificación se consigue con un día de margen. (Al principio eran 15 y 30 puntos, con la media a 4 días; se alargaron tras jugarlas.)
+- Las cifras son constantes (`SIZES` en `config.js`) para poder ajustarlas tras jugar unas semanas. Están calibradas a **10 puntos al día**: a ese ritmo una misión dura 2, 4 o 6 días, justo los días de la bonificación: sin día de margen. (Al principio eran 15, 30 y 60 puntos con 3, 4 y 7 días; tras jugarlas se alargaron y la bonificación se hizo más exigente.)
 - La distancia se guarda en la oferta como `quota`, igual que ahora, junto con `size` y `window` (los días de la bonificación).
-- El tablón muestra «Media · 40 puntos · +25 % si llegas en 5 días».
+- El tablón muestra «Media · 40 puntos · +25 % si llegas en 4 días».
 
 ### Paga
 
@@ -56,7 +56,7 @@ Cada oferta sortea un tamaño, independiente de la dificultad. **La distancia es
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `SIZES = {short:{pts:20,days:3,w:.35}, mid:{pts:40,days:5,w:.45}, long:{pts:60,days:7,w:.20}}`, `SPEED_BONUS = 0.25`, `ENGINE_PUSH = 0.06`. Quitar `push` de `DIFFS`. Quitar `OPEN_P` y `OPEN_DAYS`: toda oferta no urgente es sin plazo. Texto de Motores en `MODS`. |
+| `config.js` | `SIZES = {short:{pts:20,days:2,w:.35}, mid:{pts:40,days:4,w:.45}, long:{pts:60,days:6,w:.20}}`, `SPEED_BONUS = 0.25`, `ENGINE_PUSH = 0.06`. Quitar `push` de `DIFFS`. Quitar `OPEN_P` y `OPEN_DAYS`: toda oferta no urgente es sin plazo. Texto de Motores en `MODS`. |
 | `core/missions.js` | `genOffer()`: urgente → `run` como ahora, sin push; si no, `genOpenOffer()`. `genOpenOffer()` sortea el tamaño y guarda `size`, `quota` y `window`; los capítulos de historia (`storyOffer()`) son siempre medios. `pickMission(open)` pasa a filtrar «puede salir sin plazo» (todas) o «puede salir urgente» (las que no son `open`). `contractFrom()` añade `bonusAt`. `freshOffer()`: la oferta «segura» ya no hace falta para el plazo, solo para la dificultad (fácil o normal). |
 | `core/ship.js` | `addEffort()`: multiplica por `1 + ENGINE_PUSH × eff('engines')` lo que suma a la misión (no lo que suma a `activity`). Al completar, aplica la bonificación si `Date.now() < c.bonusAt`. Guarda en `g.cef` lo que contó para la misión, para que `onUndo()` reste exactamente eso. |
 | `core/crew.js` | `missionCrewXp()`: sin plazo, los días de experiencia se limitan a `window`, para que ir despacio no dé más experiencia. |
