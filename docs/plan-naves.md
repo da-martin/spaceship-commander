@@ -247,3 +247,95 @@ Mientras se vuelve, la tarjeta de arriba pasa a ámbar: «Volviendo al Faro · f
 
 Si la alianza tiene un viaje en votación, los botones **Montar** se desactivan y arriba sale un aviso: «Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.»
 
+
+## Fases de implementación
+
+Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_ON` con los viajes. Mientras esté apagado, el jugador no ve nada: ni pestaña, ni cascos, ni especialidades. Se enciende cuando estén hechas las fases 1 a 5, porque sin los dibujos cambiar de casco no se notaría. Cada fase lleva sus tests (`npm test`) y termina en un commit.
+
+### Fase 1 — Catálogo y partida
+
+- **`HULLS` en `config.js`:** los siete cascos. Cada uno lleva:
+  - el nombre;
+  - cómo se desbloquea: por rango (Capitán de navío) o por historia (el sistema cuya historia hay que acabar);
+  - el precio del primer montaje (800 o 1500 ¢);
+  - la especialidad: un tamaño (`short`/`long`) o dos temas.
+- **Partida (`normShip`, `store.js`):**
+  - `ship.hull`: el casco que llevas, `'faro'` por defecto.
+  - `ship.hulls`: los cascos que tienes, con `{paid, worn}`.
+  - Las partidas antiguas empiezan con el Faro pagado y llevado.
+- **`core/hulls.js`, sin vista:**
+  - si un casco está desbloqueado (`rankIdx`, `state.ship.story` y el número de capítulos de `SYSTEMS[…].story`);
+  - qué cuesta y cuánto tarda montarlo, con `yardMult`;
+  - si se puede empezar el cambio y, si no, por qué: fuera del Sistema Madre, con un contrato en curso, o con un viaje de la alianza en votación (este último dato lo pasa la vista, porque el núcleo no lee la alianza).
+
+### Fase 2 — El muelle orbital
+
+- **Contrato nuevo `kind:'refit'`** en `CONTRACT_KINDS`: fuera del sistema, sin cuota y con hora de fin, como el salto.
+- **Empezar el cambio:**
+  - cobra el precio, lo anota como `yard` en el libro de cuentas y marca el casco como pagado;
+  - crea el contrato con las horas de la tabla de precios.
+- **Mientras dura:**
+  - un fragmento de bitácora cada 24 h (con un contador `told`, como en `tellJump`);
+  - al terminar, el informe grande y el casco nuevo puesto y marcado como llevado;
+  - se engancha en `checkContractEnd`, igual que `arrive()`.
+- **Cancelar:**
+  - pasa el contrato a vuelta, con `min(8, max(1, ceil(horas)))` horas;
+  - el casco nuevo queda pagado;
+  - al terminar la vuelta, una entrada en la bitácora.
+- **Que las misiones ignoren el contrato de cambio:** el avance, `finishIfDone` y el tablón tratan ya aparte los saltos (`c.kind==='jump'`). Hay que tratar igual este contrato.
+
+### Fase 3 — La pestaña Muelle
+
+- **La pestaña** se añade a `HOME_TABS` y a `index.html`. Solo sale en el Sistema Madre; en el móvil, la barra pasa a tres columnas.
+- **El contenido de la propuesta D:**
+  - la colección de cascos;
+  - Tu flota;
+  - Por conseguir, separado en «por rango» y «por historia».
+- **Las hojas:** la de montar y la de cancelar.
+- **La tarjeta de arriba:** en cian con la nave en el muelle y en ámbar mientras vuelve.
+- **El aviso de votación.**
+- **Las miniaturas:** se pasan a SVG en la vista las siluetas del componente `Casco` del lienzo de la tienda.
+- **La etiqueta de estado** (`statusTxt`/`chipTxt`): «Muelle orbital · Faro → Halcón · faltan 19 h».
+
+### Fase 4 — Los dibujos de los cascos
+
+- `shipArt()` dibuja el casco que llevas a partir de los bocetos del lienzo «Diseños de nave».
+- **Lo que hay en cada casco:** su silueta y dónde van sus módulos (puente, motores, bodega, antena, camarotes y las cuatro cápsulas).
+- **Lo que no cambia:** cada módulo crece con su nivel y se apaga con su estado, igual que en el Faro.
+- **Escenas:** el sistema, la órbita, la misión y el salto funcionan con todos los cascos.
+- Es la fase más grande: siete dibujos, que se pueden hacer de uno en uno.
+
+### Fase 5 — La escena del muelle
+
+- Cuando el contrato es de cambio, `shipScene()` devuelve `'refit'` y se dibuja la propuesta 5:
+  - el anillo con el progreso;
+  - el casco nuevo desmontado;
+  - los drones.
+- **Al cancelar:** la variante en ámbar, que va al revés.
+- **Con `prefers-reduced-motion`:** sin animaciones.
+
+Al acabar esta fase se enciende `HULLS_ON`.
+
+### Fase 6 — Especialidades
+
+- **Al cobrar:** +8 % de ¢ si la misión sin plazo es del tamaño o de los temas del casco que llevas (`core/missions.js`, junto a `cargoMult()`).
+- **En el tablón:** la marca «Ideal para tu Halcón».
+- **En la pestaña Muelle:** la línea de la especialidad en cada tarjeta y en cada fila.
+
+### Fase 7 — Carácter
+
+- **Frases de cada casco:**
+  - impactos y bloqueos del escudo, para cada amenaza;
+  - al zarpar y al volver al Sistema Madre;
+  - en el informe final.
+- **Lo que hay que escribir:** las frases de los siete cascos, a partir de sus fichas. Si un casco no tiene la suya, sale la de siempre.
+
+### Por decidir antes de la fase 2
+
+- **El Sistema Madre mientras la nave está en el muelle:**
+  - Con el contrato «fuera del sistema» (`isAway`), se cierran también el astillero y el mercado, y el tablón se congela como en un salto.
+  - La otra opción: dejar abiertos el mercado y el astillero, que la nave sigue en casa, y solo impedir aceptar misiones y viajar.
+- **Un viaje de la alianza que se aprueba con la nave en el muelle:**
+  - No se puede empezar un cambio con una votación abierta, pero sí puede abrirse una votación durante el cambio.
+  - Opciones: no dejar proponer viajes mientras estés en el muelle, o que al zarpar la alianza el cambio se cancele solo.
+  - Hoy los viajes están apagados (`TRAVEL_ON = false`), así que no corre prisa.
