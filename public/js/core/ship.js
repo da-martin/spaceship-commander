@@ -1,10 +1,13 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
-import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, SPEED_BONUS, XP_CONTRACT } from '../config.js';
+import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, SPEED_BONUS, XP_CONTRACT } from '../config.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
 import { logShip } from './log.js';
 import { finishContract, logBoardNews, missionStory, traitMult } from './missions.js';
 import { checkLegs } from './route.js';
+import { SPEC_PCT } from './hulls.js';
+import { hullPrep } from './refit.js';
+import { hullSays } from './voice.js';
 import { addW, addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
@@ -70,7 +73,7 @@ export function addEffort(ef,day=todayStr(),g=null,src={}){
 export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   const c=state.ship.contract;
   // lo de hoy cuenta hasta la hora del plazo; lo de días pasados (repaso de ayer) si ese día empezó antes del plazo
-  if(!c||c.kind==='jump'||(c.acceptedOn||'')>day) return null;   // el salto no tiene cuota
+  if(!hasQuota(c)||(c.acceptedOn||'')>day) return null;   // el salto y el muelle orbital no tienen cuota
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
   let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
   // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
@@ -87,13 +90,13 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
 export function finishIfDone(day=todayStr()){
   const sh=state.ship, c=sh.contract;
   // un capítulo en grupo lo termina el servidor, al reunir entre todos la cuota (core/chapters.js)
-  if(!c||c.kind==='jump'||c.group||!(c.quota>0)||c.progress<c.quota) return false;
+  if(!hasQuota(c)||c.group||!(c.quota>0)||c.progress<c.quota) return false;
   // la bonificación mira cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
   const when=day===todayStr()?Date.now():dayParse(day).getTime(), fast=!!c.bonusAt&&when<c.bonusAt;
   const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
   if(ch?.system) sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
-  logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),...(isAway(c)?['De vuelta '+herePrep('en'),returnHome()].filter(Boolean):[])]});
+  logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});
   logBoardNews();
   emit('missionWon',c);
   return true;

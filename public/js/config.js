@@ -54,9 +54,12 @@ export const XP_BONUS = 0.08, WAGE_CUT = 0.08, YARD_CUT = 0.10, SELFHEAL = 1;
 export const BOARD_BASE = 3, SIGNAL_DAY = 1, SIGNAL_LV = 0.5, SWEEP_MC = 15, OFFER_TTL = [3,6], AGE_BONUS = 0.05;
 // Tipos de contrato. `away`: mientras dura estás fuera del sistema (sin tablón, mercado ni astillero).
 // `deadline`: vence a una hora (endsAt); sin plazo, termina solo al reunir la cuota o al abandonarla.
-export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,deadline:false}, jump:{away:true,deadline:true}};
+// `quota:false`: sin cuota (el salto y el cambio de casco en el muelle orbital): no suma avance,
+// no tiene habilidades, no se abandona y el tablón espera congelado.
+export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,deadline:false}, jump:{away:true,deadline:true,quota:false}, refit:{away:true,deadline:true,quota:false}};
 export const isAway=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.away!==false;          // sin tipo conocido: fuera, por si acaso
 export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
+export const hasQuota=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.quota!==false;
 // Misiones sin plazo (docs/plan-misiones.md): todas las no urgentes. Su distancia
 // es fija en puntos según el tamaño, no depende del ritmo: hacer más no agranda las
 // siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`, los días
@@ -221,6 +224,27 @@ export const XP_PROGRESS = 1, XP_ROUND = 5, XP_CONTRACT = 25;   // tareas y háb
 export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teniente',500],['Capitán de corbeta',900],['Capitán de fragata',1500],
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
+/* ---------- cascos (docs/plan-naves.md) ---------- */
+// La pestaña Muelle y los cascos se ven con HULLS_ON (encendido al acabar la fase 7 del plan).
+export const HULLS_ON = true;
+export const HULL_START = 'faro';
+// `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
+// `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
+export const HULLS = {
+  faro:    {name:'Faro',     the:'el Faro'},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{size:'short'}},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:1500, spec:{topics:['Exploración','Minería']}},
+  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:1500, spec:{topics:['Transporte','Chárter']}},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:1500, spec:{topics:['Rescate','Escolta']}},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:1500, spec:{size:'long'}},
+};
+export const HULL_SPEC = 0.08;
+// Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.
+export const HULL_REMOUNT_MC = 150;
+export const REFIT_H = {first:48, worn:24};
+export const REFIT_BACK_MAX = 8;   // cancelar: tantas horas como llevaba, de 1 a 8
+
 /* ---------- tripulación: contratos semanales prepagados ---------- */
 // BERTHS: literas de serie; los Camarotes suman una más por nivel
 export const BERTHS = 2, CANDS_N = 4, CREW_DAYS = 7;
@@ -345,6 +369,13 @@ export const UPDATES = [
     'Cada carta pesa menos: la Maniobra arriesgada suma 2 de avance, y el Yacimiento y la Parada técnica son 2 más por hacer, con 1 material o un 5 % de reparación.',
     'Las señales en los puntos de ruta salen algo menos y sus efectos son más suaves.',
     'Las misiones que ya tengas en marcha no cambian.',
+  ]},
+  {id:'hulls-2026-12', kind:'refit', title:'Novedad: el Muelle y los cascos', lines:[
+    'Tu nave ya puede cambiar de casco. La de siempre se llama Faro, y hay seis más: el Halcón, la Sombra, el Halo, el Bastión, el Tridente y el Arca.',
+    'El Halcón y la Sombra se desbloquean al llegar a Capitán de navío. Los otros cuatro, al acabar la historia de su sistema: el Halo en el Umbral, el Bastión en Canopo, el Tridente en Betelgeuse y el Arca en Zeta Reticuli.',
+    'Se cambia en el Sistema Madre, en la pestaña nueva Muelle. La nave pasa 2 días en el muelle orbital la primera vez (1 día si vuelves a un casco que ya has llevado) y mientras tanto no hay misiones ni viajes.',
+    `Cada casco tiene su especialidad: +${Math.round(HULL_SPEC*100)} % de ¢ en las misiones sin plazo de un tamaño o de dos temas. El Faro es todoterreno.`,
+    'Los módulos y la tripulación se quedan como están. Y cada casco tiene su carácter: lo notarás en la bitácora.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

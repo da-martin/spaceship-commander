@@ -53,7 +53,7 @@
   #projBox.open .proj-chev{transform:rotate(90deg)}
   .acc.open .acc-chev{transform:rotate(90deg)}
   .acc-head:hover h2{color:#67e8f9}
-  @media (max-width:639px){ #modSheet .panel{border-radius:16px 16px 0 0;border-bottom:0} }
+  @media (max-width:639px){ #modSheet .panel,#dockSheet .panel{border-radius:16px 16px 0 0;border-bottom:0} }
   .home-tab{padding:.4rem .75rem;border-radius:.375rem;font-size:.875rem;color:#cbd5e1}
   .home-tab:hover{color:#fff;background:#1e293b}
   .home-tab[aria-selected="true"]{background:#155e75;color:#fff;font-weight:600}
@@ -219,7 +219,21 @@
   @keyframes tun{0%{transform:scale(.35);opacity:0}25%{opacity:1}100%{transform:scale(2.6);opacity:0}}
   .jring{animation:jring 2.4s ease-in-out infinite}.jring.r2{animation-delay:-1.2s}
   @keyframes jring{0%,100%{transform:scale(.9);opacity:.6}50%{transform:scale(1.15);opacity:1}}
-  @media (prefers-reduced-motion:reduce){.warp,.tun,.jring{animation:none}.tun{opacity:1}}
+  /* muelle orbital (ui/dock-art.js): piezas que flotan, drones que recorren el anillo y luces que parpadean */
+  .dk-bob,.dk-drift{transform-box:fill-box;transform-origin:center}
+  .dk-bob{animation:dk-bob 3.4s ease-in-out infinite}
+  @keyframes dk-bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+  .dk-drift{animation:dk-drift 3.9s ease-in-out -1.3s infinite}
+  @keyframes dk-drift{0%,100%{transform:translateY(0) rotate(2deg)}50%{transform:translateY(9px) rotate(-2deg)}}
+  .dk-slide{animation:dk-slide 3s ease-in-out infinite}.dk-slide.b2{animation-delay:-1.5s}
+  @keyframes dk-slide{0%,100%{transform:translate(0,0)}50%{transform:translate(var(--sx),var(--sy))}}
+  .dk-flow{animation:dk-flow 1.1s linear infinite}
+  @keyframes dk-flow{to{stroke-dashoffset:-14}}
+  .dk-drones{animation:dk-spin 30s linear infinite}.dk-drones.back{animation-duration:20s;animation-direction:reverse}
+  @keyframes dk-spin{to{transform:rotate(360deg)}}
+  .dk-blink{animation:dk-blink 1s ease-in-out infinite}.dk-blink.b2{animation-delay:-.5s}
+  @keyframes dk-blink{0%,100%{opacity:1}50%{opacity:.2}}
+  @media (prefers-reduced-motion:reduce){.warp,.tun,.jring,.dk-bob,.dk-drift,.dk-slide,.dk-flow,.dk-drones,.dk-blink{animation:none}.tun{opacity:1}}
   /* Próximas 13 semanas. En lg+ es un panel a la derecha que entra
      deslizándose desde el borde, y solo #views le deja sitio con padding: las
      vistas se recentran sin tocar su max-w y la cabecera no se mueve.
@@ -477,6 +491,7 @@
         <button type="button" role="tab" data-tab="market" class="home-tab">Mercado</button>
         <button type="button" role="tab" data-tab="missions" class="home-tab">Misiones</button>
         <button type="button" role="tab" data-tab="crew" class="home-tab">Tripulantes</button>
+        <button type="button" role="tab" data-tab="dock" class="home-tab hidden">Muelle</button>
       </div>
       <div class="mt-4">
         <div data-pane="yard" role="tabpanel">
@@ -496,6 +511,7 @@
           <div class="flex flex-wrap items-baseline gap-x-2 mb-3"><span class="sys-label">Candidatos de la semana</span><span id="crewBoardNote" class="mono text-[11px] text-slate-400"></span></div>
           <div id="candList" class="grid sm:grid-cols-2 gap-3"></div>
         </div>
+        <div data-pane="dock" role="tabpanel" class="hidden"><div id="dockPane"></div></div>
       </div>
     </div>
     <div id="homeMission" class="hidden"></div>
@@ -715,6 +731,20 @@
       <button id="msClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
     </div>
     <div id="msBody"></div>
+  </div>
+</div>
+
+<!-- MUELLE: montar un casco y cancelar el cambio (ui/dock-view.js). Sale desde abajo en el teléfono, como la ficha del módulo. -->
+<div id="dockSheet" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="dsTitle" class="panel w-full sm:max-w-md p-5 pb-7 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start gap-2">
+      <div class="min-w-0 flex-1">
+        <div id="dsLabel" class="sys-label"></div>
+        <h3 id="dsTitle" class="text-xl font-bold mt-1.5"></h3>
+      </div>
+      <button id="dsClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
+    </div>
+    <div id="dsBody"></div>
   </div>
 </div>
 

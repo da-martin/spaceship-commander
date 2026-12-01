@@ -27,7 +27,7 @@ export const LOG_TONE={
   upd: {label:'text-cyan-300',  edge:'border-cyan-600',  panel:'#155e75', ring:'bg-cyan-950/60 border-cyan-500 text-cyan-300',    btn:'bg-cyan-700 hover:bg-cyan-600 border-cyan-500',
         icon:'<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>'}
 };
-export const LOG_KIND_TXT={mission:'MISIÓN',crew:'TRIPULACIÓN',wear:'DESGASTE',board:'TABLÓN',books:'CONTABILIDAD',travel:'SALTO',rank:'RANGO',vr:'VR TRAINING'};
+export const LOG_KIND_TXT={mission:'MISIÓN',crew:'TRIPULACIÓN',wear:'DESGASTE',board:'TABLÓN',books:'CONTABILIDAD',travel:'SALTO',refit:'MUELLE',rank:'RANGO',vr:'VR TRAINING'};
 export const logDay=(d)=>d===todayStr()?'Hoy':d===addDays(todayStr(),-1)?'Ayer':fDate(d);
 export const rewChips=(r)=>!r?'':[chip(`+${r.mc} ¢`,RES.mc.chip),...Object.entries(r.mats||{}).filter(([k])=>RES[k]).map(([k,n])=>chip(`+${n} ${RES[k].sym} ${RES[k].name}`,RES[k].chip)),
   ...(r.xp?[chip(`+${r.xp} méritos`,'border-slate-600 text-slate-300')]:[])].join('');
@@ -66,7 +66,7 @@ export function openReport(){
   document.getElementById('rpTitle').textContent=e.title;
   const w=document.getElementById('rpWhen'); w.className='mono text-sm mt-1.5 '+T.label; w.textContent=`${logDay(e.day)} · ${fClock(e.at)}`;
   const ch=document.getElementById('rpChips'); ch.innerHTML=rewChips(e.rew); ch.classList.toggle('hidden',!e.rew);
-  document.getElementById('rpKind').textContent=e.upd?'Novedad del juego':e.kind==='travel'?'Informe de salto':'Informe de misión';
+  document.getElementById('rpKind').textContent=e.upd?'Novedad del juego':e.kind==='travel'?'Informe de salto':e.kind==='refit'?'Informe del muelle':'Informe de misión';
   const qt=document.getElementById('rpQuote'); qt.textContent=e.quote?`«${e.quote}»`:''; qt.classList.toggle('hidden',!e.quote);
   const st=document.getElementById('rpStory'); st.textContent=e.story||''; st.classList.toggle('hidden',!e.story);
   const ln=document.getElementById('rpLines'); ln.innerHTML=e.lines.map(l=>`<p>${escapeHtml(l)}</p>`).join('');

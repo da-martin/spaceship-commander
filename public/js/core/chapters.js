@@ -14,13 +14,13 @@
  * `c.progress` es solo lo tuyo (así deshacer, Motores y demás funcionan como en
  * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
  * guarda: lo hace quien lo llama. */
-import { DIFFS, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
+import { DIFFS, hasQuota, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
 import { returnHome } from './crew.js';
 import { logShip } from './log.js';
 import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
 import { addXP } from './rewards.js';
 import { herePrep } from './ship.js';
-import { isJump } from './travel.js';
+import { hullSays } from './voice.js';
 import { state } from '../store.js';
 import { SYSTEMS } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
@@ -84,7 +84,7 @@ function finish(c,ch){
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   const end=isFinale(ch.system,ch.chapter);
   logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
-    lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
+    lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   logBoardNews();
 }
 
@@ -96,7 +96,7 @@ export function dropChapter(why){
   // el Anticipo se devuelve igual, pero sin daño a la reputación: no siempre ha dependido de ti
   if(c.advance) settleAdvance(c.advance.due,{voluntary:false});
   const m=MISSION_BY_ID[c.mid];
-  logShip({kind:'mission',tone:'warn',title:`Capítulo ${c.chapter} abandonado: ${m?.title||c.topic}`,lines:[why,'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
+  logShip({kind:'mission',tone:'warn',title:`Capítulo ${c.chapter} abandonado: ${m?.title||c.topic}`,lines:[why,'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   return true;
 }
 
@@ -104,6 +104,7 @@ export function dropChapter(why){
 // es tu id. Devuelve qué pasó: 'go' (sales), 'done' (terminado y cobrado),
 // 'cancel' o 'gone' (se acabó sin cobrar), 'quota' (cambió la barra), 'story'
 // (solo la historia) o null.
+const busy=(c)=>!!c&&!hasQuota(c);   // un salto o el muelle orbital: no se interrumpen
 export function followChapter(a,me){
   const sh=state.ship;
   let out=null;
@@ -114,7 +115,8 @@ export function followChapter(a,me){
   const ch=a.mine, mine=ch&&ch.crew.find(m=>m.id===me);
   // La salida, una vez (sh.chapter guarda el último aplicado). Si con la app
   // cerrada el capítulo ya terminó, se sale y se cobra a la vez.
-  if(ch&&sh.chapter!==ch.id&&!isJump(sh.contract)&&!isGroup(sh.contract)){
+  // durante el salto o en el muelle orbital se espera: se sale al terminar, si el capítulo sigue
+  if(ch&&sh.chapter!==ch.id&&!busy(sh.contract)&&!isGroup(sh.contract)){
     sh.chapter=ch.id;
     if(mine&&!mine.left&&ch.status!=='cancelled'&&depart(ch,me)) out='go';
   }

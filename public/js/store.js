@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -27,6 +27,14 @@ export function normBooks(b){
     if(Object.keys(x.in).length||Object.keys(x.out).length) days[d]=x;
   }
   return {since:typeof b?.since==='string'&&DAY_RE.test(b.since)?b.since:todayStr(),days};
+}
+// Cascos (docs/plan-naves.md): el que llevas y los que tienes. Estar en `hulls`
+// es haberlo pagado; `worn`, haberlo llevado alguna vez. El Faro y el que llevas
+// están siempre, pagados y llevados. Las partidas de antes empiezan con el Faro.
+export function normHulls(s){
+  const hull=Object.hasOwn(HULLS,s?.hull??'')?s.hull:HULL_START, src=s?.hulls&&typeof s.hulls==='object'?s.hulls:{}, hulls={};
+  for(const k of Object.keys(HULLS)) if(Object.hasOwn(src,k)||k===HULL_START||k===hull) hulls[k]={worn:k===HULL_START||k===hull||!!src[k]?.worn};
+  return {hull,hulls};
 }
 export function normShip(s){
   const modules={};
@@ -102,16 +110,27 @@ export function normShip(s){
     return {...r,group,chapter:clampInt(r.chapter,1,999,1),crew:(Array.isArray(crew)?crew:[]).filter(m=>m&&typeof m.name==='string'&&Number.isFinite(+m.points))
       .slice(0,10).map(m=>({name:m.name.slice(0,40),points:Math.max(0,+m.points),left:!!m.left,...(m.me?{me:true}:{})}))};
   };
+  // cambio de casco en el muelle orbital (core/refit.js): de tu casco a otro que existe
+  const hh=normHulls(s);
+  const refitOk=(c)=>Object.hasOwn(HULLS,c.from??'')&&Object.hasOwn(HULLS,c.to??'')&&c.from!==c.to&&c.from===hh.hull&&Number.isFinite(+c.acceptedAt);
+  const refit=(c)=>{
+    if(c?.kind!=='refit') return c;
+    if(!Object.hasOwn(hh.hulls,c.to)) hh.hulls[c.to]={worn:false};   // ya se pagó al empezar
+    const back=!!c.back;
+    return {...c,hours:clampInt(c.hours,1,72,48),paid:clampInt(c.paid,0,1e6,0),first:!!c.first,told:clampInt(c.told,0,9,0),back,
+      ...(back?{backAt:Number.isFinite(+c.backAt)?+c.backAt:+c.acceptedAt,backH:clampInt(c.backH,1,24,1)}:{})};
+  };
   return {
     modules,
     name:normShipName(s?.name),
+    ...hh,
     system:Object.hasOwn(SYSTEMS,s?.system??'')?s.system:HOME,
     // último salto de la alianza ya aplicado (core/travel.js, followJump)
     trip:typeof s?.trip==='string'?s.trip:null,
     // último capítulo en grupo ya aplicado (core/chapters.js, followChapter)
     chapter:typeof s?.chapter==='string'?s.chapter:null,
     // el salto no tiene cuota: vale si su destino existe
-    contract:normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.quota>0)?sized(kinded(c)):null),
+    contract:refit(normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.kind==='refit'?refitOk(c):c.quota>0)?sized(kinded(c)):null)),
     board:{
       offers:(Array.isArray(b?.offers)?b.offers:[]).filter(o=>o&&o.id&&o.quota>0&&o.reward&&!o.story).map(o=>o.postedOn?unCargo(o,t):{...unCargo(o,t),expiresOn:todayStr(exp)}).map(kinded).map(sized).map(o=>hasDeadline(o)&&o.days<2?{...o,days:2}:o),   // mínimo 2 días
       signal:Math.min(1,Math.max(0,+b?.signal||0)), sigAt:Number.isFinite(+b?.sigAt)&&+b.sigAt>0?+b.sigAt:null,
@@ -139,7 +158,7 @@ export function normShip(s){
 // La bitácora va en la partida —y en la nube— para que lo que pasó mientras
 // no mirabas sobreviva a recargar. `seen`: ya se avisó al entrar en la nave;
 // `read`: ya se abrió en la bitácora (o se aceptó, si es un informe).
-export const LOG_KINDS=['mission','crew','wear','board','books','travel','rank','vr'], LOG_TONES=['win','warn','bad','info'];
+export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr'], LOG_TONES=['win','warn','bad','info'];
 export function normLog(a){
   const num=(v)=>Number.isFinite(+v)?+v:0;
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)).map(e=>({

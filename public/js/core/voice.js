@@ -1,0 +1,175 @@
+/* El carácter de cada casco (docs/plan-naves.md, fase 7): sus frases en la bitácora.
+ *
+ * Salen de las fichas del plan. Cada casco tiene:
+ *   leave  — al zarpar en una misión
+ *   back   — al volver al sistema
+ *   report — en el informe final de una misión cumplida
+ *   hits   — impactos de cada amenaza ({m}: el módulo dañado, con su artículo)
+ *   blocks — bloqueos del escudo de cada amenaza
+ * {en}, {de} y {a} son el sistema en el que está la nave con su preposición («en el Sistema Madre»,
+ * «de Canopo», «al Umbral»). El Faro usa las frases de impacto de siempre (THREATS, en config.js): es la nave
+ * de serie. Los demás, si no tienen frase para algo, también.
+ *
+ * Los textos son originales: recuerdan el ambiente de cada homenaje sin citar nombres,
+ * personajes ni frases de las películas. */
+import { state } from '../store.js';
+import { pick } from '../util.js';
+import { here, herePrep } from './ship.js';
+import { sysPrep } from '../systems.js';
+
+export const VOICE={
+  faro:{
+    leave:['El Faro suelta amarras. No es la nave más rápida, pero nunca ha fallado.',
+      'El Faro enciende los motores sin prisa y pone rumbo, como cada vez.'],
+    back:['Las luces {de} brillan en el casco del Faro. Ya estamos aquí.',
+      'El Faro atraca en su sitio de siempre. En la cocina ya huele a café.'],
+    report:['Otra misión cumplida, sin ruido.',
+      'El Faro vuelve entero, como siempre. Nadie espera menos de él.'],
+  },
+  halcon:{
+    leave:['Siete motores a la vez. El Halcón ya está fuera antes de que se cierre la compuerta.',
+      'El Halcón sale disparado del muelle. El piloto ni siquiera espera a que le den paso.'],
+    back:['El Halcón frena en el último segundo, como siempre.',
+      'El Halcón entra {en} rozando las balizas. En la torre de control, alguien suspira.'],
+    report:['Ida y vuelta en lo que otros tardan en trazar la ruta.',
+      'Rápido, limpio y con estilo. La tripulación ya lo está contando en la cantina.'],
+    hits:{
+      pirates:['Un disparo alcanza {m}. El piloto jura que el próximo lo esquiva.'],
+      asteroids:['El Halcón esquiva diez rocas y la undécima golpea {m}.'],
+      radiation:['La tormenta pilla al Halcón de costado y castiga {m}. Ni siete motores corren más que la luz.'],
+      structure:['Al girar demasiado cerrado, el Halcón fuerza {m} más de la cuenta.'],
+      saboteurs:['Alguien aflojó {m} mientras el Halcón esperaba en el puerto. En esta nave nadie sabe esperar.'],
+    },
+    blocks:{
+      pirates:['Los piratas disparan donde el Halcón ya no está, y el escudo se ocupa del resto.'],
+      asteroids:['El Halcón cruza el campo de rocas a toda velocidad y el escudo aparta las que no esquiva.'],
+      radiation:['El escudo aguanta la tormenta el tiempo justo para que el Halcón salga de ella.'],
+      structure:['El escudo sujeta el casco mientras el Halcón sale de la maniobra.'],
+      saboteurs:['El escudo aísla la carga trampa antes de que el piloto termine de maldecir.'],
+    },
+  },
+  sombra:{
+    leave:['La Sombra sale con las luces apagadas. Nadie la ve irse.',
+      'Rumbo fijado. Transpondedor apagado. La Sombra se va.'],
+    back:['La Sombra vuelve como se fue: sin avisar.',
+      'La Sombra atraca {en}. El registro del puerto no anota la hora.'],
+    report:['Misión cerrada. Sin testigos.',
+      'Objetivo cumplido. Nada que contar fuera de este informe.'],
+    hits:{
+      pirates:['Los piratas no la ven hasta tenerla encima, pero un disparo a ciegas alcanza {m}.'],
+      asteroids:['Con los sensores al mínimo, una roca roza {m}. Un precio aceptable.'],
+      radiation:['La tormenta no distingue entre naves silenciosas y ruidosas. Alcanza {m}.'],
+      structure:['Las facetas del casco crujen. Hay una grieta junto a {m}.'],
+      saboteurs:['Alguien ha tocado {m}. La Sombra lo anota; no se le escapará dos veces.'],
+    },
+    blocks:{
+      pirates:['Los piratas disparan a una sombra que ya no está. El escudo se traga el resto.'],
+      asteroids:['El escudo aparta las rocas sin encender una sola luz.'],
+      radiation:['El escudo absorbe la tormenta. En el puente, nadie levanta la voz.'],
+      structure:['El escudo sostiene el casco. La Sombra no hace ruido ni para romperse.'],
+      saboteurs:['Los sensores encuentran el sabotaje antes de que se active. La Sombra lo esperaba.'],
+    },
+  },
+  halo:{
+    leave:['El anillo del Halo empieza a girar. Allí fuera, cada día pesa más.',
+      'El Halo se separa del muelle despacio. Alguien graba un mensaje para los que se quedan.'],
+    back:['Al volver, siempre parece que hemos estado fuera más tiempo del que marca el reloj.',
+      'El Halo atraca {en}. Los mensajes que esperaban se leen en silencio.'],
+    report:['Datos nuevos para el archivo. Alguien, algún día, los necesitará.',
+      'El anillo deja de girar. Lo aprendido ya viaja de vuelta con nosotros.'],
+    hits:{
+      pirates:['Un proyectil atraviesa el borde del anillo y alcanza {m}.'],
+      asteroids:['Una roca choca contra el anillo y la sacudida llega hasta {m}.'],
+      radiation:['La tormenta atraviesa el anillo. El blindaje del eje protege {m} todo lo que puede.'],
+      structure:['El anillo vibra al girar y una junta cede cerca de {m}.'],
+      saboteurs:['Alguien ha desajustado {m}. En una nave pensada para viajes de años, eso no se perdona.'],
+    },
+    blocks:{
+      pirates:['El escudo envuelve el anillo y los disparos se pierden en el vacío.'],
+      asteroids:['Las rocas rebotan en el escudo y el anillo sigue girando.'],
+      radiation:['El escudo y el blindaje del eje dejan pasar la tormenta como luz de otra época.'],
+      structure:['El escudo mantiene el anillo en su sitio mientras se ajustan las juntas.'],
+      saboteurs:['El escudo aísla la carga trampa lejos del anillo habitable.'],
+    },
+  },
+  // Acorazado y nave de chárter: lleva pasaje y carga de otros, y cumple cada contrato al pie de la letra.
+  bastion:{
+    leave:['El Bastión se despega del muelle despacio, placa a placa.',
+      'Los pasajeros ocupan sus asientos en silencio. El Bastión no sale hasta que el último contrato está firmado.'],
+    back:['El Bastión vuelve con arena de otros mundos entre los remaches.',
+      'El Bastión atraca {en}. Cada pasajero baja en el orden en que subió.'],
+    report:['Resistimos. Es lo que hace el Bastión.',
+      'Contrato cumplido al pie de la letra. El Bastión nunca ha perdido un pasajero.'],
+    hits:{
+      pirates:['Los piratas apuntan a la carga. Las placas sobre {m} se doblan, pero aguantan.'],
+      asteroids:['Las rocas golpean el caparazón como granizo; una abolla las placas junto a {m}.'],
+      radiation:['La tormenta se cuela entre los remaches y castiga {m}.'],
+      structure:['Una placa del caparazón se suelta y arrastra {m}.'],
+      saboteurs:['Un pasajero ha roto su palabra y ha dañado {m}. En el Bastión, eso no se olvida.'],
+    },
+    blocks:{
+      pirates:['Los disparos se estrellan contra el escudo y el caparazón ni se entera.'],
+      asteroids:['El escudo y las placas, una capa tras otra. Las rocas no pasan.'],
+      radiation:['El escudo cubre el caparazón y los pasajeros no notan nada.'],
+      structure:['El escudo sujeta las placas mientras la tripulación las remacha de nuevo.'],
+      saboteurs:['El escudo contiene la carga trampa. El contrato de ese pasajero queda anulado.'],
+    },
+  },
+  tridente:{
+    leave:['Las tres proas del Tridente cortan la niebla del muelle.',
+      'El Tridente se aleja con las luces de sus tres proas encendidas, como una calle de noche.'],
+    back:['Desde el puente, las luces {de} parecen una ciudad bajo la lluvia.',
+      'El Tridente vuelve {a}. Alguien deja una luz encendida en la cocina para los que hacen guardia.'],
+    report:['Otra tripulación que vuelve a casa gracias a nosotros.',
+      'Misión cumplida. En el Tridente, nadie se queda atrás.'],
+    hits:{
+      pirates:['Un disparo entra por una de las proas laterales y alcanza {m}.'],
+      asteroids:['Una roca choca contra el travesaño y la sacudida llega a {m}.'],
+      radiation:['La tormenta ilumina las tres proas como un letrero de neón y quema {m}.'],
+      structure:['Un mamparo cede junto a {m}. El travesaño reparte el golpe entre las tres proas.'],
+      saboteurs:['Alguien a bordo ha dañado {m}. En el Tridente duele más: aquí se cuida de todo el mundo.'],
+    },
+    blocks:{
+      pirates:['El escudo cubre las tres proas a la vez y los disparos se pierden.'],
+      asteroids:['Las rocas resbalan por el escudo como lluvia en un cristal.'],
+      radiation:['El escudo se ilumina con la tormenta. Desde dentro parece un anuncio gigante.'],
+      structure:['El escudo sostiene el travesaño mientras la tripulación lo refuerza.'],
+      saboteurs:['El escudo encierra la carga trampa en una proa vacía.'],
+    },
+  },
+  arca:{
+    leave:['Los cuatro pontones del Arca van llenos. Por delante, días de pasillos oscuros.',
+      'El Arca sale del muelle con un gruñido de metal. El turno de noche ya está en sus puestos.'],
+    back:['El Arca atraca y la tripulación cuenta las horas extra.',
+      'El Arca vuelve {a}. Nadie comenta el ruido que se oía en la bodega tres.'],
+    report:['Carga entregada. Nadie pregunta qué había dentro.',
+      'Trabajo hecho. La paga llega; el café de la cantina sigue siendo malo.'],
+    hits:{
+      pirates:['Los piratas abren fuego contra los pontones y la metralla alcanza {m}.'],
+      asteroids:['Una roca golpea un pontón y el eco recorre los pasillos hasta {m}.'],
+      radiation:['La tormenta apaga las luces de medio pasillo y castiga {m}.'],
+      structure:['Algo golpea el casco cerca de {m}. En el Arca nadie quiere ir a mirar solo.'],
+      saboteurs:['Hay cables cortados junto a {m}. Nadie del turno de noche sabe nada.'],
+    },
+    blocks:{
+      pirates:['El escudo aguanta los disparos y los pontones siguen enteros.'],
+      asteroids:['Las rocas rebotan contra el escudo. En la cantina ni levantan la vista.'],
+      radiation:['El escudo se traga la tormenta. Las luces del pasillo parpadean, pero no se apagan.'],
+      structure:['El escudo sujeta el casco mientras alguien, por fin, va a mirar.'],
+      saboteurs:['El escudo contiene la carga trampa. Nadie del turno de noche sabe nada, otra vez.'],
+    },
+  },
+};
+
+const fill=(t)=>t.replace('{en}',herePrep('en')).replace('{de}',sysPrep(here(),'de')).replace('{a}',sysPrep(here(),'a'));
+const voice=()=>VOICE[state.ship.hull]||VOICE.faro;
+// Una frase del casco que llevas para `kind` ('leave', 'back' o 'report').
+export const hullSays=(kind)=>{ const v=voice()[kind]; return v?.length?fill(pick(v)):null; };
+// Impacto o bloqueo de la amenaza `threat`: la mitad de las veces, la frase del casco (si la tiene);
+// si no, una de las de siempre (`fallback`). Así cada casco se nota sin perder variedad.
+function threatLine(kind,threat,fallback){
+  const own=voice()[kind]?.[threat];
+  return own?.length&&Math.random()<0.5?pick(own):pick(fallback);
+}
+export const hullHit=(threat,fallback)=>threatLine('hits',threat,fallback);
+export const hullBlock=(threat,fallback)=>threatLine('blocks',threat,fallback);

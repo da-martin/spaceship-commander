@@ -77,5 +77,7 @@ export const markRead=(id)=>chatCall('/read',{method:'POST',headers:{'content-ty
 const jsonPost=(body)=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 // {day, pct} publica el porcentaje de tu día; {day:null} deja de compartirlo.
 export const postProgress=(p)=>chatCall('/progress',jsonPost({day:p.day,pct:p.pct??null}));
+// La tarjeta de tu nave (core/card.js): la alianza la dibuja en la lista de miembros.
+export const postShip=(ship)=>chatCall('/ship',jsonPost({ship}));
 // {kind:'rank', rank} | {kind:'mission', topic}: hitos que anuncia el chat.
 export const postEvent=(ev)=>chatCall('/event',jsonPost(ev));
