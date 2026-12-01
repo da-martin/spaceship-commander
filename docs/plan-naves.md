@@ -72,6 +72,9 @@ Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En 
 
 **Bastión**: un caparazón hexagonal de placas remachadas, con dos mandíbulas delante.
 - **Personalidad:** pesado, terco y paciente; aguanta lo que le echen.
+- **Acorazado y nave de chárter.** Además de ir blindado, se dedica a llevar pasaje y carga de otros, sobre todo en chárter. Está inspirado en las naves de la Cofradía de navegantes de Dune: un transportista antiguo, discreto y de fiar, con rutas y costumbres propias, que cobra por llevar a otros a salvo por el espacio.
+  - En los textos puede salir esta idea: pasajeros importantes que viajan en silencio, contratos que se cumplen al pie de la letra, el viaje como un servicio casi sagrado.
+  - Como en todos los cascos, sin citar nombres ni frases de la saga: nada de «Cofradía», «especia» ni «navegantes» tal cual.
 - **Tono:** voz grave y sobria, casi ceremonial.
 - **Frases:**
   - Al zarpar: «El Bastión se despega del muelle despacio, placa a placa.»
