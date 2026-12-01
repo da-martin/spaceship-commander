@@ -40,6 +40,7 @@ export function makeSystem(d){
 // El Sistema Madre no tiene días de salto propios: volver dura lo que se tardó en ir
 // (jumpDays). Sus fragmentos e intro son los del regreso.
 const MADRE = {id:HOME, name:'Sistema Madre', art:'el ',
+  desc:'Los muelles de siempre, el astillero que conoce tu nave y un tablón lleno de encargos de casa. Sus precios son la referencia con la que se comparan los de los demás sistemas.',
   intro:'Las balizas del Sistema Madre os reciben con su parpadeo de siempre. En los muelles nadie os esperaba, pero alguien sale a saludar igualmente. Los mercados, el astillero y el tablón de siempre siguen donde los dejasteis. Es raro sentirse en casa en un sitio del que uno se marchó.',
   travel:[
     'La nave salta de vuelta hacia el Sistema Madre. La tripulación guarda los recuerdos del viaje en la bitácora antes de que se mezclen.',
