@@ -9,6 +9,8 @@ import { isGroup } from '../core/chapters.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
+import { REFIT_WHY, refitBlock } from '../core/hulls.js';
+import { cancelRefit, startRefit } from '../core/refit.js';
 import { buyPrice, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { dropFocusRef } from '../features/focus.js';
 import { allyAct } from '../sync/alliance.js';
@@ -195,6 +197,18 @@ export function buildMod(k){
   const m=mod(k); if(m.lv===0) m.cond=100; m.lv++;
   tickBoard();   // con un hueco más entra la transmisión que esperaba
   save(); render(); toast(`${MODS[k].name} Nv.${m.lv} ✓`);
+}
+// Muelle orbital (docs/plan-naves.md): empezar a montar un casco y cancelar el cambio.
+// `voting`: la alianza tiene un viaje en votación (lo sabe la vista de la alianza).
+export function mountHull(id,voting=false){
+  const why=refitBlock(id,{voting});
+  if(why){ toast(REFIT_WHY[why]); render(); return; }
+  const c=startRefit(id,new Date(),{voting}); if(!c) return;
+  save(); render(); toast(`${c.flavor} · −${c.paid} ¢`);
+}
+export function cancelHullChange(){
+  const h=cancelRefit(); if(h==null) return;
+  save(); render(); toast(`Cambio cancelado · vuelta en ${h} h`);
 }
 export function repairMod(k){
   const m=mod(k), q=repairQuote(k);

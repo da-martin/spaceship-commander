@@ -74,7 +74,7 @@ export function tellRefit(now=new Date()){
   const due=Math.min(days(c),Math.floor(Math.max(0,now.getTime()-c.acceptedAt)/864e5)+1);
   for(;c.told<due;c.told++){
     const i=c.told, story=fill(REFIT_STORY[i]||REFIT_STORY[REFIT_STORY.length-1],c);
-    if(i===0) logShip({kind:'refit',big:true,tone:'info',title:title(c),story,
+    if(i===0) logShip({kind:'refit',big:true,tone:'warn',title:title(c),story,
       lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
         'Mientras la nave esté en el muelle orbital no hay tablón, mercado ni astillero, y no puedes aceptar misiones ni viajar.']});
     else logShip({kind:'refit',title:`${title(c)} · día ${i+1} de ${days(c)}`,story});

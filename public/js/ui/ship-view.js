@@ -6,6 +6,7 @@ import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../cor
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
+import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
 import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
@@ -16,6 +17,7 @@ import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
+import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
 
@@ -155,7 +157,8 @@ const JUMP_BACKDROP=(()=>{
 export const SHIP_SCALE = 0.65;
 // Dónde está la nave para el dibujo: en el sistema, en órbita (capítulo de la
 // historia de un sistema), en misión (con plazo o sin él) o saltando a otro sistema.
-export const shipScene=(c=state.ship.contract)=>!c?'home':c.kind==='jump'?'jump':c.story?'orbit':'away';
+// En el muelle orbital, de momento, como en el sistema (la escena propia llega en la fase 5 de docs/plan-naves.md).
+export const shipScene=(c=state.ship.contract)=>!c||isRefit(c)?'home':c.kind==='jump'?'jump':c.story?'orbit':'away';
 export function shipArt(){
   const m=state.ship.modules, scene=shipScene();
   const tot=Object.values(m).reduce((a,x)=>a+x.lv,0);
@@ -268,7 +271,7 @@ function paintModSheet(){
   // Mejorar: solo en el astillero, que no está abierto lejos de casa.
   const closed=yardClosed(k);
   const yard=m.lv>=5?'<p class="mono text-[11px] text-emerald-300 mt-3 text-center">Nivel máximo</p>'
-    :away?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">Para ${up?'mejorarlo':'construirlo'}, el astillero vuelve al terminar ${isJump(c)?'el salto':'la misión'}.</p>`
+    :away?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">Para ${up?'mejorarlo':'construirlo'}, el astillero vuelve al terminar ${isJump(c)?'el salto':isRefit(c)?'el cambio de casco':'la misión'}.</p>`
     :closed?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">No se mejora ${escapeHtml(herePrep('en'))}.</p>`
     :`<button type="button" data-ms-yard class="w-full mt-3 min-h-[48px] rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">${up?'Mejorar':'Construir'} en el astillero · ${fmtCost(modCost(k))} ›</button>`;
 
@@ -298,7 +301,7 @@ export function init(){
 }
 // pestañas del Sistema Madre: se recuerda la última abierta
 export const HOMEKEY='spaceship-commander:home';
-export const HOME_TABS=['yard','market','missions','crew'];
+export const HOME_TABS=['yard','market','missions','crew','dock'];   // dock: el Muelle, solo con los cascos (ui/dock-view.js)
 export let homeTab=(()=>{ try{ const t=localStorage.getItem(HOMEKEY); return HOME_TABS.includes(t)?t:'yard'; }catch{ return 'yard'; } })();
 export function showHomeTab(t,scroll=true){
   homeTab=t; try{ localStorage.setItem(HOMEKEY,t); }catch{}
@@ -306,8 +309,8 @@ export function showHomeTab(t,scroll=true){
   if(scroll) document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 export function missionLeftTxt(c){
-  const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5);
-  return h>48?`quedan ${Math.round(h/24)} días`:ms>=36e5?`quedan ${h} h`:`quedan ${Math.max(1,Math.ceil(ms/6e4))} min`;
+  const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5), m=Math.max(1,Math.ceil(ms/6e4));
+  return h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
 }
 // un material que no se compra ni se vende en este sistema
 function offSale(k,w){
@@ -321,7 +324,7 @@ function offSale(k,w){
     <div class="text-sm text-slate-400 mt-2">No se comercia ${herePrep('en')}</div>`;
   return el;
 }
-const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+export const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 export const missionEndTxt=(c)=>'hasta '+atTxt(c.endsAt);
 // Misiones sin plazo con tamaño: «media · sin plazo» y la bonificación de rapidez
 const BONUS_PCT=Math.round(SPEED_BONUS*100);
@@ -440,8 +443,8 @@ export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
 // Lo que dice la línea de estado y el chip de la cabecera: el salto no tiene puntos.
 export const jumpTxt=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
-export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
-const chipTxt=(c)=>isJump(c)?jumpTxt(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
+export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
+const chipTxt=(c)=>isJump(c)?jumpTxt(c):isRefit(c)?refitChip(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
 // repinta cada minuto el tiempo que queda, sin volver a pintar toda la pantalla
 export function paintMissionLeft(){
   const c=state.ship.contract; if(!hasDeadline(c)) return;
@@ -469,6 +472,7 @@ function renderJump(c,el){
 }
 export function renderMission(c){
   if(isJump(c)){ renderJump(c,document.getElementById('homeMission')); return; }
+  if(isRefit(c)){ renderRefit(c,document.getElementById('homeMission')); return; }
   const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid];
   const el=document.getElementById('homeMission');
   el.innerHTML=`
@@ -621,6 +625,13 @@ export function renderShip(){
   document.getElementById('homeDock').classList.toggle('hidden',away);
   document.getElementById('homeMission').classList.toggle('hidden',!away);
   if(away) renderMission(c);
+  // el Muelle: una pestaña más, solo en el Sistema Madre y con los cascos encendidos
+  const dock=dockOn(), tabs=document.getElementById('homeTabs');
+  if(homeTab==='dock'&&!dock) homeTab='yard';
+  tabs.classList.toggle('grid-cols-2',!dock); tabs.classList.toggle('grid-cols-3',dock);
+  tabs.querySelector('[data-tab="dock"]').classList.toggle('hidden',!dock);
+  if(dock&&!away) renderDock();
+  paintDockSheet();
   document.querySelectorAll('#homeTabs [data-tab]').forEach(t=>{ const on=t.dataset.tab===homeTab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showHomeTab(t.dataset.tab,false); });
   document.querySelectorAll('#homeDock [data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==homeTab));
 

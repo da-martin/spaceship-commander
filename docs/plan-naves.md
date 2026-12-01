@@ -307,7 +307,7 @@ Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
   - Un capítulo en grupo que salga mientras tanto también te espera: te unes al salir, si sigue en marcha.
 - **Partida guardada:** un cambio en curso se guarda con la partida. Si no cuadra, se descarta: por ejemplo, si `from` no es tu casco o `to` no existe.
 
-### Fase 3 — La pestaña Muelle
+### Fase 3 — La pestaña Muelle (hecha)
 
 - **La pestaña** se añade a `HOME_TABS` y a `index.html`. Solo sale en el Sistema Madre; en el móvil, la barra pasa a tres columnas.
 - **El contenido de la propuesta D:**
@@ -319,6 +319,20 @@ Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
 - **El aviso de votación.**
 - **Las miniaturas:** se pasan a SVG en la vista las siluetas del componente `Casco` del lienzo de la tienda.
 - **La etiqueta de estado** (`statusTxt`/`chipTxt`): «Muelle orbital · Faro → Halcón · faltan 19 h».
+
+Cómo ha quedado (`ui/dock-view.js`):
+
+- **Para verla antes de encender `HULLS_ON`:** en la consola del navegador, `localStorage.setItem('spaceship-commander:hulls','1')` y recargar. Para quitarla, `removeItem`.
+- **Con la nave en el muelle** es como estar fuera del sistema, así que las pestañas se ocultan, igual que en un salto. En su lugar sale el panel del muelle:
+  - los dos cascos, el de antes y el nuevo;
+  - «quedan 19 h · hasta jue 3 dic, 14:20», con la misma forma que en el salto y en las misiones;
+  - la barra de progreso;
+  - **Cancelar el cambio**.
+
+  Mientras vuelve al casco de antes, el panel pasa a ámbar: «Volviendo al Faro». No hay una lista de cascos apagada debajo, porque la pestaña Muelle no se ve.
+- **La etiqueta de estado** dice «▶ Muelle orbital · Faro → Halcón · quedan 19 h» durante el cambio y «▶ Cancelando · vuelta al Faro · quedan 2 h» al cancelar. Dice «quedan», como en el resto del juego, en vez de «faltan».
+- **Los títulos llevan el artículo de cada casco:** «Montar la Sombra», «¿Volver al Faro?», «Seguir con la Sombra».
+- **El aviso de votación** sale solo con los viajes encendidos (`TRAVEL_ON`), porque sin ellos no hay votaciones.
 
 ### Fase 4 — Los dibujos de los cascos
 

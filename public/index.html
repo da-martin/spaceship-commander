@@ -53,7 +53,7 @@
   #projBox.open .proj-chev{transform:rotate(90deg)}
   .acc.open .acc-chev{transform:rotate(90deg)}
   .acc-head:hover h2{color:#67e8f9}
-  @media (max-width:639px){ #modSheet .panel{border-radius:16px 16px 0 0;border-bottom:0} }
+  @media (max-width:639px){ #modSheet .panel,#dockSheet .panel{border-radius:16px 16px 0 0;border-bottom:0} }
   .home-tab{padding:.4rem .75rem;border-radius:.375rem;font-size:.875rem;color:#cbd5e1}
   .home-tab:hover{color:#fff;background:#1e293b}
   .home-tab[aria-selected="true"]{background:#155e75;color:#fff;font-weight:600}
@@ -477,6 +477,7 @@
         <button type="button" role="tab" data-tab="market" class="home-tab">Mercado</button>
         <button type="button" role="tab" data-tab="missions" class="home-tab">Misiones</button>
         <button type="button" role="tab" data-tab="crew" class="home-tab">Tripulantes</button>
+        <button type="button" role="tab" data-tab="dock" class="home-tab hidden">Muelle</button>
       </div>
       <div class="mt-4">
         <div data-pane="yard" role="tabpanel">
@@ -496,6 +497,7 @@
           <div class="flex flex-wrap items-baseline gap-x-2 mb-3"><span class="sys-label">Candidatos de la semana</span><span id="crewBoardNote" class="mono text-[11px] text-slate-400"></span></div>
           <div id="candList" class="grid sm:grid-cols-2 gap-3"></div>
         </div>
+        <div data-pane="dock" role="tabpanel" class="hidden"><div id="dockPane"></div></div>
       </div>
     </div>
     <div id="homeMission" class="hidden"></div>
@@ -715,6 +717,20 @@
       <button id="msClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
     </div>
     <div id="msBody"></div>
+  </div>
+</div>
+
+<!-- MUELLE: montar un casco y cancelar el cambio (ui/dock-view.js). Sale desde abajo en el teléfono, como la ficha del módulo. -->
+<div id="dockSheet" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="dsTitle" class="panel w-full sm:max-w-md p-5 pb-7 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start gap-2">
+      <div class="min-w-0 flex-1">
+        <div id="dsLabel" class="sys-label"></div>
+        <h3 id="dsTitle" class="text-xl font-bold mt-1.5"></h3>
+      </div>
+      <button id="dsClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
+    </div>
+    <div id="dsBody"></div>
   </div>
 </div>
 
