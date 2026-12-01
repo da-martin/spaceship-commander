@@ -233,8 +233,8 @@ export const HULL_START = 'faro';
 // `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
 export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{size:'short'}},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:800,  spec:{size:'short'}},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
   halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:1500, spec:{topics:['Exploración','Minería']}},
   bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:1500, spec:{topics:['Transporte','Chárter']}},
   tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:1500, spec:{topics:['Rescate','Escolta']}},
@@ -373,7 +373,7 @@ export const UPDATES = [
   ]},
   {id:'hulls-2026-12', kind:'refit', title:'Novedad: el Muelle y los cascos', lines:[
     'Tu nave ya puede cambiar de casco. La de siempre se llama Faro, y hay seis más: el Halcón, la Sombra, el Halo, el Bastión, el Tridente y el Arca.',
-    'El Halcón y la Sombra se desbloquean al llegar a Capitán de navío. Los otros cuatro, al acabar la historia de su sistema: el Halo en el Umbral, el Bastión en Canopo, el Tridente en Betelgeuse y el Arca en Zeta Reticuli.',
+    'El Halcón y la Sombra se desbloquean al llegar a Capitán de fragata. Los otros cuatro, al acabar la historia de su sistema: el Halo en el Umbral, el Bastión en Canopo, el Tridente en Betelgeuse y el Arca en Zeta Reticuli.',
     'Se cambia en el Sistema Madre, en la pestaña nueva Muelle. La nave pasa 2 días en el muelle orbital la primera vez (1 día si vuelves a un casco que ya has llevado) y mientras tanto no hay misiones ni viajes.',
     `Cada casco tiene su especialidad: +${Math.round(HULL_SPEC*100)} % de ¢ en las misiones sin plazo de un tamaño o de dos temas. El Faro es todoterreno.`,
     'Los módulos y la tripulación se quedan como están. Y cada casco tiene su carácter: lo notarás en la bitácora.',

@@ -12,7 +12,7 @@ import { clock, seed, fresh, restore } from './helpers.js';
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
 afterEach(restore);
 
-const navio = RANKS.find((r) => r[0] === 'Capitán de navío')[1];
+const fragata = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
 const finish = (s, sys) => { s.ship.story[sys] = SYSTEMS[sys].story.length; };
 
 test('el catálogo apunta a rangos, sistemas, tamaños y temas que existen', () => {
@@ -52,12 +52,12 @@ test('la partida guarda los cascos pagados y llevados, y limpia lo que no vale',
   assert.deepEqual(normShip({ hulls: { faro: { worn: false } } }).hulls, { faro: { worn: true } });
 });
 
-test('Halcón y Sombra se desbloquean al llegar a Capitán de navío', () => {
+test('Halcón y Sombra se desbloquean al llegar a Capitán de fragata', () => {
   const s = fresh();
-  s.cmd.xp = navio - 340;
-  assert.deepEqual(hullLock('halcon'), { kind: 'rank', rank: 'Capitán de navío', need: 340 });
+  s.cmd.xp = fragata - 340;
+  assert.deepEqual(hullLock('halcon'), { kind: 'rank', rank: 'Capitán de fragata', need: 340 });
   assert.equal(hullUnlocked('sombra'), false);
-  s.cmd.xp = navio;
+  s.cmd.xp = fragata;
   assert.equal(hullLock('halcon'), null);
   assert.equal(hullUnlocked('sombra'), true);
   // uno ya pagado no se vuelve a bloquear si bajan los méritos
@@ -102,7 +102,7 @@ test('el Taller abarata el cambio de casco', () => {
 
 test('solo se empieza en el Sistema Madre, sin contrato, sin votación y con ¢', () => {
   const s = fresh({ wallet: { mc: 1000 } });
-  s.cmd.xp = navio;
+  s.cmd.xp = fragata;
   assert.equal(refitBlock('halcon'), null);
   assert.equal(refitBlock('faro'), 'current');
   assert.equal(refitBlock('halo'), 'locked');

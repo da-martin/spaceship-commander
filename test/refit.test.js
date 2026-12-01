@@ -19,11 +19,11 @@ afterEach(restore);
 const H = 36e5;
 const T0 = new Date('2026-11-14T10:00:00').getTime();
 const at = (h) => clock(new Date(T0 + h * H).toISOString());
-const navio = RANKS.find((r) => r[0] === 'Capitán de navío')[1];
+const fragata = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
 // Partida con la Antena (para que haya tablón), el rango del Halcón y ¢ de sobra.
 const ready = (mc = 2000) => {
   const s = fresh({ modules: { comms: { lv: 1, cond: 100 } }, wallet: { mc } });
-  s.cmd.xp = navio;
+  s.cmd.xp = fragata;
   return s;
 };
 const refitLog = (s) => s.ship.log.filter((e) => e.kind === 'refit');
@@ -111,7 +111,7 @@ test('volver a un casco ya llevado: 150 ¢ y 1 día, con un solo fragmento', () 
 
 test('el Taller abarata el cambio y se cobra lo abaratado', () => {
   const s = fresh({ modules: { craft: { lv: 2, cond: 100 } }, wallet: { mc: 2000 } });
-  s.cmd.xp = navio;
+  s.cmd.xp = fragata;
   const c = startRefit('sombra');
   assert.equal(c.paid, 640);
   assert.equal(s.wallet.mc, 1360);
