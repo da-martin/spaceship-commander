@@ -41,7 +41,11 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
 - Cada día llega a la bitácora un fragmento («Día 1: los técnicos retiran las placas del casco…»), como los `travel[]` de los saltos (docs/plan-viajes.md). Al terminar llega un informe grande que enseña la nave con el casco nuevo por primera vez.
 - Mientras dura no se pueden aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢, y la tripulación sigue cobrando su sueldo (el aviso de impago de Contabilidad lo tiene en cuenta como cualquier otro día).
 - La tripulación y los módulos se conservan con su nivel y su estado.
-- **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **lo mismo que llevaba el cambio, con un máximo de 8 horas**: si lo cancelas a las 3 horas, tardas 3 horas en volver; si lo cancelas a las 20 horas, tardas 8.
+- **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **lo mismo que llevaba el cambio, en horas completas, con un mínimo de 1 hora y un máximo de 8**:
+  - Las horas que llevaba se redondean hacia abajo: a las 7 h 30 min, tardas 7 horas en volver.
+  - Nunca menos de 1 hora: a los 25 minutos, tardas 1 hora.
+  - Nunca más de 8 horas: a las 20 horas, tardas 8.
+  - Es decir, `min(8, max(1, floor(horas que llevaba)))`.
   - Antes de cancelar sale una confirmación con ese tiempo: «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el casco nuevo queda pagado».
   - Mientras se vuelve, la nave sigue en dique seco: no se pueden aceptar misiones ni viajar. Al terminar llega una entrada a la bitácora.
   - No se devuelve nada de lo pagado, pero un casco nuevo queda comprado: más adelante se puede montar sin volver a pagarlo (tabla de abajo).
