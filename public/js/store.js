@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -27,6 +27,14 @@ export function normBooks(b){
     if(Object.keys(x.in).length||Object.keys(x.out).length) days[d]=x;
   }
   return {since:typeof b?.since==='string'&&DAY_RE.test(b.since)?b.since:todayStr(),days};
+}
+// Cascos (docs/plan-naves.md): el que llevas y los que tienes. Estar en `hulls`
+// es haberlo pagado; `worn`, haberlo llevado alguna vez. El Faro y el que llevas
+// están siempre, pagados y llevados. Las partidas de antes empiezan con el Faro.
+export function normHulls(s){
+  const hull=Object.hasOwn(HULLS,s?.hull??'')?s.hull:HULL_START, src=s?.hulls&&typeof s.hulls==='object'?s.hulls:{}, hulls={};
+  for(const k of Object.keys(HULLS)) if(Object.hasOwn(src,k)||k===HULL_START||k===hull) hulls[k]={worn:k===HULL_START||k===hull||!!src[k]?.worn};
+  return {hull,hulls};
 }
 export function normShip(s){
   const modules={};
@@ -105,6 +113,7 @@ export function normShip(s){
   return {
     modules,
     name:normShipName(s?.name),
+    ...normHulls(s),
     system:Object.hasOwn(SYSTEMS,s?.system??'')?s.system:HOME,
     // último salto de la alianza ya aplicado (core/travel.js, followJump)
     trip:typeof s?.trip==='string'?s.trip:null,

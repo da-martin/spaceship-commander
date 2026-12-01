@@ -221,6 +221,27 @@ export const XP_PROGRESS = 1, XP_ROUND = 5, XP_CONTRACT = 25;   // tareas y háb
 export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teniente',500],['Capitán de corbeta',900],['Capitán de fragata',1500],
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
+/* ---------- cascos (docs/plan-naves.md) ---------- */
+// Nada de esto se ve mientras HULLS_ON sea false: se enciende con los dibujos y la escena del muelle.
+export const HULLS_ON = false;
+export const HULL_START = 'faro';
+// `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
+// `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
+export const HULLS = {
+  faro:    {name:'Faro'},
+  halcon:  {name:'Halcón',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{size:'short'}},
+  sombra:  {name:'Sombra',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
+  halo:    {name:'Halo',     unlock:{story:'umbral'},          mc:1500, spec:{topics:['Exploración','Minería']}},
+  bastion: {name:'Bastión',  unlock:{story:'canopo'},          mc:1500, spec:{topics:['Transporte','Chárter']}},
+  tridente:{name:'Tridente', unlock:{story:'betelgeuse'},      mc:1500, spec:{topics:['Rescate','Escolta']}},
+  arca:    {name:'Arca',     unlock:{story:'zeta'},            mc:1500, spec:{size:'long'}},
+};
+export const HULL_SPEC = 0.08;
+// Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.
+export const HULL_REMOUNT_MC = 150;
+export const REFIT_H = {first:48, worn:24};
+export const REFIT_BACK_MAX = 8;   // cancelar: tantas horas como llevaba, de 1 a 8
+
 /* ---------- tripulación: contratos semanales prepagados ---------- */
 // BERTHS: literas de serie; los Camarotes suman una más por nivel
 export const BERTHS = 2, CANDS_N = 4, CREW_DAYS = 7;

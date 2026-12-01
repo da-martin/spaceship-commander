@@ -252,7 +252,7 @@ Si la alianza tiene un viaje en votación, los botones **Montar** se desactivan 
 
 Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_ON` con los viajes. Mientras esté apagado, el jugador no ve nada: ni pestaña, ni cascos, ni especialidades. Se enciende cuando estén hechas las fases 1 a 5, porque sin los dibujos cambiar de casco no se notaría. Cada fase lleva sus tests (`npm test`) y termina en un commit.
 
-### Fase 1 — Catálogo y partida
+### Fase 1 — Catálogo y partida (hecha)
 
 - **`HULLS` en `config.js`:** los siete cascos. Cada uno lleva:
   - el nombre;
@@ -330,12 +330,7 @@ Al acabar esta fase se enciende `HULLS_ON`.
   - en el informe final.
 - **Lo que hay que escribir:** las frases de los siete cascos, a partir de sus fichas. Si un casco no tiene la suya, sale la de siempre.
 
-### Por decidir antes de la fase 2
+### Decidido para la fase 2
 
-- **El Sistema Madre mientras la nave está en el muelle:**
-  - Con el contrato «fuera del sistema» (`isAway`), se cierran también el astillero y el mercado, y el tablón se congela como en un salto.
-  - La otra opción: dejar abiertos el mercado y el astillero, que la nave sigue en casa, y solo impedir aceptar misiones y viajar.
-- **Un viaje de la alianza que se aprueba con la nave en el muelle:**
-  - No se puede empezar un cambio con una votación abierta, pero sí puede abrirse una votación durante el cambio.
-  - Opciones: no dejar proponer viajes mientras estés en el muelle, o que al zarpar la alianza el cambio se cancele solo.
-  - Hoy los viajes están apagados (`TRAVEL_ON = false`), así que no corre prisa.
+- **Con la nave en el muelle es como estar fuera del sistema** (`isAway`): se cierran el astillero, el mercado y el tablón, que se congela como en un salto.
+- **Con la nave en el muelle no se puede abrir una votación de viaje de la alianza.** Esto, junto con no poder empezar un cambio con una votación abierta, impide que la alianza zarpe con la nave en el muelle.
