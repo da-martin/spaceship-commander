@@ -29,7 +29,7 @@ Están en el lienzo pero todavía no tienen forma de conseguirse: Ballena, Manta
 
 ### Dónde y cuándo
 
-- Solo en el **Sistema Madre**, en el astillero.
+- Solo en el **Sistema Madre**, en la pestaña **Muelle** (ver abajo).
 - No se puede empezar durante una misión, un salto ni fuera del Sistema Madre.
 - Tampoco mientras la alianza tenga un viaje en votación: así la alianza nunca zarpa con la nave en el muelle orbital.
 
@@ -79,3 +79,64 @@ Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship
 - **El primer montaje de un casco siempre tarda 2 días**, aunque ya esté pagado. El cambio de 1 día solo vale para cascos que ya has llevado. Así cancelar nunca sirve de atajo: empezar un cambio, cancelarlo y volver a pedirlo nunca es más rápido que esperar los 2 días.
 - Los de historia cuestan más porque piden acabar un sistema concreto; 1500 ¢ es más que el último nivel de un módulo (1000 ¢).
 - Es un gasto de astillero: lo abarata el Taller (`yardMult`) y se anota en el libro de cuentas como `yard`.
+
+## La pestaña Muelle
+
+Una pestaña nueva del panel del sistema, **Muelle**, junto a Astillero, Mercado, Misiones y Tripulantes. Solo sale en el Sistema Madre. Con cinco pestañas, en el móvil la barra pasa de dos a tres columnas.
+
+Es la propuesta D del lienzo, página «Tienda»: https://claude.ai/artifact/B1bEPENwmD2rhYk9kUTU7b#artboard-Agrupada. Los tres momentos del cambio están en https://claude.ai/artifact/B1bEPENwmD2rhYk9kUTU7b#artboard-Estados.
+
+### Qué hay en la pestaña
+
+De arriba abajo:
+
+1. **Texto de entrada:** «Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda unos días.»
+2. **Colección de cascos:** cuántos tienes de los 7 («3 de 7»), con una barra, y el saldo de ¢. Cuentan los cascos pagados, el Faro incluido.
+3. **Tu flota:** los cascos que ya tienes, en tarjetas de dos columnas con el dibujo grande.
+   - El que llevas: borde verde y marca «EN USO», sin botón.
+   - Uno que ya has llevado: «150 ¢ · 1 día» y **Montar**.
+   - Uno pagado que aún no has llevado (porque cancelaste su primer montaje): «Sin estrenar», «150 ¢ · 2 días» y **Montar**.
+4. **Por conseguir:** los demás, en filas con una miniatura a la izquierda, en dos grupos:
+   - **Por rango:** Halcón y Sombra.
+   - **Por historia:** Halo, Bastión, Tridente y Arca.
+
+   Cada fila, según su estado:
+   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («800 ¢ · 2 días») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
+   - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de navío · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
+
+Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
+
+### Montar un casco
+
+Al pulsar **Montar** sale una hoja de confirmación (como la ficha de un módulo en el móvil):
+
+- «Montar el Sombra», con el casco actual → el nuevo.
+- Coste, saldo después, tiempo y cuándo estará listo («jue 3, 14:20»).
+- «Mientras la nave esté en el muelle orbital no podrás aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢ y la tripulación sigue cobrando.»
+- Botones **Montar · 800 ¢** y **Ahora no**.
+
+### Con la nave en el muelle
+
+Arriba de la pestaña sale una tarjeta cian «En el muelle orbital»:
+
+- El casco actual → el nuevo, «Faltan 19 h» y una barra de progreso.
+- «Listo el jue 3, 14:20 · sin misiones ni viajes hasta entonces».
+- El botón **Cancelar el cambio**, con borde ámbar.
+
+El resto de la pestaña se ve apagado, con los botones desactivados y la nota «No puedes montar otro casco hasta que termine este cambio».
+
+### Cancelar
+
+Al pulsar **Cancelar el cambio** sale otra hoja, en ámbar:
+
+- «¿Volver al Faro?», con el casco nuevo → el anterior.
+- Cuánto llevas («2 h 40 min»), cuánto tarda la vuelta («3 h», con la regla de «Cuánto tarda») y lo que se devuelve («0 ¢»).
+- «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el Sombra queda pagado y podrás montarlo más adelante por 150 ¢ (2 días).»
+- Botones **Cancelar el cambio** y **Seguir con el Sombra**.
+
+Mientras se vuelve, la tarjeta de arriba pasa a ámbar: «Volviendo al Faro · faltan 3 h», sin botón de cancelar.
+
+### Cuando no se puede montar
+
+Si la alianza tiene un viaje en votación, los botones **Montar** se desactivan y arriba sale un aviso: «Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.»
+
