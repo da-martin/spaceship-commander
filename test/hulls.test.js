@@ -1,11 +1,12 @@
-// Cascos, fase 1 (docs/plan-naves.md): catálogo, partida, desbloqueo, precio y cuándo se puede cambiar.
+// Cascos (docs/plan-naves.md): catálogo, partida, desbloqueo, precio, cuándo se puede cambiar (fase 1) y especialidad (fase 6).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { HULLS, HULL_START, RANKS, SIZES } from '../public/js/config.js';
 import { MISSIONS } from '../public/js/missions.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { normShip } from '../public/js/store.js';
-import { hullLock, hullOf, hullQuote, hullUnlocked, refitBlock, REFIT_WHY } from '../public/js/core/hulls.js';
+import { hullLock, hullOf, hullQuote, hullUnlocked, refitBlock, REFIT_WHY, specFits, specMult, specTxt } from '../public/js/core/hulls.js';
+import { addEffort } from '../public/js/core/ship.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
@@ -118,4 +119,54 @@ test('solo se empieza en el Sistema Madre, sin contrato, sin votación y con ¢'
   s.ship.hulls.halcon = { worn: false };   // ya pagado: solo 150
   assert.equal(refitBlock('halcon'), null);
   for (const k of ['unknown', 'current', 'locked', 'away', 'busy', 'voting', 'funds']) assert.ok(REFIT_WHY[k], k);
+});
+
+/* ---------- especialidad (fase 6) ---------- */
+
+const mission = (over = {}) => ({
+  id: 'o1', kind: 'open', mid: 'exp-nebulosa', topic: 'Exploración', flavor: 'x', diff: 'normal', size: 'mid', window: 4, quota: 10, progress: 0,
+  reward: { mc: 500, mats: {} }, urgent: false, postedOn: '2026-11-10',
+  acceptedOn: '2026-11-10', acceptedAt: new Date('2026-11-10T10:00:00').getTime(), ...over,
+});
+
+test('cada casco tiene su especialidad: un tamaño o dos temas, y el Faro ninguna', () => {
+  fresh();
+  const fits = (id, o) => specFits(mission(o), id);
+  assert.equal(fits('faro', {}), false);
+  assert.equal(fits('halcon', { size: 'short' }), true);
+  assert.equal(fits('halcon', { size: 'mid' }), false);
+  assert.equal(fits('arca', { size: 'long' }), true);
+  assert.equal(fits('halo', { topic: 'Exploración' }), true);
+  assert.equal(fits('halo', { topic: 'Minería' }), true);
+  assert.equal(fits('halo', { topic: 'Rescate' }), false);
+  assert.equal(fits('sombra', { topic: 'Reconocimiento' }), true);
+  assert.equal(fits('sombra', { topic: 'Patrulla' }), true);
+  assert.equal(fits('bastion', { topic: 'Chárter' }), true);
+  assert.equal(fits('bastion', { topic: 'Transporte' }), true);
+  assert.equal(fits('tridente', { topic: 'Rescate' }), true);
+  assert.equal(fits('tridente', { topic: 'Escolta' }), true);
+  // las urgentes (con plazo) y los capítulos de historia no cuentan
+  assert.equal(fits('halo', { kind: 'run', size: undefined, days: 3 }), false);
+  assert.equal(fits('halo', { story: true }), false);
+  assert.equal(specTxt('faro'), 'Todoterreno');
+  assert.equal(specTxt('halcon'), 'Misiones cortas · +8 % ¢');
+  assert.equal(specTxt('arca'), 'Misiones largas · +8 % ¢');
+  assert.equal(specTxt('halo'), 'Exploración y Minería · +8 % ¢');
+});
+
+test('al cobrar una misión de la especialidad, +8 % de ¢ y una línea en el informe', () => {
+  const s = fresh();
+  s.ship.hull = 'halo'; s.ship.hulls.halo = { worn: true };
+  assert.equal(specMult(mission()), 1.08);
+  s.ship.contract = mission();
+  addEffort(10, '2026-11-14');
+  assert.equal(s.wallet.mc, 540);
+  const e = s.ship.log.at(-1);
+  assert.ok(e.lines.includes('Especialidad del Halo: +8 % de ¢'), e.lines.join(' | '));
+  // la misma misión con el Faro: sin bonificación
+  const t = fresh();
+  t.ship.contract = mission();
+  addEffort(10, '2026-11-14');
+  assert.equal(t.wallet.mc, 500);
+  assert.ok(!t.ship.log.at(-1).lines.some((l) => l.startsWith('Especialidad')));
 });

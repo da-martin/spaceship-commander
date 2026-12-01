@@ -395,11 +395,22 @@ Cómo ha quedado (`ui/dock-art.js`):
 - **El progreso** se calcula en centésimas y el dibujo se repinta cada minuto, solo si ha cambiado. Así las animaciones no se reinician a cada momento.
 - **Las animaciones** son clases de CSS (`dk-bob`, `dk-drift`, `dk-slide`, `dk-flow`, `dk-drones`, `dk-blink`) y se paran con `prefers-reduced-motion`. El anillo sigue marcando el progreso.
 
-### Fase 6 — Especialidades
+### Fase 6 — Especialidades (hecha)
 
 - **Al cobrar:** +8 % de ¢ si la misión sin plazo es del tamaño o de los temas del casco que llevas (`core/missions.js`, junto a `cargoMult()`).
 - **En el tablón:** la marca «Ideal para tu Halcón».
 - **En la pestaña Muelle:** la línea de la especialidad en cada tarjeta y en cada fila.
+
+Cómo ha quedado (`core/hulls.js`: `specFits`, `specMult`, `specTxt`; tests en `test/hulls.test.js`):
+
+- **Al cobrar** (`finishContract`), los ¢ se multiplican por 1,08 si la misión es sin plazo y de la especialidad del casco que llevas. Las urgentes y los capítulos de historia no cuentan.
+  - También cuenta en el cobro parcial cuando un salto o un capítulo cancela la misión.
+  - El informe de la misión lo dice en una línea: «Especialidad del Halo: +8 % de ¢».
+- **En el tablón:**
+  - la paga de las misiones de tu especialidad ya incluye el 8 %;
+  - debajo sale «Ideal para tu Halo · +8 % ¢».
+- **En la misión en curso:** la recompensa incluye el 8 %, con «+8 % ¢ por el Halo» al lado, como la Navegación.
+- **En la pestaña Muelle:** cada tarjeta y cada fila llevan la especialidad debajo del nombre: «Misiones cortas · +8 % ¢», «Exploración y Minería · +8 % ¢» o «Todoterreno» en el Faro.
 
 ### Fase 7 — Carácter
 

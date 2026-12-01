@@ -6,7 +6,7 @@
  * 'spaceship-commander:hulls' = '1'. */
 import { HULL_REMOUNT_MC, HULLS, HULLS_ON, REFIT_H, TRAVEL_ON } from '../config.js';
 import { crewUnlocked } from '../core/crew.js';
-import { hullLock, hullQuote, ownsHull, refitBlock, woreHull } from '../core/hulls.js';
+import { hullLock, hullQuote, ownsHull, refitBlock, specTxt, woreHull } from '../core/hulls.js';
 import { backHours, hullPrep, isRefit, spanTxt } from '../core/refit.js';
 import { yardMult } from '../core/shipyard.js';
 import { state } from '../store.js';
@@ -73,6 +73,8 @@ const ARROW=(color)=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none
 const LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="shrink-0 mt-px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
 /* ---------- la pestaña ---------- */
+// La especialidad, debajo del nombre (docs/plan-naves.md, fase 6).
+const spec=(id,dim=false)=>`<span class="mono text-[11px] ${dim?'text-slate-400':'text-slate-300'}">${escapeHtml(specTxt(id))}</span>`;
 const priceTxt=(q)=>`${q.mc} ¢ · ${dur(q.hours)}`;
 const lockTxt=(l)=>l.kind==='rank'?`Llega a ${l.rank} · te faltan ${l.need} méritos`:`Acaba la historia ${sysPrep(sysOf(l.system),'de')}`;
 // El botón de montar, o lo que lo sustituye: «Faltan 580 ¢» o, con una votación abierta, desactivado.
@@ -87,11 +89,13 @@ function fleetCard(id){
       <span class="flex justify-center">${hullThumb(id,96)}</span>
       <span class="flex items-center gap-1.5"><span class="font-semibold">${H.name}</span><span class="ml-auto mono text-[10px] px-1.5 py-0.5 rounded border border-emerald-700 text-emerald-300">EN USO</span></span>
       <span class="mono text-[11px] text-slate-400">${id==='faro'?'De serie':'El casco que llevas'}</span>
+      ${spec(id)}
     </li>`;
   const q=hullQuote(id);
   return `<li class="rounded-xl border border-slate-700 bg-slate-900 p-2.5 flex flex-col gap-1.5">
       <span class="flex justify-center">${hullThumb(id,96)}</span>
       <span class="font-semibold">${H.name}</span>
+      ${spec(id)}
       ${woreHull(id)?'':'<span class="mono text-[11px] text-cyan-200">Sin estrenar</span>'}
       <span class="mono text-xs text-amber-300">${priceTxt(q)}</span>
       <span class="mt-auto flex flex-col">${mountBtn(id,true)}</span>
@@ -103,6 +107,7 @@ function getRow(id){
       ${hullThumb(id,64,true)}
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
         <span class="font-semibold text-slate-300">${H.name}</span>
+        ${spec(id,true)}
         <span class="flex gap-1.5 items-start mono text-[11px] leading-snug text-slate-300">${LOCK}<span>${escapeHtml(lockTxt(l))}</span></span>
         <span class="mono text-xs text-slate-400">${H.mc} ¢ · ${dur(REFIT_H.first)}</span>
       </span>
@@ -112,6 +117,7 @@ function getRow(id){
       ${hullThumb(id,64)}
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
         <span class="font-semibold">${H.name}</span>
+        ${spec(id)}
         <span class="mono text-[11px] text-cyan-200">Desbloqueado${escapeHtml(from)}</span>
         <span class="mono text-xs text-amber-300">${priceTxt(hullQuote(id))}</span>
       </span>

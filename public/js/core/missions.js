@@ -5,6 +5,7 @@ import { logShip } from './log.js';
 import { addW, perk, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRate, wear } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
+import { specMult } from './hulls.js';
 import { finishRefit, isRefit, tellRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
@@ -23,8 +24,11 @@ export function missionStory(c,kind){
 // `fast`: llegó dentro de los días de la bonificación de rapidez (+SPEED_BONUS de ¢)
 export function finishContract(frac,fast=false){
   const c=state.ship.contract; if(!c) return null;
-  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*(1+perk('navigator'))*(fast?1+SPEED_BONUS:1)),mats:{}};
+  // la especialidad del casco (docs/plan-naves.md): +HULL_SPEC en las misiones de su tamaño o sus temas
+  const spec=specMult(c);
+  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*(1+perk('navigator'))*(fast?1+SPEED_BONUS:1)*spec),mats:{}};
   if(fast) p.fast=true;
+  if(spec>1) p.spec=state.ship.hull;
   // Anticipo: se descuenta de lo que se cobra; lo que no llegue, del monedero (settleAdvance)
   const due=c.advance?.due||0, back=Math.min(due,p.mc);
   p.mc-=back;
