@@ -145,7 +145,7 @@ export function orbitBackdrop(sys){
 // lleva hacia fuera y estira. Se calcula una vez, con un azar fijo: el dibujo solo se
 // repinta si cambia, y sería distinto cada vez.
 const JUMP_BACKDROP=(()=>{
-  const VX=150, VY=34, cols=['#ffffff','#a5f3fc','#c7d2fe'], f=(v)=>v.toFixed(1);
+  const VX=150, VY=16, cols=['#ffffff','#a5f3fc','#c7d2fe'], f=(v)=>v.toFixed(1);
   let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   // n estelas en un abanico de ±spread grados hacia atrás, con duración y grosor al azar
   const fan=(n,spread,cls,[d0,d1],[w0,w1],op='')=>Array.from({length:n},(_,i)=>{
