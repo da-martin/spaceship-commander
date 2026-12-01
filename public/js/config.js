@@ -181,8 +181,9 @@ export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_H = 24;
 // Anticipo (Comercio, docs/plan-anticipo.md): la parte de los ¢ de la recompensa base que se
 // adelanta y la comisión sobre lo adelantado que se descuenta al cobrar (en total, un 6 % menos).
 export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
-// Viajes a otros sistemas (docs/plan-viajes.md): cerrados hasta que estén el salto y la votación.
-export const TRAVEL_ON = false;
+// Viajes a otros sistemas (docs/plan-viajes.md). Va a la par con la variable TRAVEL_ON
+// del Worker (wrangler.jsonc): sin ella, las rutas de viaje y de capítulo responden 404.
+export const TRAVEL_ON = true;
 export const URGENT_P = 0.2, URGENT_TTL = [1,2], URGENT_BONUS = 0.5, REP_DAYS = 3;
 // dificultad: ¢ por unidad de cuota (pay), material extra (mats) y probabilidad
 // de salir (w). Nunca sube la cuota: pedir más que tu ritmo hacía que el listón no parase de subir.
@@ -376,6 +377,13 @@ export const UPDATES = [
     'Se cambia en el Sistema Madre, en la pestaña nueva Muelle. La nave pasa 2 días en el muelle orbital la primera vez (1 día si vuelves a un casco que ya has llevado) y mientras tanto no hay misiones ni viajes.',
     `Cada casco tiene su especialidad: +${Math.round(HULL_SPEC*100)} % de ¢ en las misiones sin plazo de un tamaño o de dos temas. El Faro es todoterreno.`,
     'Los módulos y la tripulación se quedan como están. Y cada casco tiene su carácter: lo notarás en la bitácora.',
+  ]},
+  {id:'travel-2026-12', kind:'travel', title:'Novedad: viajes a otros sistemas', lines:[
+    'Tu alianza ya puede salir del Sistema Madre y viajar a otros sistemas. Qué os espera allí, lo descubriréis al llegar.',
+    'Cualquier miembro propone un viaje desde la vista de alianza. La votación dura 3 días y, si todos decís que sí, zarpáis en ese momento. El fundador tiene la última palabra. Quien dice que no o no vota se queda en el sistema y sale de la alianza.',
+    'Si juegas solo, crea una alianza de uno: tu propuesta sale al momento.',
+    'Desde el Sistema Madre se puede ir a cualquier sistema; desde los demás, solo se vuelve al Sistema Madre.',
+    'Al zarpar, la misión en curso se cancela sin penalización y cobras la parte hecha. El salto dura unos días, y mientras dura no hay tablón, mercado ni astillero: prepárate antes de salir.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

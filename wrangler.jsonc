@@ -12,6 +12,10 @@
     "binding": "ASSETS"
   },
 
+  // Viajes a otros sistemas (src/alliance.js): con "1" se abren las rutas de viaje y de
+  // capítulo. Va a la par con TRAVEL_ON de public/js/config.js.
+  "vars": { "TRAVEL_ON": "1" },
+
   "d1_databases": [
     {
       "binding": "DB",
