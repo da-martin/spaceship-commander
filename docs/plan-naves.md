@@ -380,8 +380,9 @@ Cómo ha quedado (`ui/dock-art.js`):
   Los brazos salen del anillo en la dirección de cada cápsula, así que se adaptan al casco.
 - **Mientras se cambia:**
   - las piezas esperan fuera;
-  - el puente y los motores flotan;
-  - hay líneas discontinuas de cada pieza a su sitio;
+  - el puente y los motores flotan: suben y bajan unos 10 puntos y se inclinan un poco;
+  - cada cápsula se desliza hacia fuera y hacia dentro a lo largo de su brazo, sin soltarse;
+  - las líneas discontinuas de cada pieza a su sitio corren hacia la pieza;
   - el arco cian se llena en el sentido del reloj;
   - los drones giran en 30 s.
 - **Al cancelar:**
@@ -392,7 +393,7 @@ Cómo ha quedado (`ui/dock-art.js`):
   - los anclajes de los brazos parpadean;
   - los drones giran al revés en 20 s.
 - **El progreso** se calcula en centésimas y el dibujo se repinta cada minuto, solo si ha cambiado. Así las animaciones no se reinician a cada momento.
-- **Las animaciones** son clases de CSS (`dk-bob`, `dk-drones`, `dk-blink`) y se paran con `prefers-reduced-motion`. El anillo sigue marcando el progreso.
+- **Las animaciones** son clases de CSS (`dk-bob`, `dk-drift`, `dk-slide`, `dk-flow`, `dk-drones`, `dk-blink`) y se paran con `prefers-reduced-motion`. El anillo sigue marcando el progreso.
 
 ### Fase 6 — Especialidades
 

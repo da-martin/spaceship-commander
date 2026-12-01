@@ -20,6 +20,7 @@ import { homeBackdrop, SHIP_SCALE } from './ship-view.js';
 
 const C=150, RING=118;
 const POD_DX=28, POD_DY=10, BRIDGE_DY=-30, ENG_DY=24;   // cuánto se separan las piezas (coordenadas del casco)
+const POD_SLIDE=7;                                         // cuánto se desliza cada cápsula por su brazo
 const PODS=['spirit','social','craft','health'];
 const f1=(v)=>+v.toFixed(1);
 const clamp01=(v)=>Math.min(1,Math.max(0,v));
@@ -76,19 +77,22 @@ export function refitArt(c,now=Date.now()){
   body+=(H.under||'')+H.hull;
   body+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g><g opacity="${op('quarters')}">${H.quarters(berths())}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
   // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia)
-  if(!back) body+=`<g fill="none" stroke="#67e8f9" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="3 4"><path d="${
+  if(!back) body+=`<g class="dk-flow" fill="none" stroke="#67e8f9" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="3 4"><path d="${
     pods.map(q=>`M${q.x} ${q.y} L${f1(q.x+q.dx)} ${f1(q.y+q.dy)}`).join(' ')} M${C} ${H.bridgeY} L${C} ${H.bridgeY+BRIDGE_DY}"/></g>`;
   // el puente y los motores, fuera de su sitio; mientras se cambia, flotan un poco
   const bob=(cls,svg)=>back?svg:`<g class="${cls}">${svg}</g>`;
   body+=`<g transform="translate(0 ${f1(BRIDGE_DY*out)})" opacity="${op('bridge')}">${bob('dk-bob',H.bridge)}</g>`;
-  body+=`<g transform="translate(0 ${f1(ENG_DY*out)})" opacity="${op('engines')}">${bob('dk-bob b2',H.engines)}</g>`;
+  body+=`<g transform="translate(0 ${f1(ENG_DY*out)})" opacity="${op('engines')}">${bob('dk-drift',H.engines)}</g>`;
   s+=inner(body);
 
   // los brazos del anillo, del carril a cada cápsula
   const arms=pods.map(q=>{ const [ax,ay]=toArt(q.x+q.dx,q.y+q.dy), d=Math.hypot(ax-C,ay-C)||1, ux=(ax-C)/d, uy=(ay-C)/d;
     return {x1:f1(C+RING*ux),y1:f1(C+RING*uy),x2:f1(ax),y2:f1(ay)}; });
   s+=`<g stroke="${metal}" stroke-width="3" stroke-linecap="round">${arms.map(a=>`<line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}"/>`).join('')}</g>`;
-  s+=inner(pods.map((q,i)=>`<g transform="translate(${f1(q.dx)} ${f1(q.dy)})" opacity="${op(PODS[i])}">${podSvg[i]}</g>`).join(''));
+  // mientras se cambia, cada cápsula se desliza hacia fuera y hacia dentro a lo largo de su brazo
+  const slide=(q,i,svg)=>{ if(back) return svg; const d=Math.hypot(q.dx,q.dy)||1;
+    return `<g class="dk-slide${i%2?' b2':''}" style="--sx:${f1(POD_SLIDE*q.dx/d)}px;--sy:${f1(POD_SLIDE*q.dy/d)}px">${svg}</g>`; };
+  s+=inner(pods.map((q,i)=>`<g transform="translate(${f1(q.dx)} ${f1(q.dy)})" opacity="${op(PODS[i])}">${slide(q,i,podSvg[i])}</g>`).join(''));
   s+=`<g fill="#334155" stroke="${amber?'#f59e0b':'#94a3b8'}" stroke-width="1">${arms.map((a,i)=>`<circle cx="${a.x1}" cy="${a.y1}" r="3.5"${amber?` class="dk-blink${i>1?' b2':''}"`:''}/>`).join('')}</g>`;
 
   // tres drones recorren el anillo con una luz que parpadea
