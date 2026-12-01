@@ -20,6 +20,7 @@ import { logShip } from './log.js';
 import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
 import { addXP } from './rewards.js';
 import { herePrep } from './ship.js';
+import { hullSays } from './voice.js';
 import { state } from '../store.js';
 import { SYSTEMS } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
@@ -83,7 +84,7 @@ function finish(c,ch){
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   const end=isFinale(ch.system,ch.chapter);
   logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
-    lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
+    lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   logBoardNews();
 }
 
@@ -95,7 +96,7 @@ export function dropChapter(why){
   // el Anticipo se devuelve igual, pero sin daño a la reputación: no siempre ha dependido de ti
   if(c.advance) settleAdvance(c.advance.due,{voluntary:false});
   const m=MISSION_BY_ID[c.mid];
-  logShip({kind:'mission',tone:'warn',title:`Capítulo ${c.chapter} abandonado: ${m?.title||c.topic}`,lines:[why,'De vuelta '+herePrep('en'),returnHome()].filter(Boolean)});
+  logShip({kind:'mission',tone:'warn',title:`Capítulo ${c.chapter} abandonado: ${m?.title||c.topic}`,lines:[why,'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   return true;
 }
 

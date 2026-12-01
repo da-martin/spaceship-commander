@@ -6,6 +6,7 @@ import { addW, perk, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRate, wear } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { specMult } from './hulls.js';
+import { hullBlock, hullHit, hullSays } from './voice.js';
 import { finishRefit, isRefit, tellRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
@@ -186,6 +187,8 @@ export const slotsUsed=(b=state.ship.board)=>b.offers.filter(o=>!o.story).length
 export function onAccepted(c){
   const m=c?.story&&MISSION_BY_ID[c.mid];
   if(m) logShip({kind:'mission',tone:'info',title:`Capítulo ${m.chapter}: ${m.title}`,story:m.brief||null});
+  // la frase del casco al zarpar, en la bitácora sin aviso (el botón ya avisa)
+  else if(c) logShip({kind:'mission',tone:'info',title:`Zarpas: misión ${c.topic}`,lines:[hullSays('leave')].filter(Boolean),seen:true,read:true});
 }
 // El contrato que sale de aceptar una oferta. Con plazo, cada día son 24 h desde ahora.
 // Sin plazo, `bonusAt` es hasta cuándo cuenta la bonificación de rapidez.
@@ -255,7 +258,7 @@ export function checkContractEnd(){
   if(!c||!hasDeadline(c)||Date.now()<c.endsAt) return false;
   if(c.urgent) failUrgent(addDays(c.endsOn,REP_DAYS));   // la reputación cae desde el día siguiente al plazo
   tickBoard();
-  const home=['De vuelta '+herePrep('en'),returnHome()].filter(Boolean);
+  const home=['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean);
   if(c.urgent){
     missionCrewXp(c,true);
     sh.contract=null;
@@ -287,11 +290,11 @@ export function missionNight(day){
   if(sh.armed){
     sh.armed=false; sh.readyOn=addDays(day,SHIELD_GAP+1); c.blocked++;
     logShip({kind:'mission',tone:'info',title:`Escudo: impacto${heavy?' fuerte':''} bloqueado`,
-      lines:[pick(T.blocks),`Vuelve a estar listo el ${fDate(sh.readyOn)}.`]});
+      lines:[hullBlock(c.threat,T.blocks),`Vuelve a estar listo el ${fDate(sh.readyOn)}.`]});
     return;
   }
   c.hits++;
-  const w=wear({},hitOf(c,heavy)), lines=[w?pick(T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
+  const w=wear({},hitOf(c,heavy)), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
   // Saqueadores: el impacto se lleva 1 material de la recompensa
   const loot=traitOn(c,'looters',at)&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
   if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; lines.push(`Los saqueadores se llevan 1 ${RES[k].sym} ${RES[k].name} de la recompensa.`); }

@@ -225,8 +225,8 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
 /* ---------- cascos (docs/plan-naves.md) ---------- */
-// Nada de esto se ve mientras HULLS_ON sea false: se enciende al acabar la fase 7 del plan.
-export const HULLS_ON = false;
+// La pestaña Muelle y los cascos se ven con HULLS_ON (encendido al acabar la fase 7 del plan).
+export const HULLS_ON = true;
 export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
 // `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
@@ -369,6 +369,13 @@ export const UPDATES = [
     'Cada carta pesa menos: la Maniobra arriesgada suma 2 de avance, y el Yacimiento y la Parada técnica son 2 más por hacer, con 1 material o un 5 % de reparación.',
     'Las señales en los puntos de ruta salen algo menos y sus efectos son más suaves.',
     'Las misiones que ya tengas en marcha no cambian.',
+  ]},
+  {id:'hulls-2026-12', kind:'refit', title:'Novedad: el Muelle y los cascos', lines:[
+    'Tu nave ya puede cambiar de casco. La de siempre se llama Faro, y hay seis más: el Halcón, la Sombra, el Halo, el Bastión, el Tridente y el Arca.',
+    'El Halcón y la Sombra se desbloquean al llegar a Capitán de navío. Los otros cuatro, al acabar la historia de su sistema: el Halo en el Umbral, el Bastión en Canopo, el Tridente en Betelgeuse y el Arca en Zeta Reticuli.',
+    'Se cambia en el Sistema Madre, en la pestaña nueva Muelle. La nave pasa 2 días en el muelle orbital la primera vez (1 día si vuelves a un casco que ya has llevado) y mientras tanto no hay misiones ni viajes.',
+    `Cada casco tiene su especialidad: +${Math.round(HULL_SPEC*100)} % de ¢ en las misiones sin plazo de un tamaño o de dos temas. El Faro es todoterreno.`,
+    'Los módulos y la tripulación se quedan como están. Y cada casco tiene su carácter: lo notarás en la bitácora.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

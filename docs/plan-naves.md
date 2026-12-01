@@ -39,7 +39,7 @@ Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En 
 - **Tono:** cercano y tranquilo.
 - **Frases:**
   - Al zarpar: «El Faro suelta amarras. No es la nave más rápida, pero nunca ha fallado.»
-  - Al volver: «Las luces del Sistema Madre brillan en el casco del Faro. En casa.»
+  - Al volver: «Las luces del Sistema Madre brillan en el casco del Faro. Ya estamos aquí.» (era «En casa.», pero la nave también vuelve a otros sistemas)
   - Impacto: «El golpe alcanza {m}. El Faro lo encaja; ha pasado por cosas peores.»
   - Informe final: «Otra misión cumplida, sin ruido.»
 
@@ -322,7 +322,7 @@ Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
 
 Cómo ha quedado (`ui/dock-view.js`):
 
-- **Para verla antes de encender `HULLS_ON`:** en la consola del navegador, `localStorage.setItem('spaceship-commander:hulls','1')` y recargar. Para quitarla, `removeItem`.
+- **Para verla antes de encender `HULLS_ON`:** en la consola del navegador, `localStorage.setItem('spaceship-commander:hulls','1')` y recargar. Para quitarla, `removeItem`. Ya no hace falta, porque `HULLS_ON` está encendido, pero sigue sirviendo si algún día se apaga.
 - **Con la nave en el muelle** es como estar fuera del sistema, así que las pestañas se ocultan, igual que en un salto. En su lugar sale el panel del muelle:
   - los dos cascos, el de antes y el nuevo;
   - «quedan 19 h · hasta jue 3 dic, 14:20», con la misma forma que en el salto y en las misiones;
@@ -412,7 +412,7 @@ Cómo ha quedado (`core/hulls.js`: `specFits`, `specMult`, `specTxt`; tests en `
 - **En la misión en curso:** la recompensa incluye el 8 %, con «+8 % ¢ por el Halo» al lado, como la Navegación.
 - **En la pestaña Muelle:** cada tarjeta y cada fila llevan la especialidad debajo del nombre: «Misiones cortas · +8 % ¢», «Exploración y Minería · +8 % ¢» o «Todoterreno» en el Faro.
 
-### Fase 7 — Carácter
+### Fase 7 — Carácter (hecha)
 
 - **Frases de cada casco:**
   - impactos y bloqueos del escudo, para cada amenaza;
@@ -420,7 +420,22 @@ Cómo ha quedado (`core/hulls.js`: `specFits`, `specMult`, `specTxt`; tests en `
   - en el informe final.
 - **Lo que hay que escribir:** las frases de los siete cascos, a partir de sus fichas. Si un casco no tiene la suya, sale la de siempre.
 
-Al acabar esta fase se enciende `HULLS_ON`.
+Cómo ha quedado (`core/voice.js`, tests en `test/voice.test.js`):
+
+- **Frases por casco**, sacadas de las fichas:
+  - dos al zarpar, dos al volver y dos para el informe;
+  - en los seis cascos nuevos, además, una frase de impacto y otra de bloqueo para cada una de las cinco amenazas.
+
+  El Faro usa las frases de impacto de siempre.
+- **Dónde salen:**
+  - **Al zarpar** en una misión, una entrada en la bitácora sin aviso, porque el botón ya avisa: «Zarpas: misión Rescate» y la frase.
+  - **En el informe** de una misión cumplida, una línea del casco. En los capítulos de historia no sale, porque tienen su propio relato.
+  - **Al volver al sistema**, después de «De vuelta en…», al cumplir, al expirar o al acabar un capítulo.
+  - **En los impactos y bloqueos**, la mitad de las veces la frase del casco y la otra mitad una de las de siempre. Así el casco se nota sin perder variedad.
+- **Las frases al volver** no dan por hecho el Sistema Madre: usan el sistema en el que está la nave («las luces de Canopo», «vuelve al Umbral»).
+- **El Bastión** lleva su idea de nave de chárter: pasajeros, contratos que se cumplen al pie de la letra. Ninguna frase cita nombres ni palabras de las películas, y un test lo comprueba.
+
+**`HULLS_ON` está encendido.** Las partidas que ya existían reciben la novedad «Novedad: el Muelle y los cascos». Las nuevas empiezan ya con ella vista, como las demás novedades.
 
 ### Decidido para la fase 2
 

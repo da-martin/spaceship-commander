@@ -6,6 +6,7 @@ import { DIFFS, OFFER_TTL, SIZES, SPEED_BONUS, XP_CONTRACT } from '../public/js/
 import { crewPayroll, missionCrewXp, returnHome } from '../public/js/core/crew.js';
 import { agedMc, checkContractEnd, contractFrom, docked, freshOffer, genOffer, genOpenOffer } from '../public/js/core/missions.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
+import { VOICE } from '../public/js/core/voice.js';
 import { normShip } from '../public/js/store.js';
 import { HOME, SYSTEMS } from '../public/js/systems.js';
 import { addDays } from '../public/js/util.js';
@@ -180,7 +181,11 @@ test('al reunir la cuota cobra, da méritos y vuelve al sistema', () => {
   assert.equal(s.cmd.xp, XP_CONTRACT);
   const e = s.ship.log.at(-1);
   assert.equal(e.tone, 'win');
-  assert.deepEqual(e.lines, ['De vuelta en el Sistema Madre']);
+  // la frase del informe y la de vuelta son del casco (docs/plan-naves.md, fase 7): con el Faro, una de las suyas
+  assert.equal(e.lines.length, 3);
+  assert.ok(VOICE.faro.report.includes(e.lines[0]), e.lines[0]);
+  assert.equal(e.lines[1], 'De vuelta en el Sistema Madre');
+  assert.ok(VOICE.faro.back.map((t) => t.replace('{de}', 'del Sistema Madre')).includes(e.lines[2]), e.lines[2]);
 });
 
 test('fuera, quien termina su contrato sigue a bordo hasta volver, como en cualquier misión', () => {
