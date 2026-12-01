@@ -5,8 +5,10 @@
  *   un módulo nuevo con clases de Tailwind que el CSS viejo de la caché aún no tiene).
  * - Resto (iconos, fuentes de Google): stale-while-revalidate.
  * Los módulos no van en PRECACHE: la página manda la lista de los que ha cargado (ver index.html).
- * Sube CACHE si cambias la lista de PRECACHE. */
-const CACHE = 'commander-v5';
+ * Sube CACHE si cambias la lista de PRECACHE.
+ *
+ * También muestra las notificaciones push de la alianza (docs/plan-notificaciones.md). */
+const CACHE = 'commander-v6';
 const PRECACHE = ['/', '/tailwind.css', '/js/main.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 const ownModule = (u) => { try { const x = new URL(u, location.href); return x.origin === location.origin && x.pathname.startsWith('/js/'); } catch { return false; } };
@@ -68,4 +70,63 @@ self.addEventListener('fetch', e => {
       return cached || net;
     })
   );
+});
+
+/* ---------- notificaciones push de la alianza ---------- */
+
+// El servidor manda {t: 'chat' | 'vote', title, body, url}. Los mensajes se
+// juntan en una sola notificación con la etiqueta 'alianza' («… · y 2 mensajes
+// más»); las votaciones van con la suya, para que un mensaje no las tape.
+// Siempre se enseña algo: Safari y Chrome lo exigen (userVisibleOnly).
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
+  const vote = d.t === 'vote', tag = vote ? 'alianza-voto' : 'alianza';
+  e.waitUntil((async () => {
+    let n = 1, body = d.body || 'Novedades en tu alianza';
+    if (!vote) {
+      const [prev] = await self.registration.getNotifications({ tag }).catch(() => []);
+      if (prev) n = (prev.data?.n || 1) + 1;
+      if (n > 1) body += ` · y ${n - 1} ${n === 2 ? 'mensaje' : 'mensajes'} más`;
+    }
+    await self.registration.showNotification(d.title || 'Spaceship Commander', {
+      body, tag, renotify: true, lang: 'es',
+      icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+      data: { n, url: d.url || '/?vista=alianza' },
+    });
+  })());
+});
+
+// Tocarla abre la vista de alianza: en la ventana de la app si hay una, y si no, una nueva.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/?vista=alianza', location.origin).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const w = wins.find(c => new URL(c.url).origin === location.origin);
+    if (w) { await w.focus().catch(() => {}); w.postMessage({ open: 'alliance' }); return; }
+    await self.clients.openWindow(url);
+  })());
+});
+
+// El navegador renovó la suscripción por su cuenta: se manda la nueva al servidor
+// (la cookie de sesión va en la petición porque es del mismo origen).
+self.addEventListener('pushsubscriptionchange', e => {
+  e.waitUntil((async () => {
+    let sub = e.newSubscription;
+    if (!sub) {
+      let key = e.oldSubscription?.options?.applicationServerKey;
+      if (!key) {
+        const r = await fetch('/api/push/key', { credentials: 'same-origin' });
+        if (!r.ok) return;
+        const k = (await r.json()).key;
+        key = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      }
+      sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    await fetch('/api/push/subscribe', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()),
+    });
+  })().catch(() => {}));
 });

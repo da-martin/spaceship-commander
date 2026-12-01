@@ -285,7 +285,9 @@ test('progreso: cada uno publica el suyo y lo ven los demás; solo día y porcen
   await luis.post('/progress', { day: '2026-11-16', pct: null });       // hoy no tenía nada
   assert.deepEqual(await progressOf(luis), { Ana: { day: '2026-11-16', pct: 60 }, Luis: { day: '2026-11-16', pct: null } });
   const cols = env.DB.raw.prepare('PRAGMA table_info(alliance_members)').all().map((c) => c.name);
-  assert.deepEqual(cols, ['user_id', 'alliance_id', 'joined_at', 'last_read_id', 'progress_day', 'progress_pct', 'ship']);
+  // chat_seen_at (0012) solo decide si se avisa por push: nunca sale en la foto.
+  assert.deepEqual(cols, ['user_id', 'alliance_id', 'joined_at', 'last_read_id', 'progress_day', 'progress_pct', 'ship', 'chat_seen_at']);
+  assert.ok(!JSON.stringify(await luis.get()).includes('chat_seen'));
 });
 
 // La tarjeta de la nave (core/card.js): lo justo para dibujarla y decir dónde está.

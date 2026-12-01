@@ -87,6 +87,13 @@ addEventListener('storage',e=>{
 /* ---------- boot ---------- */
 dailyTick();
 { const m=localStorage.getItem(UIKEY); setMode(m==='focus'||SHIP_TABS.includes(m)?m:'commander'); }
+// Al tocar una notificación de la alianza (sw.js): sin la app abierta llega
+// como ?vista=alianza; con ella abierta, como mensaje del service worker.
+if(new URLSearchParams(location.search).get('vista')==='alianza'){
+  history.replaceState(null,'',location.pathname+location.hash);
+  setMode('alliance');
+}
+navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.open==='alliance'&&uiMode!=='alliance') setMode('alliance'); });
 // El panel de semanas se anima a partir de aquí, no al pintar el estado guardado.
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('weeks-anim')));
 addEventListener('focus',()=>{

@@ -1,12 +1,15 @@
 /* Modal de ajustes. */
 import { loadCalEvents, paintCalendars, showCalMsg } from '../integrations/calendars.js';
 import { paintTh, thc, thRefreshMap, thsMsg } from '../integrations/taskhero.js';
-import { AREA_DOT, AREAS } from '../config.js';
+import { AREA_DOT, AREAS, TRAVEL_ON } from '../config.js';
 import { AREA_NAME_MAX, SHIP_NAME_DEFAULT, areaName, normAreaNames, normShipName, save, state } from '../store.js';
+import { cloud } from '../sync/cloud.js';
+import { disablePush, enablePush, onPush, push, PUSH_RESULT } from '../sync/push.js';
 import { escapeHtml } from '../util.js';
 import { render } from './commander.js';
 import { paintBooksTab, renderBooks } from './books-view.js';
 import { paintVRTab, setMode, uiMode } from './mode.js';
+import { toast } from './toast.js';
 import { view } from './view.js';
 
 // Ajustes: cada interruptor escribe en state.settings y se ve al momento
@@ -20,7 +23,25 @@ export function paintSettings(){
   document.getElementById('setVR').setAttribute('aria-checked',String(state.settings.showVR));
   document.getElementById('setBooks').setAttribute('aria-checked',String(state.settings.showLedger));
   document.getElementById('setAreasSub').textContent=AREAS.map(areaName).join(' · ');
+  paintPush();
   paintCalendars(); paintTh();
+}
+
+// Avisos push: solo con cuenta y con el servidor preparado. Si no se pueden
+// activar aquí, el interruptor se apaga y la línea dice por qué.
+const PUSH_WHY={
+  denied:'Bloqueados en el navegador: permítelos en los ajustes del sitio',
+  'ios-install':'En iPhone, añade Commander a la pantalla de inicio (Compartir › Añadir a pantalla de inicio)',
+  unsupported:'Este navegador no admite avisos',
+  apk:'La app de Android aún no los admite: usa la web instalada desde Chrome',
+};
+function paintPush(){
+  const row=document.getElementById('allyPushRow'), sw=document.getElementById('setAllyPush');
+  const show=!!cloud.user&&push.status!=='unknown'&&push.status!=='not_ready';
+  row.classList.toggle('hidden',!show); row.classList.toggle('flex',show);
+  sw.setAttribute('aria-checked',String(push.status==='on'));
+  sw.disabled=!!PUSH_WHY[push.status];
+  document.getElementById('allyPushSub').textContent=PUSH_WHY[push.status]||(TRAVEL_ON?'Mensajes del chat y votaciones de viaje o de capítulo':'Mensajes del chat de tu alianza');
 }
 
 // Editar áreas: un campo por área, con su color. Vacío = el nombre original.
@@ -73,6 +94,12 @@ export function init(){
     e.preventDefault();
     state.ship.name=normShipName(document.getElementById('shipNameIn').value); save(); render(); closeShipName();
   });
+  document.getElementById('setAllyPush').onclick=async()=>{
+    if(push.status==='on'){ await disablePush(); toast('Avisos desactivados en este dispositivo'); }
+    else{ const r=await enablePush(); toast(PUSH_RESULT[r]||PUSH_RESULT.error); }
+    paintPush();
+  };
+  onPush(()=>{ if(!document.getElementById('settingsModal').classList.contains('hidden')) paintPush(); });
   document.getElementById('setAllyEvents').onclick=()=>{ state.settings.allyEvents=!state.settings.allyEvents; save(); paintSettings(); };
   // VR Training: al apagarlo desaparece la pestaña; lo jugado se queda guardado.
   document.getElementById('setVR').onclick=()=>{

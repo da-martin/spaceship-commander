@@ -23,10 +23,15 @@
  * sigue en la alianza. Los que van reúnen una sola cuota entre todos; cada uno
  * envía su total de puntos y `settle` da el capítulo por hecho al llegar a la
  * cuota. La historia es de la alianza (`alliances.story`).
+ *
+ * Notificaciones push (src/push.js): un mensaje escrito y una propuesta de
+ * viaje o de capítulo avisan a los demás miembros. Se envían con
+ * `ctx.waitUntil`: la respuesta no espera a los avisos.
  */
 
 import { cleanName, json, readBody, str } from './lib/http.js';
 import { bump, MIN, throttled, tooMany } from './lib/throttle.js';
+import { chatSeen, clip, notifyAlliance } from './push.js';
 
 export const ALLIANCE_MAX = 5;
 const INVITES_MAX = 10;              // pendientes por alianza
@@ -51,6 +56,19 @@ const known = (id) => Object.hasOwn(SYSTEM_DAYS, id);
 export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS[from] || 1);
 const canJump = (from, to) => known(to) && to !== from && (from === HOME || to === HOME);
 const travelOn = (env) => env.TRAVEL_ON === '1';
+// Nombre y artículo de cada sistema, para el texto de las notificaciones: los
+// de public/js/systems.js (un test lo comprueba).
+export const SYSTEM_NAMES = { madre: ['el ', 'Sistema Madre'], zeta: ['', 'Zeta Reticuli'], umbral: ['el ', 'Umbral'], canopo: ['', 'Canopo'], betelgeuse: ['', 'Betelgeuse'] };
+// «a Zeta Reticuli», «al Umbral», «del Sistema Madre» (como sysPrep en el cliente).
+export function sysPrep(id, prep) {
+  const [art, name] = SYSTEM_NAMES[id] || SYSTEM_NAMES[HOME];
+  return art === 'el ' && (prep === 'de' || prep === 'a') ? `${prep}l ${name}` : `${prep} ${art}${name}`;
+}
+const VOTE_DAYS = VOTE_MS / DAY;
+
+// Lo que tarde en avisar no retrasa la respuesta. Sin ctx (los tests que no lo
+// pasan), se lanza igual y nadie lo espera.
+const later = (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promise.catch(() => {}));
 
 // Capítulos de la historia de cada sistema: los de public/js/systems.js (un
 // test lo comprueba). La cuota de un capítulo es de STORY_PTS por cada uno que
@@ -210,7 +228,7 @@ const parseShip = (s) => { try { return s ? JSON.parse(s) : null; } catch { retu
 
 const snapshot = async (env, user, status = 200) => json(await overview(env, user), status);
 
-export async function alliance(request, env, user, url) {
+export async function alliance(request, env, user, url, ctx) {
   const path = url.pathname.slice('/api/alliance'.length);
   const { method } = request;
 
@@ -218,7 +236,7 @@ export async function alliance(request, env, user, url) {
   if (path === '' && method === 'POST') return create(request, env, user);
   if (path === '/search' && method === 'GET') return search(env, user, url);
   if (path === '/messages' && method === 'GET') return messages(env, user, url);
-  if (path === '/messages' && method === 'POST') return postMessage(request, env, user);
+  if (path === '/messages' && method === 'POST') return postMessage(request, env, user, ctx);
   if (path === '/read' && method === 'POST') return markRead(request, env, user);
   if (path === '/progress' && method === 'POST') return setProgress(request, env, user);
   if (path === '/ship' && method === 'POST') return setShip(request, env, user);
@@ -234,10 +252,10 @@ export async function alliance(request, env, user, url) {
   const travel = path.startsWith('/trip') || path.startsWith('/chapter');
   if (travel && !travelOn(env)) return fail('not_found', 404);
   if (travel && !(await tripsReady(env))) return fail('not_ready', 503);
-  if (path === '/trip') return propose(request, env, user);
+  if (path === '/trip') return propose(request, env, user, ctx);
   if (path === '/trip/vote') return vote(request, env, user);
   if (path === '/trip/withdraw') return withdraw(request, env, user);
-  if (path === '/chapter') return proposeChapter(env, user);
+  if (path === '/chapter') return proposeChapter(env, user, ctx);
   if (path === '/chapter/progress') return chapterProgress(request, env, user);
   if (path === '/chapter/leave') return leaveChapter(request, env, user);
   if (path === '/decline') return decline(request, env, user);
@@ -560,7 +578,7 @@ async function sail(env, allianceId, trip, stay, at) {
 }
 
 // Cualquier miembro propone un viaje desde el sistema de la alianza, y vota sí.
-async function propose(request, env, user) {
+async function propose(request, env, user, ctx) {
   const to = str((await readBody(request))?.to);
   const mine = await membership(env, user.id);
   if (!mine) return fail('no_alliance', 409);
@@ -584,6 +602,7 @@ async function propose(request, env, user) {
     if (/UNIQUE/i.test(String(err?.message))) return fail('trip_open', 409);
     throw err;
   }
+  later(ctx, notifyAlliance(env, mine.id, user.id, { t: 'vote', body: voteText(user.name, `propone viajar ${sysPrep(to, 'a')}`) }));
   return snapshot(env, user, 201);   // la foto resuelve: una alianza de uno zarpa ya
 }
 
@@ -620,11 +639,14 @@ async function withdraw(request, env, user) {
   return snapshot(env, user);
 }
 
+// «Lina propone viajar a Zeta Reticuli · tienes 3 días para votar»
+const voteText = (name, what) => `${name} ${what} · tienes ${VOTE_DAYS} días para votar`;
+
 /* ---------- capítulos de historia en grupo ---------- */
 
 // Cualquier miembro propone el capítulo siguiente de la alianza en su sistema, y
 // vota sí. Votar y retirar van por /trip/vote y /trip/withdraw.
-async function proposeChapter(env, user) {
+async function proposeChapter(env, user, ctx) {
   const mine = await membership(env, user.id);
   if (!mine) return fail('no_alliance', 409);
   const now = Date.now();
@@ -650,6 +672,7 @@ async function proposeChapter(env, user) {
     if (/UNIQUE/i.test(String(err?.message))) return fail('trip_open', 409);
     throw err;
   }
+  later(ctx, notifyAlliance(env, mine.id, user.id, { t: 'vote', body: voteText(user.name, `propone el capítulo ${next} de la historia ${sysPrep(a.system, 'de')}`) }));
   return snapshot(env, user, 201);   // la foto resuelve: una alianza de uno sale ya
 }
 
@@ -709,6 +732,8 @@ const posInt = (x) => (/^\d{1,15}$/.test(String(x ?? '')) ? Number(x) : null);
 async function messages(env, user, url) {
   const mine = await membership(env, user.id);
   if (!mine) return fail('no_alliance', 409);
+  // Está mirando el chat: mientras siga, no le llegan avisos.
+  await chatSeen(env, user.id);
 
   const after = posInt(url.searchParams.get('after'));
   if (after !== null) {
@@ -733,7 +758,7 @@ async function messages(env, user, url) {
 const cleanMessage = (x) =>
   str(x).normalize('NFC').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').replace(/\n{3,}/g, '\n\n').trim();
 
-async function postMessage(request, env, user) {
+async function postMessage(request, env, user, ctx) {
   const body = cleanMessage((await readBody(request))?.body);
   if (!body) return fail('empty');
   if ([...body].length > MSG_MAX) return fail('too_long');
@@ -752,6 +777,7 @@ async function postMessage(request, env, user) {
           AND id <= (SELECT id FROM alliance_messages WHERE alliance_id = ?1 ORDER BY id DESC LIMIT 1 OFFSET ${MSG_KEEP})`
     ).bind(mine.id),
   ]);
+  later(ctx, notifyAlliance(env, mine.id, user.id, { t: 'chat', from: user.name, body: clip(`${user.name}: ${body}`) }, now));
   return json({ message: { id: ins.results[0].id, userId: user.id, name: user.name, kind: 'text', body, createdAt: now } }, 201);
 }
 
