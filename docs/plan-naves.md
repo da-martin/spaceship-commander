@@ -250,7 +250,7 @@ Si la alianza tiene un viaje en votación, los botones **Montar** se desactivan 
 
 ## Fases de implementación
 
-Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_ON` con los viajes. Mientras esté apagado, el jugador no ve nada: ni pestaña, ni cascos, ni especialidades. Se enciende cuando estén hechas las fases 1 a 5, porque sin los dibujos cambiar de casco no se notaría. Cada fase lleva sus tests (`npm test`) y termina en un commit.
+Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_ON` con los viajes. Mientras esté apagado, el jugador no ve nada: ni pestaña, ni cascos, ni especialidades. Se enciende al acabar la fase 7, con todo hecho: dibujos, escena del muelle, especialidades y carácter. Cada fase lleva sus tests (`npm test`) y termina en un commit.
 
 ### Fase 1 — Catálogo y partida (hecha)
 
@@ -314,8 +314,6 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
 - **Al cancelar:** la variante en ámbar, que va al revés.
 - **Con `prefers-reduced-motion`:** sin animaciones.
 
-Al acabar esta fase se enciende `HULLS_ON`.
-
 ### Fase 6 — Especialidades
 
 - **Al cobrar:** +8 % de ¢ si la misión sin plazo es del tamaño o de los temas del casco que llevas (`core/missions.js`, junto a `cargoMult()`).
@@ -329,6 +327,8 @@ Al acabar esta fase se enciende `HULLS_ON`.
   - al zarpar y al volver al Sistema Madre;
   - en el informe final.
 - **Lo que hay que escribir:** las frases de los siete cascos, a partir de sus fichas. Si un casco no tiene la suya, sale la de siempre.
+
+Al acabar esta fase se enciende `HULLS_ON`.
 
 ### Decidido para la fase 2
 

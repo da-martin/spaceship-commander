@@ -222,7 +222,7 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
 /* ---------- cascos (docs/plan-naves.md) ---------- */
-// Nada de esto se ve mientras HULLS_ON sea false: se enciende con los dibujos y la escena del muelle.
+// Nada de esto se ve mientras HULLS_ON sea false: se enciende al acabar la fase 7 del plan.
 export const HULLS_ON = false;
 export const HULL_START = 'faro';
 // `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
