@@ -362,7 +362,7 @@ function shipLines(card){
   const r=card.refit, hull=r?(r.back?`${HULLS[r.to].name} → ${HULLS[r.from].name}`:`${HULLS[r.from].name} → ${HULLS[r.to].name}`):HULLS[card.hull].name;
   const where={home:()=>{ const t=sysPrep(sysOf(card.system),'en'); return t[0].toUpperCase()+t.slice(1); },away:()=>'En misión',orbit:()=>'En un capítulo de la historia',
     jump:()=>'Saltando '+sysPrep(sysOf(card.to),'a'),refit:()=>'En el muelle orbital'}[card.scene](), [tc,dc]=WHERE[card.scene];
-  return `<span class="mono text-[11px] text-slate-400 break-words">${card.name?escapeHtml(card.name)+' · ':''}${escapeHtml(hull)}</span>
+  return `<span class="mono text-[11px] text-slate-400 break-words">${card.name?`${escapeHtml(card.name)} (${escapeHtml(hull)})`:escapeHtml(hull)}</span>
         <span class="flex items-center gap-1.5 mono text-[11px] ${tc}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dc}" aria-hidden="true"></span>${escapeHtml(where)}</span>`;
 }
 // El día de cada uno: solo el porcentaje. Si lo publicado no es de hoy, aún no ha abierto el juego.
