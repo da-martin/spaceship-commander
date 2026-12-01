@@ -31,11 +31,11 @@ Están en el lienzo pero todavía no tienen forma de conseguirse: Ballena, Manta
 
 - Solo en el **Sistema Madre**, en el astillero.
 - No se puede empezar durante una misión, un salto ni fuera del Sistema Madre.
-- Tampoco mientras la alianza tenga un viaje en votación: así la alianza nunca zarpa con una nave en dique seco.
+- Tampoco mientras la alianza tenga un viaje en votación: así la alianza nunca zarpa con la nave en el muelle orbital.
 
-### Cuánto tarda: el reacondicionamiento
+### Cuánto tarda: el muelle orbital
 
-El cambio no es inmediato. La nave pasa unos días en dique seco, para crear anticipación y que el casco nuevo se sienta como un logro.
+El cambio no es inmediato. La nave pasa unos días en el **muelle orbital**, para crear anticipación y que el casco nuevo se sienta como un logro.
 
 - Funciona como un salto: un contrato de reacondicionamiento sin cuota que dura los días del cambio (tabla de abajo).
 - Cada día llega a la bitácora un fragmento («Día 1: los técnicos retiran las placas del casco…»), como los `travel[]` de los saltos (docs/plan-viajes.md). Al terminar llega un informe grande que enseña la nave con el casco nuevo por primera vez.
@@ -46,12 +46,12 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
   - Nunca menos de 1 hora (aunque se cancele en el mismo minuto) ni más de 8: a las 20 horas, tardas 8.
   - Es decir, `min(8, max(1, ceil(horas que llevaba)))`.
   - Antes de cancelar sale una confirmación con ese tiempo: «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el casco nuevo queda pagado».
-  - Mientras se vuelve, la nave sigue en dique seco: no se pueden aceptar misiones ni viajar. Al terminar llega una entrada a la bitácora.
+  - Mientras se vuelve, la nave sigue en el muelle orbital: no se pueden aceptar misiones ni viajar. Al terminar llega una entrada a la bitácora.
   - No se devuelve nada de lo pagado, pero un casco nuevo queda comprado: más adelante se puede montar sin volver a pagarlo (tabla de abajo).
 
 ### Qué se ve en la nave: despiece en el anillo
 
-Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship-view.js`) pasa a una escena propia del dique seco. Es la propuesta 5 del lienzo «Escena del dique seco»: https://claude.ai/artifact/B1bEPENwmD2rhYk9kUTU7b#artboard-Combinada
+Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship-view.js`) pasa a una escena propia del muelle orbital. Es la propuesta 5 del lienzo «Escena del dique seco»: https://claude.ai/artifact/B1bEPENwmD2rhYk9kUTU7b#artboard-Combinada
 
 - **Fondo:** el del Sistema Madre en el sistema (`homeBackdrop`), con el planeta en la esquina.
 - **Anillo de atraque** alrededor de la nave. Se va llenando en el sentido del reloj, desde arriba, en cian: es el progreso del cambio (horas que llevas / horas que dura).
@@ -63,7 +63,7 @@ Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship
   - Los brazos empujan las cápsulas hacia el casco.
   - El arco cian se apaga y un arco ámbar avanza contra el reloj con el progreso de la vuelta.
   - Los drones giran en sentido contrario.
-- Al lado de la nave, la etiqueta de estado (`shipStatus`) dice «Dique seco · Faro → Halcón · faltan 19 h» durante el cambio y «Cancelando · vuelta al Faro · faltan 2 h» al cancelar.
+- Al lado de la nave, la etiqueta de estado (`shipStatus`) dice «Muelle orbital · Faro → Halcón · faltan 19 h» durante el cambio y «Cancelando · vuelta al Faro · faltan 2 h» al cancelar.
 - Con `prefers-reduced-motion`, nada se mueve: el anillo sigue marcando el progreso.
 
 ### Cuánto cuesta
