@@ -18,7 +18,7 @@ import { save, state } from '../store.js';
 import { render } from './commander.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
-import { addDays, fDate, todayStr, uid } from '../util.js';
+import { addDays, fDate, fmtEf, todayStr, uid } from '../util.js';
 /* ---------- tripulación ---------- */
 export function hireCrew(id){
   if(!docked()||!crewUnlocked()) return;
@@ -107,9 +107,10 @@ export function acceptOffer(id){
 }
 // Punto de ruta: elegir el siguiente tramo. Si el nuevo tramo es más corto, la misión puede quedar ya cumplida.
 export function chooseLeg(kind){
+  const r=state.ship.contract?.route, l=r?.legs[r.at];
   if(!pickLeg(kind)) return;
   const done=finishIfDone();
-  save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}`);
+  save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}${l?.gain?` · +${fmtEf(l.gain)} de avance`:''}`);
 }
 // Contestar el evento del punto de ruta (fase D2). Un atajo puede dejar la misión ya cumplida.
 export function chooseEvent(i){

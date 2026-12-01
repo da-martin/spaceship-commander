@@ -7,7 +7,7 @@ import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { isJump } from '../core/travel.js';
-import { eventOpts, legLenOf, legName, pendingEvent } from '../core/route.js';
+import { eventOpts, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
@@ -358,12 +358,13 @@ function traitList(o,live=false){
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta el ${atTxt(o.suppress.until)}</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
-// Una carta del punto de ruta: cuánto mide el tramo, cuánto cambia respecto a Directo y en
-// cuánto queda la misión, y aparte lo que hace al completarse.
+// Una carta del punto de ruta: cuánto mide el tramo, lo que da o cuesta respecto a Directo (lo
+// que acorta suma al avance; lo que alarga es más por hacer) y en cuánto queda la misión, y aparte
+// lo que hace al completarse.
 function legCard(c,k){
   const L=LEG_KINDS[k], l=c.route.legs[c.route.at];
-  const len=legLenOf(l,k), d=Math.round((len-legLenOf(l,'direct'))*2)/2, total=Math.round((c.quota-l.len+len)*2)/2;
-  const diff=d?` <span class="${d>0?'text-amber-300':'text-emerald-300'}">(${d>0?'+':'−'}${fmtEf(Math.abs(d))})</span>`:'';
+  const {len,gain}=legPlan(l,k), d=Math.round((len-legLenOf(l,'direct'))*2)/2, total=Math.round((c.quota-l.len+len)*2)/2;
+  const diff=gain?` · <span class="text-emerald-300">+${fmtEf(gain)} de avance</span>`:d>0?` · <span class="text-amber-300">${fmtEf(d)} más por hacer</span>`:'';
   return `<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
     <div class="font-semibold text-sm">${L.name}${k==='direct'?' <span class="mono text-[11px] font-normal text-slate-400">· si no eliges</span>':''}</div>
     <div class="mono text-[11px] text-slate-300 mt-0.5">Tramo de ${fmtEf(len)} puntos${diff} · misión de ${fmtEf(total)}</div>

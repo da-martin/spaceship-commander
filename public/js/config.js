@@ -146,7 +146,8 @@ export const TRAIT_ROLL = {easy:[['good']], normal:[['mid','bad']], hard:[['bad'
 export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de lanzamiento: lo primero del día
 // Rutas por etapas (docs/plan-misiones-rutas.md, fase D): tramos por tamaño y tipos de tramo.
 // El primero siempre es directo; al acabar cada uno se elige el siguiente entre LEG_CARDS cartas,
-// y Directo sale siempre. `mult`: distancia del tramo sobre la base.
+// y Directo sale siempre. `mult`: distancia del tramo sobre la base. Por debajo de 1 el tramo
+// mide como Directo y la diferencia se suma al avance al elegirlo (core/route.js, legPlan).
 export const LEGS = {short:2, mid:3, long:4};
 export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
@@ -296,7 +297,7 @@ export const UPDATES = [
   ]},
   {id:'missions-route-2026-11', kind:'mission', title:'Novedades: rutas por etapas', lines:[
     'Las misiones sin plazo se dividen en tramos: la corta en 2, la media en 3 y la larga en 4. El primero siempre es directo.',
-    'Al acabar cada tramo eliges el siguiente entre 3 cartas: Directo (sin sorpresas), Maniobra arriesgada (un 30 % más corta, pero el próximo impacto será fuerte), Yacimiento (un 30 % más largo, con 2 materiales más) o Parada técnica (un 30 % más larga, repara un 10 % el módulo más dañado y recarga el escudo).',
+    'Al acabar cada tramo eliges el siguiente entre 3 cartas: Directo (sin sorpresas), Maniobra arriesgada (suma a tu avance un 30 % del tramo, pero el próximo impacto será fuerte), Yacimiento (un 30 % más largo, con 2 materiales más) o Parada técnica (un 30 % más larga, repara un 10 % el módulo más dañado y recarga el escudo).',
     'Elegir cambia la distancia total, así que también cuenta para la bonificación de rapidez.',
     'Nada se bloquea: si no eliges, lo que haces sigue sumando, y el tramo cuenta como Directo.',
     'Los capítulos de historia y las misiones que ya tenías en marcha no tienen tramos.',
@@ -329,6 +330,12 @@ export const UPDATES = [
     'Los módulos dañados llevan una llave inglesa del color de su estado. Se reparan desde la ficha, en casa, en misión o en un salto. Si no llega el dinero, se repara lo que alcanza.',
     'Desde la ficha también vas al astillero a mejorar el módulo. En misión o en un salto, el astillero vuelve al terminar.',
     'Las reparaciones ya no están en el panel de la misión ni en las tarjetas del astillero: todo está en la ficha.',
+  ]},
+  {id:'missions-route-gain-2026-12', kind:'mission', title:'Cambio en las rutas: atajos y rodeos', lines:[
+    'Lo que acorta el camino ahora suma puntos a tu avance: la Maniobra arriesgada y los atajos de los puntos de ruta se ven como «+ de avance» y la barra sube al momento.',
+    'Lo que alarga el camino se ve como «más por hacer»: el tramo crece y lo que ya llevas hecho no se toca.',
+    'Para terminar la misión cuenta igual que antes. Solo cambia cómo se ve.',
+    'Al elegir carta, tocar otra opción cancela la confirmación de la anterior.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

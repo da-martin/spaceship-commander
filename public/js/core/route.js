@@ -1,6 +1,9 @@
 /* Rutas por etapas (docs/plan-misiones-rutas.md, fases D1 y D2): la misión sin plazo se
  * divide en tramos. Al acabar cada uno, menos el último, hay un punto de ruta con
- * cartas para elegir el siguiente y, a veces, un evento. `quota` es siempre la suma de los tramos. */
+ * cartas para elegir el siguiente y, a veces, un evento. `quota` es siempre la suma de los tramos.
+ * Lo que acorta (Maniobra arriesgada, los atajos de los eventos) no encoge el tramo: suma esos
+ * puntos al avance. Lo que alarga sí alarga el tramo. Para acabar la misión es lo mismo, pero así
+ * lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». */
 import { EVENT_P, EVENT_P_MAX, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_REPAIR, LEGS, MATS, MODS, RES, ROLES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
@@ -8,14 +11,26 @@ import { crewActive } from './rewards.js';
 import { repairWorst, wear } from './ship.js';
 import { ROUTE_EVENT_BY_ID, ROUTE_EVENTS } from '../route-events.js';
 import { state } from '../store.js';
-import { pick, todayStr } from '../util.js';
+import { fmtEf, pick, todayStr } from '../util.js';
 
 const half=(v)=>Math.max(1,Math.round(v*2)/2);   // medio punto, mínimo 1
+const h2=(v)=>Math.round(v*2)/2;
+const r2=(v)=>Math.round(v*100)/100;
 export const legLen=(base,kind)=>half(base*(LEG_KINDS[kind]?.mult??1));
 // Lo que mide un tramo de tipo `kind` con los puntos que le han sumado o restado los eventos
 // (`adj`). Sin elegir, como Directo. También lo que enseña cada carta.
 export const legLenOf=(l,kind=l.kind||'direct')=>half(legLen(l.base,kind)+(+l.adj||0));
-const lenOf=(l)=>legLenOf(l);
+// Un tramo que acorta (mult < 1) elegido con `gain` mide como Directo: lo que acortaba ya se sumó
+// al avance. Sin `gain` es de una partida anterior al cambio y sigue midiendo lo acortado.
+const shortens=(kind)=>(LEG_KINDS[kind]?.mult??1)<1;
+const lenOf=(l)=>legLenOf(l,shortens(l.kind)&&l.gain!=null?'direct':l.kind||'direct');
+// Lo que deja una carta: cuánto mide el tramo y cuántos puntos suma al avance al elegirla.
+export function legPlan(l,kind){
+  const direct=legLenOf(l,'direct');
+  return shortens(kind)?{len:direct,gain:h2(direct-legLenOf(l,kind))}:{len:legLenOf(l,kind),gain:0};
+}
+// Suma puntos al avance (atajos y maniobras). Quien llama marca luego los tramos con checkLegs.
+function gainProgress(c,n){ c.progress=r2(c.progress+n); }
 
 // La ruta de un contrato recién aceptado: tramos iguales, el primero directo y los demás sin elegir.
 export function newRoute(c){
@@ -100,13 +115,20 @@ export function eventOpts(c=state.ship.contract){
   });
 }
 const sgn=(n)=>(n>0?'+':'−')+Math.abs(n);
+const fmtPts=(n)=>`${fmtEf(n)} ${n===1?'punto':'puntos'}`;
 // Aplica los efectos de una opción. Devuelve las líneas para la bitácora.
 function applyFx(c,fx){
   const r=c.route, lines=[];
-  if(fx.dist){
+  // dist > 0 alarga el tramo. dist < 0 suma al avance lo que antes acortaba el tramo
+  // (nunca más que su largo menos 1 punto).
+  if(fx.dist>0){
     const l=r.legs[r.at], before=l.len; l.adj=(+l.adj||0)+fx.dist; l.len=lenOf(l); c.quota=routeTotal(r);
-    const d=Math.round((l.len-before)*2)/2;
-    if(d) lines.push(`${sgn(d)} ${Math.abs(d)===1?'punto':'puntos'} de distancia en este tramo.`);
+    const d=h2(l.len-before);
+    if(d) lines.push(`El tramo se alarga ${fmtPts(d)}: más por hacer.`);
+  }
+  if(fx.dist<0){
+    const l=r.legs[r.at], g=h2(l.len-half(l.len+fx.dist));
+    if(g){ gainProgress(c,g); lines.push(`+${fmtPts(g)} de avance.`); }
   }
   if(fx.mats>0){
     const got={}; c.reward.mats=c.reward.mats||{};
@@ -147,12 +169,14 @@ export function resolveEvent(i){
   return {title:e.title,text:lines.join(' '),good};
 }
 
-// Elegir el tramo en curso entre las cartas. Cambia su distancia y la total.
+// Elegir el tramo en curso entre las cartas. Lo que alarga cambia su distancia y la total;
+// lo que acorta suma al avance (`gain` queda en el tramo).
 export function pickLeg(kind){
   const c=state.ship.contract, r=c?.route;
   if(!r?.pick||!r.pick.includes(kind)) return false;
-  const l=r.legs[r.at];
-  l.kind=kind; l.len=lenOf(l); r.pick=null;
+  const l=r.legs[r.at], {len,gain}=legPlan(l,kind);
+  l.kind=kind; l.len=len; r.pick=null;
+  if(shortens(kind)){ l.gain=gain; gainProgress(c,gain); }
   c.quota=routeTotal(r);
   if(kind==='short'&&c.shield) c.heavy=true;   // la maniobra arriesgada pasa cerca de la amenaza
   checkLegs(c);

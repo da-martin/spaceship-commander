@@ -5,7 +5,7 @@
  * - `fx`: efectos al elegirla. `chance`: {p, role?, ok, ko, okTxt?, koTxt?}; el nivel del
  *   mejor tripulante de `role` sube `p` (EVENT_ROLE_BONUS por nivel, hasta EVENT_P_MAX).
  * - `txt`: lo que se cuenta en la bitácora al elegirla.
- * Efectos: dist (± puntos al tramo en curso), mats (± materiales a la recompensa), mc (± ¢ a la
+ * Efectos: dist (+ alarga el tramo en curso; − suma esos puntos al avance), mats (± materiales a la recompensa), mc (± ¢ a la
  * recompensa), repair (% al módulo más dañado), damage (% a un módulo), shield (escudo listo),
  * heavy (próximo impacto fuerte o normal), crewXp (XP a la tripulación que trabaja).
  * Cada evento tiene al menos una opción sin rol. */

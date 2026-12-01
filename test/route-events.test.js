@@ -77,8 +77,10 @@ test('las opciones con rol solo están disponibles con alguien de ese rol trabaj
   const res = resolveEvent(0);
   assert.ok(res);
   const c = s.ship.contract;
-  assert.deepEqual([c.route.legs[1].len, c.quota, c.route.event], [6, 26, null]);
-  assert.ok(s.ship.log.some((e) => e.title === 'Anomalía gravitatoria: Usarla de atajo (Ana navigator)'));
+  // el atajo no encoge el tramo: suma sus 4 puntos al avance
+  assert.deepEqual([c.route.legs[1].len, c.quota, c.progress, c.route.event], [10, 30, 14, null]);
+  const e = s.ship.log.find((x) => x.title === 'Anomalía gravitatoria: Usarla de atajo (Ana navigator)');
+  assert.ok(e.lines.includes('+4 puntos de avance.'));
 });
 
 test('la suerte sube con el nivel del rol y no pasa del máximo', () => {
@@ -89,13 +91,14 @@ test('la suerte sube con el nivel del rol y no pasa del máximo', () => {
   s.ship.crew = [member('pilot', { lv: 4 })];
   assert.equal(chanceOf({ p: 0.9, role: 'pilot' }), EVENT_P_MAX);
   rnd(0.85); resolveEvent(2);   // 0,85 < 0,9: sale bien
-  assert.equal(s.ship.contract.route.legs[1].len, 6);
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.progress], [10, 14]);
 });
 
 test('una opción de suerte que sale mal aplica lo malo', () => {
   const s = withEvent('plasma');
   rnd(0.6); resolveEvent(1);   // 0,6 ≥ 0,5: te aparta del rumbo
-  assert.equal(s.ship.contract.route.legs[1].len, 12);
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota, s.ship.contract.progress], [12, 32, 10]);   // más por hacer; lo hecho no se toca
+  assert.ok(s.ship.log.at(-1).lines.includes('El tramo se alarga 2 puntos: más por hacer.'));
   assert.equal(s.ship.log.at(-1).tone, 'warn');
 });
 
@@ -105,10 +108,20 @@ test('un atajo que deja la misión cumplida la completa', () => {
   rnd(0.99); go(11);
   s.ship.contract.route.event = { id: 'anomaly', at: 1 };
   s.ship.crew = [member('navigator')];
-  resolveEvent(0);   // el segundo tramo pasa a 3,5: total 11
-  assert.equal(s.ship.contract.quota, 11);
+  resolveEvent(0);   // +4 al avance: 15 de 15
+  assert.deepEqual([s.ship.contract.quota, s.ship.contract.progress], [15, 15]);
   assert.equal(finishIfDone(), true);
   assert.equal(s.ship.contract, null);
+});
+
+test('un atajo nunca da más que el largo del tramo menos 1 punto', () => {
+  const s = fresh();
+  s.ship.contract = accept({ size: 'short', quota: 6 });   // dos tramos de 3
+  s.ship.crew = [member('navigator')];
+  rnd(0.99); go(3);
+  s.ship.contract.route.event = { id: 'anomaly', at: 1 };
+  resolveEvent(0);   // −4 en un tramo de 3: solo 2
+  assert.equal(s.ship.contract.progress, 5);
 });
 
 test('sin respuesta, al terminar el tramo la señal se pierde sin efecto', () => {
