@@ -338,7 +338,8 @@ y en `wrangler.jsonc`, dentro del bloque `vars` que ya existe (un segundo
 ```
 
 `VAPID_SUBJECT` es un contacto que exigen los servicios de avisos por si el
-envío les da problemas; no lo ve nadie más.
+envío les da problemas: un `mailto:` o una URL `https`. Como el repo es
+público, va la URL de la web en lugar de un correo.
 
 - **Mientras falte algo** (la migración, el secret o las variables), las rutas
   `/api/push/*` responden `503 not_ready`, la app no ofrece los avisos y el chat

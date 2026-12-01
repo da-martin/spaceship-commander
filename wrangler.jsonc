@@ -12,9 +12,16 @@
     "binding": "ASSETS"
   },
 
-  // Viajes a otros sistemas (src/alliance.js): con "1" se abren las rutas de viaje y de
-  // capítulo. Va a la par con TRAVEL_ON de public/js/config.js.
-  "vars": { "TRAVEL_ON": "1" },
+  // TRAVEL_ON — viajes a otros sistemas (src/alliance.js): con "1" se abren las rutas de
+  // viaje y de capítulo. Va a la par con TRAVEL_ON de public/js/config.js.
+  // VAPID_* — notificaciones push (src/push.js, docs/despliegue.md). La clave pública no es
+  // secreta; la privada es el secret VAPID_PRIVATE_KEY. El contacto que piden los servicios
+  // de avisos puede ser un mailto: o una URL https.
+  "vars": {
+    "TRAVEL_ON": "1",
+    "VAPID_PUBLIC_KEY": "BFbALvhKwJZacK86QAChqm37ZIIsnv_HALiDHLV0DTIMnVpG9nfdGREtc3_GV4J26SFPfAwC-NIouso0v1KZrmk",
+    "VAPID_SUBJECT": "https://spaceship-commander.damartin.workers.dev"
+  },
 
   "d1_databases": [
     {
