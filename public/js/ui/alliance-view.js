@@ -4,6 +4,7 @@
 import { SPEED_BONUS, TRAVEL_ON } from '../config.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { checkContractEnd } from '../core/missions.js';
+import { refitting } from '../core/refit.js';
 import { allianceTarget, followJump, joinAlliance, jumping } from '../core/travel.js';
 import { save, state } from '../store.js';
 import { destinations, routeText, sysOf, sysPrep } from '../systems.js';
@@ -191,6 +192,7 @@ function inviteRoute(i){
 }
 function acceptBtn(i){
   if(TRAVEL_ON&&jumping()) return `<span class="mono text-[11px] text-slate-400">Estás saltando: podrás unirte al llegar</span>`;
+  if(TRAVEL_ON&&refitting()) return `<span class="mono text-[11px] text-slate-400">Tu nave está en el muelle orbital: podrás unirte cuando salga</span>`;
   const label=TRAVEL_ON&&joinWarn(allianceTarget(i))?'Unirme y zarpar':'Unirme';
   return `<button type="button" data-ally="accept" data-id="${i.allianceId}" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-medium">${label}</button>`;
 }
@@ -230,11 +232,11 @@ function tripPanel(a){
       <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-semibold text-slate-100">${escapeHtml(d.art+d.name)}</span>
         <span class="mono text-[11px] text-slate-400">salto de ${plural(d.days||sysOf(a.system).days||1,'día','días')}</span>
         ${d.desc?`<span class="block text-[13px] text-slate-300 mt-1">${escapeHtml(d.desc)}</span>`:''}</span>
-      ${jumping()?'':confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}
+      ${jumping()||refitting()?'':confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}
     </li>`).join('');
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
-      <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
+      <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
       <ul class="mt-3 space-y-2">${cards}</ul>
     </section>`;
 }
@@ -251,14 +253,14 @@ function storyPanel(a){
   if(!total) return '';
   const done=a.story?.[a.system]||0, n=done+1;
   if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p></section>`;
-  const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping();
+  const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping(), dock=refitting();
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: ${escapeHtml(ch.title)}</h3>${finaleTag(a.system,n)}</div>
       <p class="text-sm text-slate-300 mt-1">${escapeHtml(ch.flavor)}</p>
       <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(a.system,n)}</p>
       <div class="flex flex-wrap items-center gap-2 mt-3">
-        ${away?'<span class="mono text-[11px] text-slate-400">Podrás proponerlo cuando llegues.</span>':confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
+        ${away||dock?`<span class="mono text-[11px] text-slate-400">${dock?'Podrás proponerlo cuando tu nave salga del muelle orbital.':'Podrás proponerlo cuando llegues.'}</span>`:confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
       </div>
       <p class="text-slate-400 text-xs mt-3">Los capítulos son de toda la alianza: se votan como un viaje y los que dicen que sí reúnen una sola cuota entre todos. Quien no va sigue en la alianza, y la historia avanza para todos.</p>
     </section>`;
@@ -444,6 +446,8 @@ export function init(){
     if(a==='no'){ ui.confirm=null; return renderAlliance(); }
     if(a==='yes'){
       const k=ui.confirm||'';
+      // con la nave en el muelle orbital no se abren votaciones (docs/plan-naves.md)
+      if((k.startsWith('trip:')||k==='chapter')&&refitting()){ ui.confirm=null; toast('Tu nave está en el muelle orbital: podrás proponerlo cuando salga'); return renderAlliance(); }
       if(k==='leave'){ if(await act('/leave',null,'Has salido de la alianza')){ resetSearch(); if(leftAlliance()){ save(); render(); } } }
       else if(k==='disband'){ if(await act('/disband',null,'Alianza disuelta')) resetSearch(); }
       else if(k.startsWith('kick:')) await act('/kick',{userId:k.slice(5)},'Expulsado de la alianza');

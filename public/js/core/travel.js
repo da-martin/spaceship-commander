@@ -10,6 +10,7 @@
  * Nadie llega aquí mientras TRAVEL_ON sea false. Lo lanza la alianza (fase 4):
  * followJump aplica el salto que votó, y joinAlliance lleva al que entra hasta
  * donde está ella. */
+import { hasQuota } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { emit } from './events.js';
 import { logShip } from './log.js';
@@ -37,7 +38,7 @@ const jumpTitle=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
 // No guarda.
 export function startJump(to,now=new Date(),{invite=false,ends=null}={}){
   const sh=state.ship, c=sh.contract, route=jumpRoute(sh.system,to);
-  if(!route||(route.via&&!invite)||isJump(c)) return null;
+  if(!route||(route.via&&!invite)||(c&&!hasQuota(c))) return null;   // ni saltando ni en el muelle orbital
   const lines=[];
   let rew=null;
   if(c){
@@ -96,7 +97,8 @@ export function arrive(now=Date.now()){
 export function followJump(j,joinedAt){
   const sh=state.ship;
   // Si aún vas de camino hacia la alianza (por una invitación), se aplica al llegar.
-  if(!j||sh.trip===j.id||isJump(sh.contract)) return null;
+  // saltando o en el muelle orbital se espera: se aplica al terminar
+  if(!j||sh.trip===j.id||(sh.contract&&!hasQuota(sh.contract))) return null;
   sh.trip=j.id;
   if(joinedAt>j.departedAt||!Object.hasOwn(SYSTEMS,j.to)) return null;
   return startJump(j.to,new Date(j.departedAt),{invite:true,ends:j.arrivesAt});

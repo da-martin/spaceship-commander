@@ -1,12 +1,11 @@
 /* Lo que hacen los botones de la nave, la tripulación, los proyectos y las listas:
  * aplican la regla de core/, guardan, repintan y avisan. */
-import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
+import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { advanceDebt, armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
-import { isJump } from '../core/travel.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
@@ -136,7 +135,7 @@ export function toggleShield(){
 // contando y la cuota baja la parte de quien se va); sin conexión, no se puede.
 const LEAVE_ERR={ network:'Para abandonar un capítulo en grupo hace falta conexión.', no_chapter:'El capítulo ya ha terminado: espera a que llegue el resultado.', not_crew:'Ya no vas en ese capítulo.' };
 export async function abandonContract(){
-  const c=state.ship.contract; if(!c||isJump(c)) return;   // el salto no se puede abandonar
+  const c=state.ship.contract; if(!hasQuota(c)) return;   // el salto y el muelle orbital no se abandonan (el muelle se cancela aparte)
   if(isGroup(c)){
     const res=await allyAct('/chapter/leave',{tripId:c.group});
     if(!res.ok&&res.error!=='not_crew'){ toast(LEAVE_ERR[res.error]||LEAVE_ERR.network); return; }

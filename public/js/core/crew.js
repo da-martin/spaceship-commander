@@ -67,7 +67,7 @@ export function gainCrewXp(members,n){
 // (`end`) cuenta también el día empezado, sin pasar de los días del plazo.
 // c.xpDays lleva los ya pagados, para no darlos dos veces.
 export function missionCrewXp(c,end=false){
-  if(!c||!Number.isFinite(+c.acceptedAt)) return [];
+  if(!c||c.kind==='refit'||!Number.isFinite(+c.acceptedAt)) return [];   // el muelle orbital no es una misión
   const ms=Math.max(0,Math.min(Date.now(),+c.endsAt||Infinity)-c.acceptedAt)/864e5;
   // sin plazo, como mucho los días de la bonificación: ir despacio no da más experiencia
   const days=Math.min(+c.days||+c.window||Infinity,end?Math.max(1,Math.ceil(ms-1e-9)):Math.floor(ms+1e-9));

@@ -54,9 +54,12 @@ export const XP_BONUS = 0.08, WAGE_CUT = 0.08, YARD_CUT = 0.10, SELFHEAL = 1;
 export const BOARD_BASE = 3, SIGNAL_DAY = 1, SIGNAL_LV = 0.5, SWEEP_MC = 15, OFFER_TTL = [3,6], AGE_BONUS = 0.05;
 // Tipos de contrato. `away`: mientras dura estás fuera del sistema (sin tablón, mercado ni astillero).
 // `deadline`: vence a una hora (endsAt); sin plazo, termina solo al reunir la cuota o al abandonarla.
-export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,deadline:false}, jump:{away:true,deadline:true}};
+// `quota:false`: sin cuota (el salto y el cambio de casco en el muelle orbital): no suma avance,
+// no tiene habilidades, no se abandona y el tablón espera congelado.
+export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,deadline:false}, jump:{away:true,deadline:true,quota:false}, refit:{away:true,deadline:true,quota:false}};
 export const isAway=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.away!==false;          // sin tipo conocido: fuera, por si acaso
 export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
+export const hasQuota=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.quota!==false;
 // Misiones sin plazo (docs/plan-misiones.md): todas las no urgentes. Su distancia
 // es fija en puntos según el tamaño, no depende del ritmo: hacer más no agranda las
 // siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`, los días
@@ -225,16 +228,16 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
 // Nada de esto se ve mientras HULLS_ON sea false: se enciende al acabar la fase 7 del plan.
 export const HULLS_ON = false;
 export const HULL_START = 'faro';
-// `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
+// `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
 // `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
 export const HULLS = {
-  faro:    {name:'Faro'},
-  halcon:  {name:'Halcón',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{size:'short'}},
-  sombra:  {name:'Sombra',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
-  halo:    {name:'Halo',     unlock:{story:'umbral'},          mc:1500, spec:{topics:['Exploración','Minería']}},
-  bastion: {name:'Bastión',  unlock:{story:'canopo'},          mc:1500, spec:{topics:['Transporte','Chárter']}},
-  tridente:{name:'Tridente', unlock:{story:'betelgeuse'},      mc:1500, spec:{topics:['Rescate','Escolta']}},
-  arca:    {name:'Arca',     unlock:{story:'zeta'},            mc:1500, spec:{size:'long'}},
+  faro:    {name:'Faro',     the:'el Faro'},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{size:'short'}},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de navío'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:1500, spec:{topics:['Exploración','Minería']}},
+  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:1500, spec:{topics:['Transporte','Chárter']}},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:1500, spec:{topics:['Rescate','Escolta']}},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:1500, spec:{size:'long'}},
 };
 export const HULL_SPEC = 0.08;
 // Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.

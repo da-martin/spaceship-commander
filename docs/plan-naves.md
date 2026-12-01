@@ -268,7 +268,7 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
   - qué cuesta y cuánto tarda montarlo, con `yardMult`;
   - si se puede empezar el cambio y, si no, por qué: fuera del Sistema Madre, con un contrato en curso, o con un viaje de la alianza en votación (este último dato lo pasa la vista, porque el núcleo no lee la alianza).
 
-### Fase 2 — El muelle orbital
+### Fase 2 — El muelle orbital (hecha)
 
 - **Contrato nuevo `kind:'refit'`** en `CONTRACT_KINDS`: fuera del sistema, sin cuota y con hora de fin, como el salto.
 - **Empezar el cambio:**
@@ -283,6 +283,26 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
   - el casco nuevo queda pagado;
   - al terminar la vuelta, una entrada en la bitácora.
 - **Que las misiones ignoren el contrato de cambio:** el avance, `finishIfDone` y el tablón tratan ya aparte los saltos (`c.kind==='jump'`). Hay que tratar igual este contrato.
+
+Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
+
+- **Los contratos sin cuota** (el salto y el cambio de casco) llevan `quota:false` en `CONTRACT_KINDS`, y `hasQuota()` sustituye a las comprobaciones de `kind==='jump'`. En ellos:
+  - no se suma avance;
+  - no hay habilidades;
+  - no se pueden abandonar;
+  - el tablón se queda congelado.
+- **El casco de antes** sigue puesto (`ship.hull`) hasta que acaba el cambio. Si se cancela, nunca llega a cambiar.
+- **La tripulación** no gana experiencia en el muelle, porque no es una misión. Al salir, desembarcan los que tenían el contrato terminado, igual que al volver de una misión.
+- **Bitácora:** las entradas son de un tipo nuevo, `refit` («MUELLE», «Informe del muelle»).
+  - Al empezar: el informe grande.
+  - Si el cambio dura 2 días: el fragmento del día 2.
+  - Al terminar: «Casco nuevo: Halcón» o, si ya lo habías llevado, «De nuevo con el Faro».
+  - Al cancelar: «Cambio cancelado: vuelta al Faro».
+  - Al acabar la vuelta: «Vuelta al Faro terminada».
+- **Alianza:** con la nave en el muelle no se puede proponer un viaje ni un capítulo, ni aceptar una invitación que obligue a saltar.
+  - Si otro miembro abre una votación y la alianza zarpa, tu nave la sigue al salir del muelle.
+  - Un capítulo en grupo que salga mientras tanto también te espera: te unes al salir, si sigue en marcha.
+- **Partida guardada:** un cambio en curso se guarda con la partida. Si no cuadra, se descarta: por ejemplo, si `from` no es tu casco o `to` no existe.
 
 ### Fase 3 — La pestaña Muelle
 

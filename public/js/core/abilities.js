@@ -3,7 +3,7 @@
  * el de más nivel de ese rol. Se recarga con el tiempo (el nivel acorta la recarga) o una vez por
  * misión. Todo se guarda en el contrato (`cd`, `used`, `boost`, `suppress`): la misión siguiente
  * empieza con todo listo. */
-import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE_PTS, EMERGENCY_REPAIR, hasDeadline, MATS, MODS, MORALE_H, RES, TRAITS } from '../config.js';
+import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE_PTS, EMERGENCY_REPAIR, hasDeadline, hasQuota, MATS, MODS, MORALE_H, RES, TRAITS } from '../config.js';
 import { earn } from './books.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
@@ -15,7 +15,7 @@ import { state } from '../store.js';
 import { pick, todayStr } from '../util.js';
 
 // Solo las misiones sin plazo en curso: ni las urgentes ni el salto.
-export const hasAbilities=(c)=>!!c&&!!c.size&&!hasDeadline(c)&&c.kind!=='jump'&&typeof c.acceptedOn==='string';
+export const hasAbilities=(c)=>hasQuota(c)&&!!c.size&&!hasDeadline(c)&&typeof c.acceptedOn==='string';
 export const cooldownH=(m)=>ABILITY_CD[m.lv-1]??ABILITY_CD[0];
 export const badTraits=(c)=>(c?.traits||[]).filter(k=>TRAITS[k]?.kind==='bad');
 // El que la usa: el de más nivel y, con el mismo nivel, el de más experiencia.

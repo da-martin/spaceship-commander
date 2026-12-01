@@ -1,10 +1,11 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { logShip } from './log.js';
 import { addW, perk, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRate, wear } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
+import { finishRefit, isRefit, tellRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
 import { MISSIONS } from '../missions.js';
@@ -210,7 +211,8 @@ export function tickBoard(){
   // Congelado hasta la Antena. Vaciar sigAt en cada tick es lo que evita que al
   // desbloquear se reproduzcan los días acumulados y entren varias de golpe:
   // la primera llamada tras abrirlo cae en la rama de «primera vez» de abajo.
-  if(!missionsUnlocked()||isJump(state.ship.contract)){ b.sigAt=null; return; }   // también durante el salto
+  const c=state.ship.contract;
+  if(!missionsUnlocked()||(c&&!hasQuota(c))){ b.sigAt=null; return; }   // también durante el salto y en el muelle orbital
   if(!b.sigAt){ b.sigAt=now; b.signal=1; }   // primera vez: una transmisión al momento
   let at=Math.min(now,Math.max(b.sigAt,now-7*864e5));
   for(;;){
@@ -245,6 +247,7 @@ export function failUrgent(until){ damageRep(until); state.cmd.stats.urgentFails
 export function checkContractEnd(){
   const sh=state.ship, c=sh.contract;
   if(isJump(c)){ tellJump(); if(!arrive()) return false; tickBoard(); return true; }   // el salto: fragmentos diarios y llegada
+  if(isRefit(c)){ tellRefit(); if(!finishRefit()) return false; tickBoard(); return true; }   // el muelle orbital, igual
   if(!c||!hasDeadline(c)||Date.now()<c.endsAt) return false;
   if(c.urgent) failUrgent(addDays(c.endsOn,REP_DAYS));   // la reputación cae desde el día siguiente al plazo
   tickBoard();
