@@ -59,12 +59,12 @@ export const isAway=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.away!==false;          // 
 export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
 // Misiones sin plazo (docs/plan-misiones.md): todas las no urgentes. Su distancia
 // es fija en puntos según el tamaño, no depende del ritmo: hacer más no agranda las
-// siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega con un día de margen
-// sobre `days`, los días desde que la aceptas en los que la paga sube SPEED_BONUS.
+// siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`, los días
+// desde que la aceptas en los que la paga sube SPEED_BONUS. Sin día de margen.
 export const SIZES = {
-  short:{name:'Corta', pts:15, days:3, w:0.35},
-  mid:  {name:'Media', pts:30, days:4, w:0.45},
-  long: {name:'Larga', pts:60, days:7, w:0.20},
+  short:{name:'Corta', pts:20, days:2, w:0.35},
+  mid:  {name:'Media', pts:40, days:4, w:0.45},
+  long: {name:'Larga', pts:60, days:6, w:0.20},
 };
 export const SPEED_BONUS = 0.25;
 // Capítulos de historia en grupo (docs/plan-viajes.md, fase 6): puntos de la
@@ -144,21 +144,22 @@ export const TRAITS = {
 // Rasgos por dificultad: fácil, 1 favorable; normal, 1 neutro o adverso; difícil, 2 adversos.
 export const TRAIT_ROLL = {easy:[['good']], normal:[['mid','bad']], hard:[['bad'],['bad']]};
 export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de lanzamiento: lo primero del día
-// Rutas por etapas (docs/plan-misiones-rutas.md, fase D): tramos por tamaño y tipos de tramo.
+// Rutas por etapas (docs/plan-misiones-rutas.md, fase D): tramos de LEG_PTS puntos y tipos de tramo.
 // El primero siempre es directo; al acabar cada uno se elige el siguiente entre LEG_CARDS cartas,
-// y Directo sale siempre. `mult`: distancia del tramo sobre la base.
-export const LEGS = {short:2, mid:3, long:4};
+// y Directo sale siempre. `mult`: distancia del tramo sobre la base. Por debajo de 1 el tramo
+// mide como Directo y la diferencia se suma al avance al elegirlo (core/route.js, legPlan).
+export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (20 → 2, 40 → 4, 60 → 6); mínimo 2
 export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
-  short:  {name:'Maniobra arriesgada', mult:0.7, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
-  mine:   {name:'Yacimiento',          mult:1.3, desc:'Al completarlo, +2 materiales a la recompensa'},
-  station:{name:'Parada técnica',      mult:1.3, desc:'Al completarla, repara un 10 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 10 % el módulo más dañado'},
+  short:  {name:'Maniobra arriesgada', mult:0.8, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
+  mine:   {name:'Yacimiento',          mult:1.2, desc:'Al completarlo, +1 material a la recompensa'},
+  station:{name:'Parada técnica',      mult:1.2, desc:'Al completarla, repara un 5 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 5 % el módulo más dañado'},
 };
-export const LEG_CARDS = 3, LEG_MATS = 2, LEG_REPAIR = 10;
+export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
 // ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo.
-export const EVENT_P = 0.1, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95;
+export const EVENT_P = 0.08, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95;
 // Habilidades de la tripulación (docs/plan-misiones-rutas.md, fase E): una por rol, solo en las
 // misiones sin plazo. `once`: 1 por misión; las demás se recargan en ABILITY_CD[nivel − 1] horas.
 // El nivel solo acorta la recarga: el efecto es el mismo con cualquier nivel.
@@ -272,7 +273,7 @@ export const UPDATES = [
     'El aviso de impago de la tripulación sale siempre, en Nave: en rojo si un sueldo no llega ni con lo que sueles ganar, en ámbar si llega solo si ganas lo de siempre.',
   ]},
   {id:'missions-2026-11', kind:'mission', title:'Novedades: misiones sin plazo', lines:[
-    'Las misiones ya no tienen plazo. Cada una es una distancia fija en puntos de esfuerzo: corta (15), media (30) o larga (60). Termina cuando la reúnes, tardes lo que tardes.',
+    'Las misiones ya no tienen plazo. Cada una es una distancia fija en puntos de esfuerzo: corta (20), media (40) o larga (60). Termina cuando la reúnes, tardes lo que tardes.',
     'La dificultad ya no sube los puntos que pide una misión: cambia la paga y el material. Hacer más tampoco agranda las misiones siguientes.',
     'Si llegas en los días que marca la misión (3, 4 o 7 desde que la aceptas), cobras un 25 % más. Si tardas más, no pasa nada: cobras lo normal.',
     'Las urgentes siguen igual: tienen plazo, pagan más y, si fallan, dañan la reputación.',
@@ -295,8 +296,8 @@ export const UPDATES = [
     'Los ves en el tablón antes de aceptar y en el panel de la misión. Los capítulos de historia no traen rasgos.',
   ]},
   {id:'missions-route-2026-11', kind:'mission', title:'Novedades: rutas por etapas', lines:[
-    'Las misiones sin plazo se dividen en tramos: la corta en 2, la media en 3 y la larga en 4. El primero siempre es directo.',
-    'Al acabar cada tramo eliges el siguiente entre 3 cartas: Directo (sin sorpresas), Maniobra arriesgada (un 30 % más corta, pero el próximo impacto será fuerte), Yacimiento (un 30 % más largo, con 2 materiales más) o Parada técnica (un 30 % más larga, repara un 10 % el módulo más dañado y recarga el escudo).',
+    'Las misiones sin plazo se dividen en tramos de 10 puntos: la corta en 2, la media en 4 y la larga en 6. El primero siempre es directo.',
+    'Al acabar cada tramo eliges el siguiente entre 3 cartas: Directo (sin sorpresas), Maniobra arriesgada (suma a tu avance un 20 % del tramo, pero el próximo impacto será fuerte), Yacimiento (un 20 % más largo, con 1 material más) o Parada técnica (un 20 % más larga, repara un 5 % el módulo más dañado y recarga el escudo).',
     'Elegir cambia la distancia total, así que también cuenta para la bonificación de rapidez.',
     'Nada se bloquea: si no eliges, lo que haces sigue sumando, y el tramo cuenta como Directo.',
     'Los capítulos de historia y las misiones que ya tenías en marcha no tienen tramos.',
@@ -329,6 +330,21 @@ export const UPDATES = [
     'Los módulos dañados llevan una llave inglesa del color de su estado. Se reparan desde la ficha, en casa, en misión o en un salto. Si no llega el dinero, se repara lo que alcanza.',
     'Desde la ficha también vas al astillero a mejorar el módulo. En misión o en un salto, el astillero vuelve al terminar.',
     'Las reparaciones ya no están en el panel de la misión ni en las tarjetas del astillero: todo está en la ficha.',
+  ]},
+  {id:'missions-route-gain-2026-12', kind:'mission', title:'Cambio en las rutas: atajos y rodeos', lines:[
+    'Lo que acorta el camino ahora suma puntos a tu avance: la Maniobra arriesgada y los atajos de los puntos de ruta se ven como «+ de avance» y la barra sube al momento.',
+    'Lo que alarga el camino se ve como «más por hacer»: el tramo crece y lo que ya llevas hecho no se toca.',
+    'Para terminar la misión cuenta igual que antes. Solo cambia cómo se ve.',
+    'Al elegir carta, tocar otra opción cancela la confirmación de la anterior.',
+  ]},
+  {id:'missions-sizes-2026-12', kind:'mission', title:'Cambio en las misiones: más largas', lines:[
+    'Las misiones nuevas del tablón son más largas: corta 20 puntos (antes 15), media 40 (antes 30) y larga 60, como antes.',
+    'Pagan en proporción: la corta y la media, un tercio más.',
+    'La bonificación de rapidez es más exigente: 2 días la corta, 4 la media y 6 la larga. Hay que ir a unos 10 puntos al día.',
+    'Todos los tramos miden 10 puntos: la corta tiene 2, la media 4 y la larga 6. Hay más puntos de ruta donde elegir.',
+    'Cada carta pesa menos: la Maniobra arriesgada suma 2 de avance, y el Yacimiento y la Parada técnica son 2 más por hacer, con 1 material o un 5 % de reparación.',
+    'Las señales en los puntos de ruta salen algo menos y sus efectos son más suaves.',
+    'Las misiones que ya tengas en marcha no cambian.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

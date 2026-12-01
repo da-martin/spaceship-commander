@@ -43,11 +43,12 @@ export function normShip(s){
   const kinded=(o)=>CONTRACT_KINDS[o.kind]?o:{...o,kind:'run'};
   // misiones sin plazo con tamaño (docs/plan-misiones.md): sin un tamaño conocido siguen las reglas de antes
   // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma.
-  // Fase D2: `adj` (puntos de los eventos) en cada tramo, el evento pendiente del tramo en curso y los ya salidos.
+  // Fase D2: `adj` (puntos de los eventos) y `gain` (lo que sumó al avance una carta que acorta) en cada tramo, el evento pendiente del tramo en curso y los ya salidos.
   const normRoute=(rt)=>{
     if(!rt||!Array.isArray(rt.legs)||rt.legs.length<2||rt.legs.length>8) return null;
     const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done,
-      ...(Number.isFinite(+l?.adj)&&+l.adj?{adj:Math.max(-60,Math.min(60,+l.adj))}:{})}));
+      ...(Number.isFinite(+l?.adj)&&+l.adj?{adj:Math.max(-60,Math.min(60,+l.adj))}:{}),
+      ...(l?.gain!=null&&Number.isFinite(+l.gain)?{gain:Math.max(0,Math.min(60,+l.gain))}:{})}));
     if(legs.some(l=>!l.base||!l.len)||!legs[0].kind) return null;
     const at=clampInt(rt.at,0,legs.length-1,0), pick=Array.isArray(rt.pick)?rt.pick.filter(k=>Object.hasOwn(LEG_KINDS,k)):[];
     const ev=rt.event, seen=[...new Set(Array.isArray(rt.seen)?rt.seen.filter(id=>Object.hasOwn(ROUTE_EVENT_BY_ID,id)):[])];

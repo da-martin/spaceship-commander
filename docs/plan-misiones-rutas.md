@@ -22,12 +22,15 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 
 | Tamaño | Tramos | Decisiones | Tramo base |
 |---|---|---|---|
-| Corta (15) | 2 | 1 | 7,5 puntos |
-| Media (30) | 3 | 2 | 10 puntos |
-| Larga (60) | 4 | 3 | 15 puntos |
+| Corta (20) | 2 | 1 | 10 puntos |
+| Media (40) | 4 | 3 | 10 puntos |
+| Larga (60) | 6 | 5 | 10 puntos |
+
+- Todos los tramos miden `LEG_PTS` = 10 puntos: hay un tramo por cada 10 de la cuota, como mínimo 2 (`legCount`). Una oferta de antes del cambio (15 o 30) reparte su cuota en tramos que suman justo la cuota (7,5 · 7,5).
+- Con más de 4 tramos, la tira solo enseña número y puntos de cada uno, y una línea debajo dice el tramo en curso.
 
 - El primer tramo siempre es directo. Al terminar cada tramo menos el último, llegas a un **punto de ruta** y eliges el siguiente entre **3 cartas** sorteadas.
-- La distancia total (`quota`) es la suma de los tramos. Si eliges un tramo más largo o más corto, la misión cambia de tamaño.
+- La distancia total (`quota`) es la suma de los tramos. Si eliges un tramo más largo, la misión crece. Lo que acorta no encoge el tramo: **suma esos puntos a tu avance** al elegirlo (`gain` en el tramo). Para acabar la misión es lo mismo, pero así lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». Restar avance por alargar no se hace: al elegir estás justo al principio del tramo y te devolvería al anterior, y perder trabajo hecho se siente como un castigo.
 - La bonificación de rapidez sigue contando desde la aceptación con los mismos días. Una maniobra arriesgada ayuda a conseguirla, y un yacimiento o una parada técnica la ponen más difícil: es parte de la decisión.
 - Los capítulos de historia no tienen ruta. Son un solo tramo, como ahora.
 
@@ -36,13 +39,15 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 | Tramo | Distancia | Efecto |
 |---|---|---|
 | Directo | ×1 | Ninguno |
-| Maniobra arriesgada | ×0,7 | El próximo impacto será fuerte |
-| Yacimiento | ×1,3 | Al completarlo, +2 materiales a la recompensa |
-| Parada técnica | ×1,3 | Al completarla, repara un 10 % el módulo más dañado y recarga el escudo |
+| Maniobra arriesgada | ×1, y +20 % del tramo al avance (+2) | El próximo impacto será fuerte |
+| Yacimiento | ×1,2 (+2) | Al completarlo, +1 material a la recompensa |
+| Parada técnica | ×1,2 (+2) | Al completarla, repara un 5 % el módulo más dañado y recarga el escudo |
+
+**Rebaja tras jugarlas (dic. 2026):** las cartas eran ×0,7 / ×1,3, el Yacimiento daba 2 materiales y la Parada técnica reparaba un 10 %. Con tramos de 10 puntos y más puntos de ruta pesaban demasiado; se bajaron a ±2 puntos, 1 material y 5 %.
 
 - Las 3 cartas no se repiten. Directo sale siempre, para que nunca falte una opción neutra.
-- Cada carta dice cuánto mide el tramo en puntos de esfuerzo, la diferencia con Directo y en cuánto queda la misión (p. ej. «Tramo de 10 puntos (+2,5) · misión de 17,5»), y aparte lo que hace al completarse. Una línea recuerda que 1 punto = 1 tarea normal. Sin amenaza, la Maniobra arriesgada y la Parada técnica no hablan de impactos ni de escudo.
-- Una carta se confirma con un segundo toque, para no elegir rumbo por error: la carta conserva sus datos y añade «Toca otra vez para confirmar». Mientras hay cartas, la línea de puntos de esfuerzo de debajo de la misión no se repite. En la tira de tramos, el que se está eligiendo sale como «Por elegir» (sus puntos están en las cartas) y los que aún no han llegado, como «Por decidir».
+- Cada carta dice cuánto mide el tramo en puntos de esfuerzo, lo que da o cuesta respecto a Directo y en cuánto queda la misión (p. ej. «Tramo de 13 puntos · 3 más por hacer · misión de 33» o «Tramo de 10 puntos · +3 de avance · misión de 30»), y aparte lo que hace al completarse. Una línea recuerda que 1 punto = 1 tarea normal. Sin amenaza, la Maniobra arriesgada y la Parada técnica no hablan de impactos ni de escudo.
+- Una carta se confirma con un segundo toque, para no elegir rumbo por error: la carta conserva sus datos y añade «Toca otra vez para confirmar». Solo una opción espera confirmación a la vez: tocar otra devuelve la anterior a su estado normal. Mientras hay cartas, la línea de puntos de esfuerzo de debajo de la misión no se repite. En la tira de tramos, el que se está eligiendo sale como «Por elegir» (sus puntos están en las cartas) y los que aún no han llegado, como «Por decidir».
 - La distancia de cada tramo se redondea a medio punto (mínimo 1).
 - **Si no eliges**, lo hecho sigue sumando al tramo siguiente. Cuando lo eliges, sus efectos se aplican desde ese momento, y lo que ya hiciste cuenta. Si el tramo siguiente se termina sin haber elegido, cuenta como Directo.
 - Los efectos de un tramo se dan una sola vez: si deshaces algo y la misión vuelve a un tramo anterior, no se pierden ni se repiten.
@@ -51,19 +56,20 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 
 **Cambio respecto al esbozo:** no hay carta «Señal desconocida». Los eventos llegan al azar, para que sean algo especial.
 
-- Al llegar a un punto de ruta hay un 10 % (`EVENT_P`) de que llegue un evento, además de las cartas: en una misión larga ≈27 %, en una media ≈19 % y en una corta 10 %. Si un avance cruza dos puntos, solo se sortea en el último.
+- Al llegar a un punto de ruta hay un 8 % (`EVENT_P`; antes 10 %) de que llegue un evento, además de las cartas: en una misión corta (1 punto de ruta) 8 %, en una media (3) ≈22 % y en una larga (5) ≈34 %. Dos eventos en la misma misión: ≈2 % en una media y ≈5 % en una larga.
+- **Rebaja (dic. 2026):** los efectos bajaron alrededor de un tercio: atajos de −1 a −3 puntos, rodeos de +1 a +2, materiales ±1, ¢ de −20 a +30, reparación y daño del 5 al 15 %. La XP de la tripulación no cambió. Si un avance cruza dos puntos, solo se sortea en el último.
 - No se repite un evento en la misma misión. `needs: 'threat'`: solo con amenaza.
 - Sale en el panel de la misión, aparte de las cartas. No dice qué hace cada opción: las de rol sin nadie a bordo trabajando salen apagadas, y las de suerte enseñan su probabilidad. Se confirma con un segundo toque.
 - **Si el tramo termina sin respuesta, la señal se pierde** sin efecto, con una línea en la bitácora.
 - Suerte: probabilidad base + 10 puntos por nivel del mejor del rol indicado (`EVENT_ROLE_BONUS`), hasta el 95 % (`EVENT_P_MAX`).
-- `dist` cambia el tramo en curso (`adj` en el tramo, que se mantiene si luego eliges carta) y la cuota. Si un atajo deja la misión cumplida, se cobra.
+- `dist` positivo alarga el tramo en curso (`adj` en el tramo, que se mantiene si luego eliges carta) y la cuota. `dist` negativo (un atajo) suma esos puntos al avance, nunca más que el largo del tramo menos 1. Si un atajo deja la misión cumplida, se cobra.
 - La novedad de la bitácora dice lo mínimo, para no estropear la sorpresa.
 
 Catálogo en `public/js/route-events.js`: 15 eventos (Baliza de socorro, Anomalía gravitatoria, Contrabandistas, Avería en el reactor, Pecio a la deriva, Lluvia de micrometeoritos, Corriente de plasma, Patrulla aduanera, Colonos sin suministros, Estación abandonada, Emboscada, Mercader ambulante y tres de misterio: Transmisión sin origen, Lo que os acompaña y Siete minutos). Los 8 roles salen al menos una vez.
 
 | Efecto | Qué hace |
 |---|---|
-| `dist` | ± puntos al tramo en curso |
+| `dist` | + alarga el tramo en curso · − suma ese avance |
 | `mats` | ± materiales a la recompensa |
 | `mc` | ± ¢ a la recompensa (nunca baja de 0) |
 | `repair` / `damage` | + estado al módulo más dañado / − a un módulo (con `wear()`) |
@@ -91,7 +97,7 @@ route: {
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `LEGS = {short:2, mid:3, long:4}` y `LEG_KINDS` (nombre, ×distancia, efecto, peso). |
+| `config.js` | `LEG_PTS = 10` (tramos de 10 puntos) y `LEG_KINDS` (nombre, ×distancia, efecto, peso). |
 | `core/route.js` (nuevo) | `newRoute(c)`, `legEnd(r, i)`, `checkLegs(c)` (marca tramos hechos, aplica sus efectos y prepara las cartas), `pickLeg(i)` y, en D2, `resolveEvent(opt)`. |
 | `core/missions.js` | `contractFrom()` crea la ruta. `missionNight()` aplica el «próximo impacto fuerte» de la maniobra arriesgada. |
 | `core/ship.js` | `addEffort()` llama a `checkLegs()` después de sumar. La parte de «misión completada» pasa a `finishIfDone()`, que también se usa al elegir un tramo más corto. |
