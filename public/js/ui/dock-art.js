@@ -50,8 +50,8 @@ export function refitArt(c,now=Date.now()){
   const podSvg=H.pods(PODS.map(k=>m[k].lv));
 
   let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="${back
-    ?`Nave en el muelle orbital: vuelve a montarse ${HULLS[c.from].the}, la vuelta va al ${Math.round(p*100)} %`
-    :`Nave en el muelle orbital: ${HULLS[c.to].the} desmontado dentro del anillo de atraque, al ${Math.round(p*100)} %`}">
+    ?`Nave en el muelle orbital: vuelve a montarse el casco ${HULLS[c.from].name}, la vuelta va al ${Math.round(p*100)} %`
+    :`Nave en el muelle orbital: el casco ${HULLS[c.to].name}, desmontado dentro del anillo de atraque, al ${Math.round(p*100)} %`}">
   <defs>
     <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
     <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
