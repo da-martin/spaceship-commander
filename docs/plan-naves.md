@@ -109,18 +109,22 @@ Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igu
 | Casco | Especialidad | Ventaja en esas misiones |
 |---|---|---|
 | Faro | Ninguna | — |
-| Halcón | Misiones cortas | +10 % ¢ |
-| Arca | Misiones largas | +5 % ¢ |
+| Halcón | Misiones cortas | +8 % ¢ |
+| Arca | Misiones largas | +8 % ¢ |
 | Halo | Exploración y Minería | +8 % ¢ |
 | Sombra | Reconocimiento y Patrulla | +8 % ¢ |
 | Bastión | Transporte y Chárter | +8 % ¢ |
 | Tridente | Rescate y Escolta | +8 % ¢ |
 
-- **Todas son ¢:** la especialidad se nota siempre al cobrar. Ningún casco cambia el daño, el escudo ni los materiales.
+- **Todas dan lo mismo: +8 % de ¢** en las misiones de su especialidad. Se nota siempre al cobrar. Ningún casco cambia el daño, el escudo ni los materiales.
 - **Solo en las misiones sin plazo.** No cuenta en las urgentes, igual que el tamaño del Halcón y del Arca.
-- **Cómo sale el +8 %:** cada casco de temas cubre dos de los ocho temas, así que en el Sistema Madre le toca una de cada cuatro misiones sin plazo. Una misión sin plazo normal paga de media unos 444 ¢. Con +8 % gana unos 9 ¢ por cada misión que sale en el tablón, lo mismo que el Halcón (35 % de misiones cortas × 240 ¢ × 10 % ≈ 8 ¢) y algo más que el Arca (20 % × 720 ¢ × 5 % ≈ 7 ¢).
-- **Fuera del Sistema Madre** cada sistema tiene sus propios temas, y la parte que toca a cada casco cambia un poco: Halo 18–24 %, Sombra 23–28 %, Bastión 20–29 %, Tridente 24–32 %. Es una diferencia pequeña y solo dura los viajes, así que no se compensa.
-- **Arca:** se queda en +5 %, menos que el Halcón por el mismo esfuerzo, porque las misiones largas ya pagan mucho.
+- **Por qué el mismo % para todos:** quien se fija en la especialidad elige sus misiones en el tablón, y la marca «Ideal para tu…» le empuja a eso. Con un tablón de 4 misiones, cada casco dedica más o menos la misma parte de su esfuerzo a su especialidad:
+  - Halcón: hay una corta el 82 % de las veces, pero son pequeñas. Le va un ~66 % del esfuerzo.
+  - Halo, Sombra, Bastión y Tridente: hay una misión de sus temas el 68 % de las veces. Les va un ~68 %.
+  - Arca: hay una larga el 59 % de las veces, pero le dura el triple. Le va un ~73 %.
+
+  Con más huecos en el tablón (Puente), se igualan todavía más. Para quien acepta misiones sin mirar, la diferencia es pequeña: unos 7 ¢ por misión del tablón el Halcón, 9 ¢ los de temas y 12 ¢ el Arca.
+- **Fuera del Sistema Madre** cada sistema tiene sus propios temas, y la parte que toca a cada casco de temas cambia un poco: Halo 18–24 %, Sombra 23–28 %, Bastión 20–29 %, Tridente 24–32 %. Es una diferencia pequeña y solo dura los viajes, así que no se compensa.
 - **Dónde va en el código:** el % se aplica al cobrar, junto a `cargoMult()` (`core/missions.js`), mirando el tamaño (`size`) o el tema (`topic`) del contrato.
 - **En la pestaña Muelle:** cada tarjeta y cada fila muestran la especialidad en una línea, por ejemplo «Exploración y Minería · +8 % ¢».
 - **En el tablón:** las misiones de la especialidad del casco que llevas salen con la marca «Ideal para tu Halo».
@@ -207,7 +211,7 @@ De arriba abajo:
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
 
-Cada tarjeta y cada fila llevan debajo del nombre la especialidad del casco, por ejemplo «Misiones cortas · +10 % ¢» (ver «Especialidad»). En el Faro dice «Todoterreno».
+Cada tarjeta y cada fila llevan debajo del nombre la especialidad del casco, por ejemplo «Misiones cortas · +8 % ¢» (ver «Especialidad»). En el Faro dice «Todoterreno».
 
 ### Montar un casco
 
