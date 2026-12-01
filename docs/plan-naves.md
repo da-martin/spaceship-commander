@@ -1,12 +1,12 @@
 # Diseños de nave
 
-El jugador podrá cambiar el aspecto de su nave por otros cascos. Un casco solo cambia el dibujo: la nave sigue teniendo los mismos módulos (puente, motores, bodega, comunicaciones, camarotes y las cuatro cápsulas), y cada módulo sigue creciendo con su nivel y apagándose con su estado como ahora en `shipArt()` (`public/js/ui/ship-view.js`).
+El jugador podrá cambiar el aspecto de su nave por otros cascos. Un casco cambia el dibujo, el carácter de los textos y da una especialidad pequeña (ver «Qué hace diferente a cada casco»): la nave sigue teniendo los mismos módulos (puente, motores, bodega, comunicaciones, camarotes y las cuatro cápsulas), y cada módulo sigue creciendo con su nivel y apagándose con su estado como ahora en `shipArt()` (`public/js/ui/ship-view.js`).
 
 Los bocetos están en el lienzo «Diseños de nave»: https://claude.ai/artifact/Y2Pk3crcCFAMcabgQKXw7t. Todos usan la paleta de la nave actual (casco azul marino, bordes `#4fd0e8`).
 
 El casco con el que empieza todo comandante se llama **Faro**. Es el nombre del modelo, no el de la nave: el nombre propio que el jugador pone en Ajustes (`state.ship.name`, «Tu nave» por defecto) no cambia con el casco.
 
-Los cascos no tienen ventajas ni desventajas: todos funcionan igual que el Faro.
+Cada casco tiene su carácter (sus propias frases en la bitácora) y una especialidad: es algo mejor en un tipo de misión, y fuera de ella funciona igual que el Faro. Ningún casco es mejor en todo.
 
 ## Cascos que se desbloquean
 
@@ -24,6 +24,110 @@ Las historias son de toda la alianza (docs/plan-viajes.md), así que acabar una 
 ## Bocetos sin asignar
 
 Están en el lienzo pero todavía no tienen forma de conseguirse: Ballena, Mantarraya, Aguja, Luciérnaga y las dos variantes, Gusano (del Bastión) y Peregrino (del Halo).
+
+## Qué hace diferente a cada casco
+
+Dos cosas: el **carácter**, que solo cambia los textos, y la **especialidad**, que da una ventaja pequeña en un tipo de misión. No hay eventos exclusivos de cada casco ni animaciones propias en el dibujo.
+
+### Carácter
+
+Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En los ejemplos, `{m}` es el módulo dañado, como en `THREATS`. Los textos son originales: recuerdan el ambiente de cada homenaje sin citar nombres, personajes ni frases de las películas.
+
+**Faro**: la nave de serie.
+- **Cómo es:** fiable y sin adornos; nunca falla.
+- **Personalidad:** la constancia, estar en casa.
+- **Tono:** cercano y tranquilo.
+- **Frases:**
+  - Al zarpar: «El Faro suelta amarras. No es la nave más rápida, pero nunca ha fallado.»
+  - Al volver: «Las luces del Sistema Madre brillan en el casco del Faro. En casa.»
+  - Impacto: «El golpe alcanza {m}. El Faro lo encaja; ha pasado por cosas peores.»
+  - Informe final: «Otra misión cumplida, sin ruido.»
+
+**Halcón**: alas en flecha y siete motores.
+- **Personalidad:** prisa, orgullo y un poco de chulería.
+- **Tono:** frases cortas y con energía.
+- **Frases:**
+  - Al zarpar: «Siete motores a la vez. El Halcón ya está fuera antes de que se cierre la compuerta.»
+  - Al volver: «El Halcón frena en el último segundo, como siempre.»
+  - Impacto: «Un disparo alcanza {m}. El piloto jura que el próximo lo esquiva.»
+  - Informe final: «Ida y vuelta en lo que otros tardan en trazar la ruta.»
+
+**Sombra**: un casco enorme de facetas angulosas y luces mínimas.
+- **Personalidad:** silenciosa, desconfiada y vigilante.
+- **Tono:** frases secas, como un informe de inteligencia.
+- **Frases:**
+  - Al zarpar: «La Sombra sale con las luces apagadas. Nadie la ve irse.»
+  - Al volver: «Vuelve como se fue: sin avisar.»
+  - Impacto: «Alguien ha tocado {m}. La Sombra lo anota; no se le escapará dos veces.»
+  - Informe final: «Misión cerrada. Sin testigos.»
+
+**Halo**: un anillo habitable que gira alrededor de un eje, hecho para viajes largos.
+- **Personalidad:** contemplativa y científica, con nostalgia de los que esperan en casa.
+- **Tono:** frases largas y pausadas.
+- **Frases:**
+  - Al zarpar: «El anillo del Halo empieza a girar. Allí fuera, cada día pesa más.»
+  - Al volver: «Al volver, siempre parece que hemos estado fuera más tiempo del que marca el reloj.»
+  - Impacto: «La tormenta atraviesa el anillo. El blindaje del eje protege {m} todo lo que puede.»
+  - Informe final: «Datos nuevos para el archivo. Alguien, algún día, los necesitará.»
+
+**Bastión**: un caparazón hexagonal de placas remachadas, con dos mandíbulas delante.
+- **Personalidad:** pesado, terco y paciente; aguanta lo que le echen.
+- **Tono:** voz grave y sobria, casi ceremonial.
+- **Frases:**
+  - Al zarpar: «El Bastión se despega del muelle despacio, placa a placa.»
+  - Al volver: «El Bastión vuelve con arena de otros mundos entre los remaches.»
+  - Impacto: «Las placas sobre {m} se doblan, pero aguantan.»
+  - Informe final: «Resistimos. Es lo que hace el Bastión.»
+
+**Tridente**: una proa central y dos laterales unidas por un travesaño.
+- **Personalidad:** nocturno, de neón y lluvia; melancólico y muy humano, cuida de los demás.
+- **Tono:** imágenes de ciudad de noche.
+- **Frases:**
+  - Al zarpar: «Las tres proas del Tridente cortan la niebla del muelle.»
+  - Al volver: «Desde el puente, el Sistema Madre parece una ciudad bajo la lluvia.»
+  - Impacto: «Un mamparo cede junto a {m}. El travesaño reparte el golpe entre las tres proas.»
+  - Informe final: «Otra tripulación que vuelve a casa gracias a nosotros.»
+
+**Arca**: un casco largo y escalonado, con cuatro pontones de carga.
+- **Personalidad:** carguero obrero, práctico y cansado, con humor de turno de noche. Tiene pasillos largos y algún ruido que nadie explica.
+- **Tono:** frases de currante con un punto inquietante.
+- **Frases:**
+  - Al zarpar: «Los cuatro pontones del Arca van llenos. Por delante, días de pasillos oscuros.»
+  - Al volver: «El Arca atraca y la tripulación cuenta las horas extra.»
+  - Impacto: «Algo golpea el casco cerca de {m}. En el Arca nadie quiere ir a mirar solo.»
+  - Informe final: «Carga entregada. Nadie pregunta qué había dentro.»
+
+**Dónde salen estos textos:**
+- **Impactos y bloqueos del escudo:** cada casco tiene sus propias frases para cada amenaza (`THREATS[…].hits` y `blocks`). Si un casco no tiene frase para una amenaza, sale la de siempre.
+- **Bitácora:** una frase al zarpar y otra al volver al Sistema Madre.
+- **Informe final:** una línea propia en el informe de cada misión.
+
+### Especialidad
+
+Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igual que el Faro. Como cambiar de casco tarda días, elegir uno es elegir qué misiones prefieres.
+
+| Casco | Especialidad | Ventaja en esas misiones |
+|---|---|---|
+| Faro | Ninguna | — |
+| Halcón | Misiones cortas | +10 % ¢ |
+| Arca | Misiones largas | +5 % ¢ |
+| Sombra | Saboteadores (Transporte, Chárter) | Un impacto menos por misión (por confirmar) |
+| Halo | Radiación (Exploración, Reconocimiento) | Impactos con menos daño (cifra por decidir) |
+| Bastión | Piratas y asteroides | Impactos con menos daño (cifra por decidir) |
+| Tridente | Fallos estructurales (Rescate) | +1 material (por confirmar) |
+
+- **Arca:** se queda en +5 %, menos que el Halcón por el mismo esfuerzo, porque las misiones largas ya pagan mucho.
+- **Dónde va en el código:**
+  - El % de ¢ se aplica al cobrar, junto a `cargoMult()` (`core/missions.js`).
+  - El daño, al aplicar `HIT`.
+  - El material, en la recompensa.
+- **En la pestaña Muelle:** cada tarjeta y cada fila muestran la especialidad en una línea, por ejemplo «Misiones cortas · +10 % ¢».
+- **En el tablón:** las misiones de la especialidad del casco que llevas salen con la marca «Ideal para tu Halcón».
+
+**Por decidir:**
+- **Cuánto daño se quita a los impactos.** Con −2 puntos, en dificultad fácil el daño baja a la mitad (`HIT`: 4/6/8). Con −1 punto o −25 %, el efecto es más suave.
+- **Cifras de la Sombra y el Tridente:** están por confirmar.
+- **Faro:** se queda sin especialidad.
 
 ## Cambiar de casco
 
@@ -105,6 +209,8 @@ De arriba abajo:
    - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de navío · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
+
+Cada tarjeta y cada fila llevan debajo del nombre la especialidad del casco, por ejemplo «Misiones cortas · +10 % ¢» (ver «Especialidad»). En el Faro dice «Todoterreno».
 
 ### Montar un casco
 
