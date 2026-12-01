@@ -111,22 +111,19 @@ Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igu
 | Faro | Ninguna | — |
 | Halcón | Misiones cortas | +10 % ¢ |
 | Arca | Misiones largas | +5 % ¢ |
-| Sombra | Saboteadores (Transporte, Chárter) | Un impacto menos por misión (por confirmar) |
-| Halo | Radiación (Exploración, Reconocimiento) | Impactos con menos daño (cifra por decidir) |
-| Bastión | Piratas y asteroides | Impactos con menos daño (cifra por decidir) |
-| Tridente | Fallos estructurales (Rescate) | +1 material (por confirmar) |
+| Halo | Exploración y Minería | +8 % ¢ |
+| Sombra | Reconocimiento y Patrulla | +8 % ¢ |
+| Bastión | Transporte y Chárter | +8 % ¢ |
+| Tridente | Rescate y Escolta | +8 % ¢ |
 
+- **Todas son ¢:** la especialidad se nota siempre al cobrar. Ningún casco cambia el daño, el escudo ni los materiales.
+- **Solo en las misiones sin plazo.** No cuenta en las urgentes, igual que el tamaño del Halcón y del Arca.
+- **Cómo sale el +8 %:** cada casco de temas cubre dos de los ocho temas, así que en el Sistema Madre le toca una de cada cuatro misiones sin plazo. Una misión sin plazo normal paga de media unos 444 ¢. Con +8 % gana unos 9 ¢ por cada misión que sale en el tablón, lo mismo que el Halcón (35 % de misiones cortas × 240 ¢ × 10 % ≈ 8 ¢) y algo más que el Arca (20 % × 720 ¢ × 5 % ≈ 7 ¢).
+- **Fuera del Sistema Madre** cada sistema tiene sus propios temas, y la parte que toca a cada casco cambia un poco: Halo 18–24 %, Sombra 23–28 %, Bastión 20–29 %, Tridente 24–32 %. Es una diferencia pequeña y solo dura los viajes, así que no se compensa.
 - **Arca:** se queda en +5 %, menos que el Halcón por el mismo esfuerzo, porque las misiones largas ya pagan mucho.
-- **Dónde va en el código:**
-  - El % de ¢ se aplica al cobrar, junto a `cargoMult()` (`core/missions.js`).
-  - El daño, al aplicar `HIT`.
-  - El material, en la recompensa.
-- **En la pestaña Muelle:** cada tarjeta y cada fila muestran la especialidad en una línea, por ejemplo «Misiones cortas · +10 % ¢».
-- **En el tablón:** las misiones de la especialidad del casco que llevas salen con la marca «Ideal para tu Halcón».
-
-**Por decidir:**
-- **Cuánto daño se quita a los impactos.** Con −2 puntos, en dificultad fácil el daño baja a la mitad (`HIT`: 4/6/8). Con −1 punto o −25 %, el efecto es más suave.
-- **Cifras de la Sombra y el Tridente:** están por confirmar.
+- **Dónde va en el código:** el % se aplica al cobrar, junto a `cargoMult()` (`core/missions.js`), mirando el tamaño (`size`) o el tema (`topic`) del contrato.
+- **En la pestaña Muelle:** cada tarjeta y cada fila muestran la especialidad en una línea, por ejemplo «Exploración y Minería · +8 % ¢».
+- **En el tablón:** las misiones de la especialidad del casco que llevas salen con la marca «Ideal para tu Halo».
 - **Faro:** se queda sin especialidad.
 
 ## Cambiar de casco
