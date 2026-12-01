@@ -17,7 +17,7 @@ Los cascos no tienen ventajas ni desventajas: todos funcionan igual que el Faro.
 | Tridente | Al acabar la historia de Betelgeuse (`betelgeuse`, homenaje a Blade Runner) | Último capítulo de `story[]` del sistema |
 | Arca | Al acabar la historia de Zeta Reticuli (`zeta`, homenaje a Alien) | Último capítulo de `story[]` del sistema |
 | Halcón | Al superar el rango de Capitán de fragata, es decir, al llegar a Capitán de navío (2400 XP en `RANKS`, `config.js`) | Rango del comandante |
-| Fantasma | Igual que el Halcón | Rango del comandante |
+| Sombra | Igual que el Halcón | Rango del comandante |
 
 Las historias son de toda la alianza (docs/plan-viajes.md), así que acabar una desbloquea su casco a cada miembro que la haya completado.
 
@@ -47,7 +47,7 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
 
 | Cambio | Precio | Tiempo |
 |---|---|---|
-| Halcón o Fantasma (por rango), la primera vez | 800 ¢ | 2 días |
+| Halcón o Sombra (por rango), la primera vez | 800 ¢ | 2 días |
 | Halo, Bastión, Tridente o Arca (por historia), la primera vez | 1500 ¢ | 2 días |
 | Volver a un casco que ya tienes (el Faro incluido) | 150 ¢ | 1 día |
 
@@ -57,4 +57,4 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
 
 ## Por decidir
 
-- Otro nombre para el Fantasma.
+- Cómo se cancela el cambio sin que sirva de atajo (ver «Cuánto tarda»).
