@@ -1,15 +1,16 @@
 /* Lo que hacen los botones de la nave, la tripulación, los proyectos y las listas:
  * aplican la regla de core/, guardan, repintan y avisan. */
-import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
+import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { advanceDebt, armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
-import { isJump } from '../core/travel.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
+import { REFIT_WHY, refitBlock } from '../core/hulls.js';
+import { cancelRefit, startRefit } from '../core/refit.js';
 import { buyPrice, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { dropFocusRef } from '../features/focus.js';
 import { allyAct } from '../sync/alliance.js';
@@ -18,7 +19,7 @@ import { save, state } from '../store.js';
 import { render } from './commander.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
-import { addDays, fDate, todayStr, uid } from '../util.js';
+import { addDays, fDate, fmtEf, todayStr, uid } from '../util.js';
 /* ---------- tripulación ---------- */
 export function hireCrew(id){
   if(!docked()||!crewUnlocked()) return;
@@ -107,9 +108,10 @@ export function acceptOffer(id){
 }
 // Punto de ruta: elegir el siguiente tramo. Si el nuevo tramo es más corto, la misión puede quedar ya cumplida.
 export function chooseLeg(kind){
+  const r=state.ship.contract?.route, l=r?.legs[r.at];
   if(!pickLeg(kind)) return;
   const done=finishIfDone();
-  save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}`);
+  save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}${l?.gain?` · +${fmtEf(l.gain)} de avance`:''}`);
 }
 // Contestar el evento del punto de ruta (fase D2). Un atajo puede dejar la misión ya cumplida.
 export function chooseEvent(i){
@@ -135,7 +137,7 @@ export function toggleShield(){
 // contando y la cuota baja la parte de quien se va); sin conexión, no se puede.
 const LEAVE_ERR={ network:'Para abandonar un capítulo en grupo hace falta conexión.', no_chapter:'El capítulo ya ha terminado: espera a que llegue el resultado.', not_crew:'Ya no vas en ese capítulo.' };
 export async function abandonContract(){
-  const c=state.ship.contract; if(!c||isJump(c)) return;   // el salto no se puede abandonar
+  const c=state.ship.contract; if(!hasQuota(c)) return;   // el salto y el muelle orbital no se abandonan (el muelle se cancela aparte)
   if(isGroup(c)){
     const res=await allyAct('/chapter/leave',{tripId:c.group});
     if(!res.ok&&res.error!=='not_crew'){ toast(LEAVE_ERR[res.error]||LEAVE_ERR.network); return; }
@@ -195,6 +197,18 @@ export function buildMod(k){
   const m=mod(k); if(m.lv===0) m.cond=100; m.lv++;
   tickBoard();   // con un hueco más entra la transmisión que esperaba
   save(); render(); toast(`${MODS[k].name} Nv.${m.lv} ✓`);
+}
+// Muelle orbital (docs/plan-naves.md): empezar a montar un casco y cancelar el cambio.
+// `voting`: la alianza tiene un viaje en votación (lo sabe la vista de la alianza).
+export function mountHull(id,voting=false){
+  const why=refitBlock(id,{voting});
+  if(why){ toast(REFIT_WHY[why]); render(); return; }
+  const c=startRefit(id,new Date(),{voting}); if(!c) return;
+  save(); render(); toast(`${c.flavor} · −${c.paid} ¢`);
+}
+export function cancelHullChange(){
+  const h=cancelRefit(); if(h==null) return;
+  save(); render(); toast(`Cambio cancelado · vuelta en ${h} h`);
 }
 export function repairMod(k){
   const m=mod(k), q=repairQuote(k);

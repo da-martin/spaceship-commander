@@ -1,13 +1,15 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, LEGS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
+import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
+import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
-import { eventOpts, legLenOf, legName, pendingEvent } from '../core/route.js';
+import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
@@ -16,6 +18,10 @@ import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
+import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
+import { HULL_ART } from './hull-art.js';
+import { sceneOf, shipCard } from '../core/card.js';
+import { refitArt } from './dock-art.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
 
@@ -32,11 +38,11 @@ export const btnCls=(ok)=>'px-2 py-2 rounded-lg text-sm font-semibold '+(ok?'bg-
 //   'home'  — en el sistema: asoma el planeta del sistema por la esquina inferior izquierda.
 //   'orbit' — capítulo de la historia de un sistema: el planeta del sistema, de cerca, ocupa todo el lateral izquierdo.
 //   'away'  — en misión: no hay planeta y las estrellas pasan hacia abajo, como si la nave avanzara.
-//   'jump'  — salto entre sistemas: un túnel de luz violeta delante del morro del que brotan las estrellas.
-export function shipBackdrop(scene){
+//   'jump'  — salto entre sistemas: las estrellas brotan de un núcleo de luz delante del morro y se abren hacia atrás.
+export function shipBackdrop(scene,system=state.ship.system){
   if(scene==='jump') return JUMP_BACKDROP;
-  if(scene==='orbit') return orbitBackdrop(state.ship.system);
-  if(scene==='home') return homeBackdrop(state.ship.system);
+  if(scene==='orbit') return orbitBackdrop(system);
+  if(scene==='home') return homeBackdrop(system);
   // Cada capa va dibujada dos veces (y, y-300) para que el bucle no tenga corte.
   // La cercana lleva trazos y va rápida; la lejana, puntos que van despacio.
   const twice=(f,pts)=>pts.map(([x,y])=>f(x,y)+f(x,y-300)).join('');
@@ -132,75 +138,78 @@ export function orbitBackdrop(sys){
   <circle ${C} r="${R}" fill="none" stroke="${P.edge}" stroke-opacity=".5" stroke-width="1.3"/>`;
 }
 
-// Túnel del salto: tres capas de trazos que salen de un punto delante del morro
-// y crecen hasta salirse, desfasadas para que no haya hueco. Se calcula una vez,
-// con un azar fijo: el dibujo solo se repinta si cambia, y sería distinto cada vez.
+// Túnel del salto («hiperespacio»): la nave se ve desde arriba, así que el túnel no
+// se dibuja de frente. Las estrellas nacen en un núcleo blanco delante del morro y se
+// abren solo hacia atrás, acelerando: una capa fina y abierta y otra gruesa y rápida.
+// Cada estela es un rectángulo de 1 de largo que la animación (.tun, en index.html)
+// lleva hacia fuera y estira. Se calcula una vez, con un azar fijo: el dibujo solo se
+// repinta si cambia, y sería distinto cada vez.
 const JUMP_BACKDROP=(()=>{
-  const VX=150, VY=52, cols=['#bae6fd','#c4b5fd','#a5f3fc'];
-  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const layer=()=>Array.from({length:26},(_,i)=>{
-    const a=(360*i/26+(rnd()*12-6))*Math.PI/180, r0=18+rnd()*52, L=22+rnd()*38, c=Math.cos(a), sn=Math.sin(a), f=(v)=>v.toFixed(1);
-    return `<line x1="${f(VX+r0*c)}" y1="${f(VY+r0*sn)}" x2="${f(VX+(r0+L)*c)}" y2="${f(VY+(r0+L)*sn)}" stroke="${cols[i%3]}" stroke-width="${(1+rnd()*.8).toFixed(1)}" stroke-linecap="round"/>`;
+  const VX=150, VY=16, cols=['#ffffff','#a5f3fc','#c7d2fe'], f=(v)=>v.toFixed(1);
+  let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  // n estelas en un abanico de ±spread grados hacia atrás, con duración y grosor al azar
+  const fan=(n,spread,cls,[d0,d1],[w0,w1],op='')=>Array.from({length:n},(_,i)=>{
+    const a=90+(rnd()*2-1)*spread, d=d0+rnd()*(d1-d0), w=w0+rnd()*(w1-w0);
+    return `<g transform="translate(${VX} ${VY}) rotate(${f(a)})"${op}><rect class="${cls}" x="0" y="${f(-w/2)}" width="1" height="${f(w)}" fill="url(#tunS${i%3})" style="animation-duration:${f(d)}s;animation-delay:${f(-rnd()*d)}s"/></g>`;
   }).join('');
-  const org=`style="transform-origin:${VX}px ${VY}px"`;
-  return `<defs><radialGradient id="tunG" cx="${VX}" cy="${VY}" r="260" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e0e7ff" stop-opacity=".55"/><stop offset=".08" stop-color="#818cf8" stop-opacity=".35"/><stop offset=".35" stop-color="#4338ca" stop-opacity=".18"/><stop offset="1" stop-color="#0b1120" stop-opacity="0"/></radialGradient></defs>
-    <rect width="300" height="300" fill="url(#tunG)"/>
-    <circle cx="${VX}" cy="${VY}" r="26" fill="none" stroke="#a5b4fc" stroke-opacity=".35" stroke-width="1.2" class="jring" ${org}/>
-    <circle cx="${VX}" cy="${VY}" r="46" fill="none" stroke="#a5b4fc" stroke-opacity=".2" stroke-width="1" class="jring r2" ${org}/>
-    <g class="tun" ${org}>${layer()}</g><g class="tun t2" ${org}>${layer()}</g><g class="tun t3" ${org}>${layer()}</g>`;
+  const stops=[[0,'#ffffff',.75],[.05,'#e0e7ff',.5],[.13,'#a78bfa',.38],[.4,'#4c1d95',.18],[1,'#0b1120',0]];
+  return `<defs><radialGradient id="tunG" cx="${VX}" cy="${VY}" r="240" gradientUnits="userSpaceOnUse">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>
+    ${cols.map((c,i)=>`<linearGradient id="tunS${i}"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs>
+    <rect width="300" height="300" fill="url(#tunG)"/>${fan(70,78,'tun',[1.2,2],[.6,1.1],' opacity=".7"')}${fan(22,55,'tun fast',[.7,1],[1.6,2.6])}
+    <circle cx="${VX}" cy="${VY}" r="7" fill="#ffffff" class="jcore"/><circle cx="${VX}" cy="${VY}" r="14" fill="none" stroke="#c4b5fd" stroke-opacity=".6" class="jcore"/>`;
 })();
 
 // La nave ocupa solo parte del dibujo: deja espacio alrededor (y margen para
 // naves más grandes algún día). Escala sobre el centro del lienzo de 300.
 export const SHIP_SCALE = 0.65;
-// Dónde está la nave para el dibujo: en el sistema, en órbita (capítulo de la
-// historia de un sistema), en misión (con plazo o sin él) o saltando a otro sistema.
-export const shipScene=(c=state.ship.contract)=>!c?'home':c.kind==='jump'?'jump':c.story?'orbit':'away';
-export function shipArt(){
-  const m=state.ship.modules, scene=shipScene();
-  const tot=Object.values(m).reduce((a,x)=>a+x.lv,0);
+// Dónde está la nave para el dibujo (core/card.js): en el sistema, en órbita (capítulo
+// de la historia de un sistema), en misión, saltando o en el muelle orbital (ui/dock-art.js).
+export const shipScene=(c=state.ship.contract)=>sceneOf(c);
+// Se dibuja a partir de la tarjeta de la nave (core/card.js): sin nada, la tuya, con el
+// progreso del muelle en centésimas; con la de otro miembro, la suya (ui/alliance-view.js).
+export function shipArt(V=shipCard(Date.now(),0.01)){
+  const scene=V.scene, m=Object.fromEntries(Object.entries(V.mods).map(([k,[lv,cond]])=>[k,{lv,cond}]));
+  if(scene==='refit') return refitArt(V);
+  const tot=Object.values(m).reduce((a,x)=>a+x.lv,0), where=sysPrep(sysOf(V.system),'en');
   // Todos los módulos existen desde el día uno: una nave necesita puente y
   // motores para volar. El nivel solo decide cuánto crece cada pieza.
   // El estado solo atenúa; el dato exacto lo da el panel.
   const op=k=>(0.45+0.55*m[k].cond/100).toFixed(2);
-  const pod=(k,x,y)=>{ const d=x<150?-33:33, c=x+d/2;
-    return `<g opacity="${op(k)}"><path d="M${x} ${y} L${x+d} ${y+12} L${x+d} ${y+34} L${x} ${y+28} Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.6"/><circle cx="${c}" cy="${y+22}" r="${3+m[k].lv}" fill="#0e3a4a" stroke="#4fd0e8" stroke-width="1.2"/></g>`; };
 
-  let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="Nave de nivel ${tot} de ${SHIP_LV_MAX}, ${scene==='home'?herePrep('en'):scene==='jump'?'saltando a otro sistema':scene==='orbit'?'en órbita, '+herePrep('en'):'en misión'}">
+  // El casco (ui/hull-art.js): su silueta y dónde va cada módulo.
+  const id=Object.hasOwn(HULL_ART,V.hull)?V.hull:HULL_START, H=HULL_ART[id];
+  let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="Nave ${HULLS[id].name} de nivel ${tot} de ${SHIP_LV_MAX}, ${scene==='home'?where:scene==='jump'?'saltando a otro sistema':scene==='orbit'?'en órbita, '+where:'en misión'}">
   <defs>
     <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
+    <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
     <radialGradient id="exhG"><stop offset="0" stop-color="#cffafe"/><stop offset=".4" stop-color="#22d3ee" stop-opacity=".6"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
     <radialGradient id="skyG"><stop offset="0" stop-color="#1b3a52" stop-opacity=".45"/><stop offset="1" stop-color="#1b3a52" stop-opacity="0"/></radialGradient>
   </defs>
-  <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${shipBackdrop(scene)}
+  <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${shipBackdrop(scene,V.system)}
   <g transform="translate(150 150) scale(${SHIP_SCALE}) translate(-150 -150)">`;
 
   // Cada sistema construido añade una pieza visible. Eso sí se nota, a
   // diferencia del 12 % de escala que crecía el casco antes.
-  {
-    const r=8+2*m.engines.lv;
-    // En el sistema los motores están apagados: la nave espera a que hagas algo.
-    // En el salto, a tope: la estela se alarga.
-    const big=scene==='jump'?1.65:1;
-    const exh=scene==='home'?'':`<ellipse cx="150" cy="268" rx="${r+4}" ry="${30*big}" fill="url(#exhG)"/><ellipse cx="112" cy="258" rx="${r}" ry="${22*big}" fill="url(#exhG)"/><ellipse cx="188" cy="258" rx="${r}" ry="${22*big}" fill="url(#exhG)"/>`;
-    s+=`<g opacity="${op('engines')}">${exh}
-    <path d="M104 206 L90 214 L90 246 L104 252 Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.6"/>
-    <path d="M196 206 L210 214 L210 246 L196 252 Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.6"/></g>`;
-  }
-
-  s+=`<path d="M150 34 L176 92 L184 162 L198 232 L172 254 L128 254 L102 232 L116 162 L124 92 Z" fill="url(#hullG)" stroke="#4fd0e8" stroke-width="2.2"/>
-  <path d="M150 52 L168 98 L175 162 L186 224 L168 240 L132 240 L114 224 L125 162 L132 98 Z" fill="none" stroke="#2a4c68" stroke-width="1.2"/>
-  <path d="M124 92 L176 92 M116 162 L184 162 M110 214 L190 214" stroke="#2a4c68" stroke-width="1.2"/>`;
-
-  s+=`<g opacity="${op('bridge')}"><path d="M138 62 L162 62 L168 88 L132 88 Z" fill="#0e3a4a" stroke="#7dd3fc" stroke-width="1.4"/><path d="M142 68 L158 68 L161 82 L139 82 Z" fill="#9fe7f5" fill-opacity=".3"/></g>`;
-  // El mástil arranca bajo la cabina: si sube más, el plato se dibuja sobre el cristal.
-  s+=`<g opacity="${op('comms')}"><line x1="150" y1="118" x2="150" y2="102" stroke="#4fd0e8" stroke-width="1.6"/><ellipse cx="150" cy="100" rx="${7+m.comms.lv}" ry="4" fill="#0e3a4a" stroke="#4fd0e8" stroke-width="1.3"/></g>`;
+  // En el sistema los motores están apagados: la nave espera a que hagas algo.
+  // En el salto, a tope: la estela se alarga.
+  const big=scene==='jump'?1.65:1, n1=(v)=>+v.toFixed(1);
+  const exh=scene==='home'?'':H.exh(m.engines.lv,big).map(([x,y,rx,ry,back])=>`<ellipse cx="${x}" cy="${n1(back?y+ry-ry/big:y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#exhG)"/>`).join('');
+  const eng=`<g opacity="${op('engines')}">${exh}${H.engines}</g>`;
+  s+=(H.wrap?`<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">`:'<g>')+(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'');
+  s+=`<g opacity="${op('bridge')}">${H.bridge}</g>`;
+  s+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;
   // Camarotes: un ojo de buey por litera, las de serie incluidas
-  s+=`<g opacity="${op('quarters')}"><rect x="135" y="171" width="30" height="${10+6*Math.ceil(berths()/2)}" rx="4" fill="#16273f" stroke="#3f7f96" stroke-width="1.5"/>${
-    Array.from({length:berths()},(_,i)=>`<circle cx="${143+14*(i%2)}" cy="${178+6*Math.floor(i/2)}" r="2" fill="#9fe7f5" fill-opacity=".55"/>`).join('')}</g>`;
-  s+=`<g opacity="${op('cargo')}"><rect x="131" y="124" width="38" height="${16+4*m.cargo.lv}" rx="4" fill="#16273f" stroke="#3f7f96" stroke-width="1.5"/><path d="M131 136 L169 136" stroke="#2a4c68" stroke-width="1.2"/></g>`;
-
-  return s+pod('spirit',116,110)+pod('social',184,110)+pod('craft',117,166)+pod('health',183,166)+'</g></svg>';
+  s+=`<g opacity="${op('quarters')}">${H.quarters(V.berths)}</g>`;
+  s+=`<g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
+  s+=H.pods(PODS.map(k=>m[k].lv)).map((p,i)=>`<g opacity="${op(PODS[i])}">${p}</g>`).join('');
+  return s+'</g></g></svg>';
+}
+const PODS=['spirit','social','craft','health'];   // arriba a babor, arriba a estribor, abajo a babor, abajo a estribor
+// La nave de otro miembro en la misma página que la tuya: sus degradados y recortes llevan
+// un sufijo propio, porque con el mismo id un url(#…) podría acabar en el de otra nave.
+export function shipArtFor(card,sfx){
+  const svg=shipArt(card), ids=[...new Set([...svg.matchAll(/ id="([^"]+)"/g)].map(x=>x[1]))];
+  return ids.reduce((s,id)=>s.split(`id="${id}"`).join(`id="${id}-${sfx}"`).split(`url(#${id})`).join(`url(#${id}-${sfx})`),svg);
 }
 
 export const SYS_ORDER=['bridge','engines','cargo','comms','quarters','spirit','social','craft','health'];
@@ -268,7 +277,7 @@ function paintModSheet(){
   // Mejorar: solo en el astillero, que no está abierto lejos de casa.
   const closed=yardClosed(k);
   const yard=m.lv>=5?'<p class="mono text-[11px] text-emerald-300 mt-3 text-center">Nivel máximo</p>'
-    :away?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">Para ${up?'mejorarlo':'construirlo'}, el astillero vuelve al terminar ${isJump(c)?'el salto':'la misión'}.</p>`
+    :away?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">Para ${up?'mejorarlo':'construirlo'}, el astillero vuelve al terminar ${isJump(c)?'el salto':isRefit(c)?'el cambio de casco':'la misión'}.</p>`
     :closed?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">No se mejora ${escapeHtml(herePrep('en'))}.</p>`
     :`<button type="button" data-ms-yard class="w-full mt-3 min-h-[48px] rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">${up?'Mejorar':'Construir'} en el astillero · ${fmtCost(modCost(k))} ›</button>`;
 
@@ -298,7 +307,7 @@ export function init(){
 }
 // pestañas del Sistema Madre: se recuerda la última abierta
 export const HOMEKEY='spaceship-commander:home';
-export const HOME_TABS=['yard','market','missions','crew'];
+export const HOME_TABS=['yard','market','missions','crew','dock'];   // dock: el Muelle, solo con los cascos (ui/dock-view.js)
 export let homeTab=(()=>{ try{ const t=localStorage.getItem(HOMEKEY); return HOME_TABS.includes(t)?t:'yard'; }catch{ return 'yard'; } })();
 export function showHomeTab(t,scroll=true){
   homeTab=t; try{ localStorage.setItem(HOMEKEY,t); }catch{}
@@ -306,8 +315,8 @@ export function showHomeTab(t,scroll=true){
   if(scroll) document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 export function missionLeftTxt(c){
-  const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5);
-  return h>48?`quedan ${Math.round(h/24)} días`:ms>=36e5?`quedan ${h} h`:`quedan ${Math.max(1,Math.ceil(ms/6e4))} min`;
+  const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5), m=Math.max(1,Math.ceil(ms/6e4));
+  return h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
 }
 // un material que no se compra ni se vende en este sistema
 function offSale(k,w){
@@ -321,7 +330,7 @@ function offSale(k,w){
     <div class="text-sm text-slate-400 mt-2">No se comercia ${herePrep('en')}</div>`;
   return el;
 }
-const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+export const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 export const missionEndTxt=(c)=>'hasta '+atTxt(c.endsAt);
 // Misiones sin plazo con tamaño: «media · sin plazo» y la bonificación de rapidez
 const BONUS_PCT=Math.round(SPEED_BONUS*100);
@@ -358,12 +367,13 @@ function traitList(o,live=false){
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta el ${atTxt(o.suppress.until)}</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
-// Una carta del punto de ruta: cuánto mide el tramo, cuánto cambia respecto a Directo y en
-// cuánto queda la misión, y aparte lo que hace al completarse.
+// Una carta del punto de ruta: cuánto mide el tramo, lo que da o cuesta respecto a Directo (lo
+// que acorta suma al avance; lo que alarga es más por hacer) y en cuánto queda la misión, y aparte
+// lo que hace al completarse.
 function legCard(c,k){
   const L=LEG_KINDS[k], l=c.route.legs[c.route.at];
-  const len=legLenOf(l,k), d=Math.round((len-legLenOf(l,'direct'))*2)/2, total=Math.round((c.quota-l.len+len)*2)/2;
-  const diff=d?` <span class="${d>0?'text-amber-300':'text-emerald-300'}">(${d>0?'+':'−'}${fmtEf(Math.abs(d))})</span>`:'';
+  const {len,gain}=legPlan(l,k), d=Math.round((len-legLenOf(l,'direct'))*2)/2, total=Math.round((c.quota-l.len+len)*2)/2;
+  const diff=gain?` · <span class="text-emerald-300">+${fmtEf(gain)} de avance</span>`:d>0?` · <span class="text-amber-300">${fmtEf(d)} más por hacer</span>`:'';
   return `<button data-leg="${k}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 p-2">
     <div class="font-semibold text-sm">${L.name}${k==='direct'?' <span class="mono text-[11px] font-normal text-slate-400">· si no eliges</span>':''}</div>
     <div class="mono text-[11px] text-slate-300 mt-0.5">Tramo de ${fmtEf(len)} puntos${diff} · misión de ${fmtEf(total)}</div>
@@ -372,21 +382,26 @@ function legCard(c,k){
 // Rutas por etapas (fase D): la tira de tramos y, en un punto de ruta, las cartas del siguiente.
 function routeBox(c){
   const r=c.route; if(!r) return '';
-  const n=r.legs.length;
+  const n=r.legs.length, compact=n>4;
   const strip=r.legs.map((l,i)=>{
     const cls=l.done?'border-emerald-800 text-emerald-300':i===r.at?'border-cyan-600 text-cyan-200':'border-slate-700 text-slate-400';
     // El tramo que se está eligiendo no repite nombre ni puntos: eso está en las cartas de abajo.
     const choosing=r.pick&&i===r.at;
     const name=choosing?'Por elegir ↓':l.kind?legName(l.kind):'Por decidir';
+    // Con más de 4 tramos (la larga tiene 6) no caben los nombres en un móvil: solo número y
+    // puntos, y el tramo en curso se cuenta en la línea de debajo.
+    if(compact) return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1 py-1 text-center" title="${i+1}. ${name} · ${fmtEf(l.len)} pts"><div class="mono text-[11px] truncate">${l.done?'✓':''}${i+1}</div><div class="mono text-[11px] text-slate-400">${choosing?'?':fmtEf(l.len)}</div></div>`;
     return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1.5 py-1"><div class="mono text-[11px] truncate">${l.done?'✓ ':''}${i+1}. ${name}</div><div class="mono text-[11px] text-slate-400">${choosing?'elige abajo':`${fmtEf(l.len)} pts`}</div></div>`;
   }).join('');
+  const cur=r.legs[r.at];
+  const curLine=compact?`<div class="mono text-[11px] text-slate-400 mt-1">Tramo ${r.at+1} de ${n}: ${r.pick?'<span class="text-amber-300">por elegir ↓</span>':`${cur.kind?legName(cur.kind):'Por decidir'} · ${fmtEf(cur.len)} pts`}</div>`:'';
   const cards=r.pick?`<div class="rounded-lg border border-amber-600 p-3 mt-3">
       <div class="sys-label">Punto de ruta</div>
       <div class="text-sm text-slate-300 mt-1">Elige cómo será el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo. Toca dos veces para confirmar.</div>
       <div class="mono text-[11px] text-slate-400 mt-1">Los puntos son de esfuerzo, lo que llena la barra: 1 punto = 1 tarea normal (fácil 0,5 · difícil 2).</div>
       <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>legCard(c,k)).join('')}</div>
     </div>`:'';
-  return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${cards}${eventBox(c)}`;
+  return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${curLine}${cards}${eventBox(c)}`;
 }
 // Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
 // una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
@@ -434,8 +449,8 @@ export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
 // Lo que dice la línea de estado y el chip de la cabecera: el salto no tiene puntos.
 export const jumpTxt=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
-export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
-const chipTxt=(c)=>isJump(c)?jumpTxt(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
+export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
+const chipTxt=(c)=>isJump(c)?jumpTxt(c):isRefit(c)?refitChip(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
 // repinta cada minuto el tiempo que queda, sin volver a pintar toda la pantalla
 export function paintMissionLeft(){
   const c=state.ship.contract; if(!hasDeadline(c)) return;
@@ -444,6 +459,12 @@ export function paintMissionLeft(){
     el.textContent=k==='chip'?shortLeft(c):k==='status'?statusTxt(c):`${missionLeftTxt(c)} · ${missionEndTxt(c)}`;
     if(k==='panel') el.className=`mono text-[11px] ${leftTone(c)}`;
   }
+  // en el muelle orbital, el anillo avanza con el reloj (solo se repinta si ha cambiado)
+  if(isRefit(c)&&uiMode==='ship') paintShipArt();
+}
+function paintShipArt(){
+  const art=shipArt();
+  if(art!==lastShipArt){ document.getElementById('shipArt').innerHTML=art; lastShipArt=art; }
 }
 // El salto: sin cuota ni recompensa, con barra de tiempo y sin botón de abandonar.
 function renderJump(c,el){
@@ -463,6 +484,7 @@ function renderJump(c,el){
 }
 export function renderMission(c){
   if(isJump(c)){ renderJump(c,document.getElementById('homeMission')); return; }
+  if(isRefit(c)){ renderRefit(c,document.getElementById('homeMission')); return; }
   const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid];
   const el=document.getElementById('homeMission');
   el.innerHTML=`
@@ -485,7 +507,7 @@ export function renderMission(c){
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${c.advance.due} ¢</div>`:''}
     ${routeBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''}${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${c.urgent?`<span class="text-amber-300">urgente: si falla, sin cobro y reputación dañada ${REP_DAYS} días</span>`:hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.
@@ -508,11 +530,19 @@ function groupBox(c){
 // Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación,
 // las opciones de un evento y las cartas de un punto de ruta. Guarda el contenido (puede llevar etiquetas) para devolverlo.
 // Con `keep`, el contenido se queda y el aviso se añade debajo (las cartas de ruta, para no perder sus datos).
+// Solo un botón espera confirmación a la vez: tocar otro devuelve el anterior a su estado normal,
+// y volver a él pide otra vez los dos toques.
+let armed=null;   // {bt, reset} del botón que espera el segundo toque
 function wireConfirm(bt,sure,fn,cls,keep=false){
   const label=bt.innerHTML;
-  bt.onclick=()=>{ if(bt.dataset.sure){ fn(); return; } bt.dataset.sure='1'; bt.classList.add(...cls);
+  let timer=0;
+  const reset=()=>{ clearTimeout(timer); if(armed?.bt===bt) armed=null;
+    if(bt.isConnected&&bt.dataset.sure){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } };
+  bt.onclick=()=>{ if(bt.dataset.sure){ reset(); fn(); return; }
+    if(armed&&armed.bt!==bt) armed.reset();
+    bt.dataset.sure='1'; bt.classList.add(...cls); armed={bt,reset};
     if(keep) bt.insertAdjacentHTML('beforeend',`<div class="text-sm font-semibold text-amber-300 mt-1.5">${sure}</div>`); else bt.textContent=sure;
-    setTimeout(()=>{ if(bt.isConnected){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } },3000); };
+    timer=setTimeout(reset,3000); };
 }
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 
@@ -586,8 +616,7 @@ export function renderShip(){
   const tot=Object.values(sh.modules).reduce((a,m)=>a+m.lv,0);
   document.getElementById('shipLevel').textContent=`Nv. total ${tot}/${SHIP_LV_MAX}`;
   // Solo se repinta si cambia: rehacerla en cada render reiniciaría las estrellas.
-  const art=shipArt();
-  if(art!==lastShipArt){ document.getElementById('shipArt').innerHTML=art; lastShipArt=art; }
+  paintShipArt();
   if(!shipArtRO){
     // En sm+ el recuadro es más alto que ancho y el dibujo (slice) recorta los
     // lados: el planeta se corre lo recortado para seguir asomando igual.
@@ -607,6 +636,13 @@ export function renderShip(){
   document.getElementById('homeDock').classList.toggle('hidden',away);
   document.getElementById('homeMission').classList.toggle('hidden',!away);
   if(away) renderMission(c);
+  // el Muelle: una pestaña más, solo en el Sistema Madre y con los cascos encendidos
+  const dock=dockOn(), tabs=document.getElementById('homeTabs');
+  if(homeTab==='dock'&&!dock) homeTab='yard';
+  tabs.classList.toggle('grid-cols-2',!dock); tabs.classList.toggle('grid-cols-3',dock);
+  tabs.querySelector('[data-tab="dock"]').classList.toggle('hidden',!dock);
+  if(dock&&!away) renderDock();
+  paintDockSheet();
   document.querySelectorAll('#homeTabs [data-tab]').forEach(t=>{ const on=t.dataset.tab===homeTab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showHomeTab(t.dataset.tab,false); });
   document.querySelectorAll('#homeDock [data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==homeTab));
 
@@ -640,13 +676,14 @@ export function renderShip(){
       </div>
       ${ch?`<div class="text-sm font-semibold text-violet-100 mt-1.5">${escapeHtml(ch.title)}</div>`:''}
       <div class="text-sm font-medium mt-1.5">${o.flavor}</div>
-      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${LEGS[o.size]&&!o.story?` en ${LEGS[o.size]} tramos`:''}, sin plazo${o.window?` · <span class="text-emerald-300">+${BONUS_PCT} % si llegas en ${o.window} días</span>`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
+      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${SIZES[o.size]&&!o.story?` en ${legCount(o.quota)} tramos`:''}, sin plazo${o.window?` · <span class="text-emerald-300">+${BONUS_PCT} % si llegas en ${o.window} días</span>`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
       ${THREATS[o.threat]?`<div class="mono text-[11px] text-slate-400 mt-1">Amenaza: ${THREATS[o.threat].name} · −${HIT[o.diff]||HIT.normal} % a un módulo cada noche</div>`:''}
       ${traitList(o)}
       ${ch?'':`<div class="mono text-[11px] mt-1 ${o.expiresOn<=todayStr()?'text-amber-300':'text-slate-400'}">${expiryTxt(o)}${age?` · <span class="text-emerald-300">+${Math.round(AGE_BONUS*age*100)}% por espera</span>`:''}</div>`}
       ${o.urgent?`<div class="mono text-[11px] text-amber-300 mt-1">Si fallas: sin cobro y reputación dañada ${REP_DAYS} días</div>`:''}
+      ${specFits(o)?`<div class="mono text-[11px] text-cyan-300 mt-1">Ideal para tu ${escapeHtml(HULLS[state.ship.hull].name)} · +${SPEC_PCT} % ¢</div>`:''}
       <div class="flex flex-wrap items-center gap-2 mt-2">
-        <span class="mono text-xs text-amber-300">${rewardText({mc:Math.floor(agedMc(o)*cargoMult()),mats:o.reward.mats})}</span>
+        <span class="mono text-xs text-amber-300">${rewardText({mc:Math.floor(agedMc(o)*cargoMult()*specMult(o)),mats:o.reward.mats})}</span>
         ${debt?'<button disabled class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold bg-slate-800 text-slate-500 cursor-not-allowed">Deuda pendiente</button>'
           :`<button data-offer="${o.id}" class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold ${sure?'bg-cyan-500 text-slate-950 hover:bg-cyan-400':'bg-cyan-700 hover:bg-cyan-600 text-white'}">${sure?'¿Zarpar? Confirmar':'Aceptar y zarpar'}</button>`}
       </div>`;

@@ -1,9 +1,11 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { HULLS, SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { checkContractEnd } from '../core/missions.js';
+import { refitting } from '../core/refit.js';
 import { allianceTarget, followJump, joinAlliance, jumping } from '../core/travel.js';
 import { save, state } from '../store.js';
 import { destinations, routeText, sysOf, sysPrep } from '../systems.js';
@@ -14,6 +16,7 @@ import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refresh
 import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
+import { shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
 import { toast } from './toast.js';
@@ -130,11 +133,17 @@ function lobby(invites){
 
 function alliancePanel(a){
   const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max;
-  const members=a.members.map(m=>`<li class="${row}">
-      <span class="min-w-0 flex-1 basis-24 flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
-      <span data-prog="${m.id}" class="shrink-0">${progHtml(m)}</span>
+  // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron.
+  const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship);
+    return `<li class="${row}">
+      ${card?shipThumb(card,m.id):''}
+      <span class="min-w-0 flex-1 basis-24 flex flex-col gap-1">
+        <span class="flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
+        ${card?shipLines(card):''}
+        <span data-prog="${m.id}">${progHtml(m)}</span>
+      </span>
       ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
-    </li>`).join('');
+    </li>`; }).join('');
   const pending=a.invites.length?`<div class="sys-label mt-5">Invitaciones pendientes</div>
     <ul class="mt-3 space-y-2">${a.invites.map(i=>`<li class="${row}">
       <span class="min-w-0 flex-1 basis-40"><span class="block text-sm text-slate-100 break-words">${escapeHtml(i.name)}</span><span class="mono text-[11px] text-slate-400">invitación de ${escapeHtml(i.invitedBy)}</span></span>
@@ -206,6 +215,7 @@ function inviteRoute(i){
 }
 function acceptBtn(i){
   if(TRAVEL_ON&&jumping()) return `<span class="mono text-[11px] text-slate-400">Estás saltando: podrás unirte al llegar</span>`;
+  if(TRAVEL_ON&&refitting()) return `<span class="mono text-[11px] text-slate-400">Tu nave está en el muelle orbital: podrás unirte cuando salga</span>`;
   const label=TRAVEL_ON&&joinWarn(allianceTarget(i))?'Unirme y zarpar':'Unirme';
   return `<button type="button" data-ally="accept" data-id="${i.allianceId}" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-medium">${label}</button>`;
 }
@@ -245,11 +255,11 @@ function tripPanel(a){
       <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-semibold text-slate-100">${escapeHtml(d.art+d.name)}</span>
         <span class="mono text-[11px] text-slate-400">salto de ${plural(d.days||sysOf(a.system).days||1,'día','días')}</span>
         ${d.desc?`<span class="block text-[13px] text-slate-300 mt-1">${escapeHtml(d.desc)}</span>`:''}</span>
-      ${jumping()?'':confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}
+      ${jumping()||refitting()?'':confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}
     </li>`).join('');
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
-      <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
+      <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
       <ul class="mt-3 space-y-2">${cards}</ul>
     </section>`;
 }
@@ -266,14 +276,14 @@ function storyPanel(a){
   if(!total) return '';
   const done=a.story?.[a.system]||0, n=done+1;
   if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p></section>`;
-  const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping();
+  const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping(), dock=refitting();
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: ${escapeHtml(ch.title)}</h3>${finaleTag(a.system,n)}</div>
       <p class="text-sm text-slate-300 mt-1">${escapeHtml(ch.flavor)}</p>
       <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(a.system,n)}</p>
       <div class="flex flex-wrap items-center gap-2 mt-3">
-        ${away?'<span class="mono text-[11px] text-slate-400">Podrás proponerlo cuando llegues.</span>':confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
+        ${away||dock?`<span class="mono text-[11px] text-slate-400">${dock?'Podrás proponerlo cuando tu nave salga del muelle orbital.':'Podrás proponerlo cuando llegues.'}</span>`:confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
       </div>
       <p class="text-slate-400 text-xs mt-3">Los capítulos son de toda la alianza: se votan como un viaje y los que dicen que sí reúnen una sola cuota entre todos. Quien no va sigue en la alianza, y la historia avanza para todos.</p>
     </section>`;
@@ -357,6 +367,19 @@ function afterJoin(){
   else if(state.ship.trip!==had) save();
 }
 
+// La nave de un miembro: el dibujo, como lo ve su dueño, en pequeño. Solo se mira: tocarla no hace nada.
+function shipThumb(card,id){
+  return `<span class="shrink-0 overflow-hidden rounded-[10px] bg-[#0b1322]" style="width:76px;height:76px" aria-hidden="true">${shipArtFor(card,'m'+String(id).replace(/[^\w-]/g,''))}</span>`;
+}
+// El nombre de la nave y su casco, y dónde está: sin progreso ni tiempos.
+const WHERE={home:['text-emerald-300','bg-emerald-400'],away:['text-cyan-200','bg-cyan-400'],refit:['text-cyan-200','bg-cyan-400'],jump:['text-violet-300','bg-violet-400'],orbit:['text-violet-300','bg-violet-400']};
+function shipLines(card){
+  const r=card.refit, hull=r?(r.back?`${HULLS[r.to].name} → ${HULLS[r.from].name}`:`${HULLS[r.from].name} → ${HULLS[r.to].name}`):HULLS[card.hull].name;
+  const where={home:()=>{ const t=sysPrep(sysOf(card.system),'en'); return t[0].toUpperCase()+t.slice(1); },away:()=>'En misión',orbit:()=>'En un capítulo de la historia',
+    jump:()=>'Saltando '+sysPrep(sysOf(card.to),'a'),refit:()=>'En el muelle orbital'}[card.scene](), [tc,dc]=WHERE[card.scene];
+  return `<span class="mono text-[11px] text-slate-400 break-words">${card.name?`${escapeHtml(card.name)} (${escapeHtml(hull)})`:escapeHtml(hull)}</span>
+        <span class="flex items-center gap-1.5 mono text-[11px] ${tc}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dc}" aria-hidden="true"></span>${escapeHtml(where)}</span>`;
+}
 // El día de cada uno: solo el porcentaje. Si lo publicado no es de hoy, aún no ha abierto el juego.
 function progHtml(m){
   const p=m.progress;
@@ -463,6 +486,8 @@ export function init(){
     if(a==='no'){ ui.confirm=null; return renderAlliance(); }
     if(a==='yes'){
       const k=ui.confirm||'';
+      // con la nave en el muelle orbital no se abren votaciones (docs/plan-naves.md)
+      if((k.startsWith('trip:')||k==='chapter')&&refitting()){ ui.confirm=null; toast('Tu nave está en el muelle orbital: podrás proponerlo cuando salga'); return renderAlliance(); }
       if(k==='leave'){ if(await act('/leave',null,'Has salido de la alianza')){ resetSearch(); if(leftAlliance()){ save(); render(); } } }
       else if(k==='disband'){ if(await act('/disband',null,'Alianza disuelta')) resetSearch(); }
       else if(k.startsWith('kick:')) await act('/kick',{userId:k.slice(5)},'Expulsado de la alianza');

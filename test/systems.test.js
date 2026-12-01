@@ -107,14 +107,16 @@ test('con una misión normal en curso no estás atracado', () => {
   assert.equal(docked(), false);
 });
 
-/* ---------- Los sistemas de destino (cerrados mientras TRAVEL_ON sea false) ---------- */
+/* ---------- Los sistemas de destino ---------- */
 const OTHERS = Object.values(SYSTEMS).filter((s) => s.id !== HOME && s.id !== 'prueba');
 const TOPICS = new Set(SYSTEMS[HOME].missions.map((m) => m.topic));
 
-test('hay cuatro sistemas de destino, y con los viajes cerrados no se puede ir a ninguno', () => {
+test('hay cuatro sistemas de destino, y con los viajes abiertos se va a todos desde el Sistema Madre', () => {
   assert.deepEqual(OTHERS.map((s) => s.id), ['zeta', 'umbral', 'canopo', 'betelgeuse']);
-  assert.equal(TRAVEL_ON, false);
-  assert.deepEqual(destinations(HOME), []);
+  assert.equal(TRAVEL_ON, true);
+  assert.deepEqual(destinations(HOME).map((s) => s.id).filter((id) => id !== 'prueba'), OTHERS.map((s) => s.id));
+  // desde cualquier otro, solo se vuelve al Sistema Madre
+  for (const s of OTHERS) assert.deepEqual(destinations(s.id).map((d) => d.id), [HOME]);
 });
 
 test('cada ficha es válida', () => {

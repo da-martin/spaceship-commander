@@ -1,0 +1,172 @@
+// Cascos (docs/plan-naves.md): catálogo, partida, desbloqueo, precio, cuándo se puede cambiar (fase 1) y especialidad (fase 6).
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { HULLS, HULL_START, RANKS, SIZES } from '../public/js/config.js';
+import { MISSIONS } from '../public/js/missions.js';
+import { SYSTEMS } from '../public/js/systems.js';
+import { normShip } from '../public/js/store.js';
+import { hullLock, hullOf, hullQuote, hullUnlocked, refitBlock, REFIT_WHY, specFits, specMult, specTxt } from '../public/js/core/hulls.js';
+import { addEffort } from '../public/js/core/ship.js';
+import { clock, seed, fresh, restore } from './helpers.js';
+
+beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
+afterEach(restore);
+
+const fragata = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
+const finish = (s, sys) => { s.ship.story[sys] = SYSTEMS[sys].story.length; };
+
+test('el catálogo apunta a rangos, sistemas, tamaños y temas que existen', () => {
+  const topics = new Set(MISSIONS.map((m) => m.topic));
+  assert.deepEqual(Object.keys(HULLS), ['faro', 'halcon', 'sombra', 'halo', 'bastion', 'tridente', 'arca']);
+  assert.equal(HULLS[HULL_START].unlock, undefined);
+  for (const [id, h] of Object.entries(HULLS)) {
+    if (id === HULL_START) continue;
+    if (h.unlock.rank) assert.ok(RANKS.some((r) => r[0] === h.unlock.rank), id);
+    else assert.ok(SYSTEMS[h.unlock.story]?.story.length > 0, id);
+    assert.ok(h.mc > 0, id);
+    if (h.spec.size) assert.ok(SIZES[h.spec.size], id);
+    else for (const t of h.spec.topics) assert.ok(topics.has(t), `${id}: ${t}`);
+  }
+  // los cuatro de temas se reparten los ocho temas, sin repetir
+  const used = Object.values(HULLS).flatMap((h) => h.spec?.topics || []);
+  assert.equal(used.length, 8);
+  assert.deepEqual(new Set(used), topics);
+});
+
+test('una partida nueva lleva el Faro, y las antiguas también', () => {
+  const s = fresh();
+  assert.equal(s.ship.hull, 'faro');
+  assert.deepEqual(s.ship.hulls, { faro: { worn: true } });
+  assert.equal(hullOf().name, 'Faro');
+  const old = normShip({ modules: {} });
+  assert.equal(old.hull, 'faro');
+  assert.deepEqual(old.hulls, { faro: { worn: true } });
+});
+
+test('la partida guarda los cascos pagados y llevados, y limpia lo que no vale', () => {
+  const s = normShip({ hull: 'halcon', hulls: { sombra: {}, halo: { worn: true }, nave: { worn: true }, arca: true } });
+  assert.equal(s.hull, 'halcon');
+  assert.deepEqual(s.hulls, { faro: { worn: true }, halcon: { worn: true }, sombra: { worn: false }, halo: { worn: true }, arca: { worn: false } });
+  assert.equal(normShip({ hull: 'nave' }).hull, 'faro');
+  assert.equal(normShip({ hull: 'toString' }).hull, 'faro');
+  assert.deepEqual(normShip({ hulls: { faro: { worn: false } } }).hulls, { faro: { worn: true } });
+});
+
+test('Halcón y Sombra se desbloquean al llegar a Capitán de fragata', () => {
+  const s = fresh();
+  s.cmd.xp = fragata - 340;
+  assert.deepEqual(hullLock('halcon'), { kind: 'rank', rank: 'Capitán de fragata', need: 340 });
+  assert.equal(hullUnlocked('sombra'), false);
+  s.cmd.xp = fragata;
+  assert.equal(hullLock('halcon'), null);
+  assert.equal(hullUnlocked('sombra'), true);
+  // uno ya pagado no se vuelve a bloquear si bajan los méritos
+  s.ship.hulls.halcon = { worn: false };
+  s.cmd.xp = 0;
+  assert.equal(hullUnlocked('halcon'), true);
+  assert.equal(hullUnlocked('sombra'), false);
+});
+
+test('los de historia se desbloquean al acabar la de su sistema', () => {
+  const s = fresh();
+  assert.deepEqual(hullLock('bastion'), { kind: 'story', system: 'canopo' });
+  s.ship.story.canopo = SYSTEMS.canopo.story.length - 1;
+  assert.equal(hullUnlocked('bastion'), false);
+  finish(s, 'canopo');
+  assert.equal(hullUnlocked('bastion'), true);
+  assert.equal(hullUnlocked('halo'), false);
+  assert.equal(hullUnlocked('faro'), true);
+  assert.equal(hullUnlocked('nave'), false);
+});
+
+test('precio y tiempo: primer montaje, sin estrenar y ya llevado', () => {
+  const s = fresh();
+  assert.equal(hullQuote('faro'), null);   // es el que llevas
+  assert.deepEqual(hullQuote('halcon'), { mc: 800, hours: 48, first: true });
+  assert.deepEqual(hullQuote('arca'), { mc: 1500, hours: 48, first: true });
+  s.ship.hulls.halcon = { worn: false };   // pagado, se canceló su primer montaje
+  assert.deepEqual(hullQuote('halcon'), { mc: 150, hours: 48, first: true });
+  s.ship.hulls.halcon.worn = true;
+  assert.deepEqual(hullQuote('halcon'), { mc: 150, hours: 24, first: false });
+  s.ship.hull = 'halcon';
+  assert.deepEqual(hullQuote('faro'), { mc: 150, hours: 24, first: false });
+  assert.equal(hullQuote('nave'), null);
+});
+
+test('el Taller abarata el cambio de casco', () => {
+  fresh({ modules: { craft: { lv: 2, cond: 100 } } });   // −20 %
+  assert.deepEqual(hullQuote('halcon'), { mc: 640, hours: 48, first: true });
+  fresh({ modules: { craft: { lv: 2, cond: 50 } } });    // dañado: −10 %
+  assert.equal(hullQuote('arca').mc, 1350);
+});
+
+test('solo se empieza en el Sistema Madre, sin contrato, sin votación y con ¢', () => {
+  const s = fresh({ wallet: { mc: 1000 } });
+  s.cmd.xp = fragata;
+  assert.equal(refitBlock('halcon'), null);
+  assert.equal(refitBlock('faro'), 'current');
+  assert.equal(refitBlock('halo'), 'locked');
+  assert.equal(refitBlock('nave'), 'unknown');
+  assert.equal(refitBlock('halcon', { voting: true }), 'voting');
+  s.ship.contract = { id: 'c', kind: 'open', quota: 20, progress: 0 };
+  assert.equal(refitBlock('halcon'), 'busy');
+  s.ship.contract = null;
+  s.ship.system = 'canopo';
+  assert.equal(refitBlock('halcon'), 'away');
+  s.ship.system = 'madre';
+  s.wallet.mc = 799;
+  assert.equal(refitBlock('halcon'), 'funds');
+  s.ship.hulls.halcon = { worn: false };   // ya pagado: solo 150
+  assert.equal(refitBlock('halcon'), null);
+  for (const k of ['unknown', 'current', 'locked', 'away', 'busy', 'voting', 'funds']) assert.ok(REFIT_WHY[k], k);
+});
+
+/* ---------- especialidad (fase 6) ---------- */
+
+const mission = (over = {}) => ({
+  id: 'o1', kind: 'open', mid: 'exp-nebulosa', topic: 'Exploración', flavor: 'x', diff: 'normal', size: 'mid', window: 4, quota: 10, progress: 0,
+  reward: { mc: 500, mats: {} }, urgent: false, postedOn: '2026-11-10',
+  acceptedOn: '2026-11-10', acceptedAt: new Date('2026-11-10T10:00:00').getTime(), ...over,
+});
+
+test('cada casco tiene su especialidad: un tamaño o dos temas, y el Faro ninguna', () => {
+  fresh();
+  const fits = (id, o) => specFits(mission(o), id);
+  assert.equal(fits('faro', {}), false);
+  assert.equal(fits('halcon', { size: 'short' }), true);
+  assert.equal(fits('halcon', { size: 'mid' }), false);
+  assert.equal(fits('arca', { size: 'long' }), true);
+  assert.equal(fits('halo', { topic: 'Exploración' }), true);
+  assert.equal(fits('halo', { topic: 'Minería' }), true);
+  assert.equal(fits('halo', { topic: 'Rescate' }), false);
+  assert.equal(fits('sombra', { topic: 'Reconocimiento' }), true);
+  assert.equal(fits('sombra', { topic: 'Patrulla' }), true);
+  assert.equal(fits('bastion', { topic: 'Chárter' }), true);
+  assert.equal(fits('bastion', { topic: 'Transporte' }), true);
+  assert.equal(fits('tridente', { topic: 'Rescate' }), true);
+  assert.equal(fits('tridente', { topic: 'Escolta' }), true);
+  // las urgentes (con plazo) y los capítulos de historia no cuentan
+  assert.equal(fits('halo', { kind: 'run', size: undefined, days: 3 }), false);
+  assert.equal(fits('halo', { story: true }), false);
+  assert.equal(specTxt('faro'), 'Todoterreno');
+  assert.equal(specTxt('halcon'), 'Misiones cortas · +8 % ¢');
+  assert.equal(specTxt('arca'), 'Misiones largas · +8 % ¢');
+  assert.equal(specTxt('halo'), 'Exploración y Minería · +8 % ¢');
+});
+
+test('al cobrar una misión de la especialidad, +8 % de ¢ y una línea en el informe', () => {
+  const s = fresh();
+  s.ship.hull = 'halo'; s.ship.hulls.halo = { worn: true };
+  assert.equal(specMult(mission()), 1.08);
+  s.ship.contract = mission();
+  addEffort(10, '2026-11-14');
+  assert.equal(s.wallet.mc, 540);
+  const e = s.ship.log.at(-1);
+  assert.ok(e.lines.includes('Especialidad del Halo: +8 % de ¢'), e.lines.join(' | '));
+  // la misma misión con el Faro: sin bonificación
+  const t = fresh();
+  t.ship.contract = mission();
+  addEffort(10, '2026-11-14');
+  assert.equal(t.wallet.mc, 500);
+  assert.ok(!t.ship.log.at(-1).lines.some((l) => l.startsWith('Especialidad')));
+});

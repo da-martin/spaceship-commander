@@ -30,7 +30,7 @@ El Sistema Madre también tiene ficha, con el catálogo de `missions.js`. Cada u
 
 **El Sistema Madre es el centro** (`canJump`): desde él se puede viajar a cualquier sistema, y desde cualquier otro solo se vuelve a él. Los días de salto de cada sistema son su distancia al Sistema Madre; para ir de uno a otro hay que hacer dos viajes.
 
-**Los viajes están cerrados** mientras `TRAVEL_ON` (en `config.js`) sea `false`: `destinations()` no ofrece ningún destino. La interfaz de viajes, cuando exista, tiene que pasar por ahí.
+**Los viajes se abren y se cierran** con `TRAVEL_ON` (en `config.js`): con `false`, `destinations()` no ofrece ningún destino. La interfaz de viajes pasa por ahí. Están abiertos desde diciembre de 2026.
 
 - `priceOf(k, día)` multiplica por `market[k]` del sistema en el que estás, antes de redondear; `onSale(k)` dice si allí se comercia.
 - `yardMult()` incluye `yard.mult`, así que afecta a mejoras y reparaciones; `yardClosed(k)` dice si el módulo está cerrado allí.
@@ -253,7 +253,7 @@ En el cliente:
 5. **Contenido** (escrito, sin activar): los cuatro sistemas de destino con su ficha, su catálogo y su historia; los capítulos llegan al tablón desde la fase 3 (hasta que la fase 6 los pase a la alianza).
 6. **Capítulos en grupo** (hecha, oculta): la migración `0010`, las rutas y `settle` de capítulos en el servidor (`src/alliance.js`); en el cliente `core/chapters.js` (`followChapter`, `pointsToSend`), el envío de tus puntos tras cada guardado (`syncChapter`, en la vista de alianza), la vista de alianza, los avisos del chat, el panel de misión con la barra compartida, la tarjeta del capítulo en el tablón y abandonar; y los tests (`test/chapters.test.js` y `test/group-chapters.test.js`). Los puntos no necesitan cola: son el avance del contrato, y se envía el total cuando no coincide con lo que sabe el servidor.
 
-Para abrir los viajes hacen falta las migraciones `0009` y `0010` aplicadas y dos interruptores: `TRAVEL_ON` a `true` en `config.js` y la variable `TRAVEL_ON` a `"1"` en el Worker (`vars` en `wrangler.jsonc`). Entonces tocará anunciarlo en las novedades.
+Los viajes están abiertos: las migraciones `0009` y `0010` están aplicadas, `TRAVEL_ON` vale `true` en `config.js` y `"1"` en el Worker (`vars` en `wrangler.jsonc`), y la novedad `travel-2026-12` lo anuncia. Para cerrarlos otra vez, se apagan los dos interruptores.
 
 ## Decidido
 

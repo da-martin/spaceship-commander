@@ -7,7 +7,7 @@
  * SEEN_MS). Cada suscripción va ligada a la sesión con la que se creó: al
  * cerrarla o caducar, ese dispositivo deja de recibir avisos.
  *
- * Sin las claves VAPID (src/lib/webpush.js) o sin la migración 0011, las rutas
+ * Sin las claves VAPID (src/lib/webpush.js) o sin la migración 0012, las rutas
  * responden 503 y el chat funciona igual, sin avisos.
  */
 import { json, readBody, str } from './lib/http.js';
@@ -21,7 +21,7 @@ const BODY_MAX = 120;                // caracteres del texto de la notificación
 
 const fail = (error, status = 400) => json({ error }, status);
 
-// ¿Está aplicada la migración 0011? Una vez lista, no se vuelve a mirar.
+// ¿Está aplicada la migración 0012? Una vez lista, no se vuelve a mirar.
 const ready = new WeakSet();
 export async function pushReady(env) {
   if (ready.has(env.DB)) return true;

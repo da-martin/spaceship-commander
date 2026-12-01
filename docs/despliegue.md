@@ -320,7 +320,7 @@ abrirlos, además de `TRAVEL_ON` en `public/js/config.js`, se añade en
 
 Avisan en el móvil o en el ordenador, con la app cerrada, cuando alguien escribe
 en el chat de la alianza o propone un viaje o un capítulo (detalle en
-docs/plan-notificaciones.md). Necesitan la migración `0011_push.sql` y un par de
+docs/plan-notificaciones.md). Necesitan la migración `0012_push.sql` y un par de
 claves VAPID, que identifican al Worker ante los servicios de avisos de Google,
 Apple y Mozilla. Una sola vez:
 
@@ -330,10 +330,11 @@ node scripts/vapid-keys.mjs              # imprime las dos claves; guarda la pri
 npx wrangler secret put VAPID_PRIVATE_KEY
 ```
 
-y en `wrangler.jsonc`, junto a las demás variables:
+y en `wrangler.jsonc`, dentro del bloque `vars` que ya existe (un segundo
+`vars` pisaría al primero y se perdería `TRAVEL_ON`):
 
 ```jsonc
-"vars": { "VAPID_PUBLIC_KEY": "B…", "VAPID_SUBJECT": "mailto:tu-correo@ejemplo.com" }
+"vars": { "TRAVEL_ON": "1", "VAPID_PUBLIC_KEY": "B…", "VAPID_SUBJECT": "mailto:tu-correo@ejemplo.com" }
 ```
 
 `VAPID_SUBJECT` es un contacto que exigen los servicios de avisos por si el

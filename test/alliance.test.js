@@ -285,9 +285,39 @@ test('progreso: cada uno publica el suyo y lo ven los demás; solo día y porcen
   await luis.post('/progress', { day: '2026-11-16', pct: null });       // hoy no tenía nada
   assert.deepEqual(await progressOf(luis), { Ana: { day: '2026-11-16', pct: 60 }, Luis: { day: '2026-11-16', pct: null } });
   const cols = env.DB.raw.prepare('PRAGMA table_info(alliance_members)').all().map((c) => c.name);
-  // chat_seen_at (0011) solo decide si se avisa por push: nunca sale en la foto.
-  assert.deepEqual(cols, ['user_id', 'alliance_id', 'joined_at', 'last_read_id', 'progress_day', 'progress_pct', 'chat_seen_at']);
+  // chat_seen_at (0012) solo decide si se avisa por push: nunca sale en la foto.
+  assert.deepEqual(cols, ['user_id', 'alliance_id', 'joined_at', 'last_read_id', 'progress_day', 'progress_pct', 'ship', 'chat_seen_at']);
   assert.ok(!JSON.stringify(await luis.get()).includes('chat_seen'));
+});
+
+// La tarjeta de la nave (core/card.js): lo justo para dibujarla y decir dónde está.
+const card = (over = {}) => ({ name: 'Rocinante', hull: 'faro', system: 'madre', scene: 'home', berths: 3,
+  mods: { bridge: [2, 100], engines: [3, 80] }, ...over });
+const shipOf = async (viewer) => Object.fromEntries((await viewer.get()).alliance.members.map((m) => [m.name, m.ship]));
+
+test('nave: cada uno publica su tarjeta y la ven los demás; solo las claves que se esperan', async () => {
+  const ana = player('Ana'), luis = player('Luis');
+  await allianceOf(ana, luis);
+  assert.deepEqual(await shipOf(luis), { Ana: null, Luis: null });
+  assert.equal((await ana.post('/ship', { ship: card({ secret: 'no', quota: 40 }) })).ok, true);
+  await luis.post('/ship', { ship: card({ name: '', hull: 'sombra', scene: 'refit', refit: { from: 'faro', to: 'sombra', back: false, p: 0.6, was: 0, endsAt: 1 } }) });
+  const seen = await shipOf(ana);
+  assert.deepEqual(seen.Ana, card());   // sin las claves de más
+  assert.deepEqual(seen.Luis.refit, { from: 'faro', to: 'sombra', back: false, p: 0.6, was: 0 });
+  await ana.post('/ship', { ship: card({ scene: 'jump', to: 'canopo' }) });
+  assert.equal((await shipOf(luis)).Ana.to, 'canopo');
+  await ana.post('/ship', { ship: null });
+  assert.equal((await shipOf(luis)).Ana, null);
+});
+
+test('nave: datos inválidos o sin alianza', async () => {
+  const ana = player('Ana'), luis = player('Luis');
+  await allianceOf(ana);
+  for (const bad of [undefined, 'x', [], card({ scene: 'x' }), card({ hull: 'Faro!' }), card({ name: 'x'.repeat(21) }), card({ berths: 1.5 }),
+    card({ mods: { bridge: [6, 100] } }), card({ mods: { bridge: [1] } }), card({ mods: [] }), card({ scene: 'jump' }),
+    card({ scene: 'refit', refit: { from: 'faro', to: 'halo', back: false, p: 2, was: 0 } }), card({ scene: 'refit' })])
+    assert.equal((await ana.post('/ship', { ship: bad })).error, 'bad_request', JSON.stringify(bad));
+  assert.equal((await luis.post('/ship', { ship: card() })).error, 'no_alliance');
 });
 
 test('progreso: dejar de compartir lo borra, y al salir de la alianza no queda', async () => {

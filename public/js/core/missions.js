@@ -1,10 +1,13 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { logShip } from './log.js';
 import { addW, perk, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRate, wear } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
+import { specMult } from './hulls.js';
+import { hullBlock, hullHit, hullSays } from './voice.js';
+import { finishRefit, isRefit, tellRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
 import { MISSIONS } from '../missions.js';
@@ -22,8 +25,11 @@ export function missionStory(c,kind){
 // `fast`: llegó dentro de los días de la bonificación de rapidez (+SPEED_BONUS de ¢)
 export function finishContract(frac,fast=false){
   const c=state.ship.contract; if(!c) return null;
-  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*(1+perk('navigator'))*(fast?1+SPEED_BONUS:1)),mats:{}};
+  // la especialidad del casco (docs/plan-naves.md): +HULL_SPEC en las misiones de su tamaño o sus temas
+  const spec=specMult(c);
+  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*(1+perk('navigator'))*(fast?1+SPEED_BONUS:1)*spec),mats:{}};
   if(fast) p.fast=true;
+  if(spec>1) p.spec=state.ship.hull;
   // Anticipo: se descuenta de lo que se cobra; lo que no llegue, del monedero (settleAdvance)
   const due=c.advance?.due||0, back=Math.min(due,p.mc);
   p.mc-=back;
@@ -181,6 +187,8 @@ export const slotsUsed=(b=state.ship.board)=>b.offers.filter(o=>!o.story).length
 export function onAccepted(c){
   const m=c?.story&&MISSION_BY_ID[c.mid];
   if(m) logShip({kind:'mission',tone:'info',title:`Capítulo ${m.chapter}: ${m.title}`,story:m.brief||null});
+  // la frase del casco al zarpar, en la bitácora sin aviso (el botón ya avisa)
+  else if(c) logShip({kind:'mission',tone:'info',title:`Zarpas: misión ${c.topic}`,lines:[hullSays('leave')].filter(Boolean),seen:true,read:true});
 }
 // El contrato que sale de aceptar una oferta. Con plazo, cada día son 24 h desde ahora.
 // Sin plazo, `bonusAt` es hasta cuándo cuenta la bonificación de rapidez.
@@ -210,7 +218,8 @@ export function tickBoard(){
   // Congelado hasta la Antena. Vaciar sigAt en cada tick es lo que evita que al
   // desbloquear se reproduzcan los días acumulados y entren varias de golpe:
   // la primera llamada tras abrirlo cae en la rama de «primera vez» de abajo.
-  if(!missionsUnlocked()||isJump(state.ship.contract)){ b.sigAt=null; return; }   // también durante el salto
+  const c=state.ship.contract;
+  if(!missionsUnlocked()||(c&&!hasQuota(c))){ b.sigAt=null; return; }   // también durante el salto y en el muelle orbital
   if(!b.sigAt){ b.sigAt=now; b.signal=1; }   // primera vez: una transmisión al momento
   let at=Math.min(now,Math.max(b.sigAt,now-7*864e5));
   for(;;){
@@ -245,10 +254,11 @@ export function failUrgent(until){ damageRep(until); state.cmd.stats.urgentFails
 export function checkContractEnd(){
   const sh=state.ship, c=sh.contract;
   if(isJump(c)){ tellJump(); if(!arrive()) return false; tickBoard(); return true; }   // el salto: fragmentos diarios y llegada
+  if(isRefit(c)){ tellRefit(); if(!finishRefit()) return false; tickBoard(); return true; }   // el muelle orbital, igual
   if(!c||!hasDeadline(c)||Date.now()<c.endsAt) return false;
   if(c.urgent) failUrgent(addDays(c.endsOn,REP_DAYS));   // la reputación cae desde el día siguiente al plazo
   tickBoard();
-  const home=['De vuelta '+herePrep('en'),returnHome()].filter(Boolean);
+  const home=['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean);
   if(c.urgent){
     missionCrewXp(c,true);
     sh.contract=null;
@@ -280,11 +290,11 @@ export function missionNight(day){
   if(sh.armed){
     sh.armed=false; sh.readyOn=addDays(day,SHIELD_GAP+1); c.blocked++;
     logShip({kind:'mission',tone:'info',title:`Escudo: impacto${heavy?' fuerte':''} bloqueado`,
-      lines:[pick(T.blocks),`Vuelve a estar listo el ${fDate(sh.readyOn)}.`]});
+      lines:[hullBlock(c.threat,T.blocks),`Vuelve a estar listo el ${fDate(sh.readyOn)}.`]});
     return;
   }
   c.hits++;
-  const w=wear({},hitOf(c,heavy)), lines=[w?pick(T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
+  const w=wear({},hitOf(c,heavy)), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
   // Saqueadores: el impacto se lleva 1 material de la recompensa
   const loot=traitOn(c,'looters',at)&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
   if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; lines.push(`Los saqueadores se llevan 1 ${RES[k].sym} ${RES[k].name} de la recompensa.`); }

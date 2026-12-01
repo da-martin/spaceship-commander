@@ -114,7 +114,7 @@ test('rutas: sin sesión 401; sin claves VAPID o sin migrar, 503', async () => {
   assert.equal((await ana.api('GET', '/api/push/key')).status, 503);
   assert.equal((await ana.api('POST', '/api/push/subscribe', sub(await browser()))).status, 503);
 
-  const old = server(await vapidKeys(), ['0011']);
+  const old = server(await vapidKeys(), ['0012']);
   assert.equal((await old.player('Ana').api('GET', '/api/push/key')).error, 'not_ready');
 });
 
@@ -235,8 +235,8 @@ test('chat: si falla el servicio de avisos, el mensaje se envía igual', async (
   assert.equal((await luis.get('/messages')).messages.at(-1).body, 'hola');
 });
 
-test('sin claves VAPID ni migración 0011, el chat funciona igual y no sale nada', async () => {
-  for (const s of [server(), server(await vapidKeys(), ['0011'])]) {
+test('sin claves VAPID ni migración 0012, el chat funciona igual y no sale nada', async () => {
+  for (const s of [server(), server(await vapidKeys(), ['0012'])]) {
     const ana = s.player('Ana'), luis = s.player('Luis');
     await s.allianceOf(ana, luis);
     assert.equal((await ana.post('/messages', { body: 'hola' })).status, 201);

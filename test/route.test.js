@@ -1,9 +1,9 @@
 // Rutas por etapas (docs/plan-misiones-rutas.md, fase D1): tramos, puntos de ruta y cartas.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEG_KINDS, LEG_MATS, LEGS } from '../public/js/config.js';
+import { LEG_KINDS, LEG_MATS, SIZES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
-import { legCards, newRoute, pickLeg } from '../public/js/core/route.js';
+import { legCards, legCount, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -16,14 +16,20 @@ const accept = (over = {}) => contractFrom({ id: 'm1', kind: 'open', mid: 'esc-m
   reward: { mc: 360, mats: {} }, urgent: false, postedOn: '2026-11-14', threat: 'pirates', ...over });
 const go = (n) => addEffort(n, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
 
-test('tramos por tamaño: el primero directo y la cuota es su suma', () => {
+test('tramos de 10 puntos: el primero directo y la cuota es su suma', () => {
   fresh();
-  for (const [size, n] of Object.entries(LEGS)) {
-    const quota = { short: 15, mid: 30, long: 60 }[size], r = newRoute({ size, quota });
-    assert.equal(r.legs.length, n, size);
+  assert.deepEqual(Object.values(SIZES).map((S) => legCount(S.pts)), [2, 4, 6]);
+  for (const [size, S] of Object.entries(SIZES)) {
+    const r = newRoute({ size, quota: S.pts });
+    assert.equal(r.legs.length, S.pts / 10, size);
+    assert.ok(r.legs.every((l) => l.len === 10 && l.base === 10), size);
     assert.equal(r.legs[0].kind, 'direct');
     assert.ok(r.legs.slice(1).every((l) => l.kind === null));
-    assert.equal(r.legs.reduce((a, l) => a + l.len, 0), quota, size);
+  }
+  // ofertas de antes del cambio: la cuota no es múltiplo de 10, pero los tramos suman la cuota exacta
+  for (const [quota, lens] of [[15, [7.5, 7.5]], [30, [10, 10, 10]], [45, [9, 9, 9, 9, 9]]]) {
+    const r = newRoute({ size: 'mid', quota });
+    assert.deepEqual(r.legs.map((l) => l.len), lens, String(quota));
   }
 });
 
@@ -54,15 +60,30 @@ test('al acabar un tramo llega el punto de ruta, y lo que sobra ya cuenta para e
   assert.ok(s.ship.log.some((e) => e.title === 'Tramo 1 de 3 completado'));
 });
 
-test('la maniobra arriesgada acorta el tramo y la misión, y el próximo impacto será fuerte', () => {
+test('la maniobra arriesgada suma al avance lo que acorta, y el próximo impacto será fuerte', () => {
   const s = fresh();
   s.ship.contract = { ...accept(), heavy: false };
   go(10);
   s.ship.contract.route.pick = ['direct', 'short', 'mine'];
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'short'), { len: 10, gain: 2 });
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 12, gain: 0 });
   assert.equal(pickLeg('short'), true);
   const c = s.ship.contract;
-  assert.deepEqual([c.route.legs[1].len, c.quota, c.heavy, c.route.pick], [7, 27, true, null]);
+  // el tramo mide como Directo y la misión sigue en 30: los 2 puntos van al avance
+  assert.deepEqual([c.route.legs[1].len, c.route.legs[1].gain, c.quota, c.progress, c.heavy, c.route.pick], [10, 2, 30, 12, true, null]);
   assert.equal(pickLeg('mine'), false);   // ya elegido
+});
+
+test('un tramo elegido con reglas de antes conserva su largo si un evento lo alarga', (t) => {
+  const s = fresh();
+  s.ship.contract = accept();
+  go(10);
+  const c = s.ship.contract;
+  c.route.legs[1] = { ...c.route.legs[1], kind: 'short', len: 7 };   // sin `gain`: reglas de antes
+  c.quota = 27;
+  c.route.event = { id: 'plasma', at: 1 };
+  t.mock.method(Math, 'random', () => 0.9); resolveEvent(1);   // sale mal: +1
+  assert.deepEqual([c.route.legs[1].len, c.quota, c.progress], [8, 28, 10]);
 });
 
 test('el yacimiento da sus materiales al completarse, una sola vez aunque se deshaga y se rehaga', () => {
@@ -70,7 +91,7 @@ test('el yacimiento da sus materiales al completarse, una sola vez aunque se des
   s.ship.contract = accept();
   go(10);
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
-  pickLeg('mine');   // 13 puntos: acaba en 23
+  pickLeg('mine');   // 12 puntos: acaba en 22
   const g = {}; addEffort(13, '2026-11-14', g, {}); g.c = 'm1'; g.day = '2026-11-14'; g.ef = 13;
   const mats = () => Object.values(s.ship.contract.reward.mats).reduce((a, n) => a + n, 0);
   assert.equal(mats(), LEG_MATS);
@@ -84,19 +105,19 @@ test('la parada técnica alarga el tramo, repara el módulo más dañado y recar
   go(10);
   s.ship.contract.route.pick = ['direct', 'station', 'short'];
   pickLeg('station');
-  assert.equal(s.ship.contract.route.legs[1].len, 13);
+  assert.equal(s.ship.contract.route.legs[1].len, 12);
   go(10); assert.equal(s.ship.modules.comms.cond, 50);   // aún no ha terminado
-  go(3);
-  assert.equal(s.ship.modules.comms.cond, 60);
+  go(2);
+  assert.equal(s.ship.modules.comms.cond, 55);
   assert.equal(s.ship.contract.shield.readyOn, '2026-11-14');
 });
 
 test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos puntos de ruta', () => {
   const s = fresh();
-  s.ship.contract = accept({ size: 'long', quota: 60 });   // cuatro tramos de 15
-  go(31);
+  s.ship.contract = accept({ size: 'long', quota: 60 });   // seis tramos de 10
+  go(25);
   const r = s.ship.contract.route;
-  assert.deepEqual(r.legs.map((l) => l.kind), ['direct', 'direct', null, null]);
+  assert.deepEqual(r.legs.map((l) => l.kind), ['direct', 'direct', null, null, null, null]);
   assert.equal(r.at, 2);
   assert.equal(r.pick.length, 3);
 });
@@ -104,9 +125,9 @@ test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos pun
 test('una maniobra arriesgada que deja la misión cumplida la completa al elegirlo', () => {
   const s = fresh();
   s.ship.contract = accept({ size: 'short', quota: 15 });   // dos tramos de 7,5
-  go(13);
+  go(14);
   s.ship.contract.route.pick = ['direct', 'short', 'mine'];
-  pickLeg('short');   // el segundo tramo pasa a 5: total 12,5
+  pickLeg('short');   // +1,5 al avance: 15,5 de 15
   assert.equal(finishIfDone(), true);
   assert.equal(s.ship.contract, null);
   assert.equal(s.cmd.stats.missions, 1);
@@ -128,6 +149,8 @@ test('las partidas guardan la ruta y su cuota; una ruta rota se descarta', () =>
   const sh = normShip({ contract: c });
   assert.equal(sh.contract.route.legs[1].kind, 'mine');
   assert.equal(sh.contract.quota, 33);
+  c.route.legs[1] = { ...c.route.legs[1], kind: 'short', len: 10, gain: 3 };
+  assert.equal(normShip({ contract: c }).contract.route.legs[1].gain, 3);
   const broken = normShip({ contract: { ...accept(), route: { legs: [{ kind: 'direct', len: 0, base: 10 }, {}], at: 0 } } }).contract;
   assert.equal(broken.route, undefined);
   const picked = normShip({ contract: { ...accept(), route: { ...accept().route, at: 0, pick: ['direct', 'mine'] } } }).contract;

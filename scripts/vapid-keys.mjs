@@ -10,9 +10,11 @@ const b64url = (b) => Buffer.from(b).toString('base64url');
 const pub = b64url(new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey)));
 const { d } = await crypto.subtle.exportKey('jwk', k.privateKey);
 
-console.log(`Clave pública (va en wrangler.jsonc, no es secreta):
+console.log(`Clave pública (no es secreta): añádela al bloque "vars" que ya hay en wrangler.jsonc,
+sin quitar lo que tenga (TRAVEL_ON…):
 
-  "vars": { "VAPID_PUBLIC_KEY": "${pub}", "VAPID_SUBJECT": "mailto:tu-correo@ejemplo.com" }
+  "VAPID_PUBLIC_KEY": "${pub}",
+  "VAPID_SUBJECT": "mailto:tu-correo@ejemplo.com"
 
 Clave privada (secret; guárdala también en tu gestor de contraseñas):
 

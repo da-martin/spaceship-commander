@@ -1,0 +1,49 @@
+/* La tarjeta de la nave: lo que se comparte con la alianza para que los demás
+ * miembros vean tu nave como la ves tú (docs/plan-naves.md, «La nave en la alianza»).
+ *
+ * Solo lo justo para dibujarla y decir dónde está: el nombre, el casco, el nivel y
+ * el estado de cada módulo, las literas, el sistema y la escena (en el sistema, en
+ * misión, en un capítulo, saltando o en el muelle orbital). Del salto, adónde va; del
+ * muelle, de qué casco a cuál y cuánto lleva, solo para dibujar el anillo. Nada de
+ * temas de misión, cuotas, horas ni fechas.
+ *
+ * El dibujo de tu propia nave sale de esta misma tarjeta (ui/ship-view.js, shipArt). */
+import { HULL_START, HULLS, MODS } from '../config.js';
+import { isRefit, refitProgress } from './refit.js';
+import { berths } from './ship.js';
+import { normShipName, state } from '../store.js';
+import { HOME, SYSTEMS } from '../systems.js';
+
+export const SCENES=['home','away','orbit','jump','refit'];
+// Dónde está la nave para el dibujo: en el sistema, en misión (con plazo o sin él),
+// en órbita (capítulo de la historia de un sistema), saltando o en el muelle orbital.
+export const sceneOf=(c)=>!c?'home':isRefit(c)?'refit':c.kind==='jump'?'jump':c.story?'orbit':'away';
+
+// `step`: precisión del progreso del muelle. El dibujo propio va en centésimas; lo que
+// se comparte, de 5 en 5 %, para no publicar a cada momento.
+export function shipCard(now=Date.now(),step=0.05){
+  const sh=state.ship, c=sh.contract, scene=sceneOf(c);
+  const card={name:sh.name||'',hull:sh.hull,system:sh.system,scene,berths:berths(),
+    mods:Object.fromEntries(Object.keys(MODS).map(k=>[k,[sh.modules[k].lv,sh.modules[k].cond]]))};
+  if(scene==='jump') card.to=c.to;
+  if(scene==='refit'){ const {p,was}=refitProgress(c,now,step); card.refit={from:c.from,to:c.to,back:!!c.back,p,was}; }
+  return card;
+}
+
+// La tarjeta de otro miembro, tal como llega del servidor: lo que no cuadra se descarta
+// o vuelve a su valor de serie, para poder dibujarla siempre. null si no hay nada que dibujar.
+export function cleanCard(x){
+  if(!x||typeof x!=='object'||!SCENES.includes(x.scene)) return null;
+  const hull=Object.hasOwn(HULLS,x.hull??'')?x.hull:HULL_START;
+  const int=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
+  const num=(v)=>Number.isFinite(v)?Math.min(1,Math.max(0,v)):0;
+  const mods=Object.fromEntries(Object.keys(MODS).map(k=>{ const m=Array.isArray(x.mods?.[k])?x.mods[k]:[]; return [k,[int(m[0],0,5,0),int(m[1],0,100,100)]]; }));
+  const card={name:normShipName(x.name),hull,system:Object.hasOwn(SYSTEMS,x.system??'')?x.system:HOME,scene:x.scene,berths:int(x.berths,0,20,2),mods};
+  if(x.scene==='jump') card.to=Object.hasOwn(SYSTEMS,x.to??'')?x.to:HOME;
+  if(x.scene==='refit'){
+    const r=x.refit||{}, ok=(id)=>Object.hasOwn(HULLS,id??'');
+    if(!ok(r.from)||!ok(r.to)) return {...card,scene:'home'};
+    card.refit={from:r.from,to:r.to,back:!!r.back,p:num(r.p),was:num(r.was)};
+  }
+  return card;
+}

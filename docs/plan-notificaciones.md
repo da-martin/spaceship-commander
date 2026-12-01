@@ -48,7 +48,7 @@ El texto del mensaje viaja cifrado de extremo a extremo (RFC 8291): el servicio 
   - `VAPID_SUBJECT`, un `mailto:` o una URL de contacto que exigen los servicios de avisos. Se elige al desplegar y no va en el repo.
 - Sin las tres variables, las rutas de `/api/push/*` responden `503 not_ready` y la app no ofrece activar avisos. Se documenta en `docs/despliegue.md`, como `SECRETS_KEY`.
 
-### Base de datos: migración `0011_push.sql`
+### Base de datos: migración `0012_push.sql`
 
 ```sql
 CREATE TABLE push_subscriptions (
@@ -121,11 +121,11 @@ Solo si alguien usa el APK en lugar de la PWA. Con la PWA instalada desde Chrome
 
 ## Fases
 
-1. ~~**Fase 1a · Servidor:** migración `0011`, `webpush.js`, `push.js`, `ctx.waitUntil` y tests.~~ Hecha.
+1. ~~**Fase 1a · Servidor:** migración `0012`, `webpush.js`, `push.js`, `ctx.waitUntil` y tests.~~ Hecha.
 2. ~~**Fase 1b · Cliente:** service worker, `sync/push.js`, Ajustes, tarjeta en la alianza y abrir la vista al tocar.~~ Hecha. Falta la novedad en la bitácora, que conviene añadir cuando las claves estén puestas en producción.
 3. **Fase 2 · APK:** FCM, solo si hace falta.
 
-Para activarla: aplicar `0011` (`npm run db:remote`), generar las claves con `node scripts/vapid-keys.mjs`, guardar el secret y las variables, y desplegar (ver docs/despliegue.md). Mientras falte algo, la app no ofrece los avisos.
+Para activarla: aplicar `0012` (`npm run db:remote`), generar las claves con `node scripts/vapid-keys.mjs`, guardar el secret y las variables, y desplegar (ver docs/despliegue.md). Mientras falte algo, la app no ofrece los avisos.
 
 Probado a mano en Chromium (con el servicio de avisos simulado, porque no se llega a Google desde el entorno de pruebas): la tarjeta, el interruptor de Ajustes, `?vista=alianza`, el envío cifrado desde workerd, el agrupado del service worker y que se limpian al ver el chat. Falta probarlo con un móvil de verdad: Chrome en Android y Safari en iPhone instalado en la pantalla de inicio.
 
