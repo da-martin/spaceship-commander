@@ -6,7 +6,7 @@ Los bocetos están en el lienzo «Diseños de nave»: https://claude.ai/artifact
 
 El casco con el que empieza todo comandante se llama **Faro**. Es el nombre del modelo, no el de la nave: el nombre propio que el jugador pone en Ajustes (`state.ship.name`, «Tu nave» por defecto) no cambia con el casco.
 
-Por ahora los cascos no tienen ventajas ni desventajas: todos funcionan igual que el Faro (ver «Por decidir»).
+Los cascos no tienen ventajas ni desventajas: todos funcionan igual que el Faro.
 
 ## Cascos que se desbloquean
 
@@ -31,6 +31,7 @@ Están en el lienzo pero todavía no tienen forma de conseguirse: Ballena, Manta
 
 - Solo en el **Sistema Madre**, en el astillero.
 - No se puede empezar durante una misión, un salto ni fuera del Sistema Madre.
+- Tampoco mientras la alianza tenga un viaje en votación: así la alianza nunca zarpa con una nave en dique seco.
 
 ### Cuánto tarda: el reacondicionamiento
 
@@ -40,6 +41,7 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
 - Cada día llega a la bitácora un fragmento («Día 1: los técnicos retiran las placas del casco…»), como los `travel[]` de los saltos (docs/plan-viajes.md). Al terminar llega un informe grande que enseña la nave con el casco nuevo por primera vez.
 - Mientras dura no se pueden aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢, y la tripulación sigue cobrando su sueldo (el aviso de impago de Contabilidad lo tiene en cuenta como cualquier otro día).
 - La tripulación y los módulos se conservan con su nivel y su estado.
+- **Se puede cancelar** en cualquier momento. La nave vuelve al momento al casco que tenía y no se devuelve nada de lo pagado, pero el casco nuevo ya queda comprado: más adelante se puede montar como cualquier casco que ya tienes (150 ¢, 1 día).
 
 ### Cuánto cuesta
 
@@ -55,7 +57,4 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
 
 ## Por decidir
 
-- **Ventajas y desventajas de cada casco.** Se propuso que cada uno tuviera una ventaja pequeña con su precio (más o menos lo que da un nivel de módulo, sin ninguno mejor en todo) y se dejó para pensarlo mejor. Una idea para las desventajas: que un casco apague un módulo mientras se lleva, sin perder su nivel (nunca los Camarotes, por la tripulación). Quitar módulos de verdad al cambiar se descartó: castigaría el progreso hecho.
-- **Viajes de la alianza durante el reacondicionamiento:** qué pasa si la alianza zarpa con tu nave en dique seco. Propuesta: no dejar empezar el cambio mientras haya un viaje en votación.
-- Si se puede cancelar el reacondicionamiento a medias y si se devuelve algo.
-- Qué hacer con los bocetos sin asignar (otros logros, el mercado de algún sistema o quitarlos).
+- Otro nombre para el Fantasma.
