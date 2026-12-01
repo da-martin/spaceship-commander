@@ -1,8 +1,11 @@
 /* Lo que tu juego comparte con la alianza: los hitos que el chat anuncia
- * (ascensos y misiones completadas) y el porcentaje de tu día. Nunca tareas ni
- * hábitos, ni cuántos son. Cada cosa tiene su interruptor en Ajustes. */
+ * (ascensos y misiones completadas), el porcentaje de tu día y la tarjeta de tu
+ * nave. Nunca tareas ni hábitos, ni cuántos son. Los hitos y el porcentaje tienen
+ * su interruptor en Ajustes; la nave se comparte siempre, solo lo justo para
+ * dibujarla (core/card.js). */
 import { todayProgress } from '../core/day.js';
-import { ally, postEvent, postProgress } from '../sync/alliance.js';
+import { shipCard } from '../core/card.js';
+import { ally, postEvent, postProgress, postShip } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { state } from '../store.js';
 import { todayStr } from '../util.js';
@@ -69,7 +72,23 @@ export function scheduleShare(){ if(!cloud.user) return; clearTimeout(timer); ti
 // Con la foto de la alianza recién cargada, o al volver la red. `onSync` lo
 // pone alliance-view: envía tus puntos del capítulo en grupo, si los hay.
 let onSync=()=>{};
-export function shareSync(){ flushEvents(); syncProgress(); onSync(); }
+export function shareSync(){ flushEvents(); syncProgress(); syncShip(); onSync(); }
+
+/* ---------- la nave ---------- */
+// Se publica cuando cambia lo que se dibuja. El progreso del muelle va de 5 en 5 %.
+let shipSending=false, shipAgain=false;
+async function syncShip(){
+  const a=myAlliance(); if(!a) return;
+  const me=a.members.find(m=>m.id===cloud.user.id); if(!me) return;
+  const want=shipCard();
+  if(JSON.stringify(me.ship)===JSON.stringify(want)) return;
+  if(shipSending){ shipAgain=true; return; }
+  shipSending=true;
+  const res=await postShip(want);
+  shipSending=false;
+  if(!res.error) me.ship=want;
+  if(shipAgain){ shipAgain=false; syncShip(); }
+}
 export function onShareSync(fn){ onSync=fn; }
 // alliance-view repinta el progreso cuando el tuyo se ha publicado.
 export function onShareShown(fn){ onShown=fn; }

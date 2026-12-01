@@ -1,0 +1,61 @@
+// La tarjeta de la nave que se comparte con la alianza (core/card.js).
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { MODS } from '../public/js/config.js';
+import { cleanCard, sceneOf, shipCard } from '../public/js/core/card.js';
+import { startRefit } from '../public/js/core/refit.js';
+import { clock, seed, fresh, restore } from './helpers.js';
+
+beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
+afterEach(restore);
+
+test('lleva lo justo para dibujar la nave y decir dónde está', () => {
+  const s = fresh({ modules: { engines: { lv: 3, cond: 80 } } });
+  s.ship.name = 'Rocinante';
+  const c = shipCard();
+  assert.deepEqual(Object.keys(c), ['name', 'hull', 'system', 'scene', 'berths', 'mods']);
+  assert.equal(c.name, 'Rocinante');
+  assert.equal(c.scene, 'home');
+  assert.deepEqual(c.mods.engines, [3, 80]);
+  assert.deepEqual(Object.keys(c.mods), Object.keys(MODS));
+  // en misión: ni el tema, ni la cuota, ni el avance, ni las horas
+  s.ship.contract = { id: 'c', kind: 'open', topic: 'Rescate', quota: 40, progress: 24, size: 'mid', acceptedAt: Date.now(), acceptedOn: '2026-11-14' };
+  const away = shipCard();
+  assert.equal(away.scene, 'away');
+  assert.doesNotMatch(JSON.stringify(away), /Rescate|40|24|acceptedAt|quota/);
+  // en el salto, adónde va
+  s.ship.contract = { id: 'j', kind: 'jump', to: 'canopo', endsAt: Date.now() + 864e5 };
+  assert.deepEqual([shipCard().scene, shipCard().to], ['jump', 'canopo']);
+  s.ship.contract = { id: 'h', kind: 'open', story: true, quota: 50 };
+  assert.equal(sceneOf(s.ship.contract), 'orbit');
+});
+
+test('en el muelle, de qué casco a cuál y cuánto lleva, de 5 en 5 %', () => {
+  const s = fresh({ wallet: { mc: 2000 } });
+  s.cmd.xp = 2400;
+  startRefit('halcon');
+  clock(new Date(Date.now() + 0.33 * 48 * 36e5).toISOString());
+  const c = shipCard();
+  assert.equal(c.scene, 'refit');
+  assert.deepEqual(c.refit, { from: 'faro', to: 'halcon', back: false, p: 0.35, was: 0 });
+  assert.equal(shipCard(Date.now(), 0.01).refit.p, 0.33);   // el dibujo propio va en centésimas
+});
+
+test('la de otro miembro se limpia antes de dibujarla', () => {
+  fresh();
+  assert.equal(cleanCard(null), null);
+  assert.equal(cleanCard({ scene: 'nope' }), null);
+  const c = cleanCard({ name: '  Rocinante  ', hull: 'nave', system: 'atlantida', scene: 'jump', to: 'zzz', berths: 99, mods: { engines: [9, 50], bridge: [2, 70] } });
+  assert.equal(c.name, 'Rocinante');
+  assert.equal(c.hull, 'faro');
+  assert.equal(c.system, 'madre');
+  assert.equal(c.to, 'madre');
+  assert.equal(c.berths, 2);
+  assert.deepEqual(c.mods.engines, [0, 50]);
+  assert.deepEqual(c.mods.bridge, [2, 70]);
+  assert.deepEqual(c.mods.cargo, [0, 100]);
+  // un muelle con cascos que no existen se dibuja como la nave en el sistema
+  assert.equal(cleanCard({ hull: 'faro', system: 'madre', scene: 'refit', refit: { from: 'x', to: 'y' } }).scene, 'home');
+  assert.deepEqual(cleanCard({ hull: 'faro', system: 'madre', scene: 'refit', refit: { from: 'faro', to: 'arca', back: 1, p: 7, was: -1 } }).refit,
+    { from: 'faro', to: 'arca', back: true, p: 1, was: 0 });
+});

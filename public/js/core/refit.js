@@ -114,3 +114,11 @@ export function finishRefit(now=Date.now()){
   emit('refitDone',c);
   return true;
 }
+
+// Lo que lleva el cambio (0–1) y, al cancelar, lo que lleva la vuelta y dónde se quedó el
+// cambio. Redondeado a `step`: el dibujo va en centésimas; lo que se comparte, más grueso.
+export function refitProgress(c,now=Date.now(),step=0.01){
+  const r=(v)=>Math.round(Math.min(1,Math.max(0,v))/step)*step, q=(v)=>+r(v).toFixed(2);
+  if(!c.back) return {p:q((now-c.acceptedAt)/(c.endsAt-c.acceptedAt)),was:0};
+  return {p:q((now-c.backAt)/(c.endsAt-c.backAt)),was:q((c.backAt-c.acceptedAt)/(c.hours*H))};
+}

@@ -139,7 +139,7 @@ async function overview(env, user) {
   }
   const [members, invites, unread, open = { results: [] }, jump = { results: [] }, current = { results: [] }, last = { results: [] }] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT u.id, u.name, m.joined_at AS joinedAt, m.progress_day AS progressDay, m.progress_pct AS progressPct
+      `SELECT u.id, u.name, m.joined_at AS joinedAt, m.progress_day AS progressDay, m.progress_pct AS progressPct, m.ship
          FROM alliance_members m JOIN users u ON u.id = m.user_id
         WHERE m.alliance_id = ?
         ORDER BY m.joined_at, u.id`
@@ -205,7 +205,8 @@ const CHAPTER_COLS = `t.id, t.to_system AS system, t.chapter, t.quota, t.status,
 const chapterOut = (r) => r ? { ...r, crew: JSON.parse(r.crew || '[]').map((m) => ({ ...m, left: !!m.left })) } : null;
 
 // `progress`: null si no comparte; si no, el día y el porcentaje (null = nada programado ese día).
-const memberOut = ({ progressDay, progressPct, ...m }) => ({ ...m, progress: progressDay ? { day: progressDay, pct: progressPct } : null });
+const memberOut = ({ progressDay, progressPct, ship, ...m }) => ({ ...m, progress: progressDay ? { day: progressDay, pct: progressPct } : null, ship: parseShip(ship) });
+const parseShip = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 
 const snapshot = async (env, user, status = 200) => json(await overview(env, user), status);
 
@@ -220,6 +221,7 @@ export async function alliance(request, env, user, url) {
   if (path === '/messages' && method === 'POST') return postMessage(request, env, user);
   if (path === '/read' && method === 'POST') return markRead(request, env, user);
   if (path === '/progress' && method === 'POST') return setProgress(request, env, user);
+  if (path === '/ship' && method === 'POST') return setShip(request, env, user);
   if (path === '/event' && method === 'POST') return postEvent(request, env, user);
   if (method !== 'POST') return fail('not_found', 404);
 
@@ -779,6 +781,40 @@ async function setProgress(request, env, user) {
   if (pct !== null && !(Number.isInteger(pct) && pct >= 0 && pct <= 100)) return fail('bad_request');
   const res = await env.DB.prepare('UPDATE alliance_members SET progress_day = ?, progress_pct = ? WHERE user_id = ?')
     .bind(day, day === null ? null : pct, user.id)
+    .run();
+  if (!res.meta.changes) return fail('no_alliance', 409);
+  return json({ ok: true });
+}
+
+// La tarjeta de la nave (core/card.js en el juego). El servidor no sabe qué cascos,
+// módulos o sistemas hay: comprueba la forma y los límites, y guarda solo esas claves.
+// El juego vuelve a limpiarla al dibujarla. null deja de compartir.
+const SHIP_SCENES = ['home', 'away', 'orbit', 'jump', 'refit'];
+const SLUG = /^[a-z]{2,16}$/;
+const SHIP_NAME_MAX = 20;
+export function cleanShip(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  const frac = (v) => typeof v === 'number' && v >= 0 && v <= 1;
+  if (!SHIP_SCENES.includes(b.scene) || !SLUG.test(str(b.hull)) || !SLUG.test(str(b.system)) || !int(b.berths, 0, 20)) return null;
+  if (typeof b.name !== 'string' || b.name.length > SHIP_NAME_MAX) return null;
+  const mods = b.mods && typeof b.mods === 'object' && !Array.isArray(b.mods) ? Object.entries(b.mods) : null;
+  if (!mods || mods.length > 12 || !mods.every(([k, m]) => SLUG.test(k) && Array.isArray(m) && m.length === 2 && int(m[0], 0, 5) && int(m[1], 0, 100))) return null;
+  const out = { name: b.name, hull: b.hull, system: b.system, scene: b.scene, berths: b.berths, mods: Object.fromEntries(mods) };
+  if (b.scene === 'jump') { if (!SLUG.test(str(b.to))) return null; out.to = b.to; }
+  if (b.scene === 'refit') {
+    const r = b.refit;
+    if (!r || !SLUG.test(str(r.from)) || !SLUG.test(str(r.to)) || typeof r.back !== 'boolean' || !frac(r.p) || !frac(r.was)) return null;
+    out.refit = { from: r.from, to: r.to, back: r.back, p: r.p, was: r.was };
+  }
+  return out;
+}
+async function setShip(request, env, user) {
+  const body = await readBody(request);
+  const ship = body?.ship === null ? null : cleanShip(body?.ship);
+  if (ship === null && body?.ship !== null) return fail('bad_request');
+  const res = await env.DB.prepare('UPDATE alliance_members SET ship = ? WHERE user_id = ?')
+    .bind(ship === null ? null : JSON.stringify(ship), user.id)
     .run();
   if (!res.meta.changes) return fail('no_alliance', 409);
   return json({ ok: true });

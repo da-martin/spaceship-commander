@@ -1,7 +1,8 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { HULLS, SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
@@ -14,6 +15,7 @@ import { cloud } from '../sync/cloud.js';
 import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
+import { shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
 import { toast } from './toast.js';
@@ -130,11 +132,17 @@ function lobby(invites){
 
 function alliancePanel(a){
   const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max;
-  const members=a.members.map(m=>`<li class="${row}">
-      <span class="min-w-0 flex-1 basis-24 flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
-      <span data-prog="${m.id}" class="shrink-0">${progHtml(m)}</span>
+  // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron.
+  const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship);
+    return `<li class="${row}">
+      ${card?shipThumb(card,m.id):''}
+      <span class="min-w-0 flex-1 basis-24 flex flex-col gap-1">
+        <span class="flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
+        ${card?shipLines(card):''}
+        <span data-prog="${m.id}">${progHtml(m)}</span>
+      </span>
       ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
-    </li>`).join('');
+    </li>`; }).join('');
   const pending=a.invites.length?`<div class="sys-label mt-5">Invitaciones pendientes</div>
     <ul class="mt-3 space-y-2">${a.invites.map(i=>`<li class="${row}">
       <span class="min-w-0 flex-1 basis-40"><span class="block text-sm text-slate-100 break-words">${escapeHtml(i.name)}</span><span class="mono text-[11px] text-slate-400">invitación de ${escapeHtml(i.invitedBy)}</span></span>
@@ -344,6 +352,19 @@ function afterJoin(){
   else if(state.ship.trip!==had) save();
 }
 
+// La nave de un miembro: el dibujo, como lo ve su dueño, en pequeño. Solo se mira: tocarla no hace nada.
+function shipThumb(card,id){
+  return `<span class="shrink-0 overflow-hidden rounded-[10px] bg-[#0b1322]" style="width:76px;height:76px" aria-hidden="true">${shipArtFor(card,'m'+String(id).replace(/[^\w-]/g,''))}</span>`;
+}
+// El nombre de la nave y su casco, y dónde está: sin progreso ni tiempos.
+const WHERE={home:['text-emerald-300','bg-emerald-400'],away:['text-cyan-200','bg-cyan-400'],refit:['text-cyan-200','bg-cyan-400'],jump:['text-violet-300','bg-violet-400'],orbit:['text-violet-300','bg-violet-400']};
+function shipLines(card){
+  const r=card.refit, hull=r?(r.back?`${HULLS[r.to].name} → ${HULLS[r.from].name}`:`${HULLS[r.from].name} → ${HULLS[r.to].name}`):HULLS[card.hull].name;
+  const where={home:()=>{ const t=sysPrep(sysOf(card.system),'en'); return t[0].toUpperCase()+t.slice(1); },away:()=>'En misión',orbit:()=>'En un capítulo de la historia',
+    jump:()=>'Saltando '+sysPrep(sysOf(card.to),'a'),refit:()=>'En el muelle orbital'}[card.scene](), [tc,dc]=WHERE[card.scene];
+  return `<span class="mono text-[11px] text-slate-400 break-words">${card.name?escapeHtml(card.name)+' · ':''}${escapeHtml(hull)}</span>
+        <span class="flex items-center gap-1.5 mono text-[11px] ${tc}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dc}" aria-hidden="true"></span>${escapeHtml(where)}</span>`;
+}
 // El día de cada uno: solo el porcentaje. Si lo publicado no es de hoy, aún no ha abierto el juego.
 function progHtml(m){
   const p=m.progress;

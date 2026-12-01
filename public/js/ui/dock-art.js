@@ -12,8 +12,6 @@
  * y un arco ámbar avanza contra el reloj. Las animaciones son clases de index.html
  * (dk-*), que se paran con prefers-reduced-motion. */
 import { HULLS } from '../config.js';
-import { berths } from '../core/ship.js';
-import { state } from '../store.js';
 import { HOME } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
 import { homeBackdrop, SHIP_SCALE } from './ship-view.js';
@@ -23,18 +21,9 @@ const POD_DX=28, POD_DY=10, BRIDGE_DY=-30, ENG_DY=24;   // cuánto se separan la
 const POD_SLIDE=7;                                         // cuánto se desliza cada cápsula por su brazo
 const PODS=['spirit','social','craft','health'];
 const f1=(v)=>+v.toFixed(1);
-const clamp01=(v)=>Math.min(1,Math.max(0,v));
-
-// Lo que lleva el cambio (0–1) y, al cancelar, lo que lleva la vuelta y dónde se quedó el cambio.
-// En centésimas: el dibujo solo cambia (y se repinta, reiniciando las animaciones) cada 1 %.
-const pc=(v)=>Math.round(clamp01(v)*100)/100;
-export function refitProgress(c,now=Date.now()){
-  if(!c.back) return {p:pc((now-c.acceptedAt)/(c.endsAt-c.acceptedAt)),was:0};
-  return {p:pc((now-c.backAt)/(c.endsAt-c.backAt)),was:pc((c.backAt-c.acceptedAt)/(c.hours*36e5))};
-}
-
-export function refitArt(c,now=Date.now()){
-  const m=state.ship.modules, back=!!c.back, {p,was}=refitProgress(c,now);
+// `V`: la tarjeta de la nave (core/card.js): la tuya o la de un miembro de la alianza.
+export function refitArt(V){
+  const c=V.refit, m=Object.fromEntries(Object.entries(V.mods).map(([k,[lv,cond]])=>[k,{lv,cond}])), back=!!c.back, {p,was}=c;
   const id=back?c.from:c.to, H=HULL_ART[id]||HULL_ART.faro, ghost=back?HULL_ART[c.to]:null;
   const op=(k)=>(0.45+0.55*m[k].cond/100).toFixed(2);
   // Al cancelar, las piezas vuelven a su sitio con la vuelta; mientras se cambia, esperan fuera.
@@ -57,7 +46,7 @@ export function refitArt(c,now=Date.now()){
     <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
     <radialGradient id="skyG"><stop offset="0" stop-color="${amber?'#3a2a12':'#1b3a52'}" stop-opacity="${amber?.4:.45}"/><stop offset="1" stop-color="${amber?'#3a2a12':'#1b3a52'}" stop-opacity="0"/></radialGradient>
   </defs>
-  <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${homeBackdrop(state.ship.system||HOME)}`;
+  <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${homeBackdrop(V.system||HOME)}`;
 
   // el anillo: carril, marcas y progreso (cian, en el sentido del reloj; al cancelar, ámbar al revés)
   // El arco se calcula a mano: con pathLength y un giro en espejo, Chromium alargaba el de la vuelta.
@@ -75,7 +64,7 @@ export function refitArt(c,now=Date.now()){
   let body='';
   if(ghost) body+=`<path d="${ghost.outline}" fill="none" stroke="#f59e0b" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="2 8" stroke-linejoin="round"/>`;
   body+=(H.under||'')+H.hull;
-  body+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g><g opacity="${op('quarters')}">${H.quarters(berths())}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
+  body+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g><g opacity="${op('quarters')}">${H.quarters(V.berths)}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
   // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia)
   if(!back) body+=`<g class="dk-flow" fill="none" stroke="#67e8f9" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="3 4"><path d="${
     pods.map(q=>`M${q.x} ${q.y} L${f1(q.x+q.dx)} ${f1(q.y+q.dy)}`).join(' ')} M${C} ${H.bridgeY} L${C} ${H.bridgeY+BRIDGE_DY}"/></g>`;

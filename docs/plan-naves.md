@@ -441,3 +441,33 @@ Cómo ha quedado (`core/voice.js`, tests en `test/voice.test.js`):
 
 - **Con la nave en el muelle es como estar fuera del sistema** (`isAway`): se cierran el astillero, el mercado y el tablón, que se congela como en un salto.
 - **Con la nave en el muelle no se puede abrir una votación de viaje de la alianza.** Esto, junto con no poder empezar un cambio con una votación abierta, impide que la alianza zarpe con la nave en el muelle.
+
+## La nave en la alianza
+
+En la vista de alianza, cada fila de **Miembros** enseña la nave de ese miembro tal como la ve él. Es la propuesta B' del lienzo, página «Alianza»: https://claude.ai/artifact/B1bEPENwmD2rhYk9kUTU7b#artboard-MiembrosNave
+
+**Qué lleva cada fila:**
+- la miniatura con el dibujo de la nave (76 px), con la escena en la que está: en el sistema, en misión, en un capítulo, saltando o en el muelle orbital;
+- el nombre del miembro con sus etiquetas (FUNDADOR, TÚ);
+- el nombre de la nave, si tiene, y el casco: «Rocinante · Halcón». En el muelle sale el cambio: «Faro → Sombra»;
+- dónde está, con un punto de color y sin cifras: «En el Sistema Madre», «En misión», «En un capítulo de la historia», «Saltando a Canopo» o «En el muelle orbital»;
+- la barra del porcentaje del día, que ya existía. Se comparte aparte y tiene su propio interruptor.
+
+**Lo que no lleva:** ni el tema de la misión, ni cuotas, ni horas o fechas, ni nivel. Tocar la nave no hace nada.
+
+**Cómo funciona:**
+- **La tarjeta de la nave** (`core/card.js`, `shipCard`) es lo único que se comparte:
+  - el nombre de la nave y el casco;
+  - el nivel y el estado de cada módulo, y las literas;
+  - el sistema y la escena;
+  - del salto, adónde va;
+  - del muelle, de qué casco a cuál y cuánto lleva, de 5 en 5 %, solo para dibujar el anillo.
+
+  Se comparte siempre, sin interruptor.
+- **El juego la publica** cuando cambia (`features/alliance-share.js`, `syncShip`), junto con el progreso del día, en `POST /api/alliance/ship`.
+- **El servidor** la valida (`cleanShip` en `src/alliance.js`), guarda solo las claves esperadas en `alliance_members.ship` (migración `0011_alliance_ship.sql`) y la devuelve con cada miembro.
+- **El dibujo:** `shipArt()` dibuja a partir de una tarjeta. Sin argumentos, la de tu partida, con el muelle en centésimas. `shipArtFor(tarjeta, sufijo)` dibuja la de otro miembro, con los id de sus degradados propios para que varias naves convivan en la página. Antes de dibujarla, `cleanCard` limpia lo que llega del servidor.
+- **Tu propia fila** sale de tu partida, no de lo publicado, así que siempre está al día.
+- **Tests:** `test/card.test.js` y los de la nave en `test/alliance.test.js`.
+
+**Despliegue:** hay que aplicar la migración `0011_alliance_ship.sql` (`npm run db:remote`) **antes** de desplegar el Worker. Sin la columna `ship`, la consulta de la alianza falla.
