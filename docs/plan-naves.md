@@ -334,13 +334,32 @@ Cómo ha quedado (`ui/dock-view.js`):
 - **Los títulos llevan el artículo de cada casco:** «Montar la Sombra», «¿Volver al Faro?», «Seguir con la Sombra».
 - **El aviso de votación** sale solo con los viajes encendidos (`TRAVEL_ON`), porque sin ellos no hay votaciones.
 
-### Fase 4 — Los dibujos de los cascos
+### Fase 4 — Los dibujos de los cascos (hecha)
 
 - `shipArt()` dibuja el casco que llevas a partir de los bocetos del lienzo «Diseños de nave».
 - **Lo que hay en cada casco:** su silueta y dónde van sus módulos (puente, motores, bodega, antena, camarotes y las cuatro cápsulas).
 - **Lo que no cambia:** cada módulo crece con su nivel y se apaga con su estado, igual que en el Faro.
 - **Escenas:** el sistema, la órbita, la misión y el salto funcionan con todos los cascos.
 - Es la fase más grande: siete dibujos, que se pueden hacer de uno en uno.
+
+Cómo ha quedado (`ui/hull-art.js`, tests en `test/hull-art.test.js`):
+
+- **Cada casco** dice dónde y cómo van sus piezas:
+  - lo que va debajo de los motores (el anillo del Halo, las proas laterales del Tridente, los pontones del Arca);
+  - los motores y sus estelas;
+  - el casco;
+  - el puente, la antena, los camarotes, la bodega y las cuatro cápsulas.
+
+  `shipArt()` las monta en ese orden y les aplica el estado de cada módulo, como antes.
+- **Las piezas** son las de los bocetos y crecen igual que en el Faro:
+  - el plato de la antena se ensancha;
+  - la bodega se alarga;
+  - los camarotes tienen un ojo de buey por litera;
+  - las luces de las cápsulas crecen.
+
+  Las del Tridente y el Arca van en tres columnas. Las de la Sombra son ranuras, y sus cápsulas, cuchillas con una luz pequeña.
+- **Las estelas** salen de las toberas de cada boceto: 7 en el Halcón, 4 en la Sombra, el Tridente y el Arca, y 3 en el Halo y el Bastión. Se ensanchan con el nivel de Motores. En el salto se alargan hacia atrás, sin subir por el casco.
+- **El Faro** se dibuja exactamente igual que antes.
 
 ### Fase 5 — La escena del muelle
 

@@ -1,6 +1,6 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
@@ -18,6 +18,7 @@ import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg,
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
+import { HULL_ART } from './hull-art.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
 
@@ -166,12 +167,13 @@ export function shipArt(){
   // motores para volar. El nivel solo decide cuánto crece cada pieza.
   // El estado solo atenúa; el dato exacto lo da el panel.
   const op=k=>(0.45+0.55*m[k].cond/100).toFixed(2);
-  const pod=(k,x,y)=>{ const d=x<150?-33:33, c=x+d/2;
-    return `<g opacity="${op(k)}"><path d="M${x} ${y} L${x+d} ${y+12} L${x+d} ${y+34} L${x} ${y+28} Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.6"/><circle cx="${c}" cy="${y+22}" r="${3+m[k].lv}" fill="#0e3a4a" stroke="#4fd0e8" stroke-width="1.2"/></g>`; };
 
-  let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="Nave de nivel ${tot} de ${SHIP_LV_MAX}, ${scene==='home'?herePrep('en'):scene==='jump'?'saltando a otro sistema':scene==='orbit'?'en órbita, '+herePrep('en'):'en misión'}">
+  // El casco (ui/hull-art.js): su silueta y dónde va cada módulo.
+  const id=Object.hasOwn(HULL_ART,state.ship.hull)?state.ship.hull:HULL_START, H=HULL_ART[id];
+  let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="Nave ${HULLS[id].name} de nivel ${tot} de ${SHIP_LV_MAX}, ${scene==='home'?herePrep('en'):scene==='jump'?'saltando a otro sistema':scene==='orbit'?'en órbita, '+herePrep('en'):'en misión'}">
   <defs>
     <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
+    <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
     <radialGradient id="exhG"><stop offset="0" stop-color="#cffafe"/><stop offset=".4" stop-color="#22d3ee" stop-opacity=".6"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
     <radialGradient id="skyG"><stop offset="0" stop-color="#1b3a52" stop-opacity=".45"/><stop offset="1" stop-color="#1b3a52" stop-opacity="0"/></radialGradient>
   </defs>
@@ -180,31 +182,21 @@ export function shipArt(){
 
   // Cada sistema construido añade una pieza visible. Eso sí se nota, a
   // diferencia del 12 % de escala que crecía el casco antes.
-  {
-    const r=8+2*m.engines.lv;
-    // En el sistema los motores están apagados: la nave espera a que hagas algo.
-    // En el salto, a tope: la estela se alarga.
-    const big=scene==='jump'?1.65:1;
-    const exh=scene==='home'?'':`<ellipse cx="150" cy="268" rx="${r+4}" ry="${30*big}" fill="url(#exhG)"/><ellipse cx="112" cy="258" rx="${r}" ry="${22*big}" fill="url(#exhG)"/><ellipse cx="188" cy="258" rx="${r}" ry="${22*big}" fill="url(#exhG)"/>`;
-    s+=`<g opacity="${op('engines')}">${exh}
-    <path d="M104 206 L90 214 L90 246 L104 252 Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.6"/>
-    <path d="M196 206 L210 214 L210 246 L196 252 Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.6"/></g>`;
-  }
-
-  s+=`<path d="M150 34 L176 92 L184 162 L198 232 L172 254 L128 254 L102 232 L116 162 L124 92 Z" fill="url(#hullG)" stroke="#4fd0e8" stroke-width="2.2"/>
-  <path d="M150 52 L168 98 L175 162 L186 224 L168 240 L132 240 L114 224 L125 162 L132 98 Z" fill="none" stroke="#2a4c68" stroke-width="1.2"/>
-  <path d="M124 92 L176 92 M116 162 L184 162 M110 214 L190 214" stroke="#2a4c68" stroke-width="1.2"/>`;
-
-  s+=`<g opacity="${op('bridge')}"><path d="M138 62 L162 62 L168 88 L132 88 Z" fill="#0e3a4a" stroke="#7dd3fc" stroke-width="1.4"/><path d="M142 68 L158 68 L161 82 L139 82 Z" fill="#9fe7f5" fill-opacity=".3"/></g>`;
-  // El mástil arranca bajo la cabina: si sube más, el plato se dibuja sobre el cristal.
-  s+=`<g opacity="${op('comms')}"><line x1="150" y1="118" x2="150" y2="102" stroke="#4fd0e8" stroke-width="1.6"/><ellipse cx="150" cy="100" rx="${7+m.comms.lv}" ry="4" fill="#0e3a4a" stroke="#4fd0e8" stroke-width="1.3"/></g>`;
+  // En el sistema los motores están apagados: la nave espera a que hagas algo.
+  // En el salto, a tope: la estela se alarga.
+  const big=scene==='jump'?1.65:1, n1=(v)=>+v.toFixed(1);
+  const exh=scene==='home'?'':H.exh(m.engines.lv,big).map(([x,y,rx,ry,back])=>`<ellipse cx="${x}" cy="${n1(back?y+ry-ry/big:y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#exhG)"/>`).join('');
+  const eng=`<g opacity="${op('engines')}">${exh}${H.engines}</g>`;
+  s+=(H.wrap?`<g transform="${H.wrap}">`:'<g>')+(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'');
+  s+=`<g opacity="${op('bridge')}">${H.bridge}</g>`;
+  s+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;
   // Camarotes: un ojo de buey por litera, las de serie incluidas
-  s+=`<g opacity="${op('quarters')}"><rect x="135" y="171" width="30" height="${10+6*Math.ceil(berths()/2)}" rx="4" fill="#16273f" stroke="#3f7f96" stroke-width="1.5"/>${
-    Array.from({length:berths()},(_,i)=>`<circle cx="${143+14*(i%2)}" cy="${178+6*Math.floor(i/2)}" r="2" fill="#9fe7f5" fill-opacity=".55"/>`).join('')}</g>`;
-  s+=`<g opacity="${op('cargo')}"><rect x="131" y="124" width="38" height="${16+4*m.cargo.lv}" rx="4" fill="#16273f" stroke="#3f7f96" stroke-width="1.5"/><path d="M131 136 L169 136" stroke="#2a4c68" stroke-width="1.2"/></g>`;
-
-  return s+pod('spirit',116,110)+pod('social',184,110)+pod('craft',117,166)+pod('health',183,166)+'</g></svg>';
+  s+=`<g opacity="${op('quarters')}">${H.quarters(berths())}</g>`;
+  s+=`<g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
+  s+=H.pods(PODS.map(k=>m[k].lv)).map((p,i)=>`<g opacity="${op(PODS[i])}">${p}</g>`).join('');
+  return s+'</g></g></svg>';
 }
+const PODS=['spirit','social','craft','health'];   // arriba a babor, arriba a estribor, abajo a babor, abajo a estribor
 
 export const SYS_ORDER=['bridge','engines','cargo','comms','quarters','spirit','social','craft','health'];
 export function shipSystems(){
