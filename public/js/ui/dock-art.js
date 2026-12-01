@@ -62,7 +62,8 @@ export function refitArt(V){
 
   // el casco, con lo que va dentro; del nuevo, al cancelar, solo el contorno
   let body='';
-  if(ghost) body+=`<path d="${ghost.outline}" fill="none" stroke="#f59e0b" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="2 8" stroke-linejoin="round"/>`;
+  // (el contorno, con el encuadre de su propio casco, que puede no ser el de este)
+  if(ghost) s+=inner(`<path d="${ghost.outline}" fill="none" stroke="#f59e0b" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="2 8" stroke-linejoin="round"/>`,ghost.wrap||null);
   body+=(H.under||'')+H.hull;
   body+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g><g opacity="${op('quarters')}">${H.quarters(V.berths)}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
   // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia)
