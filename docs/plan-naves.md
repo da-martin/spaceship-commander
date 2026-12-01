@@ -49,6 +49,23 @@ El cambio no es inmediato. La nave pasa unos días en dique seco, para crear ant
   - Mientras se vuelve, la nave sigue en dique seco: no se pueden aceptar misiones ni viajar. Al terminar llega una entrada a la bitácora.
   - No se devuelve nada de lo pagado, pero un casco nuevo queda comprado: más adelante se puede montar sin volver a pagarlo (tabla de abajo).
 
+### Qué se ve en la nave: despiece en el anillo
+
+Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship-view.js`) pasa a una escena propia del dique seco. Es la propuesta 5 del lienzo «Escena del dique seco»: https://claude.ai/artifact/B1bEPENwmD2rhYk9kUTU7b#artboard-Combinada
+
+- **Fondo:** el del Sistema Madre en el sistema (`homeBackdrop`), con el planeta en la esquina.
+- **Anillo de atraque** alrededor de la nave. Se va llenando en el sentido del reloj, desde arriba, en cian: es el progreso del cambio (horas que llevas / horas que dura).
+- **Nave desmontada:** el casco nuevo en el centro y los módulos de siempre separados de él. Las cuatro cápsulas las sostienen cuatro brazos que salen del anillo; el puente y los motores flotan solos, moviéndose un poco. Cada módulo va unido a su sitio en el casco con una línea discontinua.
+- **Tres drones** recorren el anillo con una luz que parpadea.
+- Luces bajas y motores apagados, como en el sistema.
+- **Al cancelar** todo pasa a ámbar y va al revés:
+  - En el centro vuelve el casco anterior, y del nuevo solo queda un contorno tenue.
+  - Los brazos empujan las cápsulas hacia el casco.
+  - El arco cian se apaga y un arco ámbar avanza contra el reloj con el progreso de la vuelta.
+  - Los drones giran en sentido contrario.
+- Al lado de la nave, la etiqueta de estado (`shipStatus`) dice «Dique seco · Faro → Halcón · faltan 19 h» durante el cambio y «Cancelando · vuelta al Faro · faltan 2 h» al cancelar.
+- Con `prefers-reduced-motion`, nada se mueve: el anillo sigue marcando el progreso.
+
 ### Cuánto cuesta
 
 | Cambio | Precio | Tiempo |
