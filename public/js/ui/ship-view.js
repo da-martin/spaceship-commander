@@ -38,7 +38,7 @@ export const btnCls=(ok)=>'px-2 py-2 rounded-lg text-sm font-semibold '+(ok?'bg-
 //   'home'  — en el sistema: asoma el planeta del sistema por la esquina inferior izquierda.
 //   'orbit' — capítulo de la historia de un sistema: el planeta del sistema, de cerca, ocupa todo el lateral izquierdo.
 //   'away'  — en misión: no hay planeta y las estrellas pasan hacia abajo, como si la nave avanzara.
-//   'jump'  — salto entre sistemas: un túnel de luz violeta delante del morro del que brotan las estrellas.
+//   'jump'  — salto entre sistemas: las estrellas brotan de un núcleo de luz delante del morro y se abren hacia atrás.
 export function shipBackdrop(scene,system=state.ship.system){
   if(scene==='jump') return JUMP_BACKDROP;
   if(scene==='orbit') return orbitBackdrop(system);
@@ -138,22 +138,25 @@ export function orbitBackdrop(sys){
   <circle ${C} r="${R}" fill="none" stroke="${P.edge}" stroke-opacity=".5" stroke-width="1.3"/>`;
 }
 
-// Túnel del salto: tres capas de trazos que salen de un punto delante del morro
-// y crecen hasta salirse, desfasadas para que no haya hueco. Se calcula una vez,
-// con un azar fijo: el dibujo solo se repinta si cambia, y sería distinto cada vez.
+// Túnel del salto («hiperespacio»): la nave se ve desde arriba, así que el túnel no
+// se dibuja de frente. Las estrellas nacen en un núcleo blanco delante del morro y se
+// abren solo hacia atrás, acelerando: una capa fina y abierta y otra gruesa y rápida.
+// Cada estela es un rectángulo de 1 de largo que la animación (.tun, en index.html)
+// lleva hacia fuera y estira. Se calcula una vez, con un azar fijo: el dibujo solo se
+// repinta si cambia, y sería distinto cada vez.
 const JUMP_BACKDROP=(()=>{
-  const VX=150, VY=52, cols=['#bae6fd','#c4b5fd','#a5f3fc'];
-  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const layer=()=>Array.from({length:26},(_,i)=>{
-    const a=(360*i/26+(rnd()*12-6))*Math.PI/180, r0=18+rnd()*52, L=22+rnd()*38, c=Math.cos(a), sn=Math.sin(a), f=(v)=>v.toFixed(1);
-    return `<line x1="${f(VX+r0*c)}" y1="${f(VY+r0*sn)}" x2="${f(VX+(r0+L)*c)}" y2="${f(VY+(r0+L)*sn)}" stroke="${cols[i%3]}" stroke-width="${(1+rnd()*.8).toFixed(1)}" stroke-linecap="round"/>`;
+  const VX=150, VY=34, cols=['#ffffff','#a5f3fc','#c7d2fe'], f=(v)=>v.toFixed(1);
+  let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  // n estelas en un abanico de ±spread grados hacia atrás, con duración y grosor al azar
+  const fan=(n,spread,cls,[d0,d1],[w0,w1],op='')=>Array.from({length:n},(_,i)=>{
+    const a=90+(rnd()*2-1)*spread, d=d0+rnd()*(d1-d0), w=w0+rnd()*(w1-w0);
+    return `<g transform="translate(${VX} ${VY}) rotate(${f(a)})"${op}><rect class="${cls}" x="0" y="${f(-w/2)}" width="1" height="${f(w)}" fill="url(#tunS${i%3})" style="animation-duration:${f(d)}s;animation-delay:${f(-rnd()*d)}s"/></g>`;
   }).join('');
-  const org=`style="transform-origin:${VX}px ${VY}px"`;
-  return `<defs><radialGradient id="tunG" cx="${VX}" cy="${VY}" r="260" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e0e7ff" stop-opacity=".55"/><stop offset=".08" stop-color="#818cf8" stop-opacity=".35"/><stop offset=".35" stop-color="#4338ca" stop-opacity=".18"/><stop offset="1" stop-color="#0b1120" stop-opacity="0"/></radialGradient></defs>
-    <rect width="300" height="300" fill="url(#tunG)"/>
-    <circle cx="${VX}" cy="${VY}" r="26" fill="none" stroke="#a5b4fc" stroke-opacity=".35" stroke-width="1.2" class="jring" ${org}/>
-    <circle cx="${VX}" cy="${VY}" r="46" fill="none" stroke="#a5b4fc" stroke-opacity=".2" stroke-width="1" class="jring r2" ${org}/>
-    <g class="tun" ${org}>${layer()}</g><g class="tun t2" ${org}>${layer()}</g><g class="tun t3" ${org}>${layer()}</g>`;
+  const stops=[[0,'#ffffff',.75],[.05,'#e0e7ff',.5],[.13,'#a78bfa',.38],[.4,'#4c1d95',.18],[1,'#0b1120',0]];
+  return `<defs><radialGradient id="tunG" cx="${VX}" cy="${VY}" r="240" gradientUnits="userSpaceOnUse">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>
+    ${cols.map((c,i)=>`<linearGradient id="tunS${i}"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs>
+    <rect width="300" height="300" fill="url(#tunG)"/>${fan(70,78,'tun',[1.2,2],[.6,1.1],' opacity=".7"')}${fan(22,55,'tun fast',[.7,1],[1.6,2.6])}
+    <circle cx="${VX}" cy="${VY}" r="7" fill="#ffffff" class="jcore"/><circle cx="${VX}" cy="${VY}" r="14" fill="none" stroke="#c4b5fd" stroke-opacity=".6" class="jcore"/>`;
 })();
 
 // La nave ocupa solo parte del dibujo: deja espacio alrededor (y margen para

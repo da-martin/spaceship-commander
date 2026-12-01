@@ -1,5 +1,4 @@
 // El salto entre sistemas (docs/plan-viajes.md, fase 3) y la historia en el tablón.
-// Todo esto está oculto: con TRAVEL_ON a false nadie puede lanzar un salto desde la app.
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { CREW_XP_DAY } from '../public/js/config.js';
