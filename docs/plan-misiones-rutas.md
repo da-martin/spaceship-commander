@@ -39,9 +39,11 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 | Tramo | Distancia | Efecto |
 |---|---|---|
 | Directo | ×1 | Ninguno |
-| Maniobra arriesgada | ×1, y +30 % del tramo al avance | El próximo impacto será fuerte |
-| Yacimiento | ×1,3 | Al completarlo, +2 materiales a la recompensa |
-| Parada técnica | ×1,3 | Al completarla, repara un 10 % el módulo más dañado y recarga el escudo |
+| Maniobra arriesgada | ×1, y +20 % del tramo al avance (+2) | El próximo impacto será fuerte |
+| Yacimiento | ×1,2 (+2) | Al completarlo, +1 material a la recompensa |
+| Parada técnica | ×1,2 (+2) | Al completarla, repara un 5 % el módulo más dañado y recarga el escudo |
+
+**Rebaja tras jugarlas (dic. 2026):** las cartas eran ×0,7 / ×1,3, el Yacimiento daba 2 materiales y la Parada técnica reparaba un 10 %. Con tramos de 10 puntos y más puntos de ruta pesaban demasiado; se bajaron a ±2 puntos, 1 material y 5 %.
 
 - Las 3 cartas no se repiten. Directo sale siempre, para que nunca falte una opción neutra.
 - Cada carta dice cuánto mide el tramo en puntos de esfuerzo, lo que da o cuesta respecto a Directo y en cuánto queda la misión (p. ej. «Tramo de 13 puntos · 3 más por hacer · misión de 33» o «Tramo de 10 puntos · +3 de avance · misión de 30»), y aparte lo que hace al completarse. Una línea recuerda que 1 punto = 1 tarea normal. Sin amenaza, la Maniobra arriesgada y la Parada técnica no hablan de impactos ni de escudo.
@@ -54,7 +56,8 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 
 **Cambio respecto al esbozo:** no hay carta «Señal desconocida». Los eventos llegan al azar, para que sean algo especial.
 
-- Al llegar a un punto de ruta hay un 10 % (`EVENT_P`) de que llegue un evento, además de las cartas: en una misión larga ≈27 %, en una media ≈19 % y en una corta 10 %. Si un avance cruza dos puntos, solo se sortea en el último.
+- Al llegar a un punto de ruta hay un 8 % (`EVENT_P`; antes 10 %) de que llegue un evento, además de las cartas: en una misión corta (1 punto de ruta) 8 %, en una media (3) ≈22 % y en una larga (5) ≈34 %. Dos eventos en la misma misión: ≈2 % en una media y ≈5 % en una larga.
+- **Rebaja (dic. 2026):** los efectos bajaron alrededor de un tercio: atajos de −1 a −3 puntos, rodeos de +1 a +2, materiales ±1, ¢ de −20 a +30, reparación y daño del 5 al 15 %. La XP de la tripulación no cambió. Si un avance cruza dos puntos, solo se sortea en el último.
 - No se repite un evento en la misma misión. `needs: 'threat'`: solo con amenaza.
 - Sale en el panel de la misión, aparte de las cartas. No dice qué hace cada opción: las de rol sin nadie a bordo trabajando salen apagadas, y las de suerte enseñan su probabilidad. Se confirma con un segundo toque.
 - **Si el tramo termina sin respuesta, la señal se pierde** sin efecto, con una línea en la bitácora.

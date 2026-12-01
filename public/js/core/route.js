@@ -20,10 +20,8 @@ export const legLen=(base,kind)=>half(base*(LEG_KINDS[kind]?.mult??1));
 // Lo que mide un tramo de tipo `kind` con los puntos que le han sumado o restado los eventos
 // (`adj`). Sin elegir, como Directo. También lo que enseña cada carta.
 export const legLenOf=(l,kind=l.kind||'direct')=>half(legLen(l.base,kind)+(+l.adj||0));
-// Un tramo que acorta (mult < 1) elegido con `gain` mide como Directo: lo que acortaba ya se sumó
-// al avance. Sin `gain` es de una partida anterior al cambio y sigue midiendo lo acortado.
+// Un tramo que acorta (mult < 1) mide como Directo: lo que acortaba se suma al avance (`gain`).
 const shortens=(kind)=>(LEG_KINDS[kind]?.mult??1)<1;
-const lenOf=(l)=>legLenOf(l,shortens(l.kind)&&l.gain!=null?'direct':l.kind||'direct');
 // Lo que deja una carta: cuánto mide el tramo y cuántos puntos suma al avance al elegirla.
 export function legPlan(l,kind){
   const direct=legLenOf(l,'direct');
@@ -127,7 +125,9 @@ function applyFx(c,fx){
   // dist > 0 alarga el tramo. dist < 0 suma al avance lo que antes acortaba el tramo
   // (nunca más que su largo menos 1 punto).
   if(fx.dist>0){
-    const l=r.legs[r.at], before=l.len; l.adj=(+l.adj||0)+fx.dist; l.len=lenOf(l); c.quota=routeTotal(r);
+    // Se suma a lo que ya mide, sin recalcularlo: un tramo elegido con otras reglas (o con otros
+    // multiplicadores) conserva su largo. `adj` queda para cuando aún no se ha elegido carta.
+    const l=r.legs[r.at], before=l.len; l.adj=(+l.adj||0)+fx.dist; l.len=half(l.len+fx.dist); c.quota=routeTotal(r);
     const d=h2(l.len-before);
     if(d) lines.push(`El tramo se alarga ${fmtPts(d)}: más por hacer.`);
   }

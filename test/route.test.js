@@ -65,16 +65,16 @@ test('la maniobra arriesgada suma al avance lo que acorta, y el próximo impacto
   s.ship.contract = { ...accept(), heavy: false };
   go(10);
   s.ship.contract.route.pick = ['direct', 'short', 'mine'];
-  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'short'), { len: 10, gain: 3 });
-  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 13, gain: 0 });
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'short'), { len: 10, gain: 2 });
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 12, gain: 0 });
   assert.equal(pickLeg('short'), true);
   const c = s.ship.contract;
-  // el tramo mide como Directo y la misión sigue en 30: los 3 puntos van al avance
-  assert.deepEqual([c.route.legs[1].len, c.route.legs[1].gain, c.quota, c.progress, c.heavy, c.route.pick], [10, 3, 30, 13, true, null]);
+  // el tramo mide como Directo y la misión sigue en 30: los 2 puntos van al avance
+  assert.deepEqual([c.route.legs[1].len, c.route.legs[1].gain, c.quota, c.progress, c.heavy, c.route.pick], [10, 2, 30, 12, true, null]);
   assert.equal(pickLeg('mine'), false);   // ya elegido
 });
 
-test('una maniobra arriesgada de antes del cambio sigue midiendo lo acortado', (t) => {
+test('un tramo elegido con reglas de antes conserva su largo si un evento lo alarga', (t) => {
   const s = fresh();
   s.ship.contract = accept();
   go(10);
@@ -82,8 +82,8 @@ test('una maniobra arriesgada de antes del cambio sigue midiendo lo acortado', (
   c.route.legs[1] = { ...c.route.legs[1], kind: 'short', len: 7 };   // sin `gain`: reglas de antes
   c.quota = 27;
   c.route.event = { id: 'plasma', at: 1 };
-  t.mock.method(Math, 'random', () => 0.9); resolveEvent(1);   // sale mal: +2
-  assert.deepEqual([c.route.legs[1].len, c.quota, c.progress], [9, 29, 10]);
+  t.mock.method(Math, 'random', () => 0.9); resolveEvent(1);   // sale mal: +1
+  assert.deepEqual([c.route.legs[1].len, c.quota, c.progress], [8, 28, 10]);
 });
 
 test('el yacimiento da sus materiales al completarse, una sola vez aunque se deshaga y se rehaga', () => {
@@ -91,7 +91,7 @@ test('el yacimiento da sus materiales al completarse, una sola vez aunque se des
   s.ship.contract = accept();
   go(10);
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
-  pickLeg('mine');   // 13 puntos: acaba en 23
+  pickLeg('mine');   // 12 puntos: acaba en 22
   const g = {}; addEffort(13, '2026-11-14', g, {}); g.c = 'm1'; g.day = '2026-11-14'; g.ef = 13;
   const mats = () => Object.values(s.ship.contract.reward.mats).reduce((a, n) => a + n, 0);
   assert.equal(mats(), LEG_MATS);
@@ -105,10 +105,10 @@ test('la parada técnica alarga el tramo, repara el módulo más dañado y recar
   go(10);
   s.ship.contract.route.pick = ['direct', 'station', 'short'];
   pickLeg('station');
-  assert.equal(s.ship.contract.route.legs[1].len, 13);
+  assert.equal(s.ship.contract.route.legs[1].len, 12);
   go(10); assert.equal(s.ship.modules.comms.cond, 50);   // aún no ha terminado
-  go(3);
-  assert.equal(s.ship.modules.comms.cond, 60);
+  go(2);
+  assert.equal(s.ship.modules.comms.cond, 55);
   assert.equal(s.ship.contract.shield.readyOn, '2026-11-14');
 });
 
@@ -125,9 +125,9 @@ test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos pun
 test('una maniobra arriesgada que deja la misión cumplida la completa al elegirlo', () => {
   const s = fresh();
   s.ship.contract = accept({ size: 'short', quota: 15 });   // dos tramos de 7,5
-  go(13);
+  go(14);
   s.ship.contract.route.pick = ['direct', 'short', 'mine'];
-  pickLeg('short');   // +2,5 al avance: 15,5 de 15
+  pickLeg('short');   // +1,5 al avance: 15,5 de 15
   assert.equal(finishIfDone(), true);
   assert.equal(s.ship.contract, null);
   assert.equal(s.cmd.stats.missions, 1);

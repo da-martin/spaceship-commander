@@ -77,10 +77,10 @@ test('las opciones con rol solo están disponibles con alguien de ese rol trabaj
   const res = resolveEvent(0);
   assert.ok(res);
   const c = s.ship.contract;
-  // el atajo no encoge el tramo: suma sus 4 puntos al avance
-  assert.deepEqual([c.route.legs[1].len, c.quota, c.progress, c.route.event], [10, 30, 14, null]);
+  // el atajo no encoge el tramo: suma sus 3 puntos al avance
+  assert.deepEqual([c.route.legs[1].len, c.quota, c.progress, c.route.event], [10, 30, 13, null]);
   const e = s.ship.log.find((x) => x.title === 'Anomalía gravitatoria: Usarla de atajo (Ana navigator)');
-  assert.ok(e.lines.includes('+4 puntos de avance.'));
+  assert.ok(e.lines.includes('+3 puntos de avance.'));
 });
 
 test('la suerte sube con el nivel del rol y no pasa del máximo', () => {
@@ -91,24 +91,24 @@ test('la suerte sube con el nivel del rol y no pasa del máximo', () => {
   s.ship.crew = [member('pilot', { lv: 4 })];
   assert.equal(chanceOf({ p: 0.9, role: 'pilot' }), EVENT_P_MAX);
   rnd(0.85); resolveEvent(2);   // 0,85 < 0,9: sale bien
-  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.progress], [10, 14]);
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.progress], [10, 13]);
 });
 
 test('una opción de suerte que sale mal aplica lo malo', () => {
   const s = withEvent('plasma');
   rnd(0.6); resolveEvent(1);   // 0,6 ≥ 0,5: te aparta del rumbo
-  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota, s.ship.contract.progress], [12, 32, 10]);   // más por hacer; lo hecho no se toca
-  assert.ok(s.ship.log.at(-1).lines.includes('El tramo se alarga 2 puntos: más por hacer.'));
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota, s.ship.contract.progress], [11, 31, 10]);   // más por hacer; lo hecho no se toca
+  assert.ok(s.ship.log.at(-1).lines.includes('El tramo se alarga 1 punto: más por hacer.'));
   assert.equal(s.ship.log.at(-1).tone, 'warn');
 });
 
 test('un atajo que deja la misión cumplida la completa', () => {
   const s = fresh();
   s.ship.contract = accept({ size: 'short', quota: 15 });   // dos tramos de 7,5
-  rnd(0.99); go(11);
+  rnd(0.99); go(12);
   s.ship.contract.route.event = { id: 'anomaly', at: 1 };
   s.ship.crew = [member('navigator')];
-  resolveEvent(0);   // +4 al avance: 15 de 15
+  resolveEvent(0);   // +3 al avance: 15 de 15
   assert.deepEqual([s.ship.contract.quota, s.ship.contract.progress], [15, 15]);
   assert.equal(finishIfDone(), true);
   assert.equal(s.ship.contract, null);
@@ -120,7 +120,7 @@ test('un atajo nunca da más que el largo del tramo menos 1 punto', () => {
   s.ship.crew = [member('navigator')];
   rnd(0.99); go(3);
   s.ship.contract.route.event = { id: 'anomaly', at: 1 };
-  resolveEvent(0);   // −4 en un tramo de 3: solo 2
+  resolveEvent(0);   // −3 en un tramo de 3: solo 2
   assert.equal(s.ship.contract.progress, 5);
 });
 
@@ -138,11 +138,11 @@ test('sin respuesta, al terminar el tramo la señal se pierde sin efecto', () =>
 test('elegir carta después de un evento mantiene los puntos del evento', () => {
   const s = withEvent('anomaly');
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
-  resolveEvent(1);   // rodearla: +2
-  assert.equal(s.ship.contract.route.legs[1].len, 12);
-  pickLeg('mine');   // 13 + 2
-  assert.equal(s.ship.contract.route.legs[1].len, 15);
-  assert.equal(s.ship.contract.quota, 35);
+  resolveEvent(1);   // rodearla: +1
+  assert.equal(s.ship.contract.route.legs[1].len, 11);
+  pickLeg('mine');   // 12 + 1
+  assert.equal(s.ship.contract.route.legs[1].len, 13);
+  assert.equal(s.ship.contract.quota, 33);
 });
 
 test('efectos: materiales, ¢ sin bajar de 0, XP a la tripulación', () => {
@@ -162,11 +162,11 @@ test('efectos: materiales, ¢ sin bajar de 0, XP a la tripulación', () => {
 test('efectos: reparar, dañar, escudo e impacto', () => {
   let s = withEvent('station', { fresh: { modules: { comms: { lv: 1, cond: 50 }, bridge: { lv: 1, cond: 80 } } } });
   resolveEvent(0);
-  assert.equal(s.ship.modules.comms.cond, 60);
+  assert.equal(s.ship.modules.comms.cond, 55);
   s = withEvent('micrometeors', { fresh: { modules: { comms: { lv: 1, cond: 100 }, bridge: { lv: 1, cond: 100 } } } });
   const total = () => Object.keys(MODS).reduce((a, k) => a + s.ship.modules[k].cond, 0), before = total();
   resolveEvent(2);
-  assert.equal(before - total(), 10);
+  assert.equal(before - total(), 5);
   s = withEvent('ambush', { c: { threat: 'pirates' } });
   s.ship.crew = [member('medic'), member('pilot')];
   s.ship.contract.shield.readyOn = '2026-11-20';
