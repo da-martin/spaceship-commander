@@ -1,14 +1,14 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { HULLS, SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { HULLS, MATS, MODS, RES, SPEED_BONUS, TRAVEL_ON } from '../config.js';
 import { cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
 import { allianceTarget, followJump, joinAlliance, jumping } from '../core/travel.js';
 import { save, state } from '../store.js';
-import { destinations, routeText, sysOf, sysPrep } from '../systems.js';
+import { destinations, jumpDays, marketMult, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
 import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
@@ -16,6 +16,7 @@ import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refresh
 import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
+import { holoOf, holoScene } from './holo-art.js';
 import { shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
@@ -251,17 +252,44 @@ function tripPanel(a){
   if(!dest.length) return '';
   if(a.chapter) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Viajar</div><p class="text-slate-400 text-xs mt-2">Podréis proponer viajes cuando termine el capítulo en curso.</p></section>`;
   const solo=a.members.length===1;
-  const cards=dest.map(d=>`<li class="${row}">
-      <span class="min-w-0 flex-1 basis-48"><span class="block text-sm font-semibold text-slate-100">${escapeHtml(d.art+d.name)}</span>
-        <span class="mono text-[11px] text-slate-400">salto de ${plural(d.days||sysOf(a.system).days||1,'día','días')}</span>
-        ${d.desc?`<span class="block text-[13px] text-slate-300 mt-1">${escapeHtml(d.desc)}</span>`:''}</span>
-      ${jumping()||refitting()?'':confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}
-    </li>`).join('');
+  const cards=dest.map(d=>{
+    const h=holoOf(d.id), days=jumpDays(a.system,d.id), name=d.art+d.name;
+    return `<li class="holo" style="--c:${h.c}">${holoScene(d.id)}
+      <div class="relative flex flex-col gap-3 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0 flex-1 basis-48">
+            <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${h.code?h.code+' · ':''}salto de ${plural(days,'día','días')}</div>
+            <div class="text-lg font-semibold tracking-wide uppercase text-slate-100 mt-0.5">${escapeHtml(name[0].toUpperCase()+name.slice(1))}</div>
+          </div>
+          <div class="holo-read">${yardLines(d)}</div>
+        </div>
+        ${d.desc?`<p class="holo-desc">${escapeHtml(d.desc)}</p>`:''}
+        <div class="flex flex-wrap items-end gap-2">
+          <div class="holo-read">${marketLines(d)}</div>
+          ${jumping()||refitting()?'':`<span class="ml-auto">${confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span>`}
+        </div>
+      </div>
+    </li>`;}).join('');
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
       <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
       <ul class="mt-3 space-y-2">${cards}</ul>
     </section>`;
+}
+
+// Lecturas del holograma de un destino. Los multiplicadores son sobre el precio
+// de siempre (el del Sistema Madre): ×3 ¢ es que allí cuesta el triple.
+const mult=(v)=>'×'+String(v).replace('.',',')+' ¢';
+const line=(k,v)=>escapeHtml(k.padEnd(11)+v);
+function marketLines(sys){
+  const ls=MATS.map(k=>[RES[k].name.toLowerCase(),marketMult(sys,k)]).filter(([,v])=>v!==1)
+    .map(([k,v])=>line(k,v===0?'no se comercia':mult(v)));
+  return (ls.length?ls:[line('mercado','precios de siempre')]).join('\n');
+}
+function yardLines(sys){
+  return [line('astillero',mult(sys.yard.mult)),
+    ...sys.yard.closed.map(k=>line(MODS[k]?.name.toLowerCase()||k,'sin mejoras')),
+    ...(sys.story.length?[line('historia',plural(sys.story.length,'capítulo','capítulos'))]:[])].join('\n');
 }
 
 /* ---------- capítulos de historia en grupo (fase 6; solo con TRAVEL_ON) ---------- */
