@@ -22,8 +22,8 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 
 | Tamaño | Tramos | Decisiones | Tramo base |
 |---|---|---|---|
-| Corta (15) | 2 | 1 | 7,5 puntos |
-| Media (30) | 3 | 2 | 10 puntos |
+| Corta (20) | 2 | 1 | 10 puntos |
+| Media (40) | 3 | 2 | 13,5 · 13 · 13,5 puntos |
 | Larga (60) | 4 | 3 | 15 puntos |
 
 - El primer tramo siempre es directo. Al terminar cada tramo menos el último, llegas a un **punto de ruta** y eliges el siguiente entre **3 cartas** sorteadas.

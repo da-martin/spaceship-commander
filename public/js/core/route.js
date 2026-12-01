@@ -32,11 +32,13 @@ export function legPlan(l,kind){
 // Suma puntos al avance (atajos y maniobras). Quien llama marca luego los tramos con checkLegs.
 function gainProgress(c,n){ c.progress=r2(c.progress+n); }
 
-// La ruta de un contrato recién aceptado: tramos iguales, el primero directo y los demás sin elegir.
+// La ruta de un contrato recién aceptado: tramos casi iguales, el primero directo y los demás sin
+// elegir. Cada tramo acaba en su parte de la cuota redondeada a medio punto, así que suman la
+// cuota exacta aunque no se reparta igual (40 en 3: 13,5 · 13 · 13,5).
 export function newRoute(c){
   const n=LEGS[c.size]; if(!n||c.story) return null;
-  const base=c.quota/n;
-  return {legs:Array.from({length:n},(_,i)=>({kind:i?null:'direct',base,len:half(base),done:false})),at:0,pick:null};
+  const end=(i)=>h2(c.quota*i/n);
+  return {legs:Array.from({length:n},(_,i)=>{ const base=end(i+1)-end(i); return {kind:i?null:'direct',base,len:half(base),done:false}; }),at:0,pick:null};
 }
 export const routeTotal=(r)=>Math.round(r.legs.reduce((a,l)=>a+l.len,0)*2)/2;
 // Dónde acaba el tramo i, en puntos de la misión

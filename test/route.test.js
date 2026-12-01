@@ -1,7 +1,7 @@
 // Rutas por etapas (docs/plan-misiones-rutas.md, fase D1): tramos, puntos de ruta y cartas.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEG_KINDS, LEG_MATS, LEGS } from '../public/js/config.js';
+import { LEG_KINDS, LEG_MATS, LEGS, SIZES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
 import { legCards, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
@@ -19,12 +19,16 @@ const go = (n) => addEffort(n, '2026-11-14', {}, { kind: 'task', diff: 'normal' 
 test('tramos por tamaño: el primero directo y la cuota es su suma', () => {
   fresh();
   for (const [size, n] of Object.entries(LEGS)) {
-    const quota = { short: 15, mid: 30, long: 60 }[size], r = newRoute({ size, quota });
-    assert.equal(r.legs.length, n, size);
-    assert.equal(r.legs[0].kind, 'direct');
-    assert.ok(r.legs.slice(1).every((l) => l.kind === null));
-    assert.equal(r.legs.reduce((a, l) => a + l.len, 0), quota, size);
+    for (const quota of [{ short: 15, mid: 30, long: 60 }[size], SIZES[size].pts]) {
+      const r = newRoute({ size, quota });
+      assert.equal(r.legs.length, n, size);
+      assert.equal(r.legs[0].kind, 'direct');
+      assert.ok(r.legs.slice(1).every((l) => l.kind === null));
+      assert.equal(r.legs.reduce((a, l) => a + l.len, 0), quota, size);
+    }
   }
+  // 40 no se reparte en 3 tramos iguales de medio punto
+  assert.deepEqual(newRoute({ size: 'mid', quota: 40 }).legs.map((l) => l.len), [13.5, 13, 13.5]);
 });
 
 test('las misiones sin plazo traen ruta; los capítulos de historia y las urgentes, no', () => {

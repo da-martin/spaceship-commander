@@ -62,8 +62,8 @@ export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
 // siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega con un día de margen
 // sobre `days`, los días desde que la aceptas en los que la paga sube SPEED_BONUS.
 export const SIZES = {
-  short:{name:'Corta', pts:15, days:3, w:0.35},
-  mid:  {name:'Media', pts:30, days:4, w:0.45},
+  short:{name:'Corta', pts:20, days:3, w:0.35},
+  mid:  {name:'Media', pts:40, days:5, w:0.45},
   long: {name:'Larga', pts:60, days:7, w:0.20},
 };
 export const SPEED_BONUS = 0.25;
@@ -273,7 +273,7 @@ export const UPDATES = [
     'El aviso de impago de la tripulación sale siempre, en Nave: en rojo si un sueldo no llega ni con lo que sueles ganar, en ámbar si llega solo si ganas lo de siempre.',
   ]},
   {id:'missions-2026-11', kind:'mission', title:'Novedades: misiones sin plazo', lines:[
-    'Las misiones ya no tienen plazo. Cada una es una distancia fija en puntos de esfuerzo: corta (15), media (30) o larga (60). Termina cuando la reúnes, tardes lo que tardes.',
+    'Las misiones ya no tienen plazo. Cada una es una distancia fija en puntos de esfuerzo: corta (20), media (40) o larga (60). Termina cuando la reúnes, tardes lo que tardes.',
     'La dificultad ya no sube los puntos que pide una misión: cambia la paga y el material. Hacer más tampoco agranda las misiones siguientes.',
     'Si llegas en los días que marca la misión (3, 4 o 7 desde que la aceptas), cobras un 25 % más. Si tardas más, no pasa nada: cobras lo normal.',
     'Las urgentes siguen igual: tienen plazo, pagan más y, si fallan, dañan la reputación.',
@@ -336,6 +336,12 @@ export const UPDATES = [
     'Lo que alarga el camino se ve como «más por hacer»: el tramo crece y lo que ya llevas hecho no se toca.',
     'Para terminar la misión cuenta igual que antes. Solo cambia cómo se ve.',
     'Al elegir carta, tocar otra opción cancela la confirmación de la anterior.',
+  ]},
+  {id:'missions-sizes-2026-12', kind:'mission', title:'Cambio en las misiones: más largas', lines:[
+    'Las misiones nuevas del tablón son más largas: corta 20 puntos (antes 15), media 40 (antes 30) y larga 60, como antes.',
+    'Pagan en proporción: la corta y la media, un tercio más.',
+    'La bonificación de rapidez de la media pasa de 4 a 5 días. La corta sigue en 3 y la larga en 7.',
+    'Las misiones que ya tengas en marcha o en el tablón no cambian.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
