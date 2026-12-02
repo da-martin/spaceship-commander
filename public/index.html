@@ -970,7 +970,16 @@
       <button id="settingsClose" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sm">✕</button>
     </div>
 
-    <div class="sys-label mt-5 mb-2">Hábitos</div>
+    <div class="sys-label mt-5 mb-2">Inicio</div>
+    <div class="flex items-center gap-3">
+      <div class="flex-1 min-w-0">
+        <div id="lblStartCmd" class="text-sm font-medium">Empezar siempre en Commander</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">Al abrir la app se muestra la vista Commander. Apagado, se abre la última vista que usaste</div>
+      </div>
+      <button id="setStartCmd" type="button" role="switch" aria-checked="false" aria-labelledby="lblStartCmd" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
+    </div>
+
+    <div class="sys-label mt-6 mb-2">Hábitos</div>
     <div class="flex items-center gap-3">
       <div class="flex-1 min-w-0">
         <div id="lblStreaks" class="text-sm font-medium">Mostrar rachas</div>

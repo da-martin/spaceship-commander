@@ -86,7 +86,7 @@ addEventListener('storage',e=>{
 });
 /* ---------- boot ---------- */
 dailyTick();
-{ const m=localStorage.getItem(UIKEY); setMode(m==='focus'||SHIP_TABS.includes(m)?m:'commander'); }
+{ const m=localStorage.getItem(UIKEY); setMode(!state.settings.startCommander&&(m==='focus'||SHIP_TABS.includes(m))?m:'commander'); }
 // Al tocar una notificación de la alianza (sw.js): sin la app abierta llega
 // como ?vista=alianza; con ella abierta, como mensaje del service worker.
 if(new URLSearchParams(location.search).get('vista')==='alianza'){
