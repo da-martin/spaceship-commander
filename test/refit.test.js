@@ -37,8 +37,8 @@ test('empezar: se paga, se anota en el astillero y el casco nuevo queda comprado
   assert.equal(c.hours, 24);
   assert.equal(c.first, true);
   assert.equal(c.endsAt - c.acceptedAt, 24 * H);
-  assert.equal(s.wallet.mc, 1200);
-  assert.equal(s.ship.books.days['2026-11-14'].out.yard, 800);
+  assert.equal(s.wallet.mc, 1000);
+  assert.equal(s.ship.books.days['2026-11-14'].out.yard, 1000);
   assert.deepEqual(s.ship.hulls.halcon, { worn: false });
   assert.equal(s.ship.hull, 'faro');   // sigue con el de antes hasta terminar
   assert.ok(refitting());
@@ -47,7 +47,7 @@ test('empezar: se paga, se anota en el astillero y el casco nuevo queda comprado
   assert.equal(e.big, true);
   assert.equal(e.title, 'Muelle orbital: Faro → Halcón');
   assert.match(e.story, /placas del Faro/);
-  assert.match(e.lines[0], /Pagas 800 ¢\. El cambio estará listo en 1 día\./);
+  assert.match(e.lines[0], /Pagas 1000 ¢\. El cambio estará listo en 1 día\./);
 });
 
 test('no se empieza si algo lo impide, y entonces no se cobra nada', () => {
@@ -113,9 +113,9 @@ test('el Taller abarata el cambio y se cobra lo abaratado', () => {
   const s = fresh({ modules: { craft: { lv: 2, cond: 100 } }, wallet: { mc: 2000 } });
   s.cmd.xp = fragata;
   const c = startRefit('sombra');
-  assert.equal(c.paid, 640);
-  assert.equal(s.wallet.mc, 1360);
-  assert.equal(s.ship.books.days['2026-11-14'].out.yard, 640);
+  assert.equal(c.paid, 800);
+  assert.equal(s.wallet.mc, 1200);
+  assert.equal(s.ship.books.days['2026-11-14'].out.yard, 800);
 });
 
 test('la vuelta tarda las horas que llevaba, redondeadas hacia arriba, de 1 a 4', () => {
@@ -148,7 +148,7 @@ test('cancelar: la nave vuelve a su casco, no se devuelve nada y el nuevo queda 
   const cancel = refitLog(s).at(-1);
   assert.equal(cancel.title, 'Cambio cancelado: vuelta al Faro');
   assert.match(cancel.lines[0], /Llevabas 2 h 40 min\. Tardaremos 3 h en volver a montar el Faro\./);
-  assert.equal(s.wallet.mc, 1200);
+  assert.equal(s.wallet.mc, 1000);
   assert.ok(refitting());
   // la vuelta no cuenta fragmentos aunque pase de las 12 h desde el principio
   at(2 + 40 / 60 + 2.9);
@@ -211,7 +211,7 @@ test('la partida guarda el cambio en curso y descarta uno que no cuadra', () => 
   const back = normShip(saved);
   assert.equal(back.contract.kind, 'refit');
   assert.equal(back.contract.to, 'halcon');
-  assert.equal(back.contract.paid, 800);
+  assert.equal(back.contract.paid, 1000);
   assert.equal(back.contract.hours, 24);
   assert.deepEqual(back.hulls.halcon, { worn: false });
   // sin el casco nuevo en la flota (ya se pagó): se añade

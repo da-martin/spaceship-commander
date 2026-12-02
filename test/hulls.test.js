@@ -82,8 +82,8 @@ test('los de historia se desbloquean al acabar la de su sistema', () => {
 test('precio y tiempo: primer montaje, sin estrenar y ya llevado', () => {
   const s = fresh();
   assert.equal(hullQuote('faro'), null);   // es el que llevas
-  assert.deepEqual(hullQuote('halcon'), { mc: 800, hours: 24, first: true });
-  assert.deepEqual(hullQuote('arca'), { mc: 1500, hours: 24, first: true });
+  assert.deepEqual(hullQuote('halcon'), { mc: 1000, hours: 24, first: true });
+  assert.deepEqual(hullQuote('arca'), { mc: 2000, hours: 24, first: true });
   s.ship.hulls.halcon = { worn: false };   // pagado, se canceló su primer montaje
   assert.deepEqual(hullQuote('halcon'), { mc: 150, hours: 24, first: true });
   s.ship.hulls.halcon.worn = true;
@@ -95,9 +95,9 @@ test('precio y tiempo: primer montaje, sin estrenar y ya llevado', () => {
 
 test('el Taller abarata el cambio de casco', () => {
   fresh({ modules: { craft: { lv: 2, cond: 100 } } });   // −20 %
-  assert.deepEqual(hullQuote('halcon'), { mc: 640, hours: 24, first: true });
+  assert.deepEqual(hullQuote('halcon'), { mc: 800, hours: 24, first: true });
   fresh({ modules: { craft: { lv: 2, cond: 50 } } });    // dañado: −10 %
-  assert.equal(hullQuote('arca').mc, 1350);
+  assert.equal(hullQuote('arca').mc, 1800);
 });
 
 test('solo se empieza en el Sistema Madre, sin contrato, sin votación y con ¢', () => {
