@@ -385,6 +385,11 @@ export const UPDATES = [
     'Desde el Sistema Madre se puede ir a cualquier sistema; desde los demás, solo se vuelve al Sistema Madre.',
     'Al zarpar, la misión en curso se cancela sin penalización y cobras la parte hecha. El salto dura unos días, y mientras dura no hay tablón, mercado ni astillero: prepárate antes de salir.',
   ]},
+  {id:'start-view-2026-12', kind:'settings', title:'Novedad: elige con qué vista empieza la app', lines:[
+    'Un ajuste nuevo en Ajustes › Inicio: «Empezar siempre en Commander».',
+    'Viene apagado, así que la app sigue abriéndose en la última vista que usaste.',
+    'Si lo enciendes, al entrar siempre verás Commander, estuvieras donde estuvieras al salir.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));
