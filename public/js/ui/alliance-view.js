@@ -248,7 +248,10 @@ function tripPanel(a){
       <p class="text-slate-400 text-xs mt-3">${a.founderId===me?'Tienes la última palabra: si votas que no, no hay viaje.':'Sin el sí del fundador no hay viaje.'} Si todos dicen que sí, zarpáis en ese momento; si más de la mitad dice que no, se cancela. Al cerrarse, si el fundador ha dicho que sí, zarpan los del sí: quien diga que no o no vote se queda ${escapeHtml(sysPrep(sysOf(t.from),'en'))} y sale de la alianza.</p>
     </section>`;
   }
-  const dest=destinations(a.system);
+  // Orden de las tarjetas de destino en la pantalla de viajes de la alianza.
+  const TRIP_ORDER=['umbral','canopo','betelgeuse','zeta'];
+  const rank=(id)=>{ const i=TRIP_ORDER.indexOf(id); return i<0?TRIP_ORDER.length:i; };
+  const dest=destinations(a.system).slice().sort((x,y)=>rank(x.id)-rank(y.id));
   if(!dest.length) return '';
   if(a.chapter) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Viajar</div><p class="text-slate-400 text-xs mt-2">Podréis proponer viajes cuando termine el capítulo en curso.</p></section>`;
   const solo=a.members.length===1;
