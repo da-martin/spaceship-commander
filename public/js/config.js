@@ -233,12 +233,12 @@ export const HULL_START = 'faro';
 // `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
 export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:800,  spec:{size:'short'}},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:800,  spec:{topics:['Reconocimiento','Patrulla']}},
-  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:1500, spec:{topics:['Exploración','Minería']}},
-  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:1500, spec:{topics:['Transporte','Chárter']}},
-  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:1500, spec:{topics:['Rescate','Escolta']}},
-  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:1500, spec:{size:'long'}},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}},
+  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}},
 };
 export const HULL_SPEC = 0.08;
 // Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.

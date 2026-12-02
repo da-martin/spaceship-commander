@@ -178,14 +178,14 @@ Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship
 
 | Cambio | Precio | Tiempo |
 |---|---|---|
-| Halcón o Sombra (por rango), la primera vez | 800 ¢ | 1 día |
-| Halo, Bastión, Tridente o Arca (por historia), la primera vez | 1500 ¢ | 1 día |
+| Halcón o Sombra (por rango), la primera vez | 1000 ¢ | 1 día |
+| Halo, Bastión, Tridente o Arca (por historia), la primera vez | 2000 ¢ | 1 día |
 | Montar un casco ya pagado que aún no has llevado (porque cancelaste su primer montaje) | 150 ¢ | 1 día |
 | Volver a un casco que ya has llevado (el Faro incluido) | 150 ¢ | 12 h |
 
 - Desbloquear un casco no basta: hay que pagarlo la primera vez que se monta. Desde entonces es tuyo.
 - **El primer montaje de un casco siempre tarda 1 día**, aunque ya esté pagado. El cambio de 12 h solo vale para cascos que ya has llevado. Así cancelar nunca sirve de atajo: empezar un cambio, cancelarlo y volver a pedirlo nunca es más rápido que esperar el día entero.
-- Los de historia cuestan más porque piden acabar un sistema concreto; 1500 ¢ es más que el último nivel de un módulo (1000 ¢).
+- Los de historia cuestan más porque piden acabar un sistema concreto; 2000 ¢ es más que el último nivel de un módulo (1000 ¢).
 - Es un gasto de astillero: lo abarata el Taller (`yardMult`) y se anota en el libro de cuentas como `yard`.
 
 ## La pestaña Muelle
@@ -209,7 +209,7 @@ De arriba abajo:
    - **Por historia:** Halo, Bastión, Tridente y Arca.
 
    Cada fila, según su estado:
-   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («800 ¢ · 1 día») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
+   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («1000 ¢ · 1 día») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
    - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de fragata · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
@@ -223,7 +223,7 @@ Al pulsar **Montar** sale una hoja de confirmación (como la ficha de un módulo
 - «Montar el Sombra», con el casco actual → el nuevo.
 - Coste, saldo después, tiempo y cuándo estará listo («jue 3, 14:20»).
 - «Mientras la nave esté en el muelle orbital no podrás aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢ y la tripulación sigue cobrando.»
-- Botones **Montar · 800 ¢** y **Ahora no**.
+- Botones **Montar · 1000 ¢** y **Ahora no**.
 
 ### Con la nave en el muelle
 
@@ -260,7 +260,7 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
 - **`HULLS` en `config.js`:** los siete cascos. Cada uno lleva:
   - el nombre;
   - cómo se desbloquea: por rango (Capitán de fragata) o por historia (el sistema cuya historia hay que acabar);
-  - el precio del primer montaje (800 o 1500 ¢);
+  - el precio del primer montaje (1000 o 2000 ¢);
   - la especialidad: un tamaño (`short`/`long`) o dos temas.
 - **Partida (`normShip`, `store.js`):**
   - `ship.hull`: el casco que llevas, `'faro'` por defecto.
