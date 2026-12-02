@@ -10,12 +10,12 @@ import { onLog, onLogged, openLog } from './features/log.js';
 import { dailyTick, needsReview } from './features/review.js';
 import { loadCalEvents } from './integrations/calendars.js';
 import { thFlush, thTrack } from './integrations/taskhero.js';
-import { load, save, setState, state } from './store.js';
+import { load, save, setState, startMode, state } from './store.js';
 import { syncCrew } from './rpg/roster.js';
 import { cloud, CLOUDKEY, hydrate, initCloud, pushState, readLink, schedulePush } from './sync/cloud.js';
 import { allianceBoot, init as initUiAllianceView, refreshAlliance } from './ui/alliance-view.js';
 import { render } from './ui/commander.js';
-import { setMode, SHIP_TABS, UIKEY, uiMode } from './ui/mode.js';
+import { setMode, UIKEY, uiMode } from './ui/mode.js';
 import { init as initUiShipView, paintMissionLeft, paintSignal, renderShip } from './ui/ship-view.js';
 import { init as initUiDockView } from './ui/dock-view.js';
 import { toast } from './ui/toast.js';
@@ -86,7 +86,7 @@ addEventListener('storage',e=>{
 });
 /* ---------- boot ---------- */
 dailyTick();
-{ const m=localStorage.getItem(UIKEY); setMode(m==='focus'||SHIP_TABS.includes(m)?m:'commander'); }
+{ const m=localStorage.getItem(UIKEY); setMode(startMode(m,state.settings)); }
 // Al tocar una notificación de la alianza (sw.js): sin la app abierta llega
 // como ?vista=alianza; con ella abierta, como mensaje del service worker.
 if(new URLSearchParams(location.search).get('vista')==='alianza'){

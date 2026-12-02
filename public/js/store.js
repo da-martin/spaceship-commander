@@ -186,7 +186,10 @@ export function normFocus(f){
 // Solo entran claves conocidas y del tipo de su valor por defecto.
 // Contabilidad se llamó showBooks y salió encendida; ahora es showLedger y empieza
 // apagada: el nombre viejo se descarta, así que se apaga también en las partidas de antes.
-export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,allyProgress:true,showVR:false,showLedger:false}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
+// Vista con la que arranca la app: la última guardada, o siempre Commander si el ajuste lo pide.
+export const START_VIEWS = ['focus', 'ship', 'alliance', 'vr', 'books'];
+export function startMode(saved, settings){ return !settings?.startCommander && START_VIEWS.includes(saved) ? saved : 'commander'; }
+export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,allyProgress:true,showVR:false,showLedger:false,startCommander:false}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
 // Nombres propios de las áreas: la clave interna (Spirit…) no cambia nunca; vacío = el de siempre.
 export const AREA_NAME_MAX = 24;
 export function normAreaNames(x){ const d={}; for(const a of AREAS){ const v=typeof x?.[a]==='string'?x[a].trim().slice(0,AREA_NAME_MAX):''; if(v&&v!==a) d[a]=v; } return d; }

@@ -122,3 +122,23 @@ test('el interruptor de un proyecto (ocultar sus tareas) se guarda y por defecto
   assert.equal(b.hideTasks, false);
   assert.equal(c.hideTasks, false);
 });
+
+/* ---------- ajuste «Empezar siempre en Commander» ---------- */
+test('empezar en Commander viene apagado y se conserva al normalizar', async () => {
+  const { normSettings } = await import('../public/js/store.js');
+  assert.equal(normSettings(null).startCommander, false);
+  assert.equal(normSettings({}).startCommander, false);
+  assert.equal(normSettings({ startCommander: true }).startCommander, true);
+  assert.equal(normSettings({ startCommander: 'sí' }).startCommander, false);
+});
+
+test('con el ajuste apagado se abre la última vista; con él encendido, siempre Commander', async () => {
+  const { startMode } = await import('../public/js/store.js');
+  for (const v of ['focus', 'ship', 'alliance', 'vr', 'books']) {
+    assert.equal(startMode(v, { startCommander: false }), v);
+    assert.equal(startMode(v, { startCommander: true }), 'commander');
+  }
+  assert.equal(startMode('commander', { startCommander: false }), 'commander');
+  assert.equal(startMode(null, { startCommander: false }), 'commander');
+  assert.equal(startMode('basura', { startCommander: false }), 'commander');
+});
