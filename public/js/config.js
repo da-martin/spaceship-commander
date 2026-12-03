@@ -14,10 +14,10 @@ export const AREA_DOT = {Spirit:'#8b5cf6',Social:'#ec4899',Craft:'#06b6d4',Healt
 /* ---------- gamificación: recursos ---------- */
 export const RES = {
   mc:  {name:'Megacréditos', sym:'¢', chip:'border-amber-700 text-amber-300'},
-  ecos:{name:'Ecos',         sym:'∿', chip:'border-violet-700 text-violet-300', area:'Spirit'},
-  nexos:{name:'Nexos',       sym:'⋈', chip:'border-pink-700 text-pink-300', area:'Social'},
-  ale: {name:'Aleaciones',   sym:'⎔', chip:'border-cyan-700 text-cyan-300', area:'Craft'},
-  bio: {name:'Biomasa',      sym:'❀', chip:'border-emerald-700 text-emerald-300', area:'Health'}
+  ecos:{name:'Ecos',         sym:'∿', chip:'border-violet-700 text-violet-300', hex:'#c4b5fd', area:'Spirit'},
+  nexos:{name:'Nexos',       sym:'⋈', chip:'border-pink-700 text-pink-300', hex:'#f9a8d4', area:'Social'},
+  ale: {name:'Aleaciones',   sym:'⎔', chip:'border-cyan-700 text-cyan-300', hex:'#67e8f9', area:'Craft'},
+  bio: {name:'Biomasa',      sym:'❀', chip:'border-emerald-700 text-emerald-300', hex:'#6ee7b7', area:'Health'}
 };
 export const AREA_RES = {Spirit:'ecos',Social:'nexos',Craft:'ale',Health:'bio'};
 export const MATS = ['ecos','nexos','ale','bio'];
@@ -389,6 +389,12 @@ export const UPDATES = [
     'Un ajuste nuevo en Ajustes › Inicio: «Empezar siempre en Commander».',
     'Viene apagado, así que la app sigue abriéndose en la última vista que usaste.',
     'Si lo enciendes, al entrar siempre verás Commander, estuvieras donde estuvieras al salir.',
+  ]},
+  {id:'market-prices-2026-12', kind:'market', title:'Cambio en el Mercado: precios con tendencia', lines:[
+    'Los precios de los materiales ya no saltan al azar cada día: suben y bajan poco a poco, por rachas que duran unos días.',
+    'Siguen moviéndose entre 15 y 40 ¢, con la misma media que antes. Lo que cambia es que ahora se puede ver venir una subida o una bajada.',
+    'Cada material tiene en su tarjeta un gráfico con sus precios de los últimos 7, 14 o 30 días, y una etiqueta que dice si hoy está barato, normal o caro.',
+    'Los precios de hoy han cambiado con este ajuste, así que pueden no coincidir con los que viste antes.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
