@@ -33,8 +33,8 @@ const FARO_PODS=[[116,110],[184,110],[117,166],[183,166]];
 
 export const HULL_ART={
   faro:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[99.5,132],[200.5,132],[100.5,188],[199.5,188]], bridgeY:75,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[99.5,132],[200.5,132],[100.5,188],[199.5,188]],
     outline:'M150 34 L176 92 L184 162 L198 232 L172 254 L128 254 L102 232 L116 162 L124 92 Z',
     // las del Faro, como siempre: más anchas con cada nivel de Motores, centradas en la tobera
     exh:(lv,big)=>{ const r=8+2*lv; return [[150,268,r+4,30*big],[112,258,r,22*big],[188,258,r,22*big]]; },
@@ -50,8 +50,8 @@ export const HULL_ART={
   },
 
   halcon:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[99.5,132],[200.5,132],[100.5,188],[199.5,188]], bridgeY:75,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[99.5,132],[200.5,132],[100.5,188],[199.5,188]],
     outline:'M150 8 L172 70 L186 140 L284 236 L284 256 L210 252 L186 278 L114 278 L90 252 L16 256 L16 236 L114 140 L128 70 Z',
     wrap:[21,21,.86],   // las alas llegan casi al borde: al 86 %, centrado, pesa como las demás
     top:true,
@@ -70,8 +70,8 @@ export const HULL_ART={
   },
 
   sombra:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[100,137],[200,137],[94,188],[206,188]], bridgeY:76,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[100,137],[200,137],[94,188],[206,188]],
     outline:'M150 10 L190 112 L284 214 L226 228 L200 276 L150 254 L100 276 L74 228 L16 214 L110 112 Z',
     wrap:[21,21,.86],   // las alas llegan casi al borde: al 86 %, centrado, pesa como las demás
     top:true,
@@ -92,8 +92,8 @@ export const HULL_ART={
   },
 
   halo:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[100,88],[200,88],[100,188],[200,188]], bridgeY:68,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[100,88],[200,88],[100,188],[200,188]],
     outline:'M71 138 a79 79 0 1 0 158 0 a79 79 0 1 0 -158 0 M150 24 L166 64 L168 212 L132 212 L134 64 Z M124 204 L176 204 L202 226 L202 262 L180 274 L120 274 L98 262 L98 226 Z',
     exh:(lv,big)=>{ const f=exhScale(lv); return [[121,290,11,18],[150,292,12,20],[179,290,11,18]].map(([x,y,rx,ry])=>[x,y,rx*f,ry*big,true]); },
     under:`<g stroke="#2a4c68" stroke-width="5"><line x1="150" y1="138" x2="100" y2="88"/><line x1="150" y1="138" x2="200" y2="88"/><line x1="150" y1="138" x2="100" y2="188"/><line x1="150" y1="138" x2="200" y2="188"/></g>
@@ -118,8 +118,8 @@ export const HULL_ART={
   },
 
   bastion:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[108,120],[192,120],[108,191],[192,191]], bridgeY:66,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[108,120],[192,120],[108,191],[192,191]],
     outline:'M150 14 L196 40 L216 100 L216 214 L194 266 L150 282 L106 266 L84 214 L84 100 L104 40 Z',
     wrap:[15,0,.9],   // translate(15 0) scale(.9)
     exh:(lv,big)=>{ const f=exhScale(lv); return [[119,304,14,22],[150,314,14,22],[181,304,14,22]].map(([x,y,rx,ry])=>[x,y,rx*f,ry*big,true]); },
@@ -144,8 +144,8 @@ export const HULL_ART={
   },
 
   tridente:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[87,120],[213,120],[87,200],[213,200]], bridgeY:72,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[87,120],[213,120],[87,200],[213,200]],
     outline:'M150 16 L176 64 L186 250 L114 250 L124 64 Z M88 40 L98 56 L104 160 L100 232 L74 238 L70 160 Z M212 40 L202 56 L196 160 L200 232 L226 238 L230 160 Z M70 148 H230 V172 H70 Z',
     exh:(lv,big)=>{ const f=exhScale(lv); return [[82,264,9,20],[218,264,9,20],[137,282,11,22],[163,282,11,22]].map(([x,y,rx,ry])=>[x,y,rx*f,ry*big,true]); },
     under:`<rect x="70" y="148" width="160" height="24" rx="4" fill="#132037" stroke="${A}" stroke-width="1.8"/>
@@ -164,8 +164,8 @@ export const HULL_ART={
   },
 
   arca:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula, del puente y la silueta
-    podAt:[[115,131],[185,131],[106,203],[194,203]], bridgeY:67,
+    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
+    podAt:[[115,131],[185,131],[106,203],[194,203]],
     outline:'M134 44 L166 44 L172 90 L198 100 L198 160 L224 176 L224 252 L76 252 L76 176 L102 160 L102 100 L128 90 Z',
     exh:(lv,big)=>{ const f=exhScale(lv); return [[90,284,10,18],[114,284,10,18],[186,284,10,18],[210,284,10,18]].map(([x,y,rx,ry])=>[x,y,rx*f,ry*big,true]); },
     under:`<g stroke="#3f7f96" stroke-width="4"><line x1="92" y1="116" x2="104" y2="116"/><line x1="92" y1="142" x2="104" y2="142"/><line x1="66" y1="192" x2="78" y2="192"/><line x1="66" y1="224" x2="78" y2="224"/><line x1="196" y1="116" x2="208" y2="116"/><line x1="196" y1="142" x2="208" y2="142"/><line x1="222" y1="192" x2="234" y2="192"/><line x1="222" y1="224" x2="234" y2="224"/></g>

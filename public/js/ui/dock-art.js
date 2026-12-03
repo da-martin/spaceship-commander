@@ -3,10 +3,10 @@
  * Con la nave en el muelle, el dibujo de la nave pasa a esta escena:
  *   - el fondo del sistema, con su planeta en la esquina;
  *   - el anillo de atraque, que se llena en el sentido del reloj con el progreso del cambio;
- *   - el casco nuevo en el centro, con la bodega, los camarotes y la antena puestos;
- *   - el puente flotando delante y los motores detrás, unidos a su sitio con una línea discontinua;
+ *   - el casco nuevo en el centro, con el puente, los motores, la bodega y los camarotes puestos;
+ *   - la antena flotando a un lado, unida a su sitio con una línea discontinua;
  *   - las cuatro cápsulas fuera, sujetas por los brazos del anillo;
- *   - tres drones recorriendo el anillo.
+ *   - tres drones recorriendo el anillo, que de vez en cuando sueldan el casco con un láser.
  * Al cancelar, todo pasa a ámbar y va al revés: vuelve el casco de antes, del nuevo
  * queda solo el contorno, las piezas se acercan a su sitio con el progreso de la vuelta
  * y un arco ámbar avanza contra el reloj. Las animaciones son clases de index.html
@@ -17,10 +17,26 @@ import { HULL_ART } from './hull-art.js';
 import { homeBackdrop, SHIP_SCALE } from './ship-view.js';
 
 const C=150, RING=118;
-const POD_DX=28, POD_DY=10, BRIDGE_DY=-30, ENG_DY=24;   // cuánto se separan las piezas (coordenadas del casco)
+const POD_DX=28, POD_DY=10, ANT_DX=34, ANT_DY=-6;     // cuánto se separan las piezas (coordenadas del casco)
+const ANT_Y=118;                                         // pie del mástil de la antena, en todos los cascos
 const POD_SLIDE=7;                                         // cuánto se desliza cada cápsula por su brazo
 const PODS=['spirit','social','craft','health'];
 const f1=(v)=>+v.toFixed(1);
+// Soldaduras: los drones dan la vuelta en 30 s y cada 5 s uno dispara al pasar por la proa
+// o por la popa, donde todos los cascos tienen chapa. El rayo dura 1,2 s y va del dron a
+// WELD_R puntos del centro del dibujo (proa: justo bajo el puente; popa: entre los motores).
+const WELD_R=[32,48], WELD_EVERY=5, WELD_LEN=1.2, DRONE_TURN=30;
+const SPARKS=[[-6,-5,.36,0],[5,-7,.42,.08],[7,-2,.32,.16],[-7,-1,.4,.05],[1,-8,.38,.2],[-3,-7,.34,.12]];   // [dx, dy, s, retraso]
+const weld=(k)=>{
+  // el dron k%3 (a 120° del anterior) pasa por la proa (k par) o la popa (k impar) a los k·5 s
+  const y=C-WELD_R[k%2], d=f1((k*WELD_EVERY-WELD_LEN/2+DRONE_TURN)%DRONE_TURN-DRONE_TURN);
+  return `<g transform="rotate(${120*(k%3)} ${C} ${C})"><g class="dk-weld" style="animation-delay:${d}s">`+
+    `<line x1="${C}" y1="38" x2="${C}" y2="${y}" stroke="#22d3ee" stroke-width="3" stroke-opacity=".3" stroke-linecap="round"/>`+
+    `<line class="dk-beam" x1="${C}" y1="38" x2="${C}" y2="${y}" stroke="#ecfeff" stroke-width="1" stroke-linecap="round"/>`+
+    `<circle class="dk-glow" cx="${C}" cy="${y}" r="3.4" fill="#fde68a" fill-opacity=".45"/><circle cx="${C}" cy="${y}" r="1.3" fill="#fff"/>`+
+    `<g fill="#fef3c7">${SPARKS.map(([dx,dy,s,b])=>`<circle class="dk-spark" cx="${C}" cy="${y}" r=".8" style="--dx:${dx}px;--dy:${dy}px;animation-duration:${s}s;animation-delay:-${b}s"/>`).join('')}</g>`+
+    `</g></g>`;
+};
 // `V`: la tarjeta de la nave (core/card.js): la tuya o la de un miembro de la alianza.
 export function refitArt(V){
   const c=V.refit, m=Object.fromEntries(Object.entries(V.mods).map(([k,[lv,cond]])=>[k,{lv,cond}])), back=!!c.back, {p,was}=c;
@@ -64,15 +80,16 @@ export function refitArt(V){
   let body='';
   // (el contorno, con el encuadre de su propio casco, que puede no ser el de este)
   if(ghost) s+=inner(`<path d="${ghost.outline}" fill="none" stroke="#f59e0b" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="2 8" stroke-linejoin="round"/>`,ghost.wrap||null);
-  body+=(H.under||'')+H.hull;
-  body+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g><g opacity="${op('quarters')}">${H.quarters(V.berths)}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
-  // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia)
+  // los motores van debajo del casco o encima (`top`), como en ship-view.js; apagados, sin estelas
+  const eng=`<g opacity="${op('engines')}">${H.engines}</g>`;
+  body+=(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'')+`<g opacity="${op('bridge')}">${H.bridge}</g>`;
+  body+=`<g opacity="${op('quarters')}">${H.quarters(V.berths)}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
+  // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia); corren hacia el casco
   if(!back) body+=`<g class="dk-flow" fill="none" stroke="#67e8f9" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="3 4"><path d="${
-    pods.map(q=>`M${q.x} ${q.y} L${f1(q.x+q.dx)} ${f1(q.y+q.dy)}`).join(' ')} M${C} ${H.bridgeY} L${C} ${H.bridgeY+BRIDGE_DY}"/></g>`;
-  // el puente y los motores, fuera de su sitio; mientras se cambia, flotan un poco
-  const bob=(cls,svg)=>back?svg:`<g class="${cls}">${svg}</g>`;
-  body+=`<g transform="translate(0 ${f1(BRIDGE_DY*out)})" opacity="${op('bridge')}">${bob('dk-bob',H.bridge)}</g>`;
-  body+=`<g transform="translate(0 ${f1(ENG_DY*out)})" opacity="${op('engines')}">${bob('dk-drift',H.engines)}</g>`;
+    pods.map(q=>`M${q.x} ${q.y} L${f1(q.x+q.dx)} ${f1(q.y+q.dy)}`).join(' ')} M${C} ${ANT_Y} L${C+ANT_DX} ${ANT_Y+ANT_DY}"/></g>`;
+  // la antena, fuera de su sitio; mientras se cambia, flota un poco
+  const comms=H.comms(m.comms.lv);
+  body+=`<g transform="translate(${f1(ANT_DX*out)} ${f1(ANT_DY*out)})" opacity="${op('comms')}">${back?comms:`<g class="dk-bob">${comms}</g>`}</g>`;
   s+=inner(body);
 
   // los brazos del anillo, del carril a cada cápsula
@@ -85,9 +102,10 @@ export function refitArt(V){
   s+=inner(pods.map((q,i)=>`<g transform="translate(${f1(q.dx)} ${f1(q.dy)})" opacity="${op(PODS[i])}">${slide(q,i,podSvg[i])}</g>`).join(''));
   s+=`<g fill="#334155" stroke="${amber?'#f59e0b':'#94a3b8'}" stroke-width="1">${arms.map((a,i)=>`<circle cx="${a.x1}" cy="${a.y1}" r="3.5"${amber?` class="dk-blink${i>1?' b2':''}"`:''}/>`).join('')}</g>`;
 
-  // tres drones recorren el anillo con una luz que parpadea
+  // tres drones recorren el anillo con una luz que parpadea; mientras se cambia, sueldan
   const drones=[[150,26],[253.9,206],[46.1,206]];
-  s+=`<g class="dk-drones${back?' back':''}" style="transform-origin:${C}px ${C}px"><g fill="#1e293b" stroke="${amber?metal:'#94a3b8'}" stroke-width="1">${
+  s+=`<g class="dk-drones${back?' back':''}" style="transform-origin:${C}px ${C}px">${
+    back?'':Array.from({length:DRONE_TURN/WELD_EVERY},(_,k)=>weld(k)).join('')}<g fill="#1e293b" stroke="${amber?metal:'#94a3b8'}" stroke-width="1">${
     drones.map(([x,y])=>`<path d="M${x} ${y} L${f1(x+6)} ${y+6} L${x} ${y+12} L${f1(x-6)} ${y+6} Z"/>`).join('')}</g><g fill="${light}">${
     drones.map(([x,y],i)=>`<circle cx="${x}" cy="${y+6}" r="1.6" class="dk-blink${i===1?' b2':''}"/>`).join('')}</g></g>`;
   return s+'</svg>';
