@@ -12,7 +12,7 @@ import { isJump } from '../core/travel.js';
 import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
-import { buyPrice, canAfford, fmtCost, modCost, onSale, priceOf, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
+import { buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
@@ -319,6 +319,31 @@ export function missionLeftTxt(c){
   return h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
 }
 // un material que no se compra ni se vende en este sistema
+/* ---------- mercado: historial de precios ---------- */
+// Días que enseña el gráfico; cada uno lo elige para sí (no va en la partida).
+const MRANGEKEY='spaceship-commander:mrange', MRANGES=[7,14,30];
+let mRange=14;
+try{ const v=+localStorage.getItem(MRANGEKEY); if(MRANGES.includes(v)) mRange=v; }catch{}
+const PRICE_TAG={low:['barato hoy','text-emerald-300 bg-emerald-950/60'],mid:['precio normal','text-slate-300 bg-slate-800'],high:['caro hoy','text-orange-300 bg-orange-950/60']};
+// Línea de los precios con su área, la media discontinua, mín y máx marcados y hoy, más grande.
+function sparkline(h,color){
+  const W=300,H=64,P=6, min=Math.min(...h), max=Math.max(...h), avg=h.reduce((a,b)=>a+b,0)/h.length;
+  const y=(v)=>(P+(max===min?0.5:(max-v)/(max-min))*(H-2*P)).toFixed(1), x=(i)=>(i*W/(h.length-1)).toFixed(1);
+  const pts=h.map((v,i)=>x(i)+','+y(v)).join(' '), iMin=h.lastIndexOf(min), iMax=h.lastIndexOf(max);
+  const dot=(i,v)=>`<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="#0a0f1a" stroke="#94a3b8" stroke-width="1.25"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true" style="display:block;overflow:visible">
+    <line x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="#334155" stroke-dasharray="3 4"/>
+    <polygon points="0,${H} ${pts} ${W},${H}" fill="${color}" fill-opacity="0.12"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dot(iMin,min)}${dot(iMax,max)}
+    <circle cx="${W}" cy="${y(h[h.length-1])}" r="4" fill="${color}" stroke="#0a0f1a" stroke-width="2"/></svg>`;
+}
+function paintMarketRange(){
+  const g=document.getElementById('marketRange');
+  g.innerHTML=MRANGES.map(d=>`<button type="button" data-days="${d}" aria-pressed="${d===mRange}" class="mono h-9 rounded-md text-xs ${d===mRange?'bg-cyan-700 text-white font-semibold':'text-slate-300 hover:text-white'}">${d} días</button>`).join('');
+  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ mRange=+b.dataset.days; try{ localStorage.setItem(MRANGEKEY,String(mRange)); }catch{} renderShip(); });
+}
+
 function offSale(k,w){
   const r=RES[k], el=document.createElement('div');
   el.className='rounded-xl border border-dashed border-slate-700 bg-slate-900/70 p-3';
@@ -721,9 +746,11 @@ export function renderShip(){
   // mercado
   const mk=document.getElementById('marketList'); mk.innerHTML='';
   const y=addDays(todayStr(),-1);
+  paintMarketRange();
   for(const k of MATS){
     if(!onSale(k)){ mk.appendChild(offSale(k,w)); continue; }
     const r=RES[k], p0=priceOf(k), p=buyPrice(k), py=priceOf(k,y), sp=sellOf(k);
+    const h=priceHistory(k,mRange+1), st=priceStats(h), [tagTxt,tagCls]=PRICE_TAG[st.tag];
     const el=document.createElement('div');
     el.className='rounded-xl border border-slate-700 bg-slate-900/70 p-3';
     el.innerHTML=`
@@ -731,8 +758,13 @@ export function renderShip(){
         <span class="mono text-[11px] px-1.5 py-0.5 rounded border ${r.chip}">${r.sym} ${r.name}</span>
         <span class="mono text-[11px] text-slate-400 ml-auto">tienes ${w[k]}</span>
       </div>
-      <div class="text-xl font-bold mt-1.5">${p} ¢ ${p<p0?`<span class="mono text-xs font-normal text-slate-400 line-through">${p0} ¢</span> `:''}<span class="mono text-xs font-normal ${p0>py?'text-red-300':p0<py?'text-emerald-300':'text-slate-400'}">${p0>py?'▲':p0<py?'▼':'='}</span></div>
+      <div class="flex items-baseline gap-1.5 mt-1.5"><span class="text-xl font-bold">${p} ¢</span>${p<p0?`<span class="mono text-xs text-slate-400 line-through">${p0} ¢</span>`:''}<span class="mono text-xs ${p0>py?'text-red-300':p0<py?'text-emerald-300':'text-slate-400'}">${p0>py?'▲':p0<py?'▼':'='}</span><span class="mono text-[11px] ml-auto px-1.5 py-0.5 rounded-full ${tagCls}">${tagTxt}</span></div>
       <div class="mono text-[11px] text-slate-400">ayer ${py} ¢ · venta ${sp} ¢</div>
+      <figure class="mt-2.5 rounded-lg border border-slate-800 bg-[#0a0f1a] px-2 pt-2 pb-1.5" role="img" aria-label="${r.name}: ${p0} ¢ hoy; en los últimos ${mRange} días, entre ${st.min} y ${st.max} ¢, media ${st.avg} ¢">
+        ${sparkline(h,r.hex)}
+        <figcaption class="mono text-[11px] text-slate-400 flex justify-between mt-1" aria-hidden="true"><span>hace ${mRange} días</span><span>hoy</span></figcaption>
+      </figure>
+      <div class="mono text-[11px] text-slate-300 flex justify-between mt-1.5"><span>mín ${st.min} ¢</span><span>media ${st.avg} ¢</span><span>máx ${st.max} ¢</span></div>
       <div class="grid grid-cols-3 gap-1.5 mt-2">
         <button data-act="b1" class="${btnCls(w.mc>=p)} px-1" ${w.mc>=p?'':'disabled'}>+1</button>
         <button data-act="b5" class="${btnCls(w.mc>=p*5)} px-1" ${w.mc>=p*5?'':'disabled'}>+5</button>

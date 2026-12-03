@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, REPAIR_MC, RANKS } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, untapNeg, addXP, wageOf } from '../public/js/core/rewards.js';
-import { modCost, repairCost, priceOf, sellOf, buyPrice } from '../public/js/core/shipyard.js';
+import { modCost, repairCost, priceOf, sellOf, buyPrice, priceHistory, priceStats } from '../public/js/core/shipyard.js';
 import { on } from '../public/js/core/events.js';
 import { clock, seed, fresh, clone, restore } from './helpers.js';
 
@@ -153,6 +153,33 @@ test('mercado: precios fijos para cada día y material, entre 15 y 40 ¢', () =>
     assert.equal(sellOf(k), Math.floor(priceOf(k) * 0.6));
     assert.equal(buyPrice(k), priceOf(k));   // sin comerciante a bordo
   }
+});
+
+test('mercado: los precios cambian poco a poco, con la media y los extremos de siempre', () => {
+  fresh();
+  let n = 0, sum = 0, jumps = 0, lo = 99, hi = 0;
+  for (const k of ['ecos', 'nexos', 'ale', 'bio']) {
+    const h = priceHistory(k, 730, '2026-11-14');
+    for (let i = 0; i < h.length; i++) {
+      n++; sum += h[i]; lo = Math.min(lo, h[i]); hi = Math.max(hi, h[i]);
+      if (i) jumps += Math.abs(h[i] - h[i - 1]);
+      if (i) assert.ok(Math.abs(h[i] - h[i - 1]) <= 8, `${k}: salto de ${h[i - 1]} a ${h[i]}`);
+    }
+  }
+  assert.ok(lo >= 15 && hi <= 40, `${lo}–${hi}`);
+  assert.ok(Math.abs(sum / n - 27.5) < 1.5, `media ${sum / n}`);
+  assert.ok(jumps / (n - 4) < 3, `cambio diario medio ${jumps / (n - 4)}`);
+});
+
+test('mercado: el historial acaba en el precio de hoy y dice si está barato, normal o caro', () => {
+  fresh();
+  const h = priceHistory('bio', 15);
+  assert.equal(h.length, 15);
+  assert.equal(h[14], priceOf('bio'));
+  assert.deepEqual(priceStats([20, 30, 10]), { min: 10, max: 30, avg: 20, tag: 'low' });
+  assert.equal(priceStats([10, 30, 20]).tag, 'mid');
+  assert.equal(priceStats([10, 20, 30]).tag, 'high');
+  assert.equal(priceStats([25, 25]).tag, 'mid');
 });
 
 test('el Salón rebaja los sueldos', () => {
