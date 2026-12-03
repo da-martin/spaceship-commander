@@ -19,7 +19,7 @@ const plates=L.map(([y,h])=>`<rect x="99" y="${y}" width="6" height="${h}" rx="1
 // juntas de placas: costuras curvas (dan volumen de cilindro) y paneles escalonados
 const bow=(y,x0=104,x1=196,k=4)=>`M${x0} ${y} Q150 ${y+k} ${x1} ${y}`;
 export const CYL={
-  podAt:[[117,112],[183,112],[117,206],[183,206]], bridgeY:52, outline:OUT,
+  podAt:[[117,112],[183,112],[117,206],[183,206]], outline:OUT,
   exh:(lv,big)=>{ const f=exhScale(lv); return [[134,298,10,18],[166,298,10,18]].map(([x,y,rx,ry])=>[x,y,rx*f,ry*big,true]); },
   engines:`<g ${MOD} stroke-width="1.6"><path d="M124 280 L144 280 L142 294 L126 294 Z"/><path d="M156 280 L176 280 L174 294 L158 294 Z"/></g>
   <g fill="${A}" fill-opacity=".45"><rect x="128" y="288" width="12" height="3" rx="1.5"/><rect x="160" y="288" width="12" height="3" rx="1.5"/></g>`,

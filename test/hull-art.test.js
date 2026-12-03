@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { HULLS } from '../public/js/config.js';
 import { HULL_ART } from '../public/js/ui/hull-art.js';
 
-const parts = ['exh', 'engines', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods', 'podAt', 'bridgeY', 'outline'];
+const parts = ['exh', 'engines', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods', 'podAt', 'outline'];
 const tags = (s) => ({ open: (s.match(/<g[\s>]/g) || []).length, close: (s.match(/<\/g>/g) || []).length });
 
 test('cada casco del catálogo tiene su dibujo con todas las piezas', () => {

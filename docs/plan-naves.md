@@ -372,19 +372,19 @@ Cómo ha quedado (`ui/hull-art.js`, tests en `test/hull-art.test.js`):
 
 Cómo ha quedado (`ui/dock-art.js`):
 
-- **Vale para los siete cascos:** cada casco dice en `ui/hull-art.js` dónde están sus cápsulas y su puente, y cuál es su silueta. La escena:
+- **Vale para los siete cascos:** cada casco dice en `ui/hull-art.js` dónde están sus cápsulas y cuál es su silueta. La escena:
   - separa las cápsulas hacia fuera, sujetas por los brazos;
-  - sube el puente;
-  - baja los motores.
+  - separa la antena hacia un lado (en todos los cascos el mástil arranca en el mismo punto);
+  - deja el puente y los motores montados en el casco nuevo (diciembre de 2026: un puente flotando se veía raro).
 
   Los brazos salen del anillo en la dirección de cada cápsula, así que se adaptan al casco.
 - **Mientras se cambia:**
   - las piezas esperan fuera;
-  - el puente y los motores flotan: suben y bajan unos 10 puntos y se inclinan un poco;
+  - la antena flota: sube y baja unos 10 puntos y se inclina un poco;
   - cada cápsula se desliza hacia fuera y hacia dentro a lo largo de su brazo, sin soltarse;
-  - las líneas discontinuas de cada pieza a su sitio corren hacia la pieza;
+  - las líneas discontinuas de cada pieza a su sitio corren hacia el casco nuevo;
   - el arco cian se llena en el sentido del reloj;
-  - los drones giran en 30 s.
+  - los drones giran en 30 s y sueldan: cada 5 s uno dispara un láser de 1,2 s al pasar por la proa o por la popa (donde todos los cascos tienen chapa) y saltan chispas donde toca.
 - **Al cancelar:**
   - las piezas se van acercando a su sitio según avanza la vuelta;
   - del casco nuevo queda el contorno en ámbar discontinuo;
@@ -393,7 +393,7 @@ Cómo ha quedado (`ui/dock-art.js`):
   - los anclajes de los brazos parpadean;
   - los drones giran al revés en 20 s.
 - **El progreso** se calcula en centésimas y el dibujo se repinta cada minuto, solo si ha cambiado. Así las animaciones no se reinician a cada momento.
-- **Las animaciones** son clases de CSS (`dk-bob`, `dk-drift`, `dk-slide`, `dk-flow`, `dk-drones`, `dk-blink`) y se paran con `prefers-reduced-motion`. El anillo sigue marcando el progreso.
+- **Las animaciones** son clases de CSS (`dk-bob`, `dk-slide`, `dk-flow`, `dk-drones`, `dk-blink` y, para las soldaduras, `dk-weld`, `dk-beam`, `dk-glow`, `dk-spark`) y se paran con `prefers-reduced-motion`. El anillo sigue marcando el progreso.
 
 ### Fase 6 — Especialidades (hecha)
 
