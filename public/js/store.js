@@ -189,6 +189,11 @@ export function normFocus(f){
 // Vista con la que arranca la app: la última guardada, o siempre Commander si el ajuste lo pide.
 export const START_VIEWS = ['focus', 'ship', 'alliance', 'vr', 'books'];
 export function startMode(saved, settings){ return !settings?.startCommander && START_VIEWS.includes(saved) ? saved : 'commander'; }
+// Al volver del segundo plano tras RESUME_MS fuera, el ajuste también manda: de
+// cualquier pestaña de Spaceship se vuelve a Commander. El Protocolo Forster no
+// se toca (salir de él pasa por su aviso) y una visita corta, tampoco.
+export const RESUME_MS = 60e3;
+export function resumeMode(mode, settings, awayMs){ return settings?.startCommander && awayMs>=RESUME_MS && START_VIEWS.includes(mode) && mode!=='focus' ? 'commander' : null; }
 export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,allyProgress:true,showVR:false,showLedger:false,startCommander:false}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
 // Nombres propios de las áreas: la clave interna (Spirit…) no cambia nunca; vacío = el de siempre.
 export const AREA_NAME_MAX = 24;

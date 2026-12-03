@@ -10,7 +10,7 @@ import { onLog, onLogged, openLog } from './features/log.js';
 import { dailyTick, needsReview } from './features/review.js';
 import { loadCalEvents } from './integrations/calendars.js';
 import { thFlush, thTrack } from './integrations/taskhero.js';
-import { load, save, setState, startMode, state } from './store.js';
+import { load, resumeMode, save, setState, startMode, state } from './store.js';
 import { syncCrew } from './rpg/roster.js';
 import { cloud, CLOUDKEY, hydrate, initCloud, pushState, readLink, schedulePush } from './sync/cloud.js';
 import { allianceBoot, init as initUiAllianceView, refreshAlliance } from './ui/alliance-view.js';
@@ -93,7 +93,19 @@ if(new URLSearchParams(location.search).get('vista')==='alianza'){
   history.replaceState(null,'',location.pathname+location.hash);
   setMode('alliance');
 }
-navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.open==='alliance'&&uiMode!=='alliance') setMode('alliance'); });
+// Tocar la notificación también trae la app al frente: lo que pide manda sobre el
+// «Empezar siempre en Commander» de abajo, llegue antes o después.
+let askedAt=0;
+navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.open==='alliance'){ askedAt=Date.now(); if(uiMode!=='alliance') setMode('alliance'); } });
+// «Empezar siempre en Commander» vale también al volver del segundo plano, no solo
+// al abrir la app de cero (en Android, salir de la app no suele cerrarla).
+let hiddenAt=document.hidden?Date.now():0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ hiddenAt=Date.now(); return; }
+  const away=hiddenAt?Date.now()-hiddenAt:0; hiddenAt=0;
+  const m=resumeMode(uiMode,state.settings,away);
+  if(m&&Date.now()-askedAt>5e3) setMode(m);
+});
 // El panel de semanas se anima a partir de aquí, no al pintar el estado guardado.
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('weeks-anim')));
 addEventListener('focus',()=>{

@@ -142,3 +142,24 @@ test('con el ajuste apagado se abre la última vista; con él encendido, siempre
   assert.equal(startMode(null, { startCommander: false }), 'commander');
   assert.equal(startMode('basura', { startCommander: false }), 'commander');
 });
+
+test('al volver del segundo plano: a Commander desde Spaceship si el ajuste está encendido y estuviste fuera un rato', async () => {
+  const { resumeMode, RESUME_MS } = await import('../public/js/store.js');
+  const on = { startCommander: true }, off = { startCommander: false };
+  for (const v of ['ship', 'alliance', 'vr', 'books']) {
+    assert.equal(resumeMode(v, on, RESUME_MS), 'commander');
+    assert.equal(resumeMode(v, on, RESUME_MS - 1), null);   // una visita corta no cuenta
+    assert.equal(resumeMode(v, off, RESUME_MS * 100), null);
+  }
+  assert.equal(resumeMode('commander', on, RESUME_MS * 100), null);
+  assert.equal(resumeMode('focus', on, RESUME_MS * 100), null);   // el Protocolo Forster no se corta
+});
+
+test('cada tipo de entrada de la bitácora tiene su etiqueta', async () => {
+  const { LOG_KINDS } = await import('../public/js/store.js');
+  // log.js necesita el navegador: se lee el mapa de etiquetas como texto.
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../public/js/features/log.js', import.meta.url), 'utf8');
+  const map = src.match(/LOG_KIND_TXT\s*=\s*\{([^}]*)\}/)[1];
+  for (const k of LOG_KINDS) assert.match(map, new RegExp(`\\b${k}:'[^']+'`), k);
+});
