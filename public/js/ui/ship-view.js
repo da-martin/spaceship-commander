@@ -314,9 +314,11 @@ export function showHomeTab(t,scroll=true){
   render();
   if(scroll) document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
+// Con espacios duros: «quedan 2 h» salta de línea entero, nunca deja la «h» sola abajo.
 export function missionLeftTxt(c){
   const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5), m=Math.max(1,Math.ceil(ms/6e4));
-  return h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
+  const t=h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
+  return t.replaceAll(' ','\u00a0');
 }
 // un material que no se compra ni se vende en este sistema
 /* ---------- mercado: historial de precios ---------- */
@@ -445,7 +447,8 @@ function eventBox(c){
 }
 // Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
 const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${q.mc} ¢ · al cobrar se descuentan ${q.due} ¢`; };
-// Habilidades de la tripulación (fase E): una tarjeta por rol a bordo.
+// Habilidades de la tripulación (fase E): una tarjeta por rol a bordo. Las apagadas y las ya
+// gastadas en esta misión, más tenues.
 function abilityBox(c){
   const list=abilitiesFor(c); if(!list.length) return '';
   const cards=list.map(a=>{
@@ -454,7 +457,7 @@ function abilityBox(c){
     const bad=ready&&a.role==='instructor'?badTraits(c):[];
     const btns=!ready?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
       :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
-    return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'?' opacity-60':''}">
+    return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'?' opacity-60':''}">
       <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownH(a.m)} h`}</span></div>
       <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
       <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):A.desc}</div>
@@ -474,7 +477,8 @@ export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
 // Lo que dice la línea de estado y el chip de la cabecera: el salto no tiene puntos.
 export const jumpTxt=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
-export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
+// El «·» va pegado a lo de antes: si la línea se parte, queda al final y no abre la siguiente.
+export const statusTxt=(c)=>(isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`).replaceAll(' · ','\u00a0· ');
 const chipTxt=(c)=>isJump(c)?jumpTxt(c):isRefit(c)?refitChip(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
 // repinta cada minuto el tiempo que queda, sin volver a pintar toda la pantalla
 export function paintMissionLeft(){
