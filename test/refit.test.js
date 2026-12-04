@@ -10,6 +10,7 @@ import { checkContractEnd, docked, tickBoard } from '../public/js/core/missions.
 import { backHours, cancelRefit, finishRefit, hullPrep, refitting, spanTxt, startRefit } from '../public/js/core/refit.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { followJump, startJump } from '../public/js/core/travel.js';
+import { VOICE } from '../public/js/core/voice.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
@@ -79,6 +80,7 @@ test('un informe al empezar y, a las 24 h, la nave sale con el casco nuevo', () 
   const last = refitLog(s).at(-1);
   assert.equal(last.title, 'Casco nuevo: Halcón');
   assert.equal(last.tone, 'win');
+  assert.ok(VOICE.halcon.aboard.some((t) => last.story.endsWith(t)), last.story);   // el carácter del casco nuevo
   assert.deepEqual(refitLog(s).map((e) => e.title), ['Muelle orbital: Faro → Halcón', 'Casco nuevo: Halcón']);
   assert.ok(docked());
 });

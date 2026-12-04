@@ -4,6 +4,7 @@
  *   leave  — al zarpar en una misión
  *   back   — al volver al sistema
  *   report — en el informe final de una misión cumplida
+ *   aboard — al terminar un cambio de casco, ya con el casco nuevo puesto
  *   hits   — impactos de cada amenaza ({m}: el módulo dañado, con su artículo)
  *   blocks — bloqueos del escudo de cada amenaza
  * {en}, {de} y {a} son el sistema en el que está la nave con su preposición («en el Sistema Madre»,
@@ -25,6 +26,8 @@ export const VOICE={
       'El Faro atraca en su sitio de siempre. En la cocina ya huele a café.'],
     report:['Otra misión cumplida, sin ruido.',
       'El Faro vuelve entero, como siempre. Nadie espera menos de él.'],
+    aboard:['Sin adornos ni sorpresas: el Faro vuelve a ser el de siempre.',
+      'Los módulos encajan como si nunca se hubieran movido. Aquí se está en casa.'],
   },
   halcon:{
     leave:['Siete motores a la vez. El Halcón ya está fuera antes de que se cierre la compuerta.',
@@ -33,6 +36,8 @@ export const VOICE={
       'El Halcón entra {en} rozando las balizas. En la torre de control, alguien suspira.'],
     report:['Ida y vuelta en lo que otros tardan en trazar la ruta.',
       'Rápido, limpio y con estilo. La tripulación ya lo está contando en la cantina.'],
+    aboard:['Siete motores se encienden uno tras otro. El piloto ya pide pista.',
+      'El Halcón vibra de impaciencia: la pintura aún está fresca y ya quiere salir.'],
     hits:{
       pirates:['Un disparo alcanza {m}. El piloto jura que el próximo lo esquiva.'],
       asteroids:['El Halcón esquiva diez rocas y la undécima golpea {m}.'],
@@ -55,6 +60,8 @@ export const VOICE={
       'La Sombra atraca {en}. El registro del puerto no anota la hora.'],
     report:['Misión cerrada. Sin testigos.',
       'Objetivo cumplido. Nada que contar fuera de este informe.'],
+    aboard:['Solo queda una luz mínima encendida. La Sombra no necesita más.',
+      'Nadie en el muelle la ve terminar. Cuando miran, ya no está.'],
     hits:{
       pirates:['Los piratas no la ven hasta tenerla encima, pero un disparo a ciegas alcanza {m}.'],
       asteroids:['Con los sensores al mínimo, una roca roza {m}. Un precio aceptable.'],
@@ -77,6 +84,8 @@ export const VOICE={
       'El Halo atraca {en}. Los mensajes que esperaban se leen en silencio.'],
     report:['Datos nuevos para el archivo. Alguien, algún día, los necesitará.',
       'El anillo deja de girar. Lo aprendido ya viaja de vuelta con nosotros.'],
+    aboard:['El anillo empieza a girar despacio y el peso vuelve a los pasillos.',
+      'Alguien graba ya un mensaje para los que se quedan en el muelle.'],
     hits:{
       pirates:['Un proyectil atraviesa el borde del anillo y alcanza {m}.'],
       asteroids:['Una roca choca contra el anillo y la sacudida llega hasta {m}.'],
@@ -100,6 +109,8 @@ export const VOICE={
       'El Bastión atraca {en}. Cada pasajero baja en el orden en que subió.'],
     report:['Resistimos. Es lo que hace el Bastión.',
       'Contrato cumplido al pie de la letra. El Bastión nunca ha perdido un pasajero.'],
+    aboard:['Las placas del caparazón encajan una a una. El Bastión está listo para firmar contratos.',
+      'El Bastión aguanta su primer atraque sin un rasguño. Los pasajeros ya hacen cola.'],
     hits:{
       pirates:['Los piratas apuntan a la carga. Las placas sobre {m} se doblan, pero aguantan.'],
       asteroids:['Las rocas golpean el caparazón como granizo; una abolla las placas junto a {m}.'],
@@ -122,6 +133,8 @@ export const VOICE={
       'El Tridente vuelve {a}. Alguien deja una luz encendida en la cocina para los que hacen guardia.'],
     report:['Otra tripulación que vuelve a casa gracias a nosotros.',
       'Misión cumplida. En el Tridente, nadie se queda atrás.'],
+    aboard:['Las tres proas se encienden a la vez, como una calle de noche.',
+      'En el Tridente nadie se queda atrás: la tripulación cuenta cabezas antes de soltar amarras.'],
     hits:{
       pirates:['Un disparo entra por una de las proas laterales y alcanza {m}.'],
       asteroids:['Una roca choca contra el travesaño y la sacudida llega a {m}.'],
@@ -144,6 +157,8 @@ export const VOICE={
       'El Arca vuelve {a}. Nadie comenta el ruido que se oía en la bodega tres.'],
     report:['Carga entregada. Nadie pregunta qué había dentro.',
       'Trabajo hecho. La paga llega; el café de la cantina sigue siendo malo.'],
+    aboard:['Los cuatro pontones crujen al encajar. El turno de noche ya está en sus puestos.',
+      'El Arca cruje al asentarse. Nadie comenta qué ruido era ese.'],
     hits:{
       pirates:['Los piratas abren fuego contra los pontones y la metralla alcanza {m}.'],
       asteroids:['Una roca golpea un pontón y el eco recorre los pasillos hasta {m}.'],
@@ -163,7 +178,7 @@ export const VOICE={
 
 const fill=(t)=>t.replace('{en}',herePrep('en')).replace('{de}',sysPrep(here(),'de')).replace('{a}',sysPrep(here(),'a'));
 const voice=()=>VOICE[state.ship.hull]||VOICE.faro;
-// Una frase del casco que llevas para `kind` ('leave', 'back' o 'report').
+// Una frase del casco que llevas para `kind` ('leave', 'back', 'report' o 'aboard').
 export const hullSays=(kind)=>{ const v=voice()[kind]; return v?.length?fill(pick(v)):null; };
 // Impacto o bloqueo de la amenaza `threat`: la mitad de las veces, la frase del casco (si la tiene);
 // si no, una de las de siempre (`fallback`). Así cada casco se nota sin perder variedad.

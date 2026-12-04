@@ -298,7 +298,7 @@ Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
 - **La tripulación** no gana experiencia en el muelle, porque no es una misión. Al salir, desembarcan los que tenían el contrato terminado, igual que al volver de una misión.
 - **Bitácora:** las entradas son de un tipo nuevo, `refit` («MUELLE», «Informe del muelle»).
   - Al empezar: el informe grande.
-  - Al terminar: «Casco nuevo: Halcón» o, si ya lo habías llevado, «De nuevo con el Faro».
+  - Al terminar: «Casco nuevo: Halcón» o, si ya lo habías llevado, «De nuevo con el Faro». El relato acaba con una frase del casco nuevo (`aboard` en `core/voice.js`).
   - Al cancelar: «Cambio cancelado: vuelta al Faro».
   - Al acabar la vuelta: «Vuelta al Faro terminada».
 - **Alianza:** con la nave en el muelle no se puede proponer un viaje ni un capítulo, ni aceptar una invitación que obligue a saltar.
@@ -429,6 +429,7 @@ Cómo ha quedado (`core/voice.js`, tests en `test/voice.test.js`):
 - **Dónde salen:**
   - **Al zarpar** en una misión, una entrada en la bitácora sin aviso, porque el botón ya avisa: «Zarpas: misión Rescate» y la frase.
   - **En el informe** de una misión cumplida, una línea del casco. En los capítulos de historia no sale, porque tienen su propio relato.
+  - **Al llegar a bordo**, al terminar un cambio de casco: el informe final acaba con una de las dos frases `aboard` del casco nuevo.
   - **Al volver al sistema**, después de «De vuelta en…», al cumplir, al expirar o al acabar un capítulo.
   - **En los impactos y bloqueos**, la mitad de las veces la frase del casco y la otra mitad una de las de siempre. Así el casco se nota sin perder variedad.
 - **Las frases al volver** no dan por hecho el Sistema Madre: usan el sistema en el que está la nave («las luces de Canopo», «vuelve al Umbral»).

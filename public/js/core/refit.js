@@ -18,6 +18,7 @@ import { emit } from './events.js';
 import { hullQuote, ownsHull, refitBlock } from './hulls.js';
 import { logShip } from './log.js';
 import { subW } from './rewards.js';
+import { hullSays } from './voice.js';
 import { state } from '../store.js';
 import { todayStr, uid } from '../util.js';
 
@@ -97,7 +98,7 @@ export function finishRefit(now=Date.now()){
   } else {
     sh.hull=c.to; sh.hulls[c.to]={worn:true};
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,
-      story:`Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. La tripulación sube a bordo.`,
+      story:`Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. ${hullSays('aboard')||'La tripulación sube a bordo.'}`,   // sh.hull ya es el casco nuevo
       lines:[`${F.name} → ${T.name}`,'Ya puedes aceptar misiones y viajar.',home].filter(Boolean)});
   }
   emit('refitDone',c);
