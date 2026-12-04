@@ -7,7 +7,7 @@ import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRa
 import { fmtCost, modCost } from './shipyard.js';
 import { specMult } from './hulls.js';
 import { hullBlock, hullHit, hullSays } from './voice.js';
-import { finishRefit, isRefit, tellRefit } from './refit.js';
+import { finishRefit, isRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
 import { MISSIONS } from '../missions.js';
@@ -254,7 +254,7 @@ export function failUrgent(until){ damageRep(until); state.cmd.stats.urgentFails
 export function checkContractEnd(){
   const sh=state.ship, c=sh.contract;
   if(isJump(c)){ tellJump(); if(!arrive()) return false; tickBoard(); return true; }   // el salto: fragmentos diarios y llegada
-  if(isRefit(c)){ tellRefit(); if(!finishRefit()) return false; tickBoard(); return true; }   // el muelle orbital, igual
+  if(isRefit(c)){ if(!finishRefit()) return false; tickBoard(); return true; }   // el muelle orbital, igual
   if(!c||!hasDeadline(c)||Date.now()<c.endsAt) return false;
   if(c.urgent) failUrgent(addDays(c.endsOn,REP_DAYS));   // la reputación cae desde el día siguiente al plazo
   tickBoard();

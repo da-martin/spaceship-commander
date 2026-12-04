@@ -9,12 +9,12 @@ import { clock, seed, fresh, restore } from './helpers.js';
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
 afterEach(restore);
 
-const all = (v) => [...v.leave, ...v.back, ...v.report, ...Object.values(v.hits || {}).flat(), ...Object.values(v.blocks || {}).flat()];
+const all = (v) => [...v.leave, ...v.back, ...v.report, ...v.aboard, ...Object.values(v.hits || {}).flat(), ...Object.values(v.blocks || {}).flat()];
 
-test('cada casco tiene frases al zarpar, al volver y en el informe; los nuevos, también impactos y bloqueos', () => {
+test('cada casco tiene frases al zarpar, al volver, en el informe y al llegar a bordo; los nuevos, también impactos y bloqueos', () => {
   assert.deepEqual(Object.keys(VOICE), Object.keys(HULLS));
   for (const [id, v] of Object.entries(VOICE)) {
-    for (const k of ['leave', 'back', 'report']) assert.ok(v[k]?.length >= 2, `${id}: ${k}`);
+    for (const k of ['leave', 'back', 'report', 'aboard']) assert.ok(v[k]?.length >= 2, `${id}: ${k}`);
     if (id === 'faro') { assert.equal(v.hits, undefined); continue; }   // el Faro usa las de siempre
     for (const t of Object.keys(THREATS)) {
       assert.ok(v.hits[t]?.length, `${id}: impacto de ${t}`);

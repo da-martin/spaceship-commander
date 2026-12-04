@@ -3,7 +3,7 @@
  * Es un contrato `kind: 'refit'` sin cuota, como el salto: mientras dura la nave
  * está fuera del sistema (sin tablón, mercado ni astillero) y no se puede
  * aceptar misiones ni viajar. Al empezar se paga y el casco nuevo queda
- * comprado; cada 12 h llega un fragmento a la bitácora y, al cumplirse el plazo,
+ * comprado; al empezar llega un informe a la bitácora y, al cumplirse el plazo,
  * la nave sale con el casco nuevo puesto.
  *
  * Se puede cancelar: el contrato pasa a la vuelta (`back`), que tarda tantas
@@ -18,6 +18,7 @@ import { emit } from './events.js';
 import { hullQuote, ownsHull, refitBlock } from './hulls.js';
 import { logShip } from './log.js';
 import { subW } from './rewards.js';
+import { hullSays } from './voice.js';
 import { state } from '../store.js';
 import { todayStr, uid } from '../util.js';
 
@@ -42,15 +43,8 @@ export function spanTxt(ms){
 // hacia arriba, de 1 a REFIT_BACK_MAX.
 export const backHours=(c,now=Date.now())=>Math.min(REFIT_BACK_MAX,Math.max(1,Math.ceil(Math.max(0,now-c.acceptedAt)/H)));
 
-// Fragmentos de la bitácora, uno cada STEP horas del cambio ({to}: el casco nuevo con artículo; {de from}: «del Faro»).
-// El de 12 h solo cuenta el primero.
-export const REFIT_STORY=[
-  'Los remolcadores acercan la nave al muelle orbital. Los técnicos sueltan los módulos uno a uno y los brazos del anillo los sujetan mientras retiran las placas {de from}.',
-  'El casco nuevo ya está en el centro del anillo y {to} empieza a tomar forma. Hoy toca volver a colocar cada módulo en su sitio: el puente, los motores, la bodega, la antena, los camarotes y las cuatro cápsulas.',
-];
-const fill=(t,c)=>t.replace('{de from}',hullPrep(c.from,'de')).replace('{to}',HULLS[c.to].the);
-// Un cambio de antes (de 48 h) no repite fragmentos: como mucho, uno por cada uno escrito.
-const STEP=12, parts=(c)=>Math.min(REFIT_STORY.length,Math.max(1,Math.ceil(c.hours/STEP)));
+// El relato del informe de salida: lo único que se cuenta mientras dura el cambio.
+const refitStory=(c)=>`Los remolcadores acercan la nave al muelle orbital. Los técnicos sueltan los módulos uno a uno y los brazos del anillo los sujetan mientras retiran las placas ${hullPrep(c.from,'de')}.`;
 const title=(c)=>`Muelle orbital: ${HULLS[c.from].name} → ${HULLS[c.to].name}`;
 
 // Empieza a montar `id`. Devuelve el contrato, o null si no se puede (refitBlock dice por qué).
@@ -64,29 +58,25 @@ export function startRefit(id,now=new Date(),{voting=false}={}){
     reward:{mc:0},diff:'normal',urgent:false,hours:q.hours,paid:q.mc,first:q.first,
     acceptedOn:todayStr(now),acceptedAt:now.getTime(),endsOn:todayStr(end),endsAt:end.getTime(),told:0,back:false};
   sh.contract=c;
-  tellRefit(now);
+  tellRefit();
   return c;
 }
 
-// Los fragmentos que tocan: el primero al empezar (informe grande) y uno cada STEP horas.
-// `told` cuenta los ya contados. La vuelta de una cancelación no cuenta nada.
-export function tellRefit(now=new Date()){
-  const c=state.ship.contract; if(!isRefit(c)||c.back) return;
-  const due=Math.min(parts(c),Math.floor(Math.max(0,now.getTime()-c.acceptedAt)/(STEP*H))+1);
-  for(;c.told<due;c.told++){
-    const i=c.told, story=fill(REFIT_STORY[i]||REFIT_STORY[REFIT_STORY.length-1],c);
-    if(i===0) logShip({kind:'refit',big:true,tone:'warn',title:title(c),story,
-      lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
-        'Mientras la nave esté en el muelle orbital no hay tablón, mercado ni astillero, y no puedes aceptar misiones ni viajar.']});
-    else logShip({kind:'refit',title:`${title(c)} · parte ${i+1} de ${parts(c)}`,story});
-  }
+// El informe del principio, una sola vez. `told` marca que ya se contó (en un cambio
+// guardado antes, que contaba más fragmentos, también hace de aviso). La vuelta de una
+// cancelación no cuenta nada.
+export function tellRefit(){
+  const c=state.ship.contract; if(!isRefit(c)||c.back||c.told>0) return;
+  c.told=1;
+  logShip({kind:'refit',big:true,tone:'warn',title:title(c),story:refitStory(c),
+    lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
+      'Mientras la nave esté en el muelle orbital no hay tablón, mercado ni astillero, y no puedes aceptar misiones ni viajar.']});
 }
 
 // Cancela el cambio: la nave vuelve a montar su casco de antes. Devuelve las horas
 // que tarda, o null si no hay cambio que cancelar. No guarda.
 export function cancelRefit(now=new Date()){
   const c=state.ship.contract; if(!isRefit(c)||c.back) return null;
-  tellRefit(now);   // los fragmentos de lo que ya llevaba, antes de dar la vuelta
   const h=backHours(c,now.getTime()), end=new Date(now.getTime()+h*H);
   logShip({kind:'refit',tone:'warn',title:`Cambio cancelado: vuelta ${hullPrep(c.from,'a')}`,
     lines:[`Llevabas ${spanTxt(now.getTime()-c.acceptedAt)}. Tardaremos ${h} h en volver a montar ${HULLS[c.from].the}.`,
@@ -99,7 +89,6 @@ export function cancelRefit(now=new Date()){
 export function finishRefit(now=Date.now()){
   const sh=state.ship, c=sh.contract;
   if(!isRefit(c)||now<c.endsAt) return false;
-  tellRefit(new Date(c.endsAt-1));   // los fragmentos que faltaran, por si la app estuvo cerrada
   sh.contract=null;
   const home=returnHome(), F=HULLS[c.from], T=HULLS[c.to];
   if(c.back){
@@ -109,7 +98,7 @@ export function finishRefit(now=Date.now()){
   } else {
     sh.hull=c.to; sh.hulls[c.to]={worn:true};
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,
-      story:`Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. La tripulación sube a bordo.`,
+      story:`Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. ${hullSays('aboard')||'La tripulación sube a bordo.'}`,   // sh.hull ya es el casco nuevo
       lines:[`${F.name} → ${T.name}`,'Ya puedes aceptar misiones y viajar.',home].filter(Boolean)});
   }
   emit('refitDone',c);
