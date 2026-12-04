@@ -62,7 +62,7 @@ test('no se empieza si algo lo impide, y entonces no se cobra nada', () => {
   assert.equal(s.ship.books.days['2026-11-14'], undefined);
 });
 
-test('un fragmento cada 12 h y, a las 24 h, la nave sale con el casco nuevo', () => {
+test('un informe al empezar y, a las 24 h, la nave sale con el casco nuevo', () => {
   const s = ready();
   startRefit('halcon');
   at(11);
@@ -70,9 +70,7 @@ test('un fragmento cada 12 h y, a las 24 h, la nave sale con el casco nuevo', ()
   assert.equal(refitLog(s).length, 1);
   at(13);
   assert.equal(checkContractEnd(), false);
-  assert.equal(refitLog(s).length, 2);
-  assert.equal(refitLog(s)[1].title, 'Muelle orbital: Faro → Halcón · parte 2 de 2');
-  assert.match(refitLog(s)[1].story, /el Halcón empieza a tomar forma/);
+  assert.equal(refitLog(s).length, 1);   // sin fragmentos intermedios
   at(24);
   assert.equal(checkContractEnd(), true);
   assert.equal(s.ship.contract, null);
@@ -81,19 +79,20 @@ test('un fragmento cada 12 h y, a las 24 h, la nave sale con el casco nuevo', ()
   const last = refitLog(s).at(-1);
   assert.equal(last.title, 'Casco nuevo: Halcón');
   assert.equal(last.tone, 'win');
+  assert.deepEqual(refitLog(s).map((e) => e.title), ['Muelle orbital: Faro → Halcón', 'Casco nuevo: Halcón']);
   assert.ok(docked());
 });
 
-test('con la app cerrada, al volver se cuentan los fragmentos que faltaban y termina', () => {
+test('con la app cerrada, al volver termina sin mensajes de más', () => {
   const s = ready();
   startRefit('halcon');
   at(24 * 5);
   assert.equal(checkContractEnd(), true);
-  assert.deepEqual(refitLog(s).map((e) => e.title), ['Muelle orbital: Faro → Halcón', 'Muelle orbital: Faro → Halcón · parte 2 de 2', 'Casco nuevo: Halcón']);
+  assert.deepEqual(refitLog(s).map((e) => e.title), ['Muelle orbital: Faro → Halcón', 'Casco nuevo: Halcón']);
   assert.equal(s.ship.hull, 'halcon');
 });
 
-test('volver a un casco ya llevado: 150 ¢ y 12 h, con un solo fragmento', () => {
+test('volver a un casco ya llevado: 150 ¢ y 12 h', () => {
   const s = ready();
   s.ship.hull = 'halcon';
   s.ship.hulls.halcon = { worn: true };
@@ -150,7 +149,7 @@ test('cancelar: la nave vuelve a su casco, no se devuelve nada y el nuevo queda 
   assert.match(cancel.lines[0], /Llevabas 2 h 40 min\. Tardaremos 3 h en volver a montar el Faro\./);
   assert.equal(s.wallet.mc, 1000);
   assert.ok(refitting());
-  // la vuelta no cuenta fragmentos aunque pase de las 12 h desde el principio
+  // la vuelta no cuenta nada aunque pase de las 12 h desde el principio
   at(2 + 40 / 60 + 2.9);
   assert.equal(checkContractEnd(), false);
   at(2 + 40 / 60 + 3);
@@ -173,8 +172,8 @@ test('cancelar tarde nunca pasa de 4 horas', () => {
   at(24);
   assert.equal(finishRefit(), true);
   assert.equal(s.ship.hull, 'faro');
-  // el fragmento de la parte 2 ya se había contado antes de cancelar
-  assert.equal(refitLog(s).filter((e) => /parte 2/.test(e.title)).length, 1);
+  // cancelar no añade fragmentos: solo el informe del principio y el aviso de cancelación
+  assert.equal(refitLog(s).filter((e) => /parte/.test(e.title)).length, 0);
 });
 
 test('en el muelle no se avanza misión, el tablón espera y no se salta', () => {

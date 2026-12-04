@@ -146,7 +146,7 @@ Cada casco gana algo solo en las misiones de su tipo. En las demás funciona igu
 El cambio no es inmediato. La nave pasa un tiempo en el **muelle orbital**, para crear anticipación y que el casco nuevo se sienta como un logro.
 
 - Funciona como un salto: un contrato de reacondicionamiento sin cuota que dura lo que diga la tabla de abajo.
-- Cada 12 h llega a la bitácora un fragmento («los técnicos retiran las placas del casco…»), como los `travel[]` de los saltos (docs/plan-viajes.md). Al terminar llega un informe grande que enseña la nave con el casco nuevo por primera vez.
+- Al empezar llega a la bitácora un informe grande («los técnicos retiran las placas del casco…») y no hay fragmentos intermedios. Al terminar llega otro informe grande que enseña la nave con el casco nuevo por primera vez.
 - Mientras dura no se pueden aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢, y la tripulación sigue cobrando su sueldo (el aviso de impago de Contabilidad lo tiene en cuenta como cualquier otro día).
 - La tripulación y los módulos se conservan con su nivel y su estado.
 - **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **lo mismo que llevaba el cambio, en horas completas, con un mínimo de 1 hora y un máximo de 4**:
@@ -278,7 +278,7 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
   - cobra el precio, lo anota como `yard` en el libro de cuentas y marca el casco como pagado;
   - crea el contrato con las horas de la tabla de precios.
 - **Mientras dura:**
-  - un fragmento de bitácora cada 12 h (con un contador `told`, como en `tellJump`);
+  - sin fragmentos intermedios: `told` solo marca que el informe del principio ya se contó;
   - al terminar, el informe grande y el casco nuevo puesto y marcado como llevado;
   - se engancha en `checkContractEnd`, igual que `arrive()`.
 - **Cancelar:**
@@ -298,7 +298,6 @@ Cómo ha quedado (`core/refit.js`, tests en `test/refit.test.js`):
 - **La tripulación** no gana experiencia en el muelle, porque no es una misión. Al salir, desembarcan los que tenían el contrato terminado, igual que al volver de una misión.
 - **Bitácora:** las entradas son de un tipo nuevo, `refit` («MUELLE», «Informe del muelle»).
   - Al empezar: el informe grande.
-  - Si el cambio dura 1 día: a las 12 h, el fragmento de la parte 2.
   - Al terminar: «Casco nuevo: Halcón» o, si ya lo habías llevado, «De nuevo con el Faro».
   - Al cancelar: «Cambio cancelado: vuelta al Faro».
   - Al acabar la vuelta: «Vuelta al Faro terminada».
