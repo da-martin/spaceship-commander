@@ -28,3 +28,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         with:
           model: nvidia/nemotron-3.5-lightning:free
+          # OpenCode 1 mientras la action no actualice la huella del instalador de OpenCode 2
+          runtime: v1
