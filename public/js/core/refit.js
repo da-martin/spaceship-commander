@@ -108,8 +108,9 @@ export function finishRefit(now=Date.now()){
       lines:[`Sigue en tu flota: montar ${T.the} costará ${q.mc} ¢ y ${dayTxt(q.hours)}.`,home].filter(Boolean)});
   } else {
     sh.hull=c.to; sh.hulls[c.to]={worn:true};
+    const lastFragment = c.told < parts(c) ? fill(REFIT_STORY[c.told]||REFIT_STORY[REFIT_STORY.length-1],c) : '';
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,
-      story:`Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. La tripulación sube a bordo.`,
+      story: lastFragment + (lastFragment ? '\n\n' : '') + `Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. La tripulación sube a bordo.`,
       lines:[`${F.name} → ${T.name}`,'Ya puedes aceptar misiones y viajar.',home].filter(Boolean)});
   }
   emit('refitDone',c);
