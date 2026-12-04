@@ -9,7 +9,6 @@ permissions:
   contents: write
   issues: write
   pull-requests: write
-  id-token: write
 jobs:
   opencode:
     if: |
@@ -30,3 +29,5 @@ jobs:
           model: nvidia/nemotron-3.5-lightning:free
           # OpenCode 1 mientras la action no actualice la huella del instalador de OpenCode 2
           runtime: v1
+          # El token del workflow en vez de la app de GitHub de OpenCode
+          use-github-token: true
