@@ -314,9 +314,11 @@ export function showHomeTab(t,scroll=true){
   render();
   if(scroll) document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
+// Con espacios duros: «quedan 2 h» salta de línea entero, nunca deja la «h» sola abajo.
 export function missionLeftTxt(c){
   const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5), m=Math.max(1,Math.ceil(ms/6e4));
-  return h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
+  const t=h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
+  return t.replaceAll(' ','\u00a0');
 }
 // un material que no se compra ni se vende en este sistema
 /* ---------- mercado: historial de precios ---------- */
@@ -475,7 +477,8 @@ export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
 // Lo que dice la línea de estado y el chip de la cabecera: el salto no tiene puntos.
 export const jumpTxt=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
-export const statusTxt=(c)=>isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`;
+// El «·» va pegado a lo de antes: si la línea se parte, queda al final y no abre la siguiente.
+export const statusTxt=(c)=>(isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`).replaceAll(' · ','\u00a0· ');
 const chipTxt=(c)=>isJump(c)?jumpTxt(c):isRefit(c)?refitChip(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
 // repinta cada minuto el tiempo que queda, sin volver a pintar toda la pantalla
 export function paintMissionLeft(){
