@@ -1,0 +1,34 @@
+name: Propuesta de cambio
+description: Un fallo o una mejora para que OpenCode lo analice o lo aplique.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Después de crear el issue, pide el trabajo a OpenCode con un comentario que empiece por `/oc`. Mejor en dos pasos:
+
+        1. **Analizar:** `/oc Explica la causa y propón varias opciones. No cambies nada.`
+        2. **Aplicar:** `/oc Aplica la opción N. Añade un test que falle antes del cambio y pase después, y ejecuta npm test.`
+
+        OpenCode solo cambia código si se lo pides claramente («aplica», «haz el cambio»). Después, revisa el PR: el check **test** tiene que estar en verde.
+  - type: textarea
+    id: ahora
+    attributes:
+      label: Qué pasa ahora
+      description: Lo que ves en la app, con el texto exacto si es un mensaje.
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo verlo
+      description: Los pasos para que ocurra. Si no hay pasos (por ejemplo, una mejora), déjalo vacío.
+      placeholder: |
+        1. Ve a la pestaña Muelle.
+        2. Cambia al Halcón.
+        3. Mira la bitácora.
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué debería pasar
+    validations:
+      required: true
