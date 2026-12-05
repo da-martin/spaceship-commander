@@ -15,6 +15,9 @@
  *                con `system` igual al id (las que no lo llevan son del Sistema
  *                Madre), sin los capítulos de la historia.
  *   story      — capítulos de la historia (misiones con `chapter`), en orden.
+ *                El último puede ser un epílogo (`epilogue: true`): llega
+ *                después del final y deja una pista de Aquerón (docs/plan-aqueron.md).
+ *   finale     — número del capítulo final: el último que no es epílogo.
  *   roles      — roles que salen en el tablón de tripulación. Por defecto, todos.
  *
  * Los demás sistemas viven en systems/<id>.js. Mientras TRAVEL_ON sea false no
@@ -26,13 +29,14 @@ export const HOME = 'madre';
 
 export function makeSystem(d){
   const mine=MISSIONS.filter(m=>(m.system||HOME)===d.id);
+  const story=d.story||mine.filter(m=>m.chapter).sort((a,b)=>a.chapter-b.chapter);
   return {
     id:d.id, name:d.name, art:d.art||'',
     quote:d.quote||'', desc:d.desc||'', days:d.days||0, intro:d.intro||'', travel:d.travel||[],
     market:{...(d.market||{})},
     yard:{mult:1, closed:[], ...(d.yard||{})},
     missions:d.missions||mine.filter(m=>!m.chapter),
-    story:d.story||mine.filter(m=>m.chapter).sort((a,b)=>a.chapter-b.chapter),
+    story, finale:story.filter(m=>!m.epilogue).length,
     roles:d.roles||Object.keys(ROLES)
   };
 }

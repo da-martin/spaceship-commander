@@ -137,8 +137,11 @@ test('cada ficha es válida', () => {
 
 test('la historia: capítulos del 1 al N, sin plazo y fuera del catálogo', () => {
   const lens = Object.fromEntries(OTHERS.map((s) => [s.id, s.story.length]));
-  assert.deepEqual(lens, { zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 });
+  assert.deepEqual(lens, { zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 });
   for (const s of OTHERS) {
+    // cada historia acaba con un epílogo, la pista de Aquerón (docs/plan-aqueron.md), después del final
+    assert.deepEqual(s.story.map((m) => !!m.epilogue), s.story.map((_, i) => i === s.story.length - 1), s.id);
+    assert.equal(s.finale, s.story.length - 1, s.id);
     s.story.forEach((m, i) => {
       assert.equal(m.chapter, i + 1, m.id);
       assert.equal(m.open, true, m.id);

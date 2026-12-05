@@ -103,5 +103,8 @@ export default {
     {id:'um-h05', chapter:5, title:'El tercer mundo', topic:'Chárter', flavor:'Llevar a los pioneros de Raíz a su nuevo hogar', open:true,
      brief:'El tercer mundo tiene aire que se puede respirar con filtro, un sol tibio lejos de la Sima y suelo que acepta raíces. La estación Raíz embarca a sus pioneros, sus semillas y su ganado dormido. La nave hará los viajes que hagan falta.',
      win:'El campamento se levantó en un valle al sur, lejos de la lluvia de rocas. Semanas después, los primeros surcos dieron trigo bajito y verde, y los pioneros lo segaron a mano. Esa noche, alrededor de un fuego, votaron un nombre para el planeta: Querencia. La nave despegó al amanecer, y desde el valle alguien estuvo haciendo señales con una linterna hasta que la perdieron de vista.'},
+    {id:'um-h06', chapter:6, epilogue:true, title:'La cuenta atrás', topic:'Reconocimiento', flavor:'Volver a escuchar los pulsos de la Sima', open:true,
+     brief:'En Querencia ya han segado tres cosechas. Los gravímetros de la nave, en cambio, nunca dejaron de registrar pulsos. Desde el aviso de la lluvia de rocas siguen llegando, más débiles, y cada repetición se corta de golpe en el mismo punto, como si alguien tapara una boca. La nave vuelve a acercarse a la Sima para escuchar lo que falta.',
+     win:'Hizo falta bajar más que nunca, hasta donde cada hora a bordo son meses en Querencia. Allí, por fin, llegó el patrón completo. No era otra órbita ni otra fecha: eran números que bajaban, uno por pulso. Una cuenta atrás. Al volver, la tripulación comparó relojes. El de a bordo había perdido once minutos que no explica ninguna tabla de desfases, y desde entonces pierde uno cada noche.'},
   ],
 };

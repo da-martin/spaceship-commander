@@ -28,12 +28,16 @@ const snap = ({ n = 1, status = 'sailing', quota = 100, story = {}, crew = [['me
 const run = () => ({ id: 'r', kind: 'open', mid: 'exp-nebulosa', topic: 'Exploración', flavor: 'x', diff: 'normal', size: 'mid', window: 4, quota: 30,
   reward: { mc: 100, mats: {} }, urgent: false, postedOn: '2026-11-13', expiresOn: '2026-11-20' });
 
-test('cuota, bonificación y final: 50 puntos y 6 días; el último capítulo, 75 y 7', () => {
+test('cuota, bonificación y final: 50 puntos y 6 días; el capítulo final, 75 y 7; el epílogo, como uno cualquiera', () => {
   assert.equal(chapterPts('zeta', 1), STORY_PTS);
   assert.equal(chapterWindow('zeta', 1), 6);
-  assert.equal(isFinale('zeta', ZETA.story.length), true);
-  assert.equal(chapterPts('zeta', ZETA.story.length), 75);
-  assert.equal(chapterWindow('zeta', ZETA.story.length), 7);
+  assert.equal(ZETA.finale, ZETA.story.length - 1);
+  assert.equal(isFinale('zeta', ZETA.finale), true);
+  assert.equal(chapterPts('zeta', ZETA.finale), 75);
+  assert.equal(chapterWindow('zeta', ZETA.finale), 7);
+  assert.equal(isFinale('zeta', ZETA.story.length), false);   // el epílogo
+  assert.equal(chapterPts('zeta', ZETA.story.length), STORY_PTS);
+  assert.equal(chapterWindow('zeta', ZETA.story.length), 6);
 });
 
 test('el capítulo que toca sale de la historia de la alianza', () => {
@@ -119,7 +123,7 @@ test('terminado: cobras la paga entera, con la bonificación si se llegó a tiem
 
 test('sin bonificación si se llegó tarde; el final de la historia tiene su título', () => {
   const s = ready();
-  const n = ZETA.story.length;
+  const n = ZETA.finale;
   followChapter(snap({ n, story: { zeta: n - 1 } }), 'me');
   assert.equal(s.ship.contract.bonusAt, Date.now() + 7 * 24 * H);
   const mc = s.wallet.mc;

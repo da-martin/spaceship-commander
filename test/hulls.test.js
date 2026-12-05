@@ -70,8 +70,10 @@ test('Halcón y Sombra se desbloquean al llegar a Capitán de fragata', () => {
 test('los de historia se desbloquean al acabar la de su sistema', () => {
   const s = fresh();
   assert.deepEqual(hullLock('bastion'), { kind: 'story', system: 'canopo' });
-  s.ship.story.canopo = SYSTEMS.canopo.story.length - 1;
+  s.ship.story.canopo = SYSTEMS.canopo.finale - 1;
   assert.equal(hullUnlocked('bastion'), false);
+  s.ship.story.canopo = SYSTEMS.canopo.finale;   // el epílogo no hace falta
+  assert.equal(hullUnlocked('bastion'), true);
   finish(s, 'canopo');
   assert.equal(hullUnlocked('bastion'), true);
   assert.equal(hullUnlocked('halo'), false);
