@@ -137,8 +137,11 @@ test('cada ficha es válida', () => {
 
 test('la historia: capítulos del 1 al N, sin plazo y fuera del catálogo', () => {
   const lens = Object.fromEntries(OTHERS.map((s) => [s.id, s.story.length]));
-  assert.deepEqual(lens, { zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 });
+  assert.deepEqual(lens, { zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 });
   for (const s of OTHERS) {
+    // cada historia acaba con un epílogo, la pista de Aquerón (docs/plan-aqueron.md), después del final
+    assert.deepEqual(s.story.map((m) => !!m.epilogue), s.story.map((_, i) => i === s.story.length - 1), s.id);
+    assert.equal(s.finale, s.story.length - 1, s.id);
     s.story.forEach((m, i) => {
       assert.equal(m.chapter, i + 1, m.id);
       assert.equal(m.open, true, m.id);
@@ -151,7 +154,7 @@ test('la historia: capítulos del 1 al N, sin plazo y fuera del catálogo', () =
 });
 
 test('la historia del Umbral cuadra de principio a fin', () => {
-  const u = SYSTEMS.umbral, [, h2, h3, , h5] = u.story;
+  const u = SYSTEMS.umbral, [, h2, h3, , h5, h6] = u.story;
   // Krohn vive en el mundo helado (capítulo 2): no son mundos que «nadie» haya pisado
   assert.match(h2.brief, /Krohn/);
   assert.doesNotMatch(u.intro, /que nadie ha pisado/);
@@ -164,9 +167,13 @@ test('la historia del Umbral cuadra de principio a fin', () => {
   // el ganado viaja en embriones, como dice la intro
   assert.match(u.intro, /embriones de ganado/);
   assert.match(h5.brief, /embriones de ganado/);
-  // el final cierra los hilos: Krohn, los pulsos del capítulo 4 y el tiempo perdido junto a la Sima
-  for (const re of [/Krohn/, /pulsos/, /contenedores/, /meses/]) assert.match(h5.win, re);
+  // el final cierra los hilos de Krohn y del tiempo perdido junto a la Sima
+  for (const re of [/Krohn/, /meses/]) assert.match(h5.win, re);
   assert.doesNotMatch(h5.win, /Semanas después/);   // el trigo no crece en semanas
+  // los pulsos del capítulo 4 son del epílogo, la pista de Aquerón: el final no los da por terminados
+  assert.ok(h6.epilogue);
+  assert.match(h6.brief, /nunca dejaron de registrar pulsos/);
+  assert.doesNotMatch(h5.win, /pulsos/);
 });
 
 test('ids y frases únicos en todos los catálogos, y temas conocidos', () => {
