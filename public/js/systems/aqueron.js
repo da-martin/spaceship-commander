@@ -19,7 +19,7 @@ export default {
      log:{title:'Una señal sin origen',
        story:'Desde el último informe, el ordenador de a bordo registra algo que no sabe clasificar: una señal débil, sin origen, que se apaga en cuanto alguien intenta rastrearla. En la lista de destinos ha aparecido una entrada nueva. Nadie a bordo la ha añadido.'}},
     {name:'«Aquerón»', code:'AQR', rumbo:'incompleto',
-     desc:'Una señal que no sale en ningún mapa. A bordo la llaman Aquerón, como el río que cruzan los muertos en los cuentos viejos, y nadie recuerda quién empezó.',
+     desc:'Una señal que no sale en ningún mapa. A bordo la llaman Aquerón, como el río que cruzan los muertos en los cuentos viejos, pero nadie recuerda quién empezó a llamarla así.',
      log:{title:'Un nombre para la señal',
        story:'Nadie sabe quién empezó. Una noche, en la cocina, alguien llamó Aquerón a la señal, como el río que cruzan los muertos en los cuentos viejos. Era una broma, pero nadie se rió, y desde entonces a bordo nadie lo llama de otra forma.'}},
     {name:'Aquerón', code:'AQR', rumbo:'cifras borradas', quote:true,
