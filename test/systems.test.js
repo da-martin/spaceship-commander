@@ -153,6 +153,29 @@ test('la historia: capítulos del 1 al N, sin plazo y fuera del catálogo', () =
   }
 });
 
+test('la historia del Umbral cuadra de principio a fin', () => {
+  const u = SYSTEMS.umbral, [, h2, h3, , h5, h6] = u.story;
+  // Krohn vive en el mundo helado (capítulo 2): no son mundos que «nadie» haya pisado
+  assert.match(h2.brief, /Krohn/);
+  assert.doesNotMatch(u.intro, /que nadie ha pisado/);
+  // el «sol tibio» del final está presentado desde la llegada
+  assert.match(h5.brief, /sol tibio/);
+  assert.match(u.intro, /estrella/);
+  // al tercer mundo solo se llega rozando la Sima (capítulo 3), también en la mudanza
+  assert.match(h3.brief, /única ruta/);
+  assert.match(h5.brief, /rozar la Sima/);
+  // el ganado viaja en embriones, como dice la intro
+  assert.match(u.intro, /embriones de ganado/);
+  assert.match(h5.brief, /embriones de ganado/);
+  // el final cierra los hilos de Krohn y del tiempo perdido junto a la Sima
+  for (const re of [/Krohn/, /meses/]) assert.match(h5.win, re);
+  assert.doesNotMatch(h5.win, /Semanas después/);   // el trigo no crece en semanas
+  // los pulsos del capítulo 4 son del epílogo, la pista de Aquerón: el final no los da por terminados
+  assert.ok(h6.epilogue);
+  assert.match(h6.brief, /nunca dejaron de registrar pulsos/);
+  assert.doesNotMatch(h5.win, /pulsos/);
+});
+
 test('ids y frases únicos en todos los catálogos, y temas conocidos', () => {
   const ids = MISSIONS.map((m) => m.id), flavors = MISSIONS.map((m) => m.flavor);
   assert.equal(new Set(ids).size, ids.length);
