@@ -15,6 +15,7 @@
  * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
  * guarda: lo hace quien lo llama. */
 import { DIFFS, hasQuota, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
+import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { logShip } from './log.js';
 import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
@@ -105,9 +106,14 @@ export function dropChapter(why){
 // Aplica a tu partida la foto de la alianza (`a`, con `story` y `mine`); `me`
 // es tu id. Devuelve qué pasó: 'go' (sales), 'done' (terminado y cobrado),
 // 'cancel' o 'gone' (se acabó sin cobrar), 'quota' (cambió la barra), 'story'
-// (solo la historia) o null.
-const busy=(c)=>!!c&&!hasQuota(c);   // un salto o el muelle orbital: no se interrumpen
+// (solo la historia, o una pista nueva de Aquerón) o null. La pista, si la hay,
+// va a la bitácora después del capítulo que la trae.
 export function followChapter(a,me){
+  const out=follow(a,me);
+  return noteClues()?out||'story':out;
+}
+const busy=(c)=>!!c&&!hasQuota(c);   // un salto o el muelle orbital: no se interrumpen
+function follow(a,me){
   const sh=state.ship;
   let out=null;
   if(a.story&&typeof a.story==='object'){
