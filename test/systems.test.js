@@ -176,6 +176,33 @@ test('la historia del Umbral cuadra de principio a fin', () => {
   assert.doesNotMatch(h5.win, /pulsos/);
 });
 
+test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a fin', () => {
+  const ch = (sys, n) => SYSTEMS[sys].story[n - 1];
+  // el texto nunca sale del juego
+  for (const s of OTHERS) for (const m of s.story) assert.doesNotMatch(m.brief + m.win, /jugador/, m.id);
+  // los epílogos no dan por hecha una misión del tablón, que sale al azar (be-pirata, zr-transmision)
+  assert.doesNotMatch(ch('betelgeuse', 10).brief, /otra vez|apagó el repetidor/);
+  assert.match(ch('betelgeuse', 10).brief, /ya apagó una vez un repetidor/);
+  assert.match(ch('zeta', 10).brief, /se habla de una expedición/);
+  // Zeta: Brumal era una luna que nadie visitaba, así que la colonia llega después del informe
+  assert.match(SYSTEMS.zeta.desc, /nadie visita/);
+  assert.match(ch('zeta', 6).brief, /después de archivar vuestro informe/);
+  // la refinería llegó a su órbita en el capítulo 1: ya no va a remolque
+  assert.match(ch('zeta', 1).win, /llegó a su órbita/);
+  assert.doesNotMatch(ch('zeta', 5).brief, /remolque/);
+  assert.match(ch('zeta', 4).brief, /desde que la nave volvió de Brumal/);
+  assert.doesNotMatch(ch('zeta', 7).win, /enfermería/);   // en Zeta no se vende la Enfermería
+  // Canopo: Ilara Vedran se quedó sin flota en el capítulo 3; la ocrita de la intro sale en la historia
+  assert.match(ch('canopo', 3).win, /sin flota/);
+  assert.doesNotMatch(ch('canopo', 6).brief, /con su flota/);
+  assert.match(SYSTEMS.canopo.intro, /ocrita/);
+  assert.ok(SYSTEMS.canopo.story.some((m) => /ocrita/.test(m.brief + m.win)));
+  assert.match(ch('canopo', 7).brief, /los hondos no pisan nunca/);
+  // Betelgeuse: en Rojal los sensores solo veían a Moret, así que la flota no está en la colonia
+  assert.match(ch('betelgeuse', 8).brief, /una sola fuente de calor/);
+  assert.doesNotMatch(ch('betelgeuse', 9).brief, /escondida en el polvo de Rojal/);
+});
+
 test('ids y frases únicos en todos los catálogos, y temas conocidos', () => {
   const ids = MISSIONS.map((m) => m.id), flavors = MISSIONS.map((m) => m.flavor);
   assert.equal(new Set(ids).size, ids.length);
