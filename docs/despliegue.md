@@ -167,6 +167,33 @@ El servidor **solo almacena**: la economía se sigue calculando en el cliente.
   para distinguir «este dispositivo ya estaba al día» de «es la primera vez que
   entro aquí», y así solo preguntar cuando el conflicto es real.
 
+## Versiones nuevas en una app abierta
+
+Al abrir la app, los módulos llegan de la red (`public/sw.js`), pero una app que
+ya estaba abierta, o en segundo plano en el móvil, sigue con el código que
+cargó aunque se despliegue otro. Eso deja textos viejos en la bitácora, que
+copia cada texto al anotarlo, y un cliente viejo hablando con rutas nuevas del
+servidor.
+
+- `GET /api/version` da `{v}`, el id de la versión desplegada del Worker
+  (binding `CF_VERSION_METADATA` de `wrangler.jsonc`). Cambia con cada
+  despliegue, también si solo cambia `public/`. Sin el binding da `null` y la
+  app no hace nada.
+- Al arrancar, la app apunta la versión del código que ha cargado
+  (`spaceship-commander:version` en `localStorage`). Si arranca sin conexión,
+  los módulos salen de la caché y vale la que se apuntó la última vez.
+- Al volver a la app (y cada media hora si sigue a la vista; como mucho una
+  vez por minuto) pregunta otra vez. Si ha cambiado:
+  - **se recarga sola** si ha estado al menos 10 minutos en segundo plano y no
+    hay nada a medias: ningún toque desde que volviste, ninguna ventana abierta,
+    ningún campo con el cursor ni el selector de partidas esperando;
+  - si no, sale arriba el aviso **«Hay una versión nueva · Recargar»**. Cerrado,
+    no vuelve a salir para esa versión, aunque la recarga sola sigue valiendo.
+- Antes de recargar sube a la nube lo pendiente; la partida ya está en el
+  dispositivo. Si al subir sale el selector de partidas, no recarga.
+- El código: la regla en `public/js/lib/version.js` y el aviso y los relojes en
+  `public/js/sync/version.js`.
+
 ## Calendarios iCal
 
 Desde **Menú → Ajustes → Calendarios**, quien tenga cuenta puede conectar

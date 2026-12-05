@@ -33,6 +33,7 @@ import { init as initUiVR } from './ui/vr-view.js';
 import { init as initUiBooks } from './ui/books-view.js';
 import { init as initIntegrationsCalendars } from './integrations/calendars.js';
 import { init as initSyncAuth } from './sync/auth.js';
+import { init as initSyncVersion } from './sync/version.js';
 
 // La partida se carga antes de enganchar nada, como cuando todo iba en un solo script.
 setState(load());
@@ -75,6 +76,7 @@ initUiAllianceView();
 initUiVR();
 initIntegrationsCalendars();
 initSyncAuth();
+initSyncVersion();
 
 addEventListener('online',()=>{ if(cloud.pending) pushState(); thFlush(true); shareSync(); });
 // Dos pestañas del mismo navegador comparten cuenta: al escribir una, la otra
