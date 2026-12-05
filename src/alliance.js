@@ -70,14 +70,16 @@ const VOTE_DAYS = VOTE_MS / DAY;
 // pasan), se lanza igual y nadie lo espera.
 const later = (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promise.catch(() => {}));
 
-// Capítulos de la historia de cada sistema: los de public/js/systems.js (un
-// test lo comprueba). La cuota de un capítulo es de STORY_PTS por cada uno que
-// va, y la del último, el final de la historia, de STORY_FINAL_PTS (los de
-// public/js/config.js).
-export const SYSTEM_CHAPTERS = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 };
+// Capítulos de la historia de cada sistema y cuál es el final: los de
+// public/js/systems.js (un test lo comprueba). Después del final puede venir un
+// epílogo. La cuota de un capítulo es de STORY_PTS por cada uno que va, y la del
+// final de la historia, de STORY_FINAL_PTS (los de public/js/config.js).
+export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 };
+export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 };
 export const STORY_PTS = 50;
 export const STORY_FINAL_PTS = 75;
-export const chapterPts = (system, n) => (n >= SYSTEM_CHAPTERS[system] ? STORY_FINAL_PTS : STORY_PTS);
+export const isFinale = (system, n) => n === SYSTEM_FINALE[system];
+export const chapterPts = (system, n) => (isFinale(system, n) ? STORY_FINAL_PTS : STORY_PTS);
 const POINTS_MAX = 1e4;   // tope de lo que se acepta de un cliente, por si acaso
 
 // La historia de una alianza tal como la guarda la base: {"zeta": 3}. Solo
@@ -547,7 +549,7 @@ async function chapterTick(env, allianceId, now) {
   const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'done', done_at = ?, quota = ? WHERE id = ? AND status = 'sailing'`).bind(now, quota, ch.id).run();
   if (!res.meta.changes) return false;
   // La historia avanza para toda la alianza; el final de la historia tiene su propio hito.
-  const last = ch.chapter >= SYSTEM_CHAPTERS[ch.system];
+  const last = isFinale(ch.system, ch.chapter);
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE alliances SET story = json_set(story, '$.' || ?1, MAX(COALESCE(json_extract(story, '$.' || ?1), 0), ?2)) WHERE id = ?3`

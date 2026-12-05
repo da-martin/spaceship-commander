@@ -10,8 +10,9 @@ import { HOME, SYSTEMS } from '../systems.js';
 export const hullOf=(id=state.ship.hull)=>HULLS[id]||HULLS[HULL_START];
 export const ownsHull=(id)=>Object.hasOwn(state.ship.hulls,id);
 export const woreHull=(id)=>!!state.ship.hulls[id]?.worn;
-// Una historia está acabada con su último capítulo hecho (sola o con la alianza).
-export const storyDone=(sys)=>{ const n=SYSTEMS[sys]?.story?.length||0; return n>0&&(state.ship.story[sys]||0)>=n; };
+// Una historia está acabada con su capítulo final hecho (sola o con la alianza);
+// el epílogo no hace falta.
+export const storyDone=(sys)=>{ const n=SYSTEMS[sys]?.finale||0; return n>0&&(state.ship.story[sys]||0)>=n; };
 
 // Lo que falta para desbloquear `id`, o null si ya lo está. Uno que ya tienes no
 // se vuelve a bloquear aunque bajen los méritos (desmarcar quita XP).

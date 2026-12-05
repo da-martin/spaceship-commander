@@ -3,7 +3,7 @@
 // compartida y la historia de la alianza.
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_FINAL_PTS as S_FINAL, STORY_PTS as S_PTS, SYSTEM_CHAPTERS, chapterPts } from '../src/alliance.js';
+import { STORY_FINAL_PTS as S_FINAL, STORY_PTS as S_PTS, SYSTEM_CHAPTERS, SYSTEM_FINALE, chapterPts } from '../src/alliance.js';
 import { STORY_FINAL_PTS, STORY_PTS } from '../public/js/config.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { server } from './server.js';
@@ -32,11 +32,15 @@ const body = (c, n) => JSON.stringify({ s: 'zeta', c, ...(n ? { n } : {}) });
 const crew = (ch) => Object.fromEntries(ch.crew.map((m) => [m.name, m.left ? 'fuera' : m.points]));
 
 test('los capítulos del servidor son los del juego, y su cuota la de config.js', () => {
-  for (const [id, sys] of Object.entries(SYSTEMS)) assert.equal(SYSTEM_CHAPTERS[id], sys.story.length, id);
+  for (const [id, sys] of Object.entries(SYSTEMS)) {
+    assert.equal(SYSTEM_CHAPTERS[id], sys.story.length, id);
+    assert.equal(SYSTEM_FINALE[id], sys.finale, id);
+  }
   assert.equal(S_PTS, STORY_PTS);
   assert.equal(S_FINAL, STORY_FINAL_PTS);
   assert.equal(chapterPts('zeta', 1), 50);
   assert.equal(chapterPts('zeta', 9), 75);   // el final de la historia
+  assert.equal(chapterPts('zeta', 10), 50);  // el epílogo, como uno cualquiera
 });
 
 test('sin TRAVEL_ON las rutas de capítulo no existen; sin la migración 0010, «no preparado»', async () => {
@@ -57,7 +61,7 @@ test('sin TRAVEL_ON las rutas de capítulo no existen; sin la migración 0010, �
 test('la alianza nace con la historia de quien la funda; lo que no existe se descarta', async () => {
   const ana = player('Ana');
   const r = await ana.post('', { name: 'Los Valientes', system: 'zeta', story: { zeta: 3, umbral: 99, madre: 2, atlantida: 1, canopo: 'x' } });
-  assert.deepEqual(r.alliance.story, { zeta: 3, umbral: 5 });
+  assert.deepEqual(r.alliance.story, { zeta: 3, umbral: 6 });
   assert.equal(r.alliance.chapter, null);
   assert.equal(r.alliance.mine, null);
 });
@@ -84,8 +88,8 @@ test('proponer: solo con historia por hacer, una propuesta a la vez, ni en un sa
   const ana = player('Ana'), bea = player('Bea'), cai = player('Cai');
   await allianceIn('madre', {}, cai);
   assert.equal((await cai.post('/chapter')).error, 'no_chapter');    // el Sistema Madre no tiene historia
-  await allianceIn('zeta', { zeta: 9 }, ana);
-  assert.equal((await ana.post('/chapter')).error, 'no_chapter');    // historia terminada
+  await allianceIn('zeta', { zeta: 10 }, ana);
+  assert.equal((await ana.post('/chapter')).error, 'no_chapter');    // historia terminada, con su epílogo
   await bea.post('', { name: 'Las Otras', system: 'madre' });
   await bea.post('/trip', { to: 'umbral' });                          // alianza de uno: salta ya
   assert.equal((await bea.post('/chapter')).error, 'jumping');
@@ -207,6 +211,19 @@ test('el capítulo final pide 75 por cada uno y su hito es el de la historia com
   const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 75 });
   assert.deepEqual(r.alliance.story, { zeta: 9 });
   assert.deepEqual((await chat(ana)).at(-1), `story_done::${body(9, ['Ana', 'Bea'])}`);
+});
+
+test('después del final llega el epílogo: cuota de 50 y su hito es el de un capítulo', async () => {
+  const ana = player('Ana'), bea = player('Bea');
+  await allianceIn('zeta', { zeta: 9 }, ana, bea);
+  const { alliance: { trip } } = await ana.post('/chapter');
+  const ch = (await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' })).alliance.chapter;
+  assert.equal(ch.chapter, 10);
+  assert.equal(ch.quota, 100);
+  await ana.post('/chapter/progress', { tripId: ch.id, points: 50 });
+  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 50 });
+  assert.deepEqual(r.alliance.story, { zeta: 10 });
+  assert.deepEqual((await chat(ana)).at(-1), `chapter_done::${body(10, ['Ana', 'Bea'])}`);
   assert.equal((await ana.post('/chapter')).error, 'no_chapter');
 });
 

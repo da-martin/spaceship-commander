@@ -123,7 +123,8 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 ### Cuota compartida
 
 - **Una sola barra para todos.** La cuota es de **50 puntos por participante** (`STORY_PTS` en `config.js`, aparte de los tamaños de `SIZES`): con 3 a bordo, 150 puntos. La bonificación de rapidez cuenta 6 días (`window`), al mismo ritmo que una misión larga (60 puntos en 7 días).
-- **El capítulo final pide más**: 75 puntos por participante (`STORY_FINAL_PTS`), con 7 días de bonificación de rapidez. Es el último de `story[]`, así que cliente y servidor lo saben por el número de capítulos, sin datos nuevos. En la vista de alianza y en el panel de misión sale como «Capítulo final».
+- **El capítulo final pide más**: 75 puntos por participante (`STORY_FINAL_PTS`), con 7 días de bonificación de rapidez. Es el último de `story[]` que no es epílogo (`finale` en la ficha; `SYSTEM_FINALE` en el servidor). En la vista de alianza y en el panel de misión sale como «Capítulo final».
+- **Epílogo**: después del final, cada historia tiene un capítulo más marcado `epilogue: true`, con la cuota de uno cualquiera y el hito `chapter_done`. Deja una pista de Aquerón (`docs/plan-aqueron.md`). Para desbloquear el casco de una historia basta con el final; el epílogo no hace falta.
 - Cada uno suma a la barra con sus tareas y hábitos, como en cualquier misión, y envía al servidor su total de puntos en el capítulo, no la diferencia: reenviar no cuenta doble, y deshacer lo baja. Sin conexión, los puntos esperan en el dispositivo y se envían al volver.
 - La barra muestra el total de la última foto de la alianza más lo tuyo aún sin enviar, y debajo la parte de cada participante.
 - **Termina para todos a la vez**, cuando la suma llega a la cuota. Lo decide el servidor (`settle`), con su hora, y cada cliente lo aplica en cuanto lo ve, aunque ese día no haya aportado nada.
@@ -160,7 +161,7 @@ Al completar el capítulo final, en lugar de `chapter_done` sale `story_done`, u
 - Quien entra con un capítulo en curso no se suma; salir de la alianza lo abandona.
 - No se puede proponer un viaje con un capítulo en curso, ni un capítulo durante un salto.
 - El número de capítulos por sistema del servidor coincide con `systems.js`, y su cuota por participante con `STORY_PTS` y `STORY_FINAL_PTS`.
-- El último capítulo de cada sistema pide 75 puntos por participante y los demás 50, y al completarlo el hito es `story_done`, no `chapter_done`.
+- El capítulo final de cada sistema pide 75 puntos por participante y los demás 50, el epílogo incluido, y al completar el final el hito es `story_done`, no `chapter_done`.
 
 ## Invitaciones entre sistemas
 

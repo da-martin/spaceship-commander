@@ -26,7 +26,9 @@ import { SYSTEMS } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
 
 export const isGroup=(c)=>!!c?.group;
-export const isFinale=(sys,n)=>n>=(SYSTEMS[sys]?.story.length||0);
+// El final es el último capítulo que no es epílogo: el epílogo, si lo hay, va
+// después, con la cuota de un capítulo cualquiera.
+export const isFinale=(sys,n)=>n===(SYSTEMS[sys]?.finale||0);
 // Cuota por participante y días de la bonificación de rapidez del capítulo `n` de `sys`.
 export const chapterPts=(sys,n)=>isFinale(sys,n)?STORY_FINAL_PTS:STORY_PTS;
 export const chapterWindow=(sys,n)=>isFinale(sys,n)?STORY_FINAL_WINDOW:STORY_WINDOW;
