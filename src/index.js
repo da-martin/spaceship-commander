@@ -132,6 +132,12 @@ async function handleApi(request, env, url, ctx) {
 
   if (path === '/api/health') return json({ ok: true });
 
+  // La versión desplegada: cambia con cada despliegue. La app la compara con la
+  // del código que cargó para recargarse si hay una nueva (public/js/sync/version.js).
+  if (path === '/api/version' && request.method === 'GET') {
+    return json({ v: env.CF_VERSION_METADATA?.id || null });
+  }
+
   if (path === '/api/me' && request.method === 'GET') {
     return json({ user: await currentUser(request, env) });
   }
