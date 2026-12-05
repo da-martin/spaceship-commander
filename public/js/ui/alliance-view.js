@@ -2,6 +2,7 @@
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
 import { HULLS, MATS, MODS, RES, SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { checkContractEnd } from '../core/missions.js';
@@ -272,12 +273,32 @@ function tripPanel(a){
           ${jumping()||refitting()?'':`<span class="ml-auto">${confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span>`}
         </div>
       </div>
-    </li>`;}).join('');
+    </li>`;}).join('')+signalCard(signalFrom(a.system));
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
       <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
       <ul class="mt-3 space-y-2">${cards}</ul>
     </section>`;
+}
+
+// La señal de Aquerón (core/aqueron.js): una tarjeta más en la lista de destinos,
+// que se descubre con las pistas. Todavía no se puede proponer el salto.
+function signalCard(s){
+  if(!s) return '';
+  const h=holoOf('aqueron');
+  return `<li class="holo" style="--c:${h.c}">${holoScene('aqueron')}
+      <div class="relative flex flex-col gap-3 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0 flex-1 basis-48">
+            <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${escapeHtml(s.code)} · salto desconocido</div>
+            <div class="text-lg font-semibold tracking-wide uppercase text-slate-100 mt-0.5">${escapeHtml(s.name)}</div>
+          </div>
+          <div class="holo-read">${[line('rumbo',s.rumbo),line('fragmentos',`${s.n} de ${CLUES_NEEDED}`)].join('\n')}</div>
+        </div>
+        ${s.quote?`<p class="holo-desc italic">«${escapeHtml(s.quote)}»</p>`:''}
+        <p class="holo-desc">${escapeHtml(s.desc)}</p>
+      </div>
+    </li>`;
 }
 
 // Lecturas del holograma de un destino. Los multiplicadores son sobre el precio

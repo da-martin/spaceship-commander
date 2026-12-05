@@ -1,5 +1,6 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
 import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, SPEED_BONUS, XP_CONTRACT } from '../config.js';
+import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
 import { logShip } from './log.js';
@@ -97,6 +98,7 @@ export function finishIfDone(day=todayStr()){
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
   if(ch?.system) sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});
+  if(ch) noteClues();
   logBoardNews();
   emit('missionWon',c);
   return true;

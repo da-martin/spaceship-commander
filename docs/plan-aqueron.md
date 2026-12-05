@@ -27,22 +27,27 @@ Cada pista es un **epílogo**: un capítulo más de la historia de cada sistema,
 | Umbral | 6, «La cuenta atrás» | Los pulsos de la Sima nunca pararon: el final que faltaba es una cuenta atrás. El reloj de a bordo pierde un minuto cada noche. |
 | Zeta Reticuli | 10, «Los dibujos de Ilse» | Ilse dibuja un sitio que nunca ha visto. El informe sin censurar de la expedición lo describe igual, y se borra solo mientras lo leéis. |
 
-## La revelación, poco a poco
+## La revelación, poco a poco (hecho, salvo el salto)
 
 La ficha de destino aparece con la primera pista y crece con cada una. Avanza según **cuántas** pistas tiene el jugador, no según **cuáles**, porque se pueden hacer en cualquier orden; los textos de las etapas 1 a 3 no nombran ninguna pista concreta. Cada etapa deja además una entrada en la bitácora.
 
 1. **Señal sin identificar.** «Algo en los registros de la nave no cuadra. Hay una señal que nadie sabe de dónde viene, y desaparece cada vez que alguien intenta rastrearla.»
 2. **«Aquerón»**, entre comillas, porque es un apodo. Aparece la cita. «Nadie sabe quién empezó. Una noche, en la cocina, alguien lo llamó Aquerón, como el río que cruzan los muertos en los cuentos viejos. Era una broma, pero nadie se rió, y desde entonces a bordo nadie lo llama de otra forma.»
 3. **Aquerón**, ya sin comillas. «Los rumores ya tienen coordenadas. Cada vez que el ordenador de a bordo las guarda, al día siguiente faltan cifras. Alguien no quiere que lleguéis.»
-4. **Ficha completa**, y el salto se puede votar. La descripción ya puede mencionar las cuatro pistas.
+4. **Ficha completa**. La descripción ya menciona las cuatro pistas. Hasta la fase 3 no hay salto, y la tarjeta lo cuenta dentro de la historia: «Nadie a bordo se atreve todavía a proponer el salto».
 
 **Decidido:**
 - Para saltar hacen falta las **cuatro** pistas, para que los textos de Aquerón puedan referirse a cualquiera de ellas.
-- En una alianza basta con que **un miembro** tenga las cuatro para proponer el salto. Cada jugador ve la ficha según su propio avance; quien no tiene ninguna pista no la ve en la lista de destinos, pero puede ir con la alianza y llega de golpe, sin preparación.
+- Las pistas son de la **alianza**: la historia de cada sistema es suya, y al entrar en una tu partida toma la de la alianza (`core/chapters.js`). Así que basta con que la alianza haya hecho los epílogos, aunque no fueras tú.
+
+**Cómo funciona:**
+- Las pistas se cuentan de `state.ship.story`: un sistema con el epílogo hecho es una pista (`clueCount` en `core/aqueron.js`). Los textos de cada etapa están en `public/js/systems/aqueron.js`, que en la fase 3 tendrá también la ficha del sistema.
+- La tarjeta sale en la lista de destinos de la alianza (`ui/alliance-view.js`), después de los demás sistemas y solo en el Sistema Madre, el único desde el que se salta a otro sistema. Muestra el código y el nombre de la etapa, el rumbo, cuántos fragmentos hay de cuatro, la cita desde la segunda etapa y la descripción. No tiene botón para proponer.
+- Al llegar a una etapa, una entrada grande en la bitácora, después del capítulo que trae la pista (`noteClues`). Si llegan varias de golpe, una por etapa, en orden. `state.ship.clues` guarda las ya anunciadas, para que no se repitan si la historia baja al cambiar de alianza.
 
 **Pendiente:**
 - Que el Barquero «borre» a veces un trozo de la ficha que ya se veía (opcional, añade trabajo).
-- De dónde sale el número de pistas en la partida: probablemente de `state.ship.story`, contando los sistemas con el epílogo hecho, sin datos nuevos.
+- Con la fase 3: el botón para proponer el salto con cuatro pistas y la comprobación en el servidor (`canJump` en `src/alliance.js`, con la historia de la alianza, que ya guarda).
 
 ## Los capítulos de Aquerón
 
@@ -71,6 +76,6 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 ## Fases
 
 1. **Las cuatro pistas** como epílogos de cada historia. Hecho.
-2. **La ficha que se descubre**: Aquerón como destino oculto, las cuatro etapas con sus entradas de bitácora y el salto con cuatro pistas. Un sistema que no sale entre los destinos hasta tener pistas es nuevo: ahora `canJump` deja ir a cualquiera desde el Sistema Madre.
-3. **El sistema**: ficha, catálogo y los ocho capítulos.
+2. **La señal que se descubre**: la tarjeta con las cuatro etapas y sus entradas de bitácora. Hecho.
+3. **El sistema**: ficha, catálogo y los ocho capítulos, y el salto con cuatro pistas (cliente y servidor).
 4. **Los dos finales**.

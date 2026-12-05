@@ -141,6 +141,8 @@ export function normShip(s){
     },
     // capítulos de historia hechos en cada sistema
     story:Object.fromEntries(Object.entries(s?.story&&typeof s.story==='object'?s.story:{}).filter(([k])=>Object.hasOwn(SYSTEMS,k)).map(([k,n])=>[k,clampInt(n,0,999,0)]).filter(([,n])=>n>0)),
+    // pistas de Aquerón ya anunciadas en la bitácora (core/aqueron.js)
+    clues:clampInt(s?.clues,0,99,0),
     activity:(s?.activity&&typeof s.activity==='object')?s.activity:{},
     lastTick:typeof s?.lastTick==='string'?s.lastTick:null,
     rot:clampInt(s?.rot,0,1e9,0),

@@ -43,6 +43,12 @@ const HOLO={
     <path d="M0 95 q60 -24 130 -4 q80 22 170 -10 V150 H0Z" ${F(c,34)}/>
     <path d="M0 115 q70 -20 150 2 q80 20 150 -8 V150 H0Z" ${F(c,22)}/>
     <path d="M0 135 q90 -18 170 0 q70 14 130 -6 V150 H0Z" ${F(c,13)}/>`},
+  // Aquerón: un hueco sin estrella, la orilla de un río y naves quietas en el agua.
+  aqueron:{c:'#a8a2c8', code:'AQR', art:(c)=>`
+    <circle cx="150" cy="58" r="32" style="fill:#020617;stroke:${c};stroke-opacity:.35;stroke-dasharray:3 5"/>
+    <path d="M0 112 q75 -12 150 0 q75 12 150 0" ${L(c,.4)}/>
+    <path d="M0 126 q75 -10 150 0 q75 10 150 0" ${L(c,.2)}/>
+    <path d="M58 110 h18 l-4 5 h-10Z M126 104 h24 l-5 6 h-14Z M214 108 h16 l-3 5 h-10Z" ${F(c,30)}/>`},
 };
 const PLAIN={c:'#67e8f9', code:'', art:()=>''};
 
