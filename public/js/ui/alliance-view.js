@@ -282,11 +282,12 @@ function tripPanel(a){
 }
 
 // La señal de Aquerón (core/aqueron.js): una tarjeta más en la lista de destinos,
-// que se descubre con las pistas. Todavía no se puede proponer el salto.
+// que se descubre con las pistas; el dibujo también (ui/holo-art.js). Todavía no
+// se puede proponer el salto.
 function signalCard(s){
   if(!s) return '';
-  const h=holoOf('aqueron');
-  return `<li class="holo" style="--c:${h.c}">${holoScene('aqueron')}
+  const id=s.n<CLUES_NEEDED?'aqueron-'+s.n:'aqueron', h=holoOf(id);
+  return `<li class="holo" style="--c:${h.c}">${holoScene(id)}
       <div class="relative flex flex-col gap-3 p-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0 flex-1 basis-48">

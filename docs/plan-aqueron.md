@@ -32,8 +32,8 @@ Cada pista es un **epílogo**: un capítulo más de la historia de cada sistema,
 La ficha de destino aparece con la primera pista y crece con cada una. Avanza según **cuántas** pistas tiene el jugador, no según **cuáles**, porque se pueden hacer en cualquier orden; los textos de las etapas 1 a 3 no nombran ninguna pista concreta. Cada etapa deja además una entrada en la bitácora.
 
 1. **Señal sin identificar.** «Algo en los registros de la nave no cuadra. Hay una señal que nadie sabe de dónde viene, y desaparece cada vez que alguien intenta rastrearla.»
-2. **«Aquerón»**, entre comillas, porque es un apodo. Aparece la cita. «Nadie sabe quién empezó. Una noche, en la cocina, alguien lo llamó Aquerón, como el río que cruzan los muertos en los cuentos viejos. Era una broma, pero nadie se rió, y desde entonces a bordo nadie lo llama de otra forma.»
-3. **Aquerón**, ya sin comillas. «Los rumores ya tienen coordenadas. Cada vez que el ordenador de a bordo las guarda, al día siguiente faltan cifras. Alguien no quiere que lleguéis.»
+2. **«Aquerón»**, entre comillas, porque es un apodo. «Nadie sabe quién empezó. Una noche, en la cocina, alguien lo llamó Aquerón, como el río que cruzan los muertos en los cuentos viejos. Era una broma, pero nadie se rió, y desde entonces a bordo nadie lo llama de otra forma.»
+3. **Aquerón**, ya sin comillas: el nombre ya es de uso común. Aparece la cita. «Los rumores ya tienen coordenadas. Cada vez que el ordenador de a bordo las guarda, al día siguiente faltan cifras. Alguien no quiere que lleguéis.»
 4. **Ficha completa**. La descripción ya menciona las cuatro pistas. Hasta la fase 3 no hay salto, y la tarjeta lo cuenta dentro de la historia: «Nadie a bordo se atreve todavía a proponer el salto».
 
 **Decidido:**
@@ -42,7 +42,8 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 
 **Cómo funciona:**
 - Las pistas se cuentan de `state.ship.story`: un sistema con el epílogo hecho es una pista (`clueCount` en `core/aqueron.js`). Los textos de cada etapa están en `public/js/systems/aqueron.js`, que en la fase 3 tendrá también la ficha del sistema.
-- La tarjeta sale en la lista de destinos de la alianza (`ui/alliance-view.js`), después de los demás sistemas y solo en el Sistema Madre, el único desde el que se salta a otro sistema. Muestra el código y el nombre de la etapa, el rumbo, cuántos fragmentos hay de cuatro, la cita desde la segunda etapa y la descripción. No tiene botón para proponer.
+- La tarjeta sale en la lista de destinos de la alianza (`ui/alliance-view.js`), después de los demás sistemas y solo en el Sistema Madre, el único desde el que se salta a otro sistema. Muestra el código y el nombre de la etapa, el rumbo, cuántos fragmentos hay de cuatro, la cita desde la tercera etapa y la descripción. No tiene botón para proponer.
+- El dibujo del holograma también se forma con las pistas (`ui/holo-art.js`): en la primera etapa solo hay interferencia, en la segunda se entrevé un hueco sin estrella, en la tercera aparece el río y en la cuarta, las naves quietas en la orilla.
 - Al llegar a una etapa, una entrada grande en la bitácora, después del capítulo que trae la pista (`noteClues`). Si llegan varias de golpe, una por etapa, en orden. `state.ship.clues` guarda las ya anunciadas, para que no se repitan si la historia baja al cambiar de alianza.
 
 **Pendiente:**

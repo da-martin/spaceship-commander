@@ -29,7 +29,7 @@ test('cuentan los epílogos hechos, no el final, y en cualquier orden', () => {
   assert.equal(clueCount(Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]))), 4);
 });
 
-test('la señal: una etapa por pista; el nombre y la cita, desde la segunda', () => {
+test('la señal: una etapa por pista; el apodo desde la segunda y la cita desde la tercera', () => {
   assert.equal(signal({}), null);
   const one = signal({ umbral: epilogue('umbral') });
   assert.equal(one.n, 1);
@@ -37,8 +37,11 @@ test('la señal: una etapa por pista; el nombre y la cita, desde la segunda', ()
   assert.equal(one.quote, null);
   const two = signal({ umbral: epilogue('umbral'), zeta: epilogue('zeta') });
   assert.equal(two.name, '«Aquerón»');
-  assert.equal(two.quote, AQUERON.quote);
-  assert.equal(signal(Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]))).name, 'Aquerón');
+  assert.equal(two.quote, null);
+  const three = signal({ umbral: epilogue('umbral'), zeta: epilogue('zeta'), canopo: epilogue('canopo') });
+  assert.equal(three.name, 'Aquerón');
+  assert.equal(three.quote, AQUERON.quote);
+  assert.equal(signal(Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]))).quote, AQUERON.quote);
   // solo se ve desde el Sistema Madre, el único desde el que se salta
   assert.equal(signalFrom('madre', { zeta: epilogue('zeta') }).n, 1);
   assert.equal(signalFrom('zeta', { zeta: epilogue('zeta') }), null);
@@ -63,7 +66,7 @@ test('cada etapa deja su entrada en la bitácora, una vez y en orden', () => {
   s.ship.story = { zeta: epilogue('zeta'), canopo: epilogue('canopo'), umbral: epilogue('umbral') };
   noteClues();
   assert.deepEqual(signalLog(s), ['Una señal sin origen', 'Un nombre para la señal', 'Las cifras que faltan']);
-  assert.equal(s.ship.log.at(-2).quote, AQUERON.quote);
+  assert.deepEqual(s.ship.log.slice(-2).map((e) => e.quote), [null, AQUERON.quote]);   // la cita, desde la tercera
   // si la historia baja (otra alianza) y vuelve a subir, no se repiten
   s.ship.story = {};
   assert.equal(noteClues(), false);

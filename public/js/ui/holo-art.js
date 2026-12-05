@@ -43,13 +43,25 @@ const HOLO={
     <path d="M0 95 q60 -24 130 -4 q80 22 170 -10 V150 H0Z" ${F(c,34)}/>
     <path d="M0 115 q70 -20 150 2 q80 20 150 -8 V150 H0Z" ${F(c,22)}/>
     <path d="M0 135 q90 -18 170 0 q70 14 130 -6 V150 H0Z" ${F(c,13)}/>`},
-  // Aquerón: un hueco sin estrella, la orilla de un río y naves quietas en el agua.
-  aqueron:{c:'#a8a2c8', code:'AQR', art:(c)=>`
-    <circle cx="150" cy="58" r="32" style="fill:#020617;stroke:${c};stroke-opacity:.35;stroke-dasharray:3 5"/>
-    <path d="M0 112 q75 -12 150 0 q75 12 150 0" ${L(c,.4)}/>
-    <path d="M0 126 q75 -10 150 0 q75 10 150 0" ${L(c,.2)}/>
-    <path d="M58 110 h18 l-4 5 h-10Z M126 104 h24 l-5 6 h-14Z M214 108 h16 l-3 5 h-10Z" ${F(c,30)}/>`},
 };
+
+// Aquerón: un hueco sin estrella, la orilla de un río y naves quietas en el agua.
+// Mientras es una señal (core/aqueron.js), el dibujo se forma con las pistas:
+// 'aqueron-1' es solo interferencia, 'aqueron-2' deja entrever el hueco,
+// 'aqueron-3' añade el río y 'aqueron', la tarjeta completa, cierra el hueco
+// (como las coordenadas) y pone las naves.
+const AQR='#a8a2c8';
+const noise=(c,o)=>`<g ${L(c,o)} stroke-dasharray="2 7">${[18,47,83,121,139].map(y=>`<line x1="0" y1="${y}" x2="300" y2="${y}"/>`).join('')}</g>`;
+const hollow=(c,o,whole)=>`<circle cx="150" cy="58" r="32" style="fill:#020617;fill-opacity:${o<.3?.4:1};stroke:${c};stroke-opacity:${o}${whole?'':';stroke-dasharray:3 5'}"/>`;
+const river=(c)=>`<path d="M0 112 q75 -12 150 0 q75 12 150 0" ${L(c,.4)}/>
+    <path d="M0 126 q75 -10 150 0 q75 10 150 0" ${L(c,.2)}/>`;
+const ships=(c)=>`<path d="M58 110 h18 l-4 5 h-10Z M126 104 h24 l-5 6 h-14Z M214 108 h16 l-3 5 h-10Z" ${F(c,60)}/>`;
+Object.assign(HOLO,{
+  'aqueron-1':{c:AQR, code:'???', art:(c)=>noise(c,.35)},
+  'aqueron-2':{c:AQR, code:'AQR', art:(c)=>noise(c,.2)+hollow(c,.15)},
+  'aqueron-3':{c:AQR, code:'AQR', art:(c)=>noise(c,.1)+hollow(c,.3)+river(c)},
+  aqueron:{c:AQR, code:'AQR', art:(c)=>hollow(c,.6,true)+river(c)+ships(c)},
+});
 const PLAIN={c:'#67e8f9', code:'', art:()=>''};
 
 export const holoOf=(id)=>HOLO[id]||PLAIN;
