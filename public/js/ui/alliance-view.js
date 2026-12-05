@@ -282,20 +282,19 @@ function tripPanel(a){
 }
 
 // La señal de Aquerón (core/aqueron.js): una tarjeta más en la lista de destinos,
-// que se descubre con las pistas; el dibujo también (ui/holo-art.js). Todavía no
-// se puede proponer el salto.
+// que se descubre con las pistas; el dibujo también (ui/holo-art.js). Las
+// lecturas del escáner van siempre debajo del nombre, en el mismo sitio en todas
+// las etapas. Todavía no se puede proponer el salto.
 function signalCard(s){
   if(!s) return '';
   const id=s.n<CLUES_NEEDED?'aqueron-'+s.n:'aqueron', h=holoOf(id);
   return `<li class="holo" style="--c:${h.c}">${holoScene(id)}
       <div class="relative flex flex-col gap-3 p-4">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="min-w-0 flex-1 basis-48">
-            <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${escapeHtml(s.code)} · salto desconocido</div>
-            <div class="text-lg font-semibold tracking-wide uppercase text-slate-100 mt-0.5">${escapeHtml(s.name)}</div>
-          </div>
-          <div class="holo-read">${[line('rumbo',s.rumbo),line('fragmentos',`${s.n} de ${CLUES_NEEDED}`)].join('\n')}</div>
+        <div>
+          <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${escapeHtml(s.code)} · salto ${escapeHtml(s.salto)}</div>
+          <div class="text-lg font-semibold tracking-wide uppercase text-slate-100 mt-0.5">${escapeHtml(s.name)}</div>
         </div>
+        <div class="holo-read self-start">${escapeHtml('señal'.padEnd(13)+s.senal)+'\n'+escapeHtml('coordenadas'.padEnd(13)+s.coords)}</div>
         ${s.quote?`<p class="holo-desc italic">«${escapeHtml(s.quote)}»</p>`:''}
         <p class="holo-desc">${escapeHtml(s.desc)}</p>
       </div>

@@ -3,7 +3,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import AQUERON from '../public/js/systems/aqueron.js';
-import { CLUE_SYSTEMS, CLUES_NEEDED, clueCount, noteClues, signal, signalFrom } from '../public/js/core/aqueron.js';
+import { CLUE_SYSTEMS, CLUES_NEEDED, clueCount, coords, noteClues, signal, signalFrom } from '../public/js/core/aqueron.js';
 import { followChapter } from '../public/js/core/chapters.js';
 import { normShip } from '../public/js/store.js';
 import { SYSTEMS } from '../public/js/systems.js';
@@ -48,11 +48,33 @@ test('la señal: una etapa por pista; el apodo desde la segunda y la cita desde 
 });
 
 test('las etapas 1 a 3 no nombran ninguna pista: se pueden reunir en cualquier orden', () => {
-  for (const s of AQUERON.signal) for (const k of ['name', 'code', 'rumbo', 'desc']) assert.ok(s[k], k);
+  for (const s of AQUERON.signal) for (const k of ['name', 'code', 'salto', 'senal', 'desc']) assert.ok(s[k], k);
   for (const s of AQUERON.signal.slice(0, 3)) {
-    const txt = [s.name, s.rumbo, s.desc, s.log.title, s.log.story].join(' ');
+    const txt = [s.name, s.salto, s.senal, s.desc, s.log.title, s.log.story].join(' ');
     assert.doesNotMatch(txt, /Betelgeuse|Canopo|Tamesh|Umbral|Sima|Zeta|Brumal|Ilse|moneda|lista de nombres|cuenta atrás|dibujo/i, s.log.title);
   }
+});
+
+test('las coordenadas: se leen más grupos con cada pista y, en la tercera etapa, a cada grupo le falta una cifra', () => {
+  assert.equal(AQUERON.coords, '417 293 801 066');
+  assert.equal(coords(1, '2026-12-06'), '··· ··· ··· ···');
+  assert.equal(coords(2, '2026-12-06'), '417 ··· ··· ···');
+  assert.equal(coords(4, '2026-12-06'), '417 293 801 066');
+  assert.equal(signal({ zeta: epilogue('zeta') }, '2026-12-06').coords, '··· ··· ··· ···');
+  const days = Array.from({ length: 30 }, (_, i) => new Date(2026, 11, 6 + i).toISOString().slice(0, 10));
+  for (const d of days) {
+    const c = coords(3, d);
+    assert.equal(c, coords(3, d));   // las mismas todo el día
+    const groups = c.split(' '), real = AQUERON.coords.split(' ');
+    assert.equal(groups[3], '···', `${d}: ${c}`);   // el cuarto grupo aún no se lee
+    const gaps = groups.slice(0, 3).map((g, i) => {
+      [...g].forEach((x, j) => assert.ok(x === '·' || x === real[i][j], `${d}: ${c}`));
+      assert.equal([...g].filter((x) => x === '·').length, 1, `${d}: ${c}`);
+      return g.indexOf('·');
+    });
+    assert.ok(new Set(gaps).size > 1, `${d}: ${c} (todas en la misma posición)`);
+  }
+  assert.ok(new Set(days.map((d) => coords(3, d))).size >= 10, 'cambian de un día a otro');
 });
 
 test('cada etapa deja su entrada en la bitácora, una vez y en orden', () => {
