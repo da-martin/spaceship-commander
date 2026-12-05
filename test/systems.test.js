@@ -176,7 +176,7 @@ test('la historia del Umbral cuadra de principio a fin', () => {
   assert.doesNotMatch(h5.win, /pulsos/);
 });
 
-test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a fin', () => {
+test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a fin, sin saltos de años', () => {
   const ch = (sys, n) => SYSTEMS[sys].story[n - 1];
   // el texto nunca sale del juego
   for (const s of OTHERS) for (const m of s.story) assert.doesNotMatch(m.brief + m.win, /jugador/, m.id);
@@ -201,6 +201,13 @@ test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a
   // Betelgeuse: en Rojal los sensores solo veían a Moret, así que la flota no está en la colonia
   assert.match(ch('betelgeuse', 8).brief, /una sola fuente de calor/);
   assert.doesNotMatch(ch('betelgeuse', 9).brief, /escondida en el polvo de Rojal/);
+  // sin saltos de años entre capítulos, que sacan de la historia: lo que lleva años pasó antes de llegar la nave
+  for (const s of OTHERS) for (const m of s.story) assert.doesNotMatch(m.title + m.brief + m.win, /Han pasado|Años después|once años/, m.id);
+  assert.match(ch('betelgeuse', 6).brief, /Tras la llamarada/);
+  assert.match(ch('betelgeuse', 7).win, /antes del Apagón/);
+  assert.doesNotMatch(ch('betelgeuse', 10).win, /llevaba años/);
+  // en el Umbral el tiempo pasa fuera, pero el epílogo dice cuánto ha sido a bordo
+  assert.match(ch('umbral', 6).brief, /Para la tripulación han sido unos pocos días/);
 });
 
 test('ids y frases únicos en todos los catálogos, y temas conocidos', () => {
