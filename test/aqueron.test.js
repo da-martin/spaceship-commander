@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import AQUERON from '../public/js/systems/aqueron.js';
 import { CLUE_SYSTEMS, CLUES_NEEDED, clueCount, coords, noteClues, signal, signalFrom } from '../public/js/core/aqueron.js';
 import { followChapter } from '../public/js/core/chapters.js';
+import { MISSIONS } from '../public/js/missions.js';
 import { normShip } from '../public/js/store.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -34,6 +35,23 @@ test('la ficha: el salto más largo, uno más que el del sistema más lejano, co
   assert.equal(AQUERON.days, Math.max(...others.map((s) => s.days)) + 1);
   assert.equal(AQUERON.travel.length, AQUERON.days);
   for (const k of ['quote', 'desc', 'intro']) assert.ok(AQUERON[k].length > 20, k);
+});
+
+test('los capítulos: del 1 al 7 y el final en dos versiones, sellar o abrir', () => {
+  const topics = new Set(SYSTEMS.madre.missions.map((m) => m.topic));
+  AQUERON.story.forEach((m, i) => assert.equal(m.chapter, i + 1, m.id));
+  assert.equal(AQUERON.story.length, 7);
+  assert.deepEqual(AQUERON.endings.map((m) => [m.chapter, m.ending]), [[8, 'sellar'], [8, 'abrir']]);
+  const all = [...AQUERON.story, ...AQUERON.endings];
+  for (const m of all) {
+    assert.ok(m.id.startsWith('aq-'), m.id);
+    assert.equal(m.open, true, m.id);
+    for (const k of ['title', 'flavor', 'brief', 'win']) assert.ok(m[k], `${m.id}: ${k}`);
+    assert.ok(topics.has(m.topic), `${m.id}: ${m.topic}`);
+  }
+  const ids = [...MISSIONS, ...all].map((m) => m.id), flavors = [...MISSIONS, ...all].map((m) => m.flavor);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(flavors).size, flavors.length);
 });
 
 test('la señal: una etapa por pista; el apodo desde la segunda y la cita desde la tercera', () => {

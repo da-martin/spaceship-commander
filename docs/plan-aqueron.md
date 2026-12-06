@@ -54,14 +54,19 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 
 ## Los capítulos de Aquerón
 
-1. **La otra orilla.** Llegáis a un sistema sin luz donde nada responde. En el diario de a bordo hay una entrada de hace tres horas que nadie escribió.
-2. **Las naves quietas.** En órbita flota un cementerio de naves intactas, con la comida servida y nadie a bordo. Una de ellas desapareció de Betelgeuse hace años.
-3. **La voz.** La señal ya no son pulsos, sino voces humanas: las de los desaparecidos. Os piden que bajéis.
-4. **El óbolo.** Aparece una moneda en el puente, así que alguien ha estado a bordo. Hay un mensaje: «No contestéis».
-5. **Lo que falta.** Os faltan horas. Las cámaras muestran a un tripulante en la esclusa, hablando con nadie, y él no lo recuerda.
-6. **El Barquero.** Encontráis su estación. Os cuenta que lo que llama imita y que los desaparecidos contestaron. Pero ¿es humano todavía?
-7. **Una voz conocida.** La voz habla ahora con la de Iria, la capitana de la Marea Lenta. Dice que el Barquero es un carcelero y que al otro lado siguen vivos. Tiene pruebas, y parecen reales.
-8. **La decisión.** Sellar Aquerón y abandonar a quien quizá está vivo, o abrirlo y dejar salir lo que haya. Los dos finales terminan con una última línea inquietante: una entrada más en el diario de a bordo, o un «gracias» con la voz de Iria.
+Escritos en `public/js/systems/aqueron.js`, a falta de revisión: del 1 al 7 en `story` y el final, en dos versiones, en `endings`. Lo que revela cada uno no puede salir antes en el catálogo, que está en el tablón desde la llegada.
+
+| | Capítulo | Tema | Lo que revela |
+|---|---|---|---|
+| 1 | La otra orilla | Transporte | Una entrada del diario que nadie escribió: «Hemos llegado. Ya nos han visto». |
+| 2 | Las naves quietas | Exploración | El cementerio de naves de la orilla; una es de la lista de Betelgeuse. |
+| 3 | La voz | Reconocimiento | La señal son voces: las tripulaciones de la orilla, que piden que bajéis. |
+| 4 | El óbolo | Patrulla | Monedas a bordo y el aviso «No contestéis». |
+| 5 | Lo que falta | Reconocimiento | Horas perdidas; un tripulante habla en la esclusa con alguien. |
+| 6 | El Barquero | Exploración | Su estación, y su versión: la voz imita, y quien contestó se quedó quieto. |
+| 7 | Una voz conocida | Rescate | La voz de Iria y la baliza de la Marea Lenta: el Barquero sería un carcelero. |
+| 8 | Sellar la orilla | Escolta | Final: la voz calla. Última línea en el diario: «Hemos salido». |
+| 8 | Abrir el paso | Rescate | Final: las naves quietas despiertan. Última línea: «Gracias», con la voz de Iria. |
 
 **Decidido:** de momento, cada final cambia solo el texto: su relato y su última línea.
 
@@ -82,15 +87,17 @@ Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie 
   - La tripulación sigue a bordo y cobrando. Si se le acaba el contrato, se queda sin contrato hasta volver; despedir a alguien es «despedir al volver».
 - **16 misiones sin gente**: nada de pasajeros, piratas ni nadie a quien entregar algo. Son trabajos que la nave hace por su cuenta, y lo único que se mueve es lo que no debería moverse.
 
+Las ideas marcadas con * chocan con los capítulos (ver la tabla de arriba) y hay que cambiarlas al escribir el catálogo.
+
 | Tipo | Misiones | Ideas |
 |---|---|---|
 | Exploración | 3 | cartografiar el río, sondear el hueco, medir dónde acaba la oscuridad |
-| Minería | 3 | metal de las naves quietas, polvo del río, la orilla |
-| Reconocimiento | 3 | rastrear ecos, medir las horas que faltan, descifrar las voces |
+| Minería | 3 | metal de las naves quietas*, polvo del río, la orilla |
+| Reconocimiento | 3 | rastrear ecos, medir las horas que faltan*, descifrar las voces* |
 | Patrulla | 2 | guardia en la orilla, vigilar vuestra propia nave |
 | Rescate | 2 | una sonda perdida, vuestra lanzadera |
 | Transporte | 2 | remolcar restos, colocar balizas propias |
-| Escolta | 1 | la nave quieta que empieza a moverse sola |
+| Escolta | 1 | la nave quieta que empieza a moverse sola* |
 | Chárter | 0 | |
 
   Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
