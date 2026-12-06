@@ -47,8 +47,9 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 - El dibujo del holograma también se forma con las pistas (`ui/holo-art.js`): en la primera etapa solo hay interferencia, en la segunda se entrevé un hueco sin estrella, en la tercera aparece el río y en la cuarta, las naves quietas en la orilla.
 - Al llegar a una etapa, una entrada grande en la bitácora, después del capítulo que trae la pista (`noteClues`). Si llegan varias de golpe, una por etapa, en orden. `state.ship.clues` guarda las ya anunciadas, para que no se repitan si la historia baja al cambiar de alianza.
 
+**Descartado:** que el Barquero «borre» a veces un trozo de la ficha que ya se veía. Las cifras de la tercera etapa, que cambian cada día, ya cumplen esa función.
+
 **Pendiente:**
-- Que el Barquero «borre» a veces un trozo de la ficha que ya se veía (opcional, añade trabajo).
 - Con la fase 3: el botón para proponer el salto con cuatro pistas y la comprobación en el servidor (`canJump` en `src/alliance.js`, con la historia de la alianza, que ya guarda).
 
 ## Los capítulos de Aquerón
@@ -62,18 +63,39 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 7. **Una voz conocida.** La voz habla ahora con la de Iria, la capitana de la Marea Lenta. Dice que el Barquero es un carcelero y que al otro lado siguen vivos. Tiene pruebas, y parecen reales.
 8. **La decisión.** Sellar Aquerón y abandonar a quien quizá está vivo, o abrirlo y dejar salir lo que haya. Los dos finales terminan con una última línea inquietante: una entrada más en el diario de a bordo, o un «gracias» con la voz de Iria.
 
+**Decidido:** de momento, cada final cambia solo el texto: su relato y su última línea.
+
 **Pendiente:**
-- Cómo se elige el final. Ahora las historias son lineales; una opción es que el capítulo 8 tenga dos versiones que se excluyen, y la alianza vota cuál.
-- Qué cambia después de cada final, si es que cambia algo (el sistema, el tablón, un casco).
+- Cómo se elige el final. Ahora las historias son lineales; una opción es que el capítulo 8 tenga dos versiones que se excluyen, y la alianza vota cuál (con empate, decide el fundador).
+- Si cada final cambia algo más en el juego (el sistema, el tablón, un casco).
 - Los textos completos de cada capítulo (`brief` y `win`).
 
 ## La ficha del sistema
 
-**Pendiente**, salvo el nombre y el tono:
-- `desc`, `intro` y los fragmentos del salto (`travel`, uno por día).
-- Días de salto, mercado y astillero. Idea: lejos (muchos días), mercado pobre y astillero caro o con módulos cerrados, para que se note que es un lugar hostil.
-- Roles del tablón de tripulación.
-- Las 16 misiones del catálogo, dos por tema, como en los otros sistemas.
+Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie más.
+
+**Decidido:**
+- **Salto de 5 días**, uno más que el más largo (Canopo, 4).
+- **Las mismas reglas que en misión**, todo el tiempo que se esté allí:
+  - Sin mercado y sin tablón de tripulación.
+  - Sin mejoras en el astillero, pero se puede reparar pagando, desde el esquema de la nave.
+  - La tripulación sigue a bordo y cobrando. Si se le acaba el contrato, se queda sin contrato hasta volver; despedir a alguien es «despedir al volver».
+- **16 misiones sin gente**: nada de pasajeros, piratas ni nadie a quien entregar algo. Son trabajos que la nave hace por su cuenta, y lo único que se mueve es lo que no debería moverse.
+
+| Tipo | Misiones | Ideas |
+|---|---|---|
+| Exploración | 3 | cartografiar el río, sondear el hueco, medir dónde acaba la oscuridad |
+| Minería | 3 | metal de las naves quietas, polvo del río, la orilla |
+| Reconocimiento | 3 | rastrear ecos, medir las horas que faltan, descifrar las voces |
+| Patrulla | 2 | guardia en la orilla, vigilar vuestra propia nave |
+| Rescate | 2 | una sonda perdida, vuestra lanzadera |
+| Transporte | 2 | remolcar restos, colocar balizas propias |
+| Escolta | 1 | la nave quieta que empieza a moverse sola |
+| Chárter | 0 | |
+
+  Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
+
+**Pendiente:** `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día).
 
 ## Fases
 
