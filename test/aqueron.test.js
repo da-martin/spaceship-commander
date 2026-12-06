@@ -29,6 +29,13 @@ test('cuentan los epílogos hechos, no el final, y en cualquier orden', () => {
   assert.equal(clueCount(Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]))), 4);
 });
 
+test('la ficha: el salto más largo, uno más que el del sistema más lejano, con un fragmento por día', () => {
+  const others = Object.values(SYSTEMS).filter((s) => s.id !== 'madre');
+  assert.equal(AQUERON.days, Math.max(...others.map((s) => s.days)) + 1);
+  assert.equal(AQUERON.travel.length, AQUERON.days);
+  for (const k of ['quote', 'desc', 'intro']) assert.ok(AQUERON[k].length > 20, k);
+});
+
 test('la señal: una etapa por pista; el apodo desde la segunda y la cita desde la tercera', () => {
   assert.equal(signal({}), null);
   const one = signal({ umbral: epilogue('umbral') });

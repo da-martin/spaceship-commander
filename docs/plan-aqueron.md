@@ -95,7 +95,7 @@ Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie 
 
   Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
 
-**Pendiente:** `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día).
+**Escrito** (en `public/js/systems/aqueron.js`, a falta de revisión): `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día). La cita es la de la señal.
 
 ## Fases
 
