@@ -7,6 +7,7 @@
  * importar el orden, y cada etapa deja una entrada en la bitácora.
  * Nada de esto guarda: lo hace quien lo llama. */
 import AQUERON from '../systems/aqueron.js';
+import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS } from '../systems.js';
@@ -53,6 +54,7 @@ export function noteClues(){
   if(n<=sh.clues) return false;
   for(let i=sh.clues;i<n;i++){
     const s=AQUERON.signal[i];
+    chronicle({k:'clue',n:i+1});
     logShip({kind:'travel',big:true,tone:'warn',title:s.log.title,story:s.log.story,quote:s.quote?AQUERON.quote:null});
   }
   sh.clues=n;

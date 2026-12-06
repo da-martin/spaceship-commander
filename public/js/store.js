@@ -1,13 +1,14 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
 import { normRpg } from './rpg/state.js';
 import { ROUTE_EVENT_BY_ID } from './route-events.js';
 import { HOME, SYSTEMS } from './systems.js';
+import AQUERON from './systems/aqueron.js';
 
 export const KEY = 'spaceship-commander:v1';
 export const SHIP_NAME_MAX = 20;
@@ -120,7 +121,7 @@ export function normShip(s){
     return {...c,hours:clampInt(c.hours,1,72,48),paid:clampInt(c.paid,0,1e6,0),first:!!c.first,told:clampInt(c.told,0,9,0),back,
       ...(back?{backAt:Number.isFinite(+c.backAt)?+c.backAt:+c.acceptedAt,backH:clampInt(c.backH,1,24,1)}:{})};
   };
-  return {
+  const sh={
     modules,
     name:normShipName(s?.name),
     ...hh,
@@ -156,6 +157,41 @@ export function normShip(s){
     updates:(Array.isArray(s?.updates)?s.updates:[]).filter(x=>typeof x==='string').slice(-100),
     recentMissions:(Array.isArray(s?.recentMissions)?s.recentMissions:[]).filter(id=>typeof id==='string'&&MISSION_BY_ID[id]).slice(-RECENT_MAX)
   };
+  sh.chronicle=Array.isArray(s?.chronicle)?normChronicle(s.chronicle):seedChronicle(sh);
+  return sh;
+}
+// Crónica de la historia (core/chronicle.js): lo que has vivido de la historia
+// de cada sistema, sin caducidad. Cada entrada es un hecho, sin texto: los
+// relatos salen del contenido (systems/*.js) al pintarla.
+//   {k:'arrive', sys, at}              llegaste al sistema (su cita, su viaje y su llegada)
+//   {k:'go', sys, n, at, crew:[nombres]}  saliste al capítulo n (su relato de entrada)
+//   {k:'done', sys, n, at, fast}       terminaste el capítulo n (su final)
+//   {k:'clue', n, at}                  la señal de Aquerón llegó a la etapa n
+// `at` es null en lo que se rellenó de una partida de antes de la crónica.
+export const CHRONICLE_KINDS=['arrive','go','done','clue'];
+export function normChronicle(a){
+  const at=(v)=>v!==null&&Number.isFinite(+v)&&+v>0?+v:null;
+  const okSys=(id)=>id!==HOME&&Object.hasOwn(SYSTEMS,id??'');
+  const okN=(e)=>Number.isInteger(e.n)&&e.n>=1&&e.n<=(e.k==='clue'?AQUERON.signal.length:SYSTEMS[e.sys].story.length);
+  return (Array.isArray(a)?a:[]).filter(e=>e&&CHRONICLE_KINDS.includes(e.k)&&(e.k==='clue'||okSys(e.sys))&&(e.k==='arrive'||okN(e))).map(e=>({
+    k:e.k, ...(e.k==='clue'?{}:{sys:e.sys}), ...(e.k==='arrive'?{}:{n:e.n}), at:at(e.at),
+    ...(e.k==='go'?{crew:(Array.isArray(e.crew)?e.crew:[]).filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,40))}:{}),
+    ...(e.k==='done'?{fast:!!e.fast}:{})
+  })).slice(-CHRONICLE_MAX);
+}
+// Una partida de antes de la crónica la empieza con lo que ya se sabe: los
+// sistemas con historia (y en el que estás), los capítulos hechos y las pistas
+// anunciadas. Sin fechas ni compañeros: eso no se guardaba.
+export function seedChronicle(sh){
+  const C=[], here=sh.system!==HOME&&!sh.story[sh.system];
+  for(const [sys,n] of Object.entries(sh.story)){
+    if(sys===HOME) continue;
+    C.push({k:'arrive',sys,at:null});
+    for(let i=1;i<=Math.min(n,SYSTEMS[sys].story.length);i++) C.push({k:'done',sys,n:i,at:null,fast:false});
+  }
+  if(here) C.push({k:'arrive',sys:sh.system,at:null});
+  for(let i=1;i<=Math.min(sh.clues,AQUERON.signal.length);i++) C.push({k:'clue',n:i,at:null});
+  return C;
 }
 // La bitácora va en la partida —y en la nube— para que lo que pasó mientras
 // no mirabas sobreviva a recargar. `seen`: ya se avisó al entrar en la nave;

@@ -1,6 +1,7 @@
 import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SPEED_BONUS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, URGENT_BONUS, WINDOW_MULT, URGENT_P, URGENT_TTL } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
+import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { addW, perk, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, maxDays, mod, repDamaged, signalRate, wear } from './ship.js';
@@ -186,7 +187,7 @@ export const slotsUsed=(b=state.ship.board)=>b.offers.filter(o=>!o.story).length
 // Al aceptar un capítulo (de los de antes, aceptados en solitario), su relato de entrada va a la bitácora.
 export function onAccepted(c){
   const m=c?.story&&MISSION_BY_ID[c.mid];
-  if(m) logShip({kind:'mission',tone:'info',title:`Capítulo ${m.chapter}: ${m.title}`,story:m.brief||null});
+  if(m){ chronicle({k:'go',sys:m.system,n:m.chapter,crew:[]}); logShip({kind:'mission',tone:'info',title:`Capítulo ${m.chapter}: ${m.title}`,story:m.brief||null}); }
   // la frase del casco al zarpar, en la bitácora sin aviso (el botón ya avisa)
   else if(c) logShip({kind:'mission',tone:'info',title:`Zarpas: misión ${c.topic}`,lines:[hullSays('leave')].filter(Boolean),seen:true,read:true});
 }
