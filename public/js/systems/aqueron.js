@@ -26,7 +26,7 @@ export default {
     'Durante el desayuno, la tripulación descubre que todos han soñado lo mismo: una orilla, agua quieta y alguien esperando de pie. Nadie dice quién era. Desde esa noche, las luces del pasillo se quedan encendidas.',
     'Delante ya no hay estrellas, solo un círculo más negro que el negro y, a su alrededor, una banda de polvo que se mueve despacio, como un río. Los sensores dicen que no hay nadie. Por la ventanilla se ven luces.',
   ],
-  intro:'Al salir del salto, ningún sol enciende las pantallas. En el centro del sistema hay un hueco, una ausencia redonda donde debería haber una estrella, y a su alrededor gira despacio una banda de polvo gris que la tripulación ya llama el río. Es la única luz, y no calienta. Ninguna baliza saluda, ninguna frecuencia responde, y el ordenador de a bordo tarda en encontrar algo que medir. Aquí no hay muelles, ni mercado, ni nadie a quien contratar: lo que se rompa se arregla con lo que haya a bordo, y lo que se pierda se queda aquí. En la orilla del río, todavía lejos, algo refleja la luz como el casco de una nave.',
+  intro:'Al salir del salto, ningún sol enciende las pantallas. En el centro del sistema hay un hueco, una ausencia redonda donde debería haber una estrella, y a su alrededor gira despacio una banda de polvo gris que la tripulación ya llama el río. Es la única luz, y no calienta. Ninguna baliza saluda, ninguna frecuencia responde, y el ordenador de a bordo tarda en encontrar algo que medir. En la orilla del río, todavía lejos, algo refleja la luz como el casco de una nave.',
   coords:'417 293 801 066',
   signal:[
     {name:'Señal sin identificar', code:'???', salto:'sin calcular', senal:'sin origen', groups:0,
