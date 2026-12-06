@@ -2,7 +2,6 @@
  * como la has vivido, sin caducidad. Se abre desde el menú, desde la bitácora y
  * desde el panel de historia de la alianza. Solo lee: no guarda nada. */
 import { MISSION_BY_ID } from '../config.js';
-import { CLUES_NEEDED } from '../core/aqueron.js';
 import { chronicleBook } from '../core/chronicle.js';
 import { state } from '../store.js';
 import { closeLog } from './log.js';
@@ -51,7 +50,6 @@ function signalHtml(sig,open){
   return `<details data-sys="aqueron" class="rounded-xl border border-cyan-900 bg-slate-950/40 px-3 py-2.5 mt-3"${open?' open':''}>
       <summary class="cursor-pointer flex flex-wrap items-baseline gap-x-2">
         <span class="text-base font-bold text-slate-100">La señal</span>
-        <span class="mono text-[11px] text-slate-400 ml-auto">${sig.length} de ${CLUES_NEEDED} pistas</span>
       </summary>
       ${sig.map(e=>`<article class="rounded-lg border border-cyan-900 bg-slate-900/60 px-3 py-2.5 mt-2">
           <div class="flex items-baseline gap-2">${label('ETAPA '+e.n,'text-cyan-300')}<span class="mono text-[11px] text-slate-400 ml-auto">${day(e.at)}</span></div>
