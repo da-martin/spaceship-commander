@@ -45,6 +45,7 @@ Reglas que hay que respetar al tocarlo:
 - **Acciones de botón → `ui/actions.js`.** Contratar, aceptar, barrer o descartar misiones, mejorar, reparar, comprar y vender, borrar proyectos, completar tareas y marcar hábitos: aplican la regla de `core/`, guardan, repintan y avisan.
 - **Avisos → `core/events.js`.** Cuando la lógica necesita que pase algo en la vista, emite un aviso y `main.js` decide quién lo atiende: `saved` (la nube programa la subida), `log`/`logged` (bitácora), `rankUp` (ascenso) y `track` (cola de TaskHero). Los oyentes corren en el acto y en orden.
 - **Bitácora → `core/log.js`.** La entrada se guarda en la partida; qué se marca como leído, el aviso y el informe los decide `features/log.js`.
+- **Crónica → `core/chronicle.js`.** La bitácora caduca; la historia de cada sistema (llegadas, capítulos y pistas de Aquerón) se apunta aparte, en `state.ship.chronicle`, sin caducidad y sin texto: los relatos salen de `systems/*.js` al pintarla. La ventana es `features/chronicle.js`.
 - **Cambio de día partido en dos.** `processDays()` (`core/day.js`) aplica la regla sin guardar; `dailyTick()` (`features/review.js`) pide antes el repaso de ayer y guarda.
 - **Tests:** `npm test` (`node --test`, sin dependencias, con `TZ=Europe/Madrid`). Cubren la migración de partidas antiguas, la paga y su devolución al desmarcar, el astillero y el mercado, las misiones (cuotas, plazos, urgentes, ofertas y señal), el cambio de día, las fechas alrededor del cambio de hora y el parser iCal. `test/architecture.test.js` hace cumplir la regla de arriba.
 

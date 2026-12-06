@@ -17,6 +17,7 @@
 import { DIFFS, hasQuota, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
+import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
 import { addXP } from './rewards.js';
@@ -60,6 +61,9 @@ export function chapterContract(sys,n,t,quota,now=new Date()){
 // aparte, porque lo de tu partida puede ir por delante de lo enviado.
 const crewOf=(ch,me)=>ch.crew.map(m=>({name:String(m.name||''),points:+m.points||0,left:!!m.left,...(m.id===me?{me:true}:{})}));
 
+// La hora del servidor, si la trae la foto.
+const when=(t)=>Number.isFinite(+t)&&+t>0?+t:Date.now();
+
 // Sales al capítulo: la misión en curso se cancela sin penalización (se cobra
 // la parte hecha, como al zarpar) y su relato de entrada va a la bitácora.
 function depart(ch,me){
@@ -74,6 +78,7 @@ function depart(ch,me){
   k.crew=crewOf(ch,me);
   sh.contract=k;
   const m=MISSION_BY_ID[k.mid];
+  chronicle({k:'go',sys:ch.system,n:ch.chapter,at:when(ch.departedAt),crew:ch.crew.filter(x=>x.id!==me).map(x=>String(x.name||''))});
   logShip({kind:'mission',big:true,tone:'info',title:`Capítulo ${ch.chapter}: ${m.title}`,story:m.brief||null,rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,
     lines:[...lines,`La alianza sale en grupo: ${ch.crew.map(x=>x.name).join(', ')}. Reunís ${ch.quota} puntos entre todos.`]});
   return k;
@@ -86,6 +91,7 @@ function finish(c,ch){
   const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   const end=isFinale(ch.system,ch.chapter);
+  chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when(ch.doneAt),fast});
   logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
     lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   logBoardNews();

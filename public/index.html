@@ -336,6 +336,7 @@
         <button id="miAccount" role="menuitem" class="flex-col !items-start gap-0.5"><span id="miAccountName">Entrar</span><span id="miAccountSub" class="mono text-[11px] text-slate-400"></span></button>
         <button id="miSave" role="menuitem">Guardar / cargar partida</button>
         <button id="miLog" role="menuitem">Bitácora de a bordo<span id="miLogCount" class="hidden ml-auto mono text-[11px] min-w-[20px] px-1.5 py-px rounded-full text-center bg-cyan-900 text-cyan-100"></span></button>
+        <button id="miChronicle" role="menuitem">Crónica</button>
         <button id="miSettings" role="menuitem">Ajustes</button>
       </div>
     </div>
@@ -728,10 +729,26 @@
         <div class="sys-label">Nave // Bitácora</div>
         <h3 id="logTitle" class="text-lg font-bold mt-1">Bitácora de a bordo</h3>
         <p class="mono text-[11px] text-slate-400 mt-1 leading-relaxed">Misiones, sueldos, desgaste y transmisiones. Se guarda un mes.</p>
+        <button id="logToChronicle" class="mono text-[11px] text-violet-300 hover:text-violet-200 underline underline-offset-2 mt-1 text-left">Los relatos de la historia se guardan para siempre en la Crónica →</button>
       </div>
       <button id="logClose" aria-label="Cerrar" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sm">✕</button>
     </div>
     <div id="logBody" class="mt-2"></div>
+  </div>
+</div>
+
+<!-- CRÓNICA: la historia de cada sistema, tal como la has vivido; no caduca (features/chronicle.js) -->
+<div id="chronicleModal" class="hidden fixed inset-0 z-50 overflow-y-auto p-4 bg-black/70 backdrop-blur-sm">
+  <div role="dialog" aria-modal="true" aria-labelledby="chronicleTitle" class="panel w-full max-w-md p-5 mx-auto my-8">
+    <div class="flex items-start gap-2">
+      <div>
+        <div class="sys-label">Nave // Crónica</div>
+        <h3 id="chronicleTitle" class="text-lg font-bold mt-1">Crónica</h3>
+        <p class="mono text-[11px] text-slate-400 mt-1 leading-relaxed">La historia de cada sistema, tal como la habéis vivido. No caduca.</p>
+      </div>
+      <button id="chronicleClose" aria-label="Cerrar" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sm">✕</button>
+    </div>
+    <div id="chronicleBody" class="mt-2"></div>
   </div>
 </div>
 

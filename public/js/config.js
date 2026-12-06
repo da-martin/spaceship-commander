@@ -194,6 +194,8 @@ export const DIFFS = {
 };
 // bitácora de a bordo: lo leído se borra pasados LOG_DAYS días, y nunca hay más de LOG_MAX entradas
 export const LOG_MAX = 60, LOG_DAYS = 30;
+// crónica de la historia (core/chronicle.js): no caduca; el tope solo protege de una partida rota
+export const CHRONICLE_MAX = 500;
 // historial que se guarda (core/history.js): tareas hechas y lo que cada hábito
 // guarda para deshacer, HIST_DAYS días; los días de cada hábito, HABIT_LOG_DAYS
 // (la racha de los mensuales mira ese tiempo atrás)

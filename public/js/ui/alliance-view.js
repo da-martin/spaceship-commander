@@ -5,6 +5,7 @@ import { HULLS, MATS, MODS, RES, SPEED_BONUS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
+import { hasChronicle } from '../core/chronicle.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
 import { allianceTarget, followJump, joinAlliance, jumping } from '../core/travel.js';
@@ -15,6 +16,7 @@ import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
 import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refreshPush } from '../sync/push.js';
 import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
+import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
 import { holoOf, holoScene } from './holo-art.js';
@@ -327,7 +329,7 @@ function storyPanel(a){
   const sys=sysOf(a.system), total=sys.story?.length||0;
   if(!total) return '';
   const done=a.story?.[a.system]||0, n=done+1;
-  if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p></section>`;
+  if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p>${rereadBtn(a.system,'mt-3')}</section>`;
   const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping(), dock=refitting();
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
@@ -338,8 +340,11 @@ function storyPanel(a){
         ${away||dock?`<span class="mono text-[11px] text-slate-400">${dock?'Podrás proponerlo cuando tu nave salga del muelle orbital.':'Podrás proponerlo cuando llegues.'}</span>`:confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
       </div>
       <p class="text-slate-400 text-xs mt-3">Los capítulos son de toda la alianza: se votan como un viaje y los que dicen que sí reúnen una sola cuota entre todos. Quien no va sigue en la alianza, y la historia avanza para todos.</p>
+      ${rereadBtn(a.system,'mt-3')}
     </section>`;
 }
+// Lo que ya has vivido de esa historia, en la Crónica (features/chronicle.js).
+const rereadBtn=(sys,cls='')=>hasChronicle(sys)?`<button type="button" data-ally="chronicle" data-id="${sys}" class="${btn} ${cls}">Releer la historia en la Crónica</button>`:'';
 
 function chapterVote(a,t){
   const me=cloud.user.id, mine=t.votes[me], by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract, sys=t.to, ch=chapterOf(sys,t.chapter);
@@ -532,6 +537,7 @@ export function init(){
     const a=b.dataset.ally, id=b.dataset.id;
     if(a==='login') return openAuthModal('login');
     if(a==='retry'){ ally.data=null; return refreshAlliance(); }
+    if(a==='chronicle') return openChronicle(id);
     if(a==='push-on'){ const r=await enablePush(); toast(PUSH_RESULT[r]||PUSH_RESULT.error); if(r!=='on') dismissPushAsk(); return renderAlliance(); }
     if(a==='push-later'){ dismissPushAsk(); return renderAlliance(); }
     if(a==='ask'){ ui.confirm=b.dataset.key; return renderAlliance(); }

@@ -27,6 +27,7 @@ import { init as initIntegrationsTaskheroModal } from './integrations/taskhero-m
 import { init as initIntegrationsTaskhero } from './integrations/taskhero.js';
 import { init as initFeaturesReview } from './features/review.js';
 import { init as initFeaturesLog } from './features/log.js';
+import { init as initFeaturesChronicle } from './features/chronicle.js';
 import { init as initFeaturesFocus } from './features/focus.js';
 import { init as initUiMode } from './ui/mode.js';
 import { init as initUiVR } from './ui/vr-view.js';
@@ -69,6 +70,7 @@ initIntegrationsTaskheroModal();
 initIntegrationsTaskhero();
 initFeaturesReview();
 initFeaturesLog();
+initFeaturesChronicle();
 initFeaturesFocus();
 initUiMode();
 initUiBooks();

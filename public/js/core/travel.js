@@ -13,6 +13,7 @@
 import { hasQuota } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { emit } from './events.js';
+import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { finishContract } from './missions.js';
 import { state } from '../store.js';
@@ -82,6 +83,7 @@ export function arrive(now=Date.now()){
   sh.system=Object.hasOwn(SYSTEMS,c.to)?c.to:HOME;
   const sys=sysOf(sh.system), b=sh.board;
   b.offers=[]; b.signal=0; b.sigAt=null;   // tickBoard da la primera transmisión al momento
+  chronicle({k:'arrive',sys:sh.system,at:c.endsAt});
   logShip({kind:'travel',big:true,tone:'win',title:'Llegada '+sysPrep(sys,'a'),quote:sys.quote||null,story:sys.intro||null,
     lines:[returnHome()].filter(Boolean)});
   emit('jumpArrived',c);
