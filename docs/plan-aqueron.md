@@ -6,7 +6,7 @@ Este plan es un boceto. Lo marcado **Pendiente** está por decidir.
 
 ## La idea
 
-Una **voz** lleva años llamando desde un sistema que no sale en ningún mapa. Aprende a imitar a quien la escucha, y nadie que haya contestado ha vuelto. Al mismo tiempo, una **mano** borra cada rastro de la llamada: el Apagón de Betelgeuse, las zonas en blanco de los mapas de Tamesh, los pulsos cortados del Umbral, Brumal retirada de los mapas del Consorcio. Esa mano es el **Barquero**, que lleva siglos sellando Aquerón para que nadie conteste. Nunca se le ve: solo deja monedas.
+Una **voz** lleva años llamando desde un sistema que no sale en ningún mapa. Aprende a imitar a quien la escucha, y nadie que haya contestado ha vuelto. Al mismo tiempo, una **mano** borra cada rastro de la llamada: el Apagón de Betelgeuse, las zonas en blanco de los mapas de Tamesh, los pulsos cortados del Umbral, Brumal retirada de los mapas del Consorcio. Esa mano es el **Barquero**, que lleva siglos sellando Aquerón para que nadie conteste. Nunca se le ve del todo, y nunca entra en la nave: vigila desde fuera y mueve las balizas. Sus monedas aparecen a bordo, pero lo que se sugiere es que las trajo el tripulante que perdió las horas.
 
 La nave queda en medio y no sabe a quién creer. Al final, el jugador decide si el sistema se abre o se queda sellado, y nadie le dice quién tenía razón.
 
@@ -62,7 +62,7 @@ Escritos en `public/js/systems/aqueron.js`, a falta de revisión: del 1 al 7 en 
 | 2 | Las naves quietas | Exploración | El cementerio de naves de la orilla; una es de la lista de Betelgeuse. |
 | 3 | La voz | Reconocimiento | La señal son voces: las tripulaciones de la orilla, que piden que bajéis. |
 | 4 | El óbolo | Patrulla | Monedas a bordo y el aviso «No contestéis». |
-| 5 | Lo que falta | Reconocimiento | Horas perdidas; un tripulante habla en la esclusa con alguien. |
+| 5 | Lo que falta | Reconocimiento | Horas perdidas; un tripulante habla en la esclusa con alguien, y en su taquilla están las monedas y el «No contestéis». Se sugiere, sin decirlo, que fue él. |
 | 6 | El Barquero | Exploración | Su estación, y su versión: la voz imita, y quien contestó se quedó quieto. |
 | 7 | Una voz conocida | Rescate | La voz de Iria y la baliza de la Marea Lenta: el Barquero sería un carcelero. |
 | 8 | Sellar la orilla | Escolta | Final: la voz calla. Última línea en el diario: «Hemos salido». |
