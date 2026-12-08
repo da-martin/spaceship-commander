@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SHIELD_GAP, SIZES, THREATS, TRAITS } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -66,7 +66,7 @@ export function normShip(s){
   };
   // su amenaza (fase B): sin una amenaza conocida, sin impactos ni escudo; y sus rasgos (fase C)
   const sized=(o)=>{
-    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,traits,daily,route,cd,used,boost,suppress,advance,...r}=o;
+    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,...r}=o;
     if(!SIZES[size]||hasDeadline(o)) return r;
     const x={...r,size,window:clampInt(w,1,60,SIZES[size].days),...(Number.isFinite(+bonusAt)&&+bonusAt>0?{bonusAt:+bonusAt}:{})};
     const tr=[...new Set(Array.isArray(traits)?traits.filter(k=>Object.hasOwn(TRAITS,k)):[])];
@@ -76,20 +76,27 @@ export function normShip(s){
     }
     const rt=typeof o.acceptedOn==='string'&&normRoute(route);
     if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*2)/2; }
-    if(typeof o.acceptedOn==='string') Object.assign(x,normAbilities({cd,used,boost,suppress,advance},tr));
+    if(typeof o.acceptedOn==='string') Object.assign(x,normAbilities({cd,used,boost,suppress,advance},tr,+o.progress||0));
     if(!THREATS[threat]) return x;
     x.threat=threat;
     if(typeof o.acceptedOn!=='string') return x;   // oferta: solo la amenaza
-    return {...x,shield:{armed:!!shield?.armed,readyOn:DAY_RE.test(shield?.readyOn||'')?shield.readyOn:o.acceptedOn},
-      heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0)};
+    // Impactos por tramo (docs/plan-impactos-tramos.md): `wait`, los impactos que el escudo aún deja
+    // pasar; el escudo de antes (`readyOn`, una fecha) queda listo. `struck`, los impactos ya llegados:
+    // sin él (misión de antes del cambio) se cuentan al subir la barra los que ya quedaron atrás.
+    // `strikes`, cuántos tiene una misión sin ruta.
+    return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,SHIELD_GAP,0)},
+      heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0),
+      ...(Number.isInteger(struck)&&struck>=0&&struck<=99?{struck}:{}),
+      ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=12?{strikes}:{})};
   };
   // habilidades de la tripulación (fase E): recargas, las de 1 por misión gastadas, el Doble turno
-  // y el rasgo anulado por Moral alta. Una recarga nunca pasa de la más larga desde ahora.
-  // El rasgo anulado se guarda aunque ya haya caducado: las noches sin procesar aún lo miran.
-  const normAbilities=({cd,used,boost,suppress,advance},tr)=>{
-    const now=Date.now(), out={};
-    const cds=Object.entries(cd&&typeof cd==='object'?cd:{}).filter(([k,v])=>ABILITIES[k]&&!ABILITIES[k].once&&Number.isFinite(+v)&&+v>now)
-      .map(([k,v])=>[k,Math.min(+v,now+ABILITY_CD[0]*36e5)]);
+  // y el rasgo anulado por Moral alta. Las recargas y Moral alta acaban al llegar tu avance
+  // (`progress`) a un número de puntos (docs/plan-impactos-tramos.md). Lo que queda más lejos que
+  // la recarga más larga no puede ser de ahora: es de antes, cuando eran horas, y se descarta.
+  const normAbilities=({cd,used,boost,suppress,advance},tr,progress)=>{
+    const out={};
+    const cds=Object.entries(cd&&typeof cd==='object'?cd:{}).filter(([k,v])=>ABILITIES[k]&&!ABILITIES[k].once&&Number.isFinite(+v)&&+v>progress&&+v<=progress+ABILITY_CD[0])
+      .map(([k,v])=>[k,+v]);
     if(cds.length) out.cd=Object.fromEntries(cds);
     const us=[...new Set(Array.isArray(used)?used.filter(k=>ABILITIES[k]?.once):[])];
     if(us.length) out.used=us;
@@ -97,8 +104,8 @@ export function normShip(s){
     // Anticipo (Comercio): lo adelantado y lo que se descuenta al cobrar, enteros con 0 < mc ≤ due
     const am=clampInt(advance?.mc,0,1e7,0), ad=clampInt(advance?.due,0,1e7,0);
     if(am>0&&ad>=am) out.advance={mc:am,due:ad};
-    if(suppress&&tr.includes(suppress.trait)&&TRAITS[suppress.trait].kind==='bad'&&Number.isFinite(+suppress.until))
-      out.suppress={trait:suppress.trait,until:Math.min(+suppress.until,now+MORALE_H*36e5)};
+    if(suppress&&tr.includes(suppress.trait)&&TRAITS[suppress.trait].kind==='bad'&&Number.isFinite(+suppress.until)&&+suppress.until>progress&&+suppress.until<=progress+MORALE_PTS)
+      out.suppress={trait:suppress.trait,until:+suppress.until};
     return out;
   };
   // con plazo hace falta su fin; sin plazo, cuándo se aceptó (la experiencia de la tripulación cuenta desde ahí)

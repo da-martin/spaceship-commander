@@ -9,9 +9,10 @@ import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { crewActive } from './rewards.js';
 import { repairWorst, wear } from './ship.js';
+import { checkStrikes } from './strikes.js';
 import { ROUTE_EVENT_BY_ID, ROUTE_EVENTS } from '../route-events.js';
 import { state } from '../store.js';
-import { fmtEf, pick, todayStr } from '../util.js';
+import { fmtEf, pick } from '../util.js';
 
 const half=(v)=>Math.max(1,Math.round(v*2)/2);   // medio punto, mínimo 1
 const h2=(v)=>Math.round(v*2)/2;
@@ -61,17 +62,18 @@ function legDone(c,l,i){
   }
   if(l.kind==='station'){
     const h=repairWorst(LEG_REPAIR); if(h) lines.push(`Parada técnica: ${MODS[h.k].name} +${h.n} %.`);
-    if(c.shield){ c.shield.readyOn=todayStr(); lines.push('Parada técnica: el escudo vuelve a estar listo.'); }
+    if(c.shield){ c.shield.wait=0; lines.push('Parada técnica: el escudo vuelve a estar listo.'); }
   }
   logShip({kind:'mission',tone:'info',title:`Tramo ${i+1} de ${n} completado`,lines:[...lines,...(i+1<n?['Elige el siguiente tramo en el panel de la misión.']:[])]});
 }
 
 // Después de sumar a la misión: marca los tramos terminados y prepara las cartas del
-// punto de ruta. Si se termina un tramo sin elegir, cuenta como Directo. Si se termina con
+// punto de ruta, y después hace llegar los impactos de la amenaza que toquen (core/strikes.js),
+// también en las misiones sin ruta. Si se termina un tramo sin elegir, cuenta como Directo. Si se termina con
 // un evento sin contestar, el evento se pierde. Al llegar a un punto de ruta, a veces llega
 // uno nuevo (si un avance cruza varios, solo se sortea en el último).
 export function checkLegs(c){
-  const r=c?.route; if(!r) return;
+  const r=c?.route; if(!r){ checkStrikes(c); return; }
   let crossed=false;
   while(r.at<r.legs.length-1&&c.progress>=legEnd(r,r.at)){
     const l=r.legs[r.at];
@@ -82,6 +84,7 @@ export function checkLegs(c){
     if(!r.legs[r.at].kind) r.pick=legCards();
   }
   if(crossed&&c.progress<c.quota) rollEvent(c);
+  checkStrikes(c);
 }
 
 // Eventos (fase D2) ------------------------------------------------------------------
@@ -152,7 +155,7 @@ function applyFx(c,fx){
   }
   if(fx.repair){ const h=repairWorst(fx.repair); lines.push(h?`${MODS[h.k].name} +${h.n} %.`:'Todos los módulos estaban al 100 %.'); }
   if(fx.damage){ const w=wear({},fx.damage); lines.push(w?`${MODS[w.k].name} −${w.n} %.`:'Sin daños.'); }
-  if(fx.shield&&c.shield){ c.shield.readyOn=todayStr(); lines.push('El escudo vuelve a estar listo.'); }
+  if(fx.shield&&c.shield){ c.shield.wait=0; lines.push('El escudo vuelve a estar listo.'); }
   if(typeof fx.heavy==='boolean'&&c.shield){ c.heavy=fx.heavy; lines.push(fx.heavy?'El próximo impacto será fuerte.':'El próximo impacto será normal.'); }
   if(fx.crewXp){ const got=gainCrewXp(crewActive(),fx.crewXp); if(got.length) lines.push(`+${fx.crewXp} XP a la tripulación.`); }
   return lines;
