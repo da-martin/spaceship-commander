@@ -87,20 +87,20 @@ Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie 
   - La tripulación sigue a bordo y cobrando. Si se le acaba el contrato, se queda sin contrato hasta volver; despedir a alguien es «despedir al volver».
 - **16 misiones sin gente**: nada de pasajeros, piratas ni nadie a quien entregar algo. Son trabajos que la nave hace por su cuenta, y lo único que se mueve es lo que no debería moverse.
 
-Las ideas marcadas con * chocan con los capítulos (ver la tabla de arriba) y hay que cambiarlas al escribir el catálogo.
+Escritas en `public/js/systems/aqueron.js`, a falta de revisión. Salen en el tablón desde la llegada, así que ninguna adelanta lo que revelan los capítulos: un test busca las palabras que lo harían (el diario, las naves de la orilla, las voces, las monedas, el Barquero, las balizas, Iria…). Tres son sin plazo: el río, el polvo y la guardia en el punto de salto.
 
-| Tipo | Misiones | Ideas |
-|---|---|---|
-| Exploración | 3 | cartografiar el río, sondear el hueco, medir dónde acaba la oscuridad |
-| Minería | 3 | metal de las naves quietas*, polvo del río, la orilla |
-| Reconocimiento | 3 | rastrear ecos, medir las horas que faltan*, descifrar las voces* |
-| Patrulla | 2 | guardia en la orilla, vigilar vuestra propia nave |
-| Rescate | 2 | una sonda perdida, vuestra lanzadera |
-| Transporte | 2 | remolcar restos, colocar balizas propias |
-| Escolta | 1 | la nave quieta que empieza a moverse sola* |
-| Chárter | 0 | |
+| Tipo | Misiones |
+|---|---|
+| Exploración | el curso del río, el borde del hueco, hasta dónde llega la oscuridad |
+| Minería | metal del polvo del río, una roca caliente que gira sola, hielo de una luna que no refleja la luz |
+| Reconocimiento | ecos de radar que llegan antes de tiempo, el frío del casco, los tres rumbos del salto de vuelta |
+| Patrulla | guardia en el punto de salto, el polvo que se acerca a la nave |
+| Rescate | una sonda que vuelve con imágenes de la nave desde fuera, vuestra lanzadera sin motor |
+| Transporte | apartar los restos que arrastra el río, esconder una reserva de combustible |
+| Escolta | acompañar a vuestra sonda río arriba, con una tercera luz detrás |
+| Chárter | ninguna |
 
-  Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
+Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
 
 **Escrito** (en `public/js/systems/aqueron.js`, a falta de revisión): `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día). La cita es la de la señal.
 

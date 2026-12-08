@@ -42,16 +42,37 @@ test('los capítulos: del 1 al 7 y el final en dos versiones, sellar o abrir', (
   AQUERON.story.forEach((m, i) => assert.equal(m.chapter, i + 1, m.id));
   assert.equal(AQUERON.story.length, 7);
   assert.deepEqual(AQUERON.endings.map((m) => [m.chapter, m.ending]), [[8, 'sellar'], [8, 'abrir']]);
-  const all = [...AQUERON.story, ...AQUERON.endings];
+  const all = [...AQUERON.story, ...AQUERON.endings, ...AQUERON.missions];
   for (const m of all) {
     assert.ok(m.id.startsWith('aq-'), m.id);
-    assert.equal(m.open, true, m.id);
-    for (const k of ['title', 'flavor', 'brief', 'win']) assert.ok(m[k], `${m.id}: ${k}`);
+    if (m.chapter) {
+      assert.equal(m.open, true, m.id);
+      for (const k of ['title', 'flavor', 'brief', 'win']) assert.ok(m[k], `${m.id}: ${k}`);
+    }
     assert.ok(topics.has(m.topic), `${m.id}: ${m.topic}`);
   }
   const ids = [...MISSIONS, ...all].map((m) => m.id), flavors = [...MISSIONS, ...all].map((m) => m.flavor);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(flavors).size, flavors.length);
+});
+
+test('el catálogo: 16 misiones sin gente, sobre todo de exploración, minería y reconocimiento', () => {
+  const count = {};
+  for (const m of AQUERON.missions) count[m.topic] = (count[m.topic] || 0) + 1;
+  assert.deepEqual(count, { 'Exploración': 3, 'Minería': 3, Reconocimiento: 3, Patrulla: 2, Rescate: 2, Transporte: 2, Escolta: 1 });
+  const open = AQUERON.missions.filter((m) => m.open).length;
+  assert.ok(open >= 2 && open <= 3, `${open} sin plazo`);
+  for (const m of AQUERON.missions) {
+    assert.ok(!m.chapter, m.id);
+    for (const k of ['flavor', 'win', 'partial', 'fail']) assert.ok(m[k], `${m.id}: ${k}`);
+  }
+});
+
+test('el catálogo no adelanta nada de los capítulos: sale en el tablón desde la llegada', () => {
+  // lo que revelan los capítulos (docs/plan-aqueron.md): el diario, las naves de la orilla,
+  // las voces, las monedas, las horas perdidas, el Barquero y sus balizas, Iria
+  const spoiler = /diario|naves quietas|cementerio|\bvoz\b|voces|contest|moneda|óbolo|horas que faltan|taquilla|esclusa|barquero|baliza|\biria\b|marea lenta/i;
+  for (const m of AQUERON.missions) for (const k of ['flavor', 'win', 'partial', 'fail']) assert.doesNotMatch(m[k], spoiler, `${m.id}: ${k}`);
 });
 
 test('la señal: una etapa por pista; el apodo desde la segunda y la cita desde la tercera', () => {
