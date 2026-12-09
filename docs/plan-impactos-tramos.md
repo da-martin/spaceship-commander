@@ -70,7 +70,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 - `followChapter` llama a `checkStrikes` cada vez que llega la foto de la alianza. Quien estaba desconectado recibe los suyos al volver. Al terminar el capítulo llegan los que falten, antes de cobrar.
 - Un capítulo de antes sin `strikes` los calcula con la cuota entre los que van.
 
-## Fase 3 · Curación por áreas y números
+## Fase 3 · Curación por áreas y números (hecha)
 
 - `healFor`: un hábito o una tarea cura **solo el módulo de su área**, y solo si está construido. Sin área, o con el módulo de su área sin construir, no cura nada.
 - Los módulos generales se arreglan en el astillero, con la Reparación de emergencia, la Enfermería, la Parada técnica, los eventos y los aliados.
@@ -83,7 +83,8 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 | Larga difícil | 6 | 2 | ~62–72 | ~125–145 ¢ | 936 ¢ |
 
 - Reparar cuesta alrededor del 15 % de la paga. Los hábitos fallados sin área también desgastan los módulos generales y ahora nada los cura solo: revisar los números tras una o dos semanas de juego. Si se pasa, lo primero que se baja es `HIT`.
-- Novedad en la bitácora que explique el cambio de la curación.
+- Novedad en la bitácora (`heal-areas-2026-12`) que explica el cambio y recomienda ponerles un área a los hábitos.
+- Pruebas en `test/heal.test.js`.
 
 ## Fase 4 · La salud en la alianza
 

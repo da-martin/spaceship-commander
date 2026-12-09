@@ -2,7 +2,7 @@
 // lo que hace tu partida con la foto de la alianza.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { SPEED_BONUS, STORY_PTS } from '../public/js/config.js';
+import { HIT, SPEED_BONUS, STORY_PTS } from '../public/js/config.js';
 import { chapterPts, chapterWindow, followChapter, isFinale, leftAlliance, missionTotal, nextChapter, pointsToSend } from '../public/js/core/chapters.js';
 import { contractFrom } from '../public/js/core/missions.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
@@ -186,7 +186,7 @@ test('en grupo, los impactos van con la barra de la alianza: 5 por capítulo par
   // lo que avanza la otra nave acerca la amenaza a la tuya
   followChapter(snap({ quota: 100, crew: [['me', 0], ['u2', 12]] }), 'me');
   assert.equal(c.hits, 1);
-  assert.equal(s.ship.modules.comms.cond, 94);
+  assert.equal(s.ship.modules.comms.cond, 100 - HIT.normal);
   addEffort(18);   // 12 + 18 = 30: cruza 30
   assert.equal(c.hits, 2);
   // al terminar llegan los que falten, antes de cobrar

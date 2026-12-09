@@ -52,7 +52,7 @@ test('un impacto a mitad de cada tramo, al cruzarla', () => {
   assert.equal(s.ship.contract.hits, 1);
   assert.equal(cond(s), 100 - HIT.normal);
   const e = s.ship.log.find((x) => x.title.startsWith('Piratas'));
-  assert.match(e.title, /impacto en Antena −6 %/);
+  assert.equal(e.title, `Piratas: impacto en Antena −${HIT.normal} %`);
   assert.equal(e.lines.at(-1), 'Tramo 1 de 4.');
   assert.ok(!s.ship.log.some((x) => x.kind === 'wear'));   // no se cuenta como desgaste por hábitos o tareas
   assert.deepEqual(nextStrike(), { k: 1, n: 4, at: 15, left: 10 });

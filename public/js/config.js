@@ -129,7 +129,7 @@ export const THREATS = {
   ]},
 };
 export const threatFor = (topic) => Object.keys(THREATS).find(k=>THREATS[k].topics.includes(topic)) || 'radiation';
-export const HIT = {easy:4, normal:6, hard:8};
+export const HIT = {easy:6, normal:9, hard:12};   // antes 4/6/8 (docs/plan-impactos-tramos.md, fase 3)
 export const HEAVY_P = 0.3;     // probabilidad de que el siguiente impacto sea fuerte (se avisa antes)
 export const SHIELD_GAP = 3;    // tras bloquear, impactos que pasan antes de poder volver a usar el escudo
 // Rasgos de las misiones sin plazo (fase C): cambian cuánto cuenta el esfuerzo PARA LA MISIÓN
@@ -407,6 +407,12 @@ export const UPDATES = [
     `Las habilidades de la tripulación se recargan con tu avance en la misión, no con las horas: ${ABILITY_CD.join(', ')} puntos según el nivel (un tramo son 10). Moral alta anula el rasgo durante un tramo.`,
     'En los capítulos en grupo los impactos van con la barra de la alianza: cada uno recibe los mismos, 5 por capítulo (8 en el final), aporte quien aporte.',
     'Las misiones que ya tengas en marcha siguen con lo que llevan: el escudo y las habilidades quedan listos, y los impactos que ya quedaron atrás no se repiten.',
+  ]},
+  {id:'heal-areas-2026-12', kind:'wear', title:'Cambio en la nave: cada hábito cura su área', lines:[
+    'Completar un hábito o una tarea cura solo el módulo de su área: el Observatorio, el Salón, el Taller o la Enfermería, si los tienes construidos. Lo que no tiene área ya no cura.',
+    'Los módulos generales (Puente, Motores, Bodega, Antena y Camarotes) se reparan en su ficha, con ¢, y también con la Enfermería, la Reparación de emergencia de Ingeniería y las paradas técnicas.',
+    `Las amenazas golpean más fuerte: ${HIT.easy} %, ${HIT.normal} % o ${HIT.hard} % según la dificultad, el doble si el impacto es fuerte. El escudo y la tripulación cuentan más que nunca.`,
+    'Para que tus hábitos sigan cuidando la nave, ponles un área al editarlos.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
