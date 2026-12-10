@@ -87,7 +87,7 @@ Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie 
   - La tripulación sigue a bordo y cobrando. Si se le acaba el contrato, se queda sin contrato hasta volver; despedir a alguien es «despedir al volver».
 - **16 misiones sin gente**: nada de pasajeros, piratas ni nadie a quien entregar algo. Son trabajos que la nave hace por su cuenta, y lo único que se mueve es lo que no debería moverse.
 
-Escritas en `public/js/systems/aqueron.js`, a falta de revisión. Salen en el tablón desde la llegada, así que ninguna adelanta lo que revelan los capítulos: un test busca las palabras que lo harían (el diario, las naves de la orilla, las voces, las monedas, el Barquero, las balizas, Iria…). Tres son sin plazo: el río, el polvo y la guardia en el punto de salto.
+Escritas en `public/js/systems/aqueron.js` y **aprobadas**. Salen en el tablón desde la llegada, así que ninguna adelanta lo que revelan los capítulos: un test busca las palabras que lo harían (el diario, las naves de la orilla, las voces, las monedas, el Barquero, las balizas, Iria…). Tres son sin plazo: el río, el polvo y la guardia en el punto de salto.
 
 | Tipo | Misiones |
 |---|---|
