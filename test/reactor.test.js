@@ -17,7 +17,7 @@ afterEach(restore);
 const tracked = [];
 on('track', (x, kind, op) => tracked.push(`${kind}${op}${x.id}`));
 const task = (id, diff = 'normal', areas = ['Craft']) => ({ id, title: id, diff, areas });
-const withReactor = (o) => { const s = fresh(o); s.settings.reactor = true; return s; };
+const withReactor = (o) => fresh({ ...o, reactor: true });
 const contract = (extra = {}) => ({ id: 'c1', kind: 'open', size: 'mid', mid: 'exp-nebulosa', topic: 'Exploración', diff: 'normal', quota: 40, progress: 0,
   reward: { mc: 100, mats: {} }, acceptedOn: Y, daily: {}, traits: [], ...extra });
 // Lo que cambia la partida al pagar (sin lo que solo es del marcado).
@@ -260,7 +260,7 @@ test('store: descarta entradas mal formadas y normaliza el ajuste', () => {
   assert.deepEqual(L[0].areas, ['Craft']);
   assert.deepEqual(L[1].v, [1, 0.8]);
   assert.equal(L[1].n, 2);
-  assert.equal(normSettings({}).reactor, false);
-  assert.equal(normSettings({ reactor: true }).reactor, true);
+  assert.equal(normSettings({}).reactor, true);   // encendido por defecto, también en las partidas de antes
+  assert.equal(normSettings({ reactor: false }).reactor, false);
   assert.deepEqual(normState({}).ship.reactor, []);
 });

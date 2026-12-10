@@ -10,7 +10,7 @@ Separa el registro de la productividad del juego. Marcar es apuntar lo que has h
 
 ## La regla
 
-- **Es opcional.** Ajustes › «Reactor», apagado por defecto. Apagado, todo funciona como ahora.
+- **Es opcional.** Ajustes › «Reactor», **encendido por defecto**, también en las partidas de antes, para que todos lo vean. Apagado, todo funciona como antes.
 - **Al marcar** una tarea, un hábito o una acción rápida del Focus, no se paga nada: se guarda una entrada en el reactor con sus puntos de esfuerzo.
 - **Al liberar** una entrada se paga como se paga hoy al marcar: ¢, material del área, méritos, reparación del módulo del área, avance de la misión y esfuerzo del día (cargas holo de VR Training).
 - **Todo cuenta el día en que se libera**, no el día en que se hizo: la misión, Contabilidad, las cargas holo y los rasgos de la misión (la Ventana de lanzamiento mira lo primero que se libera ese día).
@@ -123,7 +123,7 @@ ship.reactor: [
 
 - «Nuevo: el reactor. Con él, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.»
 - «Cuenta el día en que lo liberas. Mientras está en el reactor, la misión no avanza.»
-- «Viene apagado. Actívalo en Ajustes › Reactor.»
+- «Viene encendido. Si prefieres cobrar al marcar, como antes, apágalo en Ajustes › Reactor.»
 
 ## Pruebas (`test/reactor.test.js`)
 

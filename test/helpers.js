@@ -20,8 +20,11 @@ export function seed(n = 12345) {
 }
 
 // Partida nueva con lo que haga falta encima (módulos, monedero…).
-export function fresh({ modules = {}, wallet = {} } = {}) {
+// El reactor viene encendido en el juego; aquí, apagado salvo que se pida
+// (`reactor: true`): casi todos los tests comprueban lo que paga marcar.
+export function fresh({ modules = {}, wallet = {}, reactor = false } = {}) {
   const s = freshState();
+  s.settings.reactor = reactor;
   for (const [k, v] of Object.entries(modules)) Object.assign(s.ship.modules[k], v);
   Object.assign(s.wallet, wallet);
   setState(s);
