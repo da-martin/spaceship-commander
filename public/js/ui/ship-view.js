@@ -2,7 +2,7 @@
  * del sistema en el que está la nave. */
 import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
-import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
+import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
@@ -547,7 +547,7 @@ function groupBox(c){
   if(!isGroup(c)) return '';
   const crew=c.crew?.length?c.crew:[{name:'Tú',points:0,left:false,me:true}];
   return `<ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">${crew.map(m=>`<li class="flex items-center gap-2 mono text-[11px] ${m.left?'text-slate-500':'text-slate-300'}"><span class="truncate">${escapeHtml(m.name)}${m.me?' (tú)':''}</span><span class="ml-auto">${fmtEf(m.me?c.progress:m.points)}${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
-    <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${chapterPts(here().id,c.chapter)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
+    <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${perHead(c)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
 }
 // Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación,
 // las opciones de un evento y las cartas de un punto de ruta. Guarda el contenido (puede llevar etiquetas) para devolverlo.

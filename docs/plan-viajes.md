@@ -2,6 +2,8 @@
 
 > **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
 
+> **Capítulos más largos (diciembre de 2026):** con las misiones a 30 / 60 / 90 puntos (docs/plan-misiones.md), un capítulo pide **60 puntos por participante** (una misión media) y el final **90** (una larga), con 6 y 9 días de tope de experiencia. Donde este plan dice 50 y 75, ahora son 60 y 90. El material del capítulo sale de esos días. El servidor guarda lo que pide por persona al salir (`alliance_trips.per`, migración 0013): los capítulos que ya estaban en marcha siguen con 50 / 75, y su paga en el juego sale de la cuota del servidor entre los que siguen. Sin la migración, el servidor usa los valores nuevos.
+
 La alianza puede viajar junta a otro sistema siguiendo una historia. Lo que se propone y se vota es un **viaje**; la misión de ir de un sistema a otro es el **salto**. Viajar es **mudarse**: no hay vuelta obligatoria. En el nuevo sistema hay misiones propias y, según su historia, otros precios en el mercado, otro astillero y otro tablón de tripulación. Volver al Sistema Madre, o seguir hacia otro sistema, es otro viaje.
 
 Los capítulos de la historia de cada sistema son misiones de toda la alianza: se proponen y se votan como un viaje (ver «Capítulos de historia en grupo»). Las demás misiones en grupo quedan fuera de este plan.

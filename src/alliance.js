@@ -73,13 +73,20 @@ const later = (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promi
 // Capítulos de la historia de cada sistema y cuál es el final: los de
 // public/js/systems.js (un test lo comprueba). Después del final puede venir un
 // epílogo. La cuota de un capítulo es de STORY_PTS por cada uno que va, y la del
-// final de la historia, de STORY_FINAL_PTS (los de public/js/config.js).
+// final de la historia, de STORY_FINAL_PTS (los de public/js/config.js). Se fija
+// al salir (alliance_trips.per): eran 50 / 75 hasta diciembre de 2026, y los que
+// ya estaban en marcha, sin `per`, siguen con eso (LEGACY_PTS).
 export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 };
 export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 };
-export const STORY_PTS = 50;
-export const STORY_FINAL_PTS = 75;
+export const STORY_PTS = 60;
+export const STORY_FINAL_PTS = 90;
+const LEGACY_PTS = { story: 50, finale: 75 };
 export const isFinale = (system, n) => n === SYSTEM_FINALE[system];
 export const chapterPts = (system, n) => (isFinale(system, n) ? STORY_FINAL_PTS : STORY_PTS);
+// Lo que pide por persona un capítulo en curso: lo fijado al salir; sin fijar (salió
+// antes del cambio), lo de antes; y sin la columna (antes de la migración 0013), lo de ahora.
+export const perOf = (ch) => (ch.per > 0 ? ch.per : ch.per === undefined ? chapterPts(ch.system, ch.chapter)
+  : isFinale(ch.system, ch.chapter) ? LEGACY_PTS.finale : LEGACY_PTS.story);
 const POINTS_MAX = 1e4;   // tope de lo que se acepta de un cliente, por si acaso
 
 // La historia de una alianza tal como la guarda la base: {"zeta": 3}. Solo
@@ -114,6 +121,20 @@ async function tripsReady(env) {
     throw err;
   }
   ready.add(env.DB);
+  return true;
+}
+
+// La columna `per` (migración 0013): sin ella, los capítulos funcionan igual con
+// la cuota de ahora (perOf). Da igual desplegar antes o después de migrar.
+const perCol = new WeakSet();
+async function perReady(env) {
+  if (perCol.has(env.DB)) return true;
+  try { await env.DB.prepare('SELECT per FROM alliance_trips LIMIT 0').all(); }
+  catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  perCol.add(env.DB);
   return true;
 }
 
@@ -455,7 +476,7 @@ const openTrip = (env, allianceId) =>
 const sailingTo = (env, allianceId, now) =>
   env.DB.prepare(`SELECT to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at > ?`).bind(allianceId, now).first();
 const chapterOn = (env, allianceId) =>
-  env.DB.prepare(`SELECT id, to_system AS system, chapter, quota FROM alliance_trips WHERE alliance_id = ? AND kind = 'chapter' AND status = 'sailing'`).bind(allianceId).first();
+  env.DB.prepare(`SELECT *, to_system AS system FROM alliance_trips WHERE alliance_id = ? AND kind = 'chapter' AND status = 'sailing'`).bind(allianceId).first();
 // Lo que llevan los avisos de un capítulo en `body`: sistema, número y, si hace falta, quiénes.
 const chapterBody = (t, names) => JSON.stringify({ s: t.to ?? t.system, c: t.chapter, ...(names ? { n: names } : {}) });
 
@@ -510,9 +531,9 @@ async function cancel(env, allianceId, trip, by = null) {
 
 // El capítulo sale con los del sí: una cuota de chapterPts por cada uno.
 async function startChapter(env, allianceId, trip, go, at) {
-  const quota = chapterPts(trip.to, trip.chapter) * go.length;
-  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, quota = ? WHERE id = ? AND status = 'open'`)
-    .bind(at, quota, trip.id).run();
+  const per = chapterPts(trip.to, trip.chapter), quota = per * go.length, withPer = await perReady(env);
+  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, quota = ?${withPer ? ', per = ?' : ''} WHERE id = ? AND status = 'open'`)
+    .bind(at, quota, ...(withPer ? [per] : []), trip.id).run();
   if (!res.meta.changes) return false;
   await env.DB.batch([
     ...go.map((r) => env.DB.prepare('INSERT INTO alliance_trip_crew (trip_id, user_id) VALUES (?, ?)').bind(trip.id, r.id)),
@@ -522,7 +543,7 @@ async function startChapter(env, allianceId, trip, go, at) {
 }
 
 // El capítulo en curso: quien ya no está en la alianza lo ha abandonado; la
-// cuota es de chapterPts por cada uno que sigue, y al llegar a ella se termina
+// cuota es de lo fijado al salir (perOf) por cada uno que sigue, y al llegar a ella se termina
 // para todos. Si no queda nadie, se cancela. Devuelve true si terminó.
 async function chapterTick(env, allianceId, now) {
   const ch = await chapterOn(env, allianceId);
@@ -540,7 +561,7 @@ async function chapterTick(env, allianceId, now) {
     if (res.meta.changes) await notice(env, allianceId, 'chapter_cancel', null, chapterBody(ch)).run();
     return !!res.meta.changes;
   }
-  const quota = chapterPts(ch.system, ch.chapter) * on.length;
+  const quota = perOf(ch) * on.length;
   const sum = crew.reduce((a, c) => a + c.points, 0);
   if (sum + 1e-9 < quota) {
     if (quota !== ch.quota) await env.DB.prepare(`UPDATE alliance_trips SET quota = ? WHERE id = ? AND status = 'sailing'`).bind(quota, ch.id).run();

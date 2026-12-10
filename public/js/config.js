@@ -74,8 +74,9 @@ export const SIZES = {
 // Capítulos de historia en grupo (docs/plan-viajes.md, fase 6): puntos de la
 // cuota por cada participante y sus días (`window`, el tope de la experiencia de la
 // tripulación). El último capítulo de cada historia, el final, pide más.
-export const STORY_PTS = 50, STORY_WINDOW = 6;
-export const STORY_FINAL_PTS = 75, STORY_FINAL_WINDOW = 7;
+// Desde diciembre de 2026, una misión media (60) y el final una larga (90); eran 50 y 75.
+export const STORY_PTS = 60, STORY_WINDOW = 6;
+export const STORY_FINAL_PTS = 90, STORY_FINAL_WINDOW = 9;
 export const ENGINE_PUSH = 0.06;   // Motores: avance extra en misión por nivel efectivo
 // Amenazas de las misiones sin plazo (fase B): cada noche de misión, un impacto de daño fijo
 // (HIT, puntos de estado según la dificultad; ×2 si es fuerte) en un módulo general.
@@ -419,7 +420,7 @@ export const UPDATES = [
   {id:'no-urgent-2026-12', kind:'mission', title:'Cambio en las misiones: sin urgentes ni bonificación de rapidez', lines:[
     'Ya no hay misiones urgentes. Todas las misiones del tablón son sin plazo.',
     'Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.',
-    'Las misiones son más largas: 30, 60 o 90 puntos de esfuerzo. Pagan lo mismo por punto.',
+    'Las misiones son más largas: 30, 60 o 90 puntos de esfuerzo, y los capítulos en grupo, 60 por persona (90 el final). Pagan lo mismo por punto.',
   ]},
   {id:'tiers-material-2026-12', kind:'market', title:'Cambio en el esfuerzo: tramos diarios y barra de material', lines:[
     'Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.',

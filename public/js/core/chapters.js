@@ -33,8 +33,6 @@ export const isGroup=(c)=>!!c?.group;
 export const isFinale=(sys,n)=>n===(SYSTEMS[sys]?.finale||0);
 // Cuota por participante y días del capítulo `n` de `sys` (`window`: el tope de la experiencia de la tripulación).
 export const chapterPts=(sys,n)=>isFinale(sys,n)?STORY_FINAL_PTS:STORY_PTS;
-// El material de un capítulo, como el de una misión media de antes (4 días), aunque las misiones crecieran.
-const CHAPTER_MAT_DAYS=4;
 export const chapterWindow=(sys,n)=>isFinale(sys,n)?STORY_FINAL_WINDOW:STORY_WINDOW;
 export const chapterOf=(sys,n)=>SYSTEMS[sys]?.story[n-1]||null;
 // El capítulo que toca en el sistema en el que estás, o null si ya no quedan.
@@ -42,16 +40,19 @@ export const nextChapter=(sys=state.ship.system)=>chapterOf(sys,(state.ship.stor
 
 // Lo que lleva la barra: lo tuyo más lo de los demás (en un capítulo en grupo).
 export const othersPts=(c)=>(c?.crew||[]).reduce((a,m)=>a+(m.me?0:m.points),0);
+// Lo que pide por persona el capítulo en curso: la cuota entre los que siguen (los de antes del cambio, 50 / 75).
+export const perHead=(c)=>{ const n=(c?.crew||[]).filter(m=>!m.left).length; return n>0?Math.round(c.quota/n):chapterPts(state.ship.system,c?.chapter); };
 export const missionTotal=(c)=>isGroup(c)?Math.round((othersPts(c)+c.progress)*100)/100:c.progress;
 
 // El contrato del capítulo `n` de `sys`, que sale a la hora del servidor. La
 // paga es la de la cuota de una persona (no se multiplica ni se reparte); la
 // cuota de la barra es la compartida.
-export function chapterContract(sys,n,t,quota,now=new Date()){
+// `pts`: lo que pide por persona (los que salieron antes del cambio, 50 / 75).
+export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,n)){
   const ch=chapterOf(sys,n); if(!ch) return null;
-  const pts=chapterPts(sys,n), D=DIFFS.normal;
+  const D=DIFFS.normal;
   const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
-    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(CHAPTER_MAT_DAYS,D)},
+    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(chapterWindow(sys,n),D)},
     postedOn:todayStr(now),expiresOn:todayStr(now)};
   const c=contractFrom(o,now);
   delete c.postedOn; delete c.expiresOn;
@@ -76,7 +77,9 @@ function depart(ch,me){
     rew=finishContract(c.quota>0?Math.min(1,c.progress/c.quota):0);
     lines.push(`Misión ${c.topic} cancelada con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha, sin daño a la reputación.`);
   }
-  const k=chapterContract(ch.system,ch.chapter,ch.id,ch.quota,now); if(!k) return null;
+  // la paga sale de la cuota del servidor entre los que siguen: así un capítulo que salió antes del cambio paga lo de antes
+  const on=(ch.crew||[]).filter(m=>!m.left).length, per=on>0&&ch.quota>0?Math.round(ch.quota/on):undefined;
+  const k=chapterContract(ch.system,ch.chapter,ch.id,ch.quota,now,per); if(!k) return null;
   k.crew=crewOf(ch,me);
   sh.contract=k;
   const m=MISSION_BY_ID[k.mid];

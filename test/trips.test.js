@@ -32,7 +32,7 @@ test('cerrados: sin TRAVEL_ON las rutas de viaje no existen', async () => {
 });
 
 test('sin la migración 0009 las alianzas siguen igual y los viajes responden «no preparado»', async () => {
-  ({ player, allianceOf } = server({ TRAVEL_ON: '1' }, ['0009', '0010']));
+  ({ player, allianceOf } = server({ TRAVEL_ON: '1' }, ['0009', '0010', '0013']));
   const ana = player('Ana'), bea = player('Bea');
   const r = await ana.post('', { name: 'Los Valientes', system: 'zeta' });
   assert.equal(r.status, 201);
