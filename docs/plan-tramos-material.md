@@ -48,7 +48,7 @@ Cuánto vale un día entero:
 
 - Las misiones están calibradas a 10 puntos al día (`SIZES`), así que quien juega a ese ritmo no nota nada.
 - **Una cosa que cruza un tramo se reparte.** Una tarea difícil (2 pts) marcada con 9 puntos ya en el día cuenta 1 punto al 100 % y 1 al 80 %: vale 1,8. Así el orden en que marcas casi no importa.
-- **El día es el día marcado.** Lo del repaso de ayer cuenta en el tramo de ayer. Con el hangar (docs/plan-hangar.md), el valor se fija al marcar, no al aplicar: aplicar de golpe o poco a poco da lo mismo.
+- **El día es el día marcado.** Lo del repaso de ayer cuenta en el tramo de ayer. Con el reactor (docs/plan-reactor.md), el valor se fija al marcar, no al liberar: liberar de golpe o poco a poco da lo mismo.
 - **Hábitos libres:** cada toque suma sus puntos al día y se rebaja por su tramo, también los toques extra que solo dan ¢ y avance de la misión.
 
 ### A qué afecta
@@ -119,7 +119,7 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 - **Toast al marcar:** el valor rebajado cuando no es el 100 %, y el material si sale.
   - «+5 ¢ · +1 ◈ Ecos» (como ahora, si se completa un material).
   - «+4 ¢ · 0,8 pts al 80 % · Ecos 0,6/1» (si no se completa).
-  - Con el hangar: «Al hangar · 0,8 pts al 80 %».
+  - Con el reactor: «Al reactor · 0,8 pts al 80 %».
 - **Pestaña Nave, monedero:** cada material con su barra: «◈ Ecos 3 ▰▰▰▱▱».
 - **Tripulación:** la descripción nueva de Prospección.
 - **Ayuda de los puntos de esfuerzo** (la línea «Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2» de la misión): añadir «· de 10 en 10 al día valen un 20 % menos».
@@ -138,7 +138,7 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 | `ui/ship-view.js` | Las barras en el monedero y la línea de ayuda de la misión. |
 | `ui/crew-view.js` | Nada, si la descripción sale de `ROLES.prospector.desc`. |
 | `store.js` | `cmd.marked` y `ship.fill`. |
-| `docs/plan-hangar.md` | La entrada guarda `v` además de `ef`, fijado al marcar. |
+| `docs/plan-reactor.md` | La entrada guarda `v` además de `ef`, fijado al marcar. |
 
 ## Novedad del juego
 
@@ -180,14 +180,14 @@ Adaptar `test/economy.test.js` y los demás que comprueben el material o los ¢ 
 
 1. docs/plan-sin-urgentes.md
 2. Este plan
-3. docs/plan-hangar.md, que guarda el valor ya rebajado
+3. docs/plan-reactor.md, que guarda el valor ya rebajado
 
-Este va antes del hangar porque los dos tocan cómo se paga lo marcado (`core/rewards.js`), y el hangar solo tiene que separar el «cuándo».
+Este va antes del reactor porque los dos tocan cómo se paga lo marcado (`core/rewards.js`), y el reactor solo tiene que separar el «cuándo».
 
 ## Decisiones tomadas
 
 1. **Tramos de 10 puntos que bajan un 20 % cada uno, hasta un 20 %.**
-2. **El tramo se calcula con lo marcado cada día**, no con lo aplicado.
+2. **El tramo se calcula con lo marcado cada día**, no con lo liberado.
 3. **Material por barra de área**, con el valor rebajado.
 4. **Prospección llena más la barra**, sin azar.
 

@@ -2,7 +2,7 @@
 
 Se quitan dos reglas de las misiones: las **misiones urgentes** y la **bonificación de rapidez**. Las pagas de las misiones no cambian.
 
-Es el paso previo al hangar de esfuerzo (docs/plan-hangar.md).
+Es el paso previo al reactor (docs/plan-reactor.md).
 
 ## Por qué
 
@@ -13,7 +13,7 @@ Las dos premian el ritmo, no el esfuerzo:
 
 Quien marca muchos hábitos triviales llega sin problema a las dos y cobra bastante más que quien juega con normalidad.
 
-Además, con el hangar el esfuerzo cuenta el día en que se aplica. Con plazos o con bonificación de rapidez, guardar varios días y aplicarlo todo justo después de aceptar una misión daría ventaja. Sin ellos, aplicar de golpe o día a día da lo mismo.
+Además, con el reactor el esfuerzo cuenta el día en que se libera. Con plazos o con bonificación de rapidez, guardar varios días y liberarlo todo justo después de aceptar una misión daría ventaja. Sin ellos, liberar de golpe o día a día da lo mismo.
 
 ## La regla
 
