@@ -51,6 +51,16 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
 - **Navegación:** un contador en el botón de Spaceship con el número de entradas pendientes, solo con el ajuste encendido y si hay alguna.
 - **Pestaña Nave, tarjeta «Reactor»**, encima de la misión:
   - Cabecera: «Reactor · 7 cosas · 9,5 pts» y el botón «Liberar todo».
+  - **Estado del reactor**, en una línea bajo la cabecera, según los puntos acumulados. El borde de la tarjeta y el texto del estado toman su color:
+
+    | Puntos acumulados | Estado | Color |
+    |---|---|---|
+    | 0 | «En reposo» | gris (slate) |
+    | Más de 0, hasta 10 | «Estable» | cian |
+    | Más de 10, hasta 30 | «Cargado» | ámbar |
+    | Más de 30 | «A plena potencia» | naranja, con un brillo suave en el borde |
+
+    Es solo decoración: no premia ni castiga nada. Por eso no hay palabras como «sobrecarga», que sugerirían que hay que liberar por obligación. Los umbrales van en `config.js` (`REACTOR_STATES`).
   - **Una sola lista**, sin separar por días, de la más antigua a la más reciente. Cada fila: título, tipo (tarea, hábito, acción rápida), dificultad, área, «hoy», «ayer» o la fecha, «×N» en los hábitos libres, los puntos (con «de 2 · al 80 %» si el tramo los rebajó) y el botón «Liberar».
   - **Altura fija**: se ven tres filas enteras y asoma la cuarta, con un degradado abajo que indica que hay más. El resto se ve con scroll dentro de la tarjeta. Con tres entradas o menos, la lista ocupa solo lo que necesita.
   - Sin entradas: «Reactor vacío. Lo que marques en Commander se guarda aquí hasta que lo liberes.»
@@ -82,7 +92,7 @@ ship.reactor: [
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `REACTOR_DAYS = 14`, `REACTOR_MAX = 200`. Novedad del juego `reactor-2026-12`. |
+| `config.js` | `REACTOR_DAYS = 14`, `REACTOR_MAX = 200`. `REACTOR_STATES`: los umbrales, nombres y colores del estado. Novedad del juego `reactor-2026-12`. |
 | `core/rewards.js` | Separar en cada función lo que es **marcar** (fecha, `emit('track')`) de lo que es **pagar** (`addW`, `earn`, `onComplete`). `grantTask`, `checkHabit` y `tapFree` llaman a las dos con el reactor apagado, y solo a marcar con él encendido. `uncheckHabit` y `untapFree` pasan a usar `g.day` en `unearn` (hoy usan el día marcado `k`, que ya no tiene por qué coincidir). |
 | `core/reactor.js` (nuevo) | `stow(x, kind, key)`, `unstow(ref, key)`, `releaseEntry(id)`, `releaseAll()` y `expireReactor(t)`. Sin DOM ni imports de `ui/`, como el resto de `core/`. |
 | `core/day.js` | `processDays()` llama a `expireReactor(t)`. |
@@ -116,6 +126,7 @@ ship.reactor: [
 - **Liberar todo:** en orden de marcado. Si la misión se completa a mitad, lo que queda sigue pagando ¢, material y méritos sin avance.
 - **Elemento borrado:** la entrada se libera con la copia.
 - **Caducidad:** las de más de `REACTOR_DAYS` y las que pasan de `REACTOR_MAX` se liberan solas en el cambio de día, con su entrada en la bitácora.
+- **Estado del reactor:** «En reposo» con 0 pts, «Estable» hasta 10, «Cargado» hasta 30 y «A plena potencia» desde ahí, con su color.
 - **Apagar el ajuste:** libera todo.
 - **Desgaste:** un hábito marcado y pendiente no cuenta como fallado en `decayDay`.
 - **`store.js`:** descarta entradas mal formadas y normaliza `settings.reactor`.
