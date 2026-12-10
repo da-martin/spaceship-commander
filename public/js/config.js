@@ -29,7 +29,7 @@ export const MATS = ['ecos','nexos','ale','bio'];
 // generales que sirvan etiquetes o no por áreas.
 export const MODS = {
   bridge:  {name:'Puente',      the:'el Puente',      kind:'gen',  mcMult:1.2, desc:'+1 hueco en el tablón de misiones por nivel'},
-  engines: {name:'Motores',     the:'los Motores',    kind:'gen',  desc:'+6% de avance en misión por nivel; urgentes de hasta 1 día más'},
+  engines: {name:'Motores',     the:'los Motores',    kind:'gen',  desc:'+6% de avance en misión por nivel'},
   cargo:   {name:'Bodega',      the:'la Bodega',      kind:'gen',  desc:'+10% ¢ en recompensas de misión por nivel'},
   comms:   {name:'Antena',      the:'la Antena',      kind:'gen',  mcMult:0.5, desc:'+0,5 misiones al día en el tablón por nivel'},
   quarters:{name:'Camarotes',   the:'los Camarotes',  kind:'gen',  desc:'+1 litera para la tripulación por nivel'},
@@ -60,19 +60,19 @@ export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,de
 export const isAway=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.away!==false;          // sin tipo conocido: fuera, por si acaso
 export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
 export const hasQuota=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.quota!==false;
-// Misiones sin plazo (docs/plan-misiones.md): todas las no urgentes. Su distancia
+// Misiones sin plazo (docs/plan-misiones.md): todas las del tablón. Su distancia
 // es fija en puntos según el tamaño, no depende del ritmo: hacer más no agranda las
-// siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`, los días
-// desde que la aceptas en los que la paga sube SPEED_BONUS. Sin día de margen.
+// siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`. Esos
+// días son su `window`: la experiencia de la tripulación no pasa de ellos (core/crew.js).
+// Ya no hay bonificación de rapidez (docs/plan-sin-urgentes.md).
 export const SIZES = {
   short:{name:'Corta', pts:20, days:2, w:0.35},
   mid:  {name:'Media', pts:40, days:4, w:0.45},
   long: {name:'Larga', pts:60, days:6, w:0.20},
 };
-export const SPEED_BONUS = 0.25;
 // Capítulos de historia en grupo (docs/plan-viajes.md, fase 6): puntos de la
-// cuota por cada participante y días de la bonificación de rapidez. El último
-// capítulo de cada historia, el final, pide más.
+// cuota por cada participante y sus días (`window`, el tope de la experiencia de la
+// tripulación). El último capítulo de cada historia, el final, pide más.
 export const STORY_PTS = 50, STORY_WINDOW = 6;
 export const STORY_FINAL_PTS = 75, STORY_FINAL_WINDOW = 7;
 export const ENGINE_PUSH = 0.06;   // Motores: avance extra en misión por nivel efectivo
@@ -184,7 +184,8 @@ export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
 // Viajes a otros sistemas (docs/plan-viajes.md). Va a la par con la variable TRAVEL_ON
 // del Worker (wrangler.jsonc): sin ella, las rutas de viaje y de capítulo responden 404.
 export const TRAVEL_ON = true;
-export const URGENT_P = 0.2, URGENT_TTL = [1,2], URGENT_BONUS = 0.5, REP_DAYS = 3;
+// Reputación dañada: días que dura si no puedes devolver un Anticipo al abandonar (docs/plan-anticipo.md).
+export const REP_DAYS = 3;
 // dificultad: ¢ por unidad de cuota (pay), material extra (mats) y probabilidad
 // de salir (w). Nunca sube la cuota: pedir más que tu ritmo hacía que el listón no parase de subir.
 export const DIFFS = {
@@ -397,6 +398,12 @@ export const UPDATES = [
     'Siguen moviéndose entre 15 y 40 ¢, con la misma media que antes. Lo que cambia es que ahora se puede ver venir una subida o una bajada.',
     'Cada material tiene en su tarjeta un gráfico con sus precios de los últimos 7, 14 o 30 días, y una etiqueta que dice si hoy está barato, normal o caro.',
     'Los precios de hoy han cambiado con este ajuste, así que pueden no coincidir con los que viste antes.',
+  ]},
+  {id:'no-urgent-2026-12', kind:'mission', title:'Cambio en las misiones: sin urgentes ni bonificación de rapidez', lines:[
+    'Ya no hay misiones urgentes. Todas las misiones del tablón son sin plazo.',
+    'Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.',
+    'Los Motores siguen dando +6 % de avance por nivel.',
+    'Si tienes una urgente en curso, termina con su plazo, pero si expira cobras la parte hecha y la reputación no se daña.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

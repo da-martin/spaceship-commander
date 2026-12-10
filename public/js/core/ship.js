@@ -1,5 +1,5 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
-import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, SPEED_BONUS, XP_CONTRACT } from '../config.js';
+import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
@@ -18,7 +18,6 @@ import { dayParse, efRound, plural, todayStr } from '../util.js';
 export const mod=(k)=>state.ship.modules[k];
 export const eff=(k)=>mod(k).lv*mod(k).cond/100;   // niveles efectivos: el bonus baja con el estado
 export const boardCap=()=>BOARD_BASE+Math.floor(eff('bridge'));
-export const maxDays=()=>Math.min(7,3+Math.floor(eff('engines')));   // las urgentes duran de 2 a este máximo
 export const enginePush=()=>1+ENGINE_PUSH*eff('engines');            // avance por punto en las misiones sin plazo
 const r2=(v)=>Math.round(v*100)/100;   // el avance con Motores lleva centésimas: con décimas, 0,5 × 1,06 se quedaría en 0,5
 export const cargoMult=()=>1+0.1*eff('cargo');
@@ -88,17 +87,17 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   return c.id;
 }
 // Si la misión en curso ya reúne su cuota, la cobra y vuelve. También tras elegir un tramo
-// más corto. `day`: cuándo se hizo lo último (para la bonificación de rapidez).
+// más corto. `day`: cuándo se hizo lo último (para la fecha de la crónica).
 export function finishIfDone(day=todayStr()){
   const sh=state.ship, c=sh.contract;
   // un capítulo en grupo lo termina el servidor, al reunir entre todos la cuota (core/chapters.js)
   if(!hasQuota(c)||c.group||!(c.quota>0)||c.progress<c.quota) return false;
-  // la bonificación mira cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
-  const when=day===todayStr()?Date.now():dayParse(day).getTime(), fast=!!c.bonusAt&&when<c.bonusAt;
-  const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  // cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
+  const when=day===todayStr()?Date.now():dayParse(day).getTime();
+  const p=finishContract(1); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
-  if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when,fast}); }
-  logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});
+  if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when}); }
+  logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});
   if(ch) noteClues();
   logBoardNews();
   emit('missionWon',c);

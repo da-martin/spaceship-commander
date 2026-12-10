@@ -1,5 +1,7 @@
 # Viajes a otros sistemas
 
+> **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
+
 La alianza puede viajar junta a otro sistema siguiendo una historia. Lo que se propone y se vota es un **viaje**; la misión de ir de un sistema a otro es el **salto**. Viajar es **mudarse**: no hay vuelta obligatoria. En el nuevo sistema hay misiones propias y, según su historia, otros precios en el mercado, otro astillero y otro tablón de tripulación. Volver al Sistema Madre, o seguir hacia otro sistema, es otro viaje.
 
 Los capítulos de la historia de cada sistema son misiones de toda la alianza: se proponen y se votan como un viaje (ver «Capítulos de historia en grupo»). Las demás misiones en grupo quedan fuera de este plan.

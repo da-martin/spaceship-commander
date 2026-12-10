@@ -63,7 +63,7 @@ export const REFIT_WHY={
 
 /* ---------- especialidad (fase 6) ---------- */
 // La misión `o` (oferta o contrato) es de la especialidad del casco `id`: una misión
-// sin plazo de su tamaño o de uno de sus temas. Las urgentes y los capítulos de historia no cuentan.
+// sin plazo de su tamaño o de uno de sus temas. Las de antes con plazo y los capítulos de historia no cuentan.
 export function specFits(o,id=state.ship.hull){
   const sp=HULLS[id]?.spec;
   if(!sp||!o||hasDeadline(o)||o.story||!SIZES[o.size]) return false;

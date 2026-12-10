@@ -33,6 +33,8 @@ Sustituye a la renovación del tablón.
 
 ## Misiones urgentes
 
+> **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
+
 - Más o menos 1 de cada 5 misiones es urgente: caduca en 1–2 días y paga un 50 % más.
 - **Fallar** una urgente (que expire sin completar la cuota, o abandonarla): sin cobro y **reputación dañada 3 días**.
 - Dejarla caducar en el tablón sin aceptarla no se penaliza.

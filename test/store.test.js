@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { normState, freshState } from '../public/js/store.js';
+import { normShip, normState, freshState } from '../public/js/store.js';
 import { NOTES_MAX } from '../public/js/config.js';
 import { clock, seed, clone, restore } from './helpers.js';
 
@@ -47,7 +47,7 @@ test('una partida sin méritos los calcula con el historial', () => {
   const s = normState(legacy());
   // 1 tarea hecha × 10 + 4 días de hábito cumplidos × 5 (los negativos no cuentan)
   assert.equal(s.cmd.xp, 10 + 4 * 5);
-  assert.deepEqual(s.cmd.stats, { missions: 0, rounds: 0, hires: 0, urgentFails: 0, tasksPast: 0 });
+  assert.deepEqual(s.cmd.stats, { missions: 0, rounds: 0, hires: 0, tasksPast: 0 });
 });
 
 test('acota números de la nave y del monedero', () => {
@@ -162,4 +162,24 @@ test('cada tipo de entrada de la bitácora tiene su etiqueta', async () => {
   const src = readFileSync(new URL('../public/js/features/log.js', import.meta.url), 'utf8');
   const map = src.match(/LOG_KIND_TXT\s*=\s*\{([^}]*)\}/)[1];
   for (const k of LOG_KINDS) assert.match(map, new RegExp(`\\b${k}:'[^']+'`), k);
+});
+
+test('ya no hay urgentes: se quitan del tablón, la que está en curso pierde la marca y se olvida la bonificación', () => {
+  clock('2026-11-14T10:00:00'); seed();
+  const urgent = { id: 'u', kind: 'run', mid: 'exp-nebulosa', topic: 'Exploración', flavor: 'x', diff: 'normal', days: 2, quota: 6,
+    reward: { mc: 200, mats: {} }, urgent: true, postedOn: '2026-11-14', expiresOn: '2026-11-15' };
+  const open = { id: 'o', kind: 'open', mid: 'exp-nebulosa', topic: 'Exploración', flavor: 'x', diff: 'normal', size: 'mid', window: 4, quota: 40,
+    reward: { mc: 480, mats: {} }, urgent: false, postedOn: '2026-11-14', expiresOn: '2026-11-16' };
+  const sh = normShip({
+    contract: { ...urgent, acceptedOn: '2026-11-13', acceptedAt: 1, endsOn: '2026-11-15', endsAt: new Date('2026-11-15T10:00:00').getTime(), progress: 1 },
+    board: { offers: [urgent, open] },
+  });
+  assert.equal(sh.contract.kind, 'run');          // sigue con su plazo
+  assert.equal(sh.contract.urgent, undefined);    // pero sin castigo
+  assert.deepEqual(sh.board.offers.map((o) => o.id), ['o']);
+  assert.equal(sh.board.offers[0].urgent, undefined);
+  const mid = normShip({ contract: { ...open, acceptedOn: '2026-11-13', acceptedAt: 1, progress: 0, bonusAt: 9e12 } }).contract;
+  assert.equal(mid.bonusAt, undefined);
+  assert.equal(mid.window, 4);
+  assert.deepEqual(normState({ cmd: { xp: 0, stats: { missions: 3, urgentFails: 2 } } }).cmd.stats, { missions: 3, rounds: 0, hires: 0, tasksPast: 0 });
 });

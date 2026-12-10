@@ -1,5 +1,7 @@
 # Misiones sin plazo: distancia, amenazas y rasgos
 
+> **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
+
 Hoy la cuota de una misión es `días × ritmo medio de 14 días × push`, y `push` vale 0,95, 1,10 o 1,25 según la dificultad. Una misión normal pide un 10 % más que tu media. Si la cumples, la media sube y la siguiente pide un 10 % más sobre la media nueva: el listón no deja de subir. Además, el plazo hace que importe el volumen por día y no la constancia.
 
 Este plan cambia el modelo:

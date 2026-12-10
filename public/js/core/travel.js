@@ -53,7 +53,7 @@ export function startJump(to,now=new Date(),{invite=false,ends=null}={}){
   if(ends) end.setTime(ends);
   if(route.via) lines.push(routeText(sh.system,to));
   const j={id:uid(),kind:'jump',from:sh.system,to,topic:'Salto',flavor:jumpTitle({to}),days,quota:0,progress:0,
-    reward:{mc:0},diff:'normal',urgent:false,acceptedOn:todayStr(now),acceptedAt:now.getTime(),endsOn:todayStr(end),endsAt:end.getTime(),told:0,
+    reward:{mc:0},diff:'normal',acceptedOn:todayStr(now),acceptedAt:now.getTime(),endsOn:todayStr(end),endsAt:end.getTime(),told:0,
     ...(route.via?{via:route.via,leg:route.legs[0]}:{})};
   sh.contract=j;
   tellJump(now,{rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,lines});

@@ -14,7 +14,7 @@ import { repairWorst } from './ship.js';
 import { state } from '../store.js';
 import { pick, todayStr } from '../util.js';
 
-// Solo las misiones sin plazo en curso: ni las urgentes ni el salto.
+// Solo las misiones sin plazo en curso: ni las urgentes de antes ni el salto.
 export const hasAbilities=(c)=>hasQuota(c)&&!!c.size&&!hasDeadline(c)&&typeof c.acceptedOn==='string';
 export const cooldownH=(m)=>ABILITY_CD[m.lv-1]??ABILITY_CD[0];
 export const badTraits=(c)=>(c?.traits||[]).filter(k=>TRAITS[k]?.kind==='bad');

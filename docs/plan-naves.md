@@ -1,5 +1,7 @@
 # Diseños de nave
 
+> **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
+
 El jugador podrá cambiar el aspecto de su nave por otros cascos. Un casco cambia el dibujo, el carácter de los textos y da una especialidad pequeña (ver «Qué hace diferente a cada casco»): la nave sigue teniendo los mismos módulos (puente, motores, bodega, comunicaciones, camarotes y las cuatro cápsulas), y cada módulo sigue creciendo con su nivel y apagándose con su estado como ahora en `shipArt()` (`public/js/ui/ship-view.js`).
 
 Los bocetos están en el lienzo «Diseños de nave»: https://claude.ai/artifact/Y2Pk3crcCFAMcabgQKXw7t. Todos usan la paleta de la nave actual (casco azul marino, bordes `#4fd0e8`).

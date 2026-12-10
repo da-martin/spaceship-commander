@@ -4,7 +4,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { MATS, MISSION_BY_ID, MOD_MC, MODS, REPAIR_MC, ROLES, TRAVEL_ON } from '../public/js/config.js';
 import { genCandidates } from '../public/js/core/crew.js';
-import { docked, genOffer, missionStory, pickMission } from '../public/js/core/missions.js';
+import { docked, genOpenOffer, missionStory, pickMission } from '../public/js/core/missions.js';
 import { here, herePrep } from '../public/js/core/ship.js';
 import { buyPrice, modCost, onSale, priceOf, repairCost, sellOf, yardClosed } from '../public/js/core/shipyard.js';
 import { MISSIONS } from '../public/js/missions.js';
@@ -37,14 +37,14 @@ test('sin artículo, el nombre va tal cual tras la preposición', () => {
   assert.equal(sysPrep(TEST, 'a'), 'a Kepler');
 });
 
-test('las partidas de antes de los viajes cargan en el Sistema Madre, con misiones normales', () => {
+test('las partidas de antes de los viajes cargan en el Sistema Madre, con misiones normales; las ofertas con plazo se quitan', () => {
   const sh = normShip({
     contract: { id: 'c', mid: MISSIONS[0].id, endsOn: '2026-11-16', endsAt: 1, quota: 4, reward: { mc: 10 }, postedOn: '2026-11-13', diff: 'normal' },
     board: { offers: [{ id: 'o', quota: 3, reward: { mc: 9 }, postedOn: '2026-11-14', expiresOn: '2026-11-16', days: 2, diff: 'easy' }] },
   });
   assert.equal(sh.system, HOME);
   assert.equal(sh.contract.kind, 'run');
-  assert.equal(sh.board.offers[0].kind, 'run');
+  assert.deepEqual(sh.board.offers, []);   // con plazo: ya no hay ofertas así en el tablón (docs/plan-sin-urgentes.md)
 });
 
 test('un sistema que no existe carga como Sistema Madre; uno que existe se conserva', () => {
@@ -86,9 +86,9 @@ test('el tablón sortea solo del catálogo del sistema', () => {
   const s = travel(fresh());
   const ids = new Set(TEST.missions.map((m) => m.id));
   for (let i = 0; i < 10; i++) assert.ok(ids.has(pickMission().id));
-  const o = genOffer('2026-11-14');
+  const o = genOpenOffer('2026-11-14');
   assert.ok(ids.has(o.mid));
-  assert.ok(['run', 'open'].includes(o.kind));
+  assert.equal(o.kind, 'open');
   assert.equal(s.ship.system, 'prueba');
 });
 
@@ -230,15 +230,15 @@ test('el catálogo del Sistema Madre no cambia: mismas 64 misiones y en el mismo
 
 test('en el Sistema Madre el tablón nunca saca misiones de otro sistema', () => {
   fresh({ modules: { engines: { lv: 3, cond: 100 } } });
-  for (let i = 0; i < 300; i++) assert.equal(MISSION_BY_ID[genOffer('2026-11-14').mid].system, undefined);
+  for (let i = 0; i < 300; i++) assert.equal(MISSION_BY_ID[genOpenOffer('2026-11-14').mid].system, undefined);
 });
 
 test('en cada sistema, el tablón saca de su catálogo y el mercado respeta sus ×0', () => {
   for (const sys of OTHERS) {
     const s = fresh();
     s.ship.system = sys.id;
-    const all = new Set(sys.missions.map((m) => m.id)), timed = new Set(sys.missions.filter((m) => !m.open).map((m) => m.id));
-    for (let i = 0; i < 40; i++) { const o = genOffer('2026-11-14'); assert.ok((o.urgent ? timed : all).has(o.mid), sys.id); }
+    const all = new Set(sys.missions.map((m) => m.id));
+    for (let i = 0; i < 40; i++) assert.ok(all.has(genOpenOffer('2026-11-14').mid), sys.id);
     for (const k of MATS) assert.equal(onSale(k), (sys.market[k] ?? 1) > 0, `${sys.id}: ${k}`);
   }
   const s = fresh();

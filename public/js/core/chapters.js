@@ -14,7 +14,7 @@
  * `c.progress` es solo lo tuyo (así deshacer, Motores y demás funcionan como en
  * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
  * guarda: lo hace quien lo llama. */
-import { DIFFS, hasQuota, MISSION_BY_ID, SIZES, SPEED_BONUS, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
+import { DIFFS, hasQuota, MISSION_BY_ID, SIZES, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { chronicle } from './chronicle.js';
@@ -31,7 +31,7 @@ export const isGroup=(c)=>!!c?.group;
 // El final es el último capítulo que no es epílogo: el epílogo, si lo hay, va
 // después, con la cuota de un capítulo cualquiera.
 export const isFinale=(sys,n)=>n===(SYSTEMS[sys]?.finale||0);
-// Cuota por participante y días de la bonificación de rapidez del capítulo `n` de `sys`.
+// Cuota por participante y días del capítulo `n` de `sys` (`window`: el tope de la experiencia de la tripulación).
 export const chapterPts=(sys,n)=>isFinale(sys,n)?STORY_FINAL_PTS:STORY_PTS;
 export const chapterWindow=(sys,n)=>isFinale(sys,n)?STORY_FINAL_WINDOW:STORY_WINDOW;
 export const chapterOf=(sys,n)=>SYSTEMS[sys]?.story[n-1]||null;
@@ -49,7 +49,7 @@ export function chapterContract(sys,n,t,quota,now=new Date()){
   const ch=chapterOf(sys,n); if(!ch) return null;
   const pts=chapterPts(sys,n), D=DIFFS.normal;
   const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
-    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(SIZES.mid.days,D)},urgent:false,
+    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(SIZES.mid.days,D)},
     postedOn:todayStr(now),expiresOn:todayStr(now)};
   const c=contractFrom(o,now);
   delete c.postedOn; delete c.expiresOn;
@@ -84,16 +84,15 @@ function depart(ch,me){
   return k;
 }
 
-// Terminado: cada participante cobra la paga entera, con la bonificación si la
-// alianza llegó a tiempo, y la historia avanza.
+// Terminado: cada participante cobra la paga entera y la historia avanza.
 function finish(c,ch){
-  const sh=state.ship, fast=!!c.bonusAt&&ch.doneAt<c.bonusAt, m=MISSION_BY_ID[c.mid];
-  const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  const sh=state.ship, m=MISSION_BY_ID[c.mid];
+  const p=finishContract(1); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   const end=isFinale(ch.system,ch.chapter);
-  chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when(ch.doneAt),fast});
+  chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when(ch.doneAt)});
   logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
-    lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
+    lines:['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   logBoardNews();
 }
 

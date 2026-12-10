@@ -1,5 +1,7 @@
 # Misiones: rutas por etapas y habilidades de la tripulación
 
+> **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
+
 Sigue a [plan-misiones.md](plan-misiones.md), que ya está hecho: misiones sin plazo con distancia fija (fase A), amenaza y escudo (fase B) y rasgos (fase C). Este plan añade dos capas:
 
 - **Fase D · Rutas por etapas** (idea 4): la misión se divide en tramos. Al acabar cada uno eliges por dónde seguir, y a veces hay un evento con una decisión.
