@@ -1,8 +1,9 @@
 /**
  * Notificaciones push de la alianza (docs/plan-notificaciones.md).
  *
- * Avisan de los mensajes escritos en el chat y de las votaciones que piden tu
- * voto (un viaje o un capítulo de la historia en grupo). Nunca a quien lo
+ * Avisan de los mensajes escritos en el chat, de las votaciones que piden tu
+ * voto (un viaje o un capítulo de la historia en grupo) y de que un aliado ha
+ * reparado tu nave. Nunca a quien lo
  * provoca ni a quien está mirando el chat (`chat_seen_at` de hace menos de
  * SEEN_MS). Cada suscripción va ligada a la sesión con la que se creó: al
  * cerrarla o caducar, ese dispositivo deja de recibir avisos.
@@ -110,9 +111,10 @@ export const clip = (s, n = BODY_MAX) => {
   return chars.length > n ? chars.slice(0, n - 1).join('') + '…' : chars.join('');
 };
 
-// Avisa a los demás miembros de la alianza. `payload`: {t: 'chat' | 'vote', body}.
-// El título es el nombre de la alianza. Nunca lanza: se llama con waitUntil.
-export async function notifyAlliance(env, allianceId, fromUserId, payload, now = Date.now()) {
+// Avisa a los demás miembros de la alianza, o solo a `toUserId`. `payload`:
+// {t: 'chat' | 'vote' | 'repair', body}. El título es el nombre de la alianza.
+// Nunca lanza: se llama con waitUntil.
+export async function notifyAlliance(env, allianceId, fromUserId, payload, now = Date.now(), toUserId = null) {
   try {
     if (!(await usable(env))) return { sent: 0, gone: 0 };
     const { results } = await env.DB.prepare(
@@ -121,13 +123,13 @@ export async function notifyAlliance(env, allianceId, fromUserId, payload, now =
          JOIN sessions s ON s.id = p.session_id AND s.user_id = p.user_id AND s.expires_at > ?3
          JOIN alliance_members m ON m.user_id = p.user_id AND m.alliance_id = ?1
          JOIN alliances a ON a.id = m.alliance_id
-        WHERE p.user_id != ?2 AND m.chat_seen_at <= ?3 - ${SEEN_MS}`
-    ).bind(allianceId, fromUserId ?? '', now).all();
+        WHERE p.user_id != ?2 AND m.chat_seen_at <= ?3 - ${SEEN_MS} AND (?4 IS NULL OR p.user_id = ?4)`
+    ).bind(allianceId, fromUserId ?? '', now, toUserId).all();
     if (!results.length) return { sent: 0, gone: 0 };
 
     const msg = JSON.stringify({ ...payload, title: results[0].alliance, url: '/?vista=alianza' });
     // Topic: si el dispositivo está apagado, de cada tipo solo se entrega el último.
-    const topic = payload.t === 'vote' ? 'voto' : 'alianza';
+    const topic = payload.t === 'vote' ? 'voto' : payload.t === 'repair' ? 'reparacion' : 'alianza';
     const outcome = await Promise.all(results.map((s) => sendPush(env, s, msg, { topic, urgency: payload.t === 'vote' ? 'high' : 'normal' })));
 
     const writes = [];

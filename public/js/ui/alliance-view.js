@@ -3,6 +3,7 @@
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
 import { HULLS, MATS, MODS, RES, SPEED_BONUS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
+import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
 import { cardHealth, cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
@@ -46,12 +47,14 @@ const ERR={
   chapter_on:'La alianza está en pleno capítulo: esperad a que termine.',
   no_chapter:'Ese capítulo ya no está en curso.',
   not_crew:'Ya no vas en ese capítulo.',
+  nothing_to_repair:'Su nave ya no necesita esa reparación.',
 };
+const REPAIR_ERR={ not_ready:'Las reparaciones entre aliados aún no están preparadas en el servidor.' };
 
 // Lo que solo vive mientras miras la vista: la confirmación pendiente
 // ('leave' | 'disband' | 'kick:<id>'), el buscador y sus resultados.
 // `known`: ya se sabe si hay sesión (al arrancar aún no).
-const ui={ known:false, confirm:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0 };
+const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0 };
 const BG_POLL_MS=30000;
 const resetSearch=()=>{ clearTimeout(ui.searchTimer); ui.q=''; ui.results=null; ui.searchErr=null; ui.searchSeq++; };
 
@@ -146,6 +149,7 @@ function alliancePanel(a){
         ${card?shipLines(card)+healthHtml(card):''}
       </span>
       ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
+      ${m.id!==me?repairHtml(m,card):''}
     </li>`; }).join('');
   const pending=a.invites.length?`<div class="sys-label mt-5">Invitaciones pendientes</div>
     <ul class="mt-3 space-y-2">${a.invites.map(i=>`<li class="${row}">
@@ -448,6 +452,33 @@ function healthHtml(card){
         </details>`;
 }
 
+// Reparar la nave de otro miembro (docs/plan-impactos-tramos.md, fase 5): al mismo precio que
+// la tuya. El botón abre las cantidades; tocar una paga y la envía. Lo que le falta sale de su
+// tarjeta: el servidor vuelve a mirarlo y devuelve lo que no haga falta.
+function repairHtml(m,card){
+  const missing=card?cardMissing(card):0; if(!missing) return '';
+  if(ui.repairFor!==m.id) return `<button type="button" data-ally="repair-open" data-id="${m.id}" class="${btn}">Reparar</button>`;
+  const opts=allyRepairOpts(missing).map(o=>`<button type="button" data-ally="repair" data-id="${m.id}" data-pts="${o.pts}" class="${o.ok?'btn-primary font-medium h-11 px-3 rounded-lg text-sm':btn+' opacity-50 cursor-not-allowed'}" ${o.ok?'':'disabled'} aria-label="Reparar ${o.pts} puntos por ${o.mc} megacréditos">${o.all?'Todo · ':''}+${o.pts} pts · ${o.mc} ¢</button>`).join('');
+  return `<span class="basis-full flex flex-col gap-2 rounded-lg border border-slate-700 p-3">
+        <span class="text-sm text-slate-300">Repara los módulos más dañados de ${escapeHtml(m.name)}. Cuesta lo mismo que reparar tu nave: tienes ${state.wallet.mc} ¢.</span>
+        <span class="flex flex-wrap gap-2">${opts}<button type="button" data-ally="repair-close" class="${btn}">Cancelar</button></span>
+      </span>`;
+}
+async function sendRepair(id,pts){
+  if(ui.busy) return;
+  const m=ally.data?.alliance?.members.find(x=>x.id===id); if(!m) return;
+  if(payAllyRepair(pts)==null){ toast('No te llega el dinero'); return renderAlliance(); }
+  save();
+  ui.busy=true;
+  const r=await allyAct('/repair',{to:id,pts});
+  ui.busy=false; ui.repairFor=null;
+  const got=r.ok?Math.max(0,Math.min(pts,Math.floor(+r.res?.repaired||0))):0, mc=settleAllyRepair(pts,got);
+  save(); render();
+  if(got) toast(`Has reparado la nave de ${m.name}: +${got} ${got===1?'punto':'puntos'} · ${mc} ¢`);
+  else { toast(`${REPAIR_ERR[r.error]||ERR[r.error]||ERR.network} No se te cobra nada.`); if(r.error!=='network') await loadAlly(); }
+  renderAlliance();
+}
+
 const STATUS={member:'Ya está en tu alianza',invited:'Invitado',taken:'En otra alianza'};
 function paintResults(){
   const box=document.getElementById('allyResults'); if(!box) return;
@@ -548,6 +579,9 @@ export function init(){
       else if(k==='withdraw') await act('/trip/withdraw',null,'Propuesta retirada');
       return;
     }
+    if(a==='repair-open'){ ui.repairFor=id; return renderAlliance(); }
+    if(a==='repair-close'){ ui.repairFor=null; return renderAlliance(); }
+    if(a==='repair') return sendRepair(id,+b.dataset.pts);
     if(a==='vote') return act('/trip/vote',{tripId:id,vote:b.dataset.vote},b.dataset.vote==='yes'?'Has votado que sí':'Has votado que no');
     if(a==='accept'){ if(await act('/accept',{allianceId:id},'Te has unido a la alianza ✓')){ afterJoin(); renderAlliance(); } return; }
     if(a==='decline') return act('/decline',{allianceId:id},'Invitación rechazada');

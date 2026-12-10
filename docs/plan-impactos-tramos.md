@@ -94,11 +94,13 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 - Las columnas `progress_day` y `progress_pct` y la ruta `/progress` se quedan en el servidor, sin usar más que para borrar: quitarlas pediría una migración y no aporta nada.
 - Novedad en la bitácora (`alliance-health-2026-12`). Pruebas en `test/card.test.js`.
 
-## Fase 5 · Reparar a un aliado
+## Fase 5 · Reparar a un aliado (hecha)
 
-- Botón **Reparar** en cada miembro: eliges cuánto pones (10 / 25 / 50 ¢), al precio de reparación con el descuento de **tu** Taller (`REPAIR_MC` × `yardMult()`), lo mismo que repararte a ti.
-- Lo que pagas repara los módulos más dañados del compañero (`repairWorst`), y si sobra, el siguiente.
-- **Servidor**: tabla nueva de reparaciones pendientes (migración 0013) con quién, a quién, ¢ y puntos. `POST /api/alliance/repair` y la foto de la alianza trae las pendientes del que pregunta; su partida las aplica y las confirma. El servidor limita los puntos a lo que le falta según su última tarjeta.
-- La partida del compañero lo apunta en la bitácora («X ha reparado tus Motores +12 %») y le llega un aviso al móvil.
-- Se puede reparar aunque esté en misión. En el libro de cuentas, una salida de quien repara.
-- No da méritos, para que no se puedan comprar con ¢: una estadística de puntos reparados a aliados.
+- Botón **Reparar** en cada miembro con la nave dañada: abre las cantidades (10, 25 y 50 ¢, y «todo» lo que le falta según su tarjeta), al precio de reparación con el descuento de **tu** Taller (`REPAIR_MC` × `yardMult()`), lo mismo que repararte a ti. Tocar una paga y la envía (core/allyrepair.js, ui/alliance-view.js).
+- Se paga antes de enviar. El servidor acepta como mucho lo que le falta según su última tarjeta, menos lo que ya tiene pendiente, y responde cuántos puntos acepta (`repaired`): la partida devuelve los ¢ de lo que no, o todo si falla. En el libro de cuentas va como Reparaciones.
+- **Servidor**: migración 0013 (`alliance_repairs`: de quién, con su nombre, para quién, puntos y cuándo). `POST /api/alliance/repair {to, pts}` y `POST /api/alliance/repair/ack {ids}`. La foto de la alianza trae siempre las reparaciones pendientes de quien pregunta (`repairs`), esté o no en una alianza: lo pagado llega aunque salga. Sin la migración, la foto trae `[]` y las rutas responden 503.
+- La partida que las recibe las aplica a sus módulos más dañados, del peor al siguiente (`applyAllyRepairs`), las apunta en la bitácora («Ana ha reparado tu nave») y las confirma, y el servidor las borra. `ship.allyRepairs` guarda las ya aplicadas para no aplicarlas dos veces desde otro dispositivo. Lo que sobra si la nave ya está mejor se pierde.
+- Un aviso en el chat de la alianza («Ana ha reparado la nave de Luis · +12 puntos»), que además hace que la partida de quien la recibe pida la foto y la aplique. Aviso al móvil solo a quien la recibe (`t: 'repair'`, con su propia etiqueta).
+- Se puede reparar aunque cualquiera de los dos esté en misión.
+- No da méritos, para que no se puedan comprar con ¢: solo la estadística `cmd.stats.allyRepaired`.
+- Pruebas en `test/allyrepair.test.js`, `test/alliance.test.js` y `test/push.test.js`.

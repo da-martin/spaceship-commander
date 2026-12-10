@@ -419,6 +419,11 @@ export const UPDATES = [
     'Toca la salud de una nave para ver cómo está cada módulo.',
     'Desaparece el ajuste «Compartir mi progreso del día», y el porcentaje que estuviera guardado se borra.',
   ]},
+  {id:'alliance-repair-2026-12', kind:'travel', title:'Novedad: repara la nave de un aliado', lines:[
+    'En la alianza, las naves dañadas de los demás tienen un botón Reparar. Eliges cuánto pones y se reparan sus módulos más dañados.',
+    'Cuesta lo mismo que reparar tu nave, con el descuento de tu Taller. Si su nave ya no lo necesita, se te devuelve el dinero.',
+    'Se puede reparar aunque esté en misión. Le llega un aviso, y el chat de la alianza lo cuenta.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

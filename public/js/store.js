@@ -162,6 +162,8 @@ export function normShip(s){
     log:normLog(s?.log),
     books:normBooks(s?.books),
     updates:(Array.isArray(s?.updates)?s.updates:[]).filter(x=>typeof x==='string').slice(-100),
+    // reparaciones de aliados ya aplicadas (core/allyrepair.js): sus id, las últimas 50
+    allyRepairs:[...new Set(Array.isArray(s?.allyRepairs)?s.allyRepairs.filter(x=>Number.isInteger(x)&&x>0):[])].slice(-50),
     recentMissions:(Array.isArray(s?.recentMissions)?s.recentMissions:[]).filter(id=>typeof id==='string'&&MISSION_BY_ID[id]).slice(-RECENT_MAX)
   };
   sh.chronicle=Array.isArray(s?.chronicle)?normChronicle(s.chronicle):seedChronicle(sh);
@@ -283,7 +285,7 @@ export function normState(s){
   return st;
 }
 // contadores de la hoja de servicios que no se pueden deducir del historial (empiezan en 0 en partidas antiguas)
-export function normStats(x){ const d={missions:0,rounds:0,hires:0,urgentFails:0,tasksPast:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
+export function normStats(x){ const d={missions:0,rounds:0,hires:0,urgentFails:0,tasksPast:0,allyRepaired:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
 // Usa los valores de antes de las dificultades (tarea 10, hábito 5): solo corre
 // una vez, en partidas que aún no tenían méritos.
 export function retroXP(st){

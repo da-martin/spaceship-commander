@@ -74,17 +74,18 @@ self.addEventListener('fetch', e => {
 
 /* ---------- notificaciones push de la alianza ---------- */
 
-// El servidor manda {t: 'chat' | 'vote', title, body, url}. Los mensajes se
-// juntan en una sola notificación con la etiqueta 'alianza' («… · y 2 mensajes
-// más»); las votaciones van con la suya, para que un mensaje no las tape.
+// El servidor manda {t: 'chat' | 'vote' | 'repair', title, body, url}. Los mensajes
+// se juntan en una sola notificación con la etiqueta 'alianza' («… · y 2 mensajes
+// más»); las votaciones y las reparaciones de tu nave van con la suya, para que un
+// mensaje no las tape.
 // Siempre se enseña algo: Safari y Chrome lo exigen (userVisibleOnly).
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  const vote = d.t === 'vote', tag = vote ? 'alianza-voto' : 'alianza';
+  const vote = d.t === 'vote', own = vote || d.t === 'repair', tag = vote ? 'alianza-voto' : d.t === 'repair' ? 'alianza-reparacion' : 'alianza';
   e.waitUntil((async () => {
     let n = 1, body = d.body || 'Novedades en tu alianza';
-    if (!vote) {
+    if (!own) {
       const [prev] = await self.registration.getNotifications({ tag }).catch(() => []);
       if (prev) n = (prev.data?.n || 1) + 1;
       if (n > 1) body += ` · y ${n - 1} ${n === 2 ? 'mensaje' : 'mensajes'} más`;

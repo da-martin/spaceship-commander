@@ -17,7 +17,7 @@ test('sin sesión no hay alianza', async () => {
 
 test('crear: quien la crea es el fundador y único miembro', async () => {
   const ana = player('Ana');
-  assert.deepEqual(await ana.get(), { status: 200, alliance: null, invites: [] });
+  assert.deepEqual(await ana.get(), { status: 200, alliance: null, invites: [], repairs: [] });
   const r = await ana.post('', { name: '  Los   Valientes ' });
   assert.equal(r.status, 201);
   assert.equal(r.alliance.name, 'Los Valientes');
@@ -370,4 +370,87 @@ test('hitos: datos inválidos o sin alianza', async () => {
     assert.equal((await ana.post('/event', bad)).error, 'bad_request', JSON.stringify(bad));
   assert.equal((await luis.post('/event', { kind: 'rank', rank: 2 })).error, 'no_alliance');
   assert.deepEqual((await ana.get('/messages')).messages, []);
+});
+
+/* ---------- reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5) ---------- */
+
+const damaged = (mods) => ({ ship: { name: 'Estrella', hull: 'faro', system: 'madre', scene: 'home', berths: 2, mods } });
+
+test('shipMissing: lo que falta a los módulos construidos según la tarjeta', async () => {
+  const { shipMissing } = await import('../src/alliance.js');
+  assert.equal(shipMissing(JSON.stringify(damaged({ engines: [2, 60], bridge: [1, 95], cargo: [0, 10] }).ship)), 45);
+  assert.equal(shipMissing(null), 0);
+  assert.equal(shipMissing('{roto'), 0);
+});
+
+test('reparar: queda pendiente para quien la recibe, con un aviso en el chat', async () => {
+  const ana = player('Ana'), luis = player('Luis');
+  await allianceOf(ana, luis);
+  await luis.post('/ship', damaged({ engines: [2, 60], bridge: [1, 90] }));   // le faltan 50
+  const r = await ana.post('/repair', { to: luis.id, pts: 30 });
+  assert.equal(r.status, 200);
+  assert.equal(r.repaired, 30);
+  assert.deepEqual(r.repairs, []);   // la foto es la de quien repara
+  const mine = await luis.get();
+  assert.deepEqual(mine.repairs.map((x) => [x.fromName, x.pts]), [['Ana', 30]]);
+  const { messages } = await luis.get('/messages');
+  const m = messages.find((x) => x.kind === 'repair');
+  assert.equal(m.userId, ana.id);
+  assert.deepEqual(JSON.parse(m.body), { to: 'Luis', pts: 30 });
+});
+
+test('reparar: como mucho lo que le falta, contando lo que ya tiene pendiente', async () => {
+  const ana = player('Ana'), luis = player('Luis'), eva = player('Eva');
+  await allianceOf(ana, luis, eva);
+  await luis.post('/ship', damaged({ engines: [2, 60], bridge: [1, 90] }));
+  assert.equal((await ana.post('/repair', { to: luis.id, pts: 30 })).repaired, 30);
+  assert.equal((await eva.post('/repair', { to: luis.id, pts: 40 })).repaired, 20);
+  const r = await ana.post('/repair', { to: luis.id, pts: 5 });
+  assert.deepEqual([r.status, r.error], [409, 'nothing_to_repair']);
+  // sin tarjeta publicada no hay nada que reparar
+  assert.equal((await luis.post('/repair', { to: eva.id, pts: 5 })).error, 'nothing_to_repair');
+});
+
+test('reparar: a otro miembro de tu alianza y con puntos enteros', async () => {
+  const ana = player('Ana'), luis = player('Luis'), eva = player('Eva');
+  await allianceOf(ana, luis);
+  assert.equal((await eva.post('/repair', { to: luis.id, pts: 5 })).error, 'no_alliance');
+  await eva.post('', { name: 'Otra alianza' });
+  await eva.post('/ship', damaged({ engines: [1, 10] }));
+  assert.equal((await ana.post('/repair', { to: eva.id, pts: 5 })).error, 'not_member');
+  for (const body of [{ to: ana.id, pts: 5 }, { to: luis.id, pts: 0 }, { to: luis.id, pts: 1.5 }, { to: luis.id, pts: 901 }, { to: luis.id }, { pts: 5 }])
+    assert.equal((await ana.post('/repair', body)).error, 'bad_request', JSON.stringify(body));
+});
+
+test('confirmar las aplicadas las borra; solo las tuyas', async () => {
+  const ana = player('Ana'), luis = player('Luis');
+  await allianceOf(ana, luis);
+  await luis.post('/ship', damaged({ engines: [2, 40] }));
+  await ana.post('/repair', { to: luis.id, pts: 10 });
+  await ana.post('/repair', { to: luis.id, pts: 15 });
+  const ids = (await luis.get()).repairs.map((x) => x.id);
+  assert.deepEqual(await ana.post('/repair/ack', { ids }), { status: 200, ok: true, n: 0 });
+  assert.deepEqual(await luis.post('/repair/ack', { ids: [ids[0], 'x', -1] }), { status: 200, ok: true, n: 1 });
+  assert.deepEqual((await luis.get()).repairs.map((x) => x.pts), [15]);
+  assert.equal((await luis.post('/repair/ack', { ids: [] })).error, 'bad_request');
+});
+
+test('lo pagado llega aunque quien lo recibe salga de la alianza', async () => {
+  const ana = player('Ana'), luis = player('Luis');
+  await allianceOf(ana, luis);
+  await luis.post('/ship', damaged({ engines: [2, 40] }));
+  await ana.post('/repair', { to: luis.id, pts: 10 });
+  await luis.post('/leave');
+  const r = await luis.get();
+  assert.equal(r.alliance, null);
+  assert.deepEqual(r.repairs.map((x) => [x.fromName, x.pts]), [['Ana', 10]]);
+});
+
+test('sin la migración 0013, la foto no trae reparaciones y reparar responde 503', async () => {
+  const s = server({}, ['0013']);
+  const ana = s.player('Ana'), luis = s.player('Luis');
+  await s.allianceOf(ana, luis);
+  assert.deepEqual((await ana.get()).repairs, []);
+  assert.equal((await ana.post('/repair', { to: luis.id, pts: 5 })).status, 503);
+  assert.equal((await luis.post('/repair/ack', { ids: [1] })).status, 503);
 });

@@ -91,7 +91,7 @@ test('todo lo que mueve ¢ se anota en el libro', () => {
   const files = (d) => readdirSync(new URL(d, root), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(d + e.name + '/') : e.name.endsWith('.js') ? [d + e.name] : []);
   const bad = [];
   for (const f of files('')) readFileSync(new URL(f, root), 'utf8').split('\n').forEach((l, i) => {
-    if (/\b(addW|subW)\('mc'/.test(l) && !/\b(earn|unearn|spend)\(/.test(l)) bad.push(`${f}:${i + 1}`);
+    if (/\b(addW|subW)\('mc'/.test(l) && !/\b(earn|unearn|spend|unspend)\(/.test(l)) bad.push(`${f}:${i + 1}`);
   });
   assert.deepEqual(bad, []);
 });

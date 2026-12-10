@@ -7,10 +7,13 @@
  * El porcentaje del día ya no se comparte (docs/plan-impactos-tramos.md, fase 4):
  * en su lugar la alianza ve la salud de la nave. Si el servidor aún guarda el
  * tuyo, se borra una vez. */
+import { applyAllyRepairs } from '../core/allyrepair.js';
 import { shipCard } from '../core/card.js';
-import { ally, postEvent, postProgress, postShip } from '../sync/alliance.js';
+import { ackRepairs, ally, postEvent, postProgress, postShip } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
-import { state } from '../store.js';
+import { save, state } from '../store.js';
+import { render } from '../ui/commander.js';
+import { toast } from '../ui/toast.js';
 
 const OUTKEY='spaceship-commander:ally-out';
 const OUT_MAX=20;
@@ -61,7 +64,7 @@ export function scheduleShare(){ if(!cloud.user) return; clearTimeout(timer); ti
 // Con la foto de la alianza recién cargada, o al volver la red. `onSync` lo
 // pone alliance-view: envía tus puntos del capítulo en grupo, si los hay.
 let onSync=()=>{};
-export function shareSync(){ flushEvents(); clearProgress(); syncShip(); onSync(); }
+export function shareSync(){ receiveRepairs(); flushEvents(); clearProgress(); syncShip(); onSync(); }
 
 /* ---------- la nave ---------- */
 // Se publica cuando cambia lo que se dibuja. El progreso del muelle va de 5 en 5 %.
@@ -79,3 +82,23 @@ async function syncShip(){
   if(shipAgain){ shipAgain=false; syncShip(); }
 }
 export function onShareSync(fn){ onSync=fn; }
+
+/* ---------- reparaciones de aliados (docs/plan-impactos-tramos.md, fase 5) ---------- */
+// Las que trae la foto se aplican a tu nave (una vez: core/allyrepair.js) y se confirman al
+// servidor, que las borra. Llegan estés o no en una alianza. Al guardar, tu tarjeta nueva
+// se publica y la alianza ve la nave reparada.
+let acking=false;
+async function receiveRepairs(){
+  const list=cloud.user&&ally.status==='ready'&&ally.data?.repairs;
+  if(!list?.length||acking) return;
+  const {ids,applied}=applyAllyRepairs(list);
+  if(applied.length){
+    save(); render();
+    toast(applied.length===1?`${applied[0].fromName} ha reparado tu nave`:'Tus aliados han reparado tu nave');
+  }
+  if(!ids.length) return;
+  acking=true;
+  const res=await ackRepairs(ids);
+  acking=false;
+  if(!res.error) ally.data.repairs=ally.data.repairs.filter(r=>!ids.includes(r.id));
+}
