@@ -47,7 +47,7 @@ test('una partida sin méritos los calcula con el historial', () => {
   const s = normState(legacy());
   // 1 tarea hecha × 10 + 4 días de hábito cumplidos × 5 (los negativos no cuentan)
   assert.equal(s.cmd.xp, 10 + 4 * 5);
-  assert.deepEqual(s.cmd.stats, { missions: 0, rounds: 0, hires: 0, tasksPast: 0 });
+  assert.deepEqual(s.cmd.stats, { missions: 0, rounds: 0, hires: 0, tasksPast: 0, allyRepaired: 0 });
 });
 
 test('acota números de la nave y del monedero', () => {
@@ -181,5 +181,5 @@ test('ya no hay urgentes: se quitan del tablón, la que está en curso pierde la
   const mid = normShip({ contract: { ...open, acceptedOn: '2026-11-13', acceptedAt: 1, progress: 0, bonusAt: 9e12 } }).contract;
   assert.equal(mid.bonusAt, undefined);
   assert.equal(mid.window, 4);
-  assert.deepEqual(normState({ cmd: { xp: 0, stats: { missions: 3, urgentFails: 2 } } }).cmd.stats, { missions: 3, rounds: 0, hires: 0, tasksPast: 0 });
+  assert.deepEqual(normState({ cmd: { xp: 0, stats: { missions: 3, urgentFails: 2 } } }).cmd.stats, { missions: 3, rounds: 0, hires: 0, tasksPast: 0, allyRepaired: 0 });
 });

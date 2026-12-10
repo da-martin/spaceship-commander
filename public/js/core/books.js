@@ -19,6 +19,7 @@ function put(side,cat,n,day){
 export const earn=(n,cat,day=todayStr())=>put('in',cat,n,day);
 export const unearn=(n,cat,day=todayStr())=>put('in',cat,-n,day);
 export const spend=(n,cat,day=todayStr())=>put('out',cat,n,day);
+export const unspend=(n,cat,day=todayStr())=>put('out',cat,-n,day);   // lo cobrado de más que se devuelve
 
 const sum=(o)=>Object.values(o||{}).reduce((a,n)=>a+n,0);
 export const dayIn=(day)=>sum(state.ship.books.days[day]?.in);

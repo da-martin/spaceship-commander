@@ -24,8 +24,13 @@
  * envía su total de puntos y `settle` da el capítulo por hecho al llegar a la
  * cuota. La historia es de la alianza (`alliances.story`).
  *
+ * Reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5): quien
+ * repara paga en su partida y aquí queda la reparación (`alliance_repairs`)
+ * hasta que la partida del otro la aplica y la confirma. La foto trae siempre
+ * las tuyas pendientes (`repairs`), estés o no en una alianza.
+ *
  * Notificaciones push (src/push.js): un mensaje escrito y una propuesta de
- * viaje o de capítulo avisan a los demás miembros. Se envían con
+ * viaje o de capítulo avisan a los demás miembros; una reparación, a quien la recibe. Se envían con
  * `ctx.waitUntil`: la respuesta no espera a los avisos.
  */
 
@@ -176,7 +181,7 @@ async function overview(env, user) {
     )
       .bind(...(trips ? [user.id, Date.now()] : [user.id]))
       .all();
-    return { alliance: null, invites: results };
+    return { alliance: null, invites: results, repairs: await myRepairs(env, user.id) };
   }
   const [members, invites, unread, open = { results: [] }, jump = { results: [] }, current = { results: [] }, last = { results: [] }] = await env.DB.batch([
     env.DB.prepare(
@@ -209,6 +214,7 @@ async function overview(env, user) {
       chapter: chapterOut(current.results[0]), mine: chapterOut(last.results[0]),
     },
     invites: [],
+    repairs: await myRepairs(env, user.id),
   };
 }
 
@@ -272,6 +278,8 @@ export async function alliance(request, env, user, url, ctx) {
   if (path === '/invite') return invite(request, env, user);
   if (path === '/invite/cancel') return cancelInvite(request, env, user);
   if (path === '/accept') return accept(request, env, user);
+  if (path === '/repair') return repair(request, env, user, ctx);
+  if (path === '/repair/ack') return ackRepairs(request, env, user);
   const travel = path.startsWith('/trip') || path.startsWith('/chapter');
   if (travel && !travelOn(env)) return fail('not_found', 404);
   if (travel && !(await tripsReady(env))) return fail('not_ready', 503);
@@ -867,6 +875,73 @@ async function setShip(request, env, user) {
     .run();
   if (!res.meta.changes) return fail('no_alliance', 409);
   return json({ ok: true });
+}
+
+/* ---------- reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5) ---------- */
+
+// ¿Está aplicada la migración 0013? Sin ella la foto no trae reparaciones y sus
+// rutas responden 503. Una vez lista, no se vuelve a mirar.
+const repairsOk = new WeakSet();
+async function repairsReady(env) {
+  if (repairsOk.has(env.DB)) return true;
+  try {
+    await env.DB.prepare('SELECT 1 FROM alliance_repairs LIMIT 0').all();
+  } catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  repairsOk.add(env.DB);
+  return true;
+}
+const REPAIR_MAX = 900;   // nueve módulos, de 0 a 100 cada uno
+const REPAIR_ACK_MAX = 100;
+// Lo que le falta a una nave según la última tarjeta que publicó: los puntos de
+// estado que faltan a sus módulos construidos. Sin tarjeta, nada.
+export function shipMissing(ship) {
+  const s = parseShip(ship);
+  if (!s?.mods || typeof s.mods !== 'object') return 0;
+  return Object.values(s.mods).reduce((n, m) => n + (Array.isArray(m) && m[0] > 0 && m[1] >= 0 && m[1] < 100 ? 100 - m[1] : 0), 0);
+}
+const myRepairs = async (env, userId) => (await repairsReady(env))
+  ? (await env.DB.prepare('SELECT id, from_name AS fromName, pts, created_at AS createdAt FROM alliance_repairs WHERE to_user = ? ORDER BY id').bind(userId).all()).results
+  : [];
+
+// {to, pts}: los puntos de estado que pagas en tu partida para la nave de otro
+// miembro. Se aceptan como mucho los que le faltan según su tarjeta, menos lo
+// que ya tiene pendiente; la respuesta es la foto con `repaired`, los aceptados,
+// y tu partida devuelve los ¢ de lo que no se aceptó.
+async function repair(request, env, user, ctx) {
+  if (!(await repairsReady(env))) return fail('not_ready', 503);
+  const body = await readBody(request);
+  const to = str(body?.to), pts = body?.pts;
+  if (!to || to === user.id || !(Number.isInteger(pts) && pts >= 1 && pts <= REPAIR_MAX)) return fail('bad_request');
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  const target = await env.DB.prepare(
+    `SELECT u.name, m.ship, (SELECT COALESCE(SUM(r.pts), 0) FROM alliance_repairs r WHERE r.to_user = m.user_id) AS pending
+       FROM alliance_members m JOIN users u ON u.id = m.user_id
+      WHERE m.user_id = ? AND m.alliance_id = ?`
+  ).bind(to, mine.id).first();
+  if (!target) return fail('not_member', 409);
+  const got = Math.min(pts, shipMissing(target.ship) - target.pending);
+  if (got < 1) return fail('nothing_to_repair', 409);
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO alliance_repairs (from_user, from_name, to_user, pts, created_at) VALUES (?, ?, ?, ?, ?)').bind(user.id, user.name, to, got, now),
+    notice(env, mine.id, 'repair', user.id, JSON.stringify({ to: target.name, pts: got })),
+  ]);
+  later(ctx, notifyAlliance(env, mine.id, user.id, { t: 'repair', body: clip(`${user.name} ha reparado tu nave: ${got} ${got === 1 ? 'punto' : 'puntos'} de estado`) }, now, to));
+  return json({ ...(await overview(env, user)), repaired: got });
+}
+
+// {ids}: las reparaciones que tu partida ya ha aplicado. Solo borra las tuyas.
+async function ackRepairs(request, env, user) {
+  if (!(await repairsReady(env))) return fail('not_ready', 503);
+  const body = await readBody(request);
+  const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.filter((x) => Number.isInteger(x) && x > 0))].slice(0, REPAIR_ACK_MAX) : [];
+  if (!ids.length) return fail('bad_request');
+  const res = await env.DB.prepare(`DELETE FROM alliance_repairs WHERE to_user = ? AND id IN (${ids.map(() => '?').join(', ')})`).bind(user.id, ...ids).run();
+  return json({ ok: true, n: res.meta.changes });
 }
 
 const RANK_MAX = 99;

@@ -2,10 +2,11 @@
 // lo que hace tu partida con la foto de la alianza.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_PTS } from '../public/js/config.js';
+import { HIT, STORY_PTS } from '../public/js/config.js';
 import { chapterPts, chapterWindow, followChapter, isFinale, leftAlliance, missionTotal, nextChapter, pointsToSend } from '../public/js/core/chapters.js';
 import { contractFrom } from '../public/js/core/missions.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
+import { nextStrike, strikeCount } from '../public/js/core/strikes.js';
 import { normShip } from '../public/js/store.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -182,4 +183,33 @@ test('un capítulo que salió antes del cambio (50 por cada uno) paga lo de ante
   const mc = s.wallet.mc;
   followChapter(snap({ quota: 100, status: 'done', story: { zeta: 1 }, doneAt: Date.now() }), 'me');
   assert.equal(s.wallet.mc - mc, 50 * 12);
+});
+
+// Impactos por tramos (docs/plan-impactos-tramos.md): van por la barra compartida, pero cada uno
+// recibe los de la cuota de una persona, seáis los que seáis y aporte quien aporte.
+test('en grupo, los impactos van con la barra de la alianza: 6 por capítulo para cada uno', () => {
+  const s = ready();
+  followChapter(snap({ quota: 120 }), 'me');
+  const c = s.ship.contract;
+  c.heavy = false;
+  assert.equal(c.strikes, 6);
+  assert.deepEqual(nextStrike(), { k: 0, n: 6, at: 10, left: 10 });
+  // lo que avanza la otra nave acerca la amenaza a la tuya
+  followChapter(snap({ quota: 120, crew: [['me', 0], ['u2', 12]] }), 'me');
+  assert.equal(c.hits, 1);
+  assert.equal(s.ship.modules.comms.cond, 100 - HIT.normal);
+  addEffort(18);   // 12 + 18 = 30: cruza 30
+  assert.equal(c.hits, 2);
+  // al terminar llegan los que falten, antes de cobrar
+  followChapter(snap({ quota: 120, status: 'done', doneAt: Date.now(), crew: [['me', 18], ['u2', 102]] }), 'me');
+  assert.equal(s.ship.contract, null);
+  assert.equal(s.ship.log.filter((e) => /^(Piratas|Lluvia|Radiación|Fallos|Saboteadores).*impacto/.test(e.title) || /^Escudo/.test(e.title)).length, 6);
+});
+
+test('el capítulo final trae 9 impactos y uno de antes sin `strikes`, los de una persona', () => {
+  const s = ready();
+  followChapter(snap({ n: ZETA.finale, quota: 180 }), 'me');
+  assert.equal(strikeCount(s.ship.contract), 9);
+  const { strikes, ...old } = s.ship.contract;
+  assert.equal(strikeCount({ ...old, crew: [{}, {}, {}] }), 6);   // 180 entre 3: 60 cada uno
 });

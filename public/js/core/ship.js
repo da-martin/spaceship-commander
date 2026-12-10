@@ -42,9 +42,12 @@ export function wear(x,n){
   const before=mod(k).cond; mod(k).cond=Math.max(0,before-n);
   return before>mod(k).cond?{k,n:before-mod(k).cond}:null;
 }
+// Completar cura solo el módulo del área de lo completado, si está construido. Sin área, o con
+// su módulo sin construir, no cura nada: los generales, que son los que golpea la amenaza, se
+// reparan en el astillero, con la Enfermería, Ingeniería, las paradas técnicas o los aliados
+// (docs/plan-impactos-tramos.md, fase 3).
 export function healFor(x,ef=1){
-  let k=areaModFor(x);
-  if(!k){ const g=builtGeneral(); if(!g.length) return null; k=g.reduce((a,b)=>mod(b).cond<mod(a).cond?b:a); }
+  const k=areaModFor(x); if(!k) return null;
   const before=mod(k).cond; mod(k).cond=Math.min(100,before+Math.round((HEAL+perk('medic'))*ef));
   return mod(k).cond>before?{k,n:mod(k).cond-before}:null;
 }

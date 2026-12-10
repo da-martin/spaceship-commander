@@ -20,6 +20,8 @@ import { returnHome } from './crew.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
+import { legCount } from './route.js';
+import { checkStrikes } from './strikes.js';
 import { addXP } from './rewards.js';
 import { herePrep } from './ship.js';
 import { hullSays } from './voice.js';
@@ -57,6 +59,9 @@ export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,
   const c=contractFrom(o,now);
   delete c.postedOn; delete c.expiresOn;
   c.crew=[];
+  // Los impactos van por la barra compartida, pero se cuentan por la cuota de una persona: cada uno
+  // recibe los mismos, seáis los que seáis (core/strikes.js, docs/plan-impactos-tramos.md).
+  if(c.shield) c.strikes=legCount(pts);
   return c;
 }
 
@@ -140,10 +145,12 @@ function follow(a,me){
   }
   const c=sh.contract; if(!isGroup(c)) return out;
   if(!ch||ch.id!==c.group||!mine||mine.left){ dropChapter('Ya no vas en el capítulo de la alianza.'); return 'gone'; }
-  if(ch.status==='done'){ finish(c,ch); return 'done'; }
   if(ch.status==='cancelled'){ dropChapter('Todos lo han abandonado: el capítulo se cancela.'); return 'cancel'; }
   const crew=crewOf(ch,me);
   if(c.quota!==ch.quota||JSON.stringify(crew)!==JSON.stringify(c.crew)){ c.quota=ch.quota; c.crew=crew; out=out||'quota'; }
+  // lo que han avanzado los demás también acerca la amenaza; al terminar llegan los que falten
+  checkStrikes(c);
+  if(ch.status==='done'){ finish(c,ch); return 'done'; }
   return out;
 }
 

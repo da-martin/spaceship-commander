@@ -1,13 +1,13 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, MODS, OFFER_TTL, REGEN, REP_DAYS, RES, SHIELD_GAP, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, WINDOW_MULT } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { addW, perk, subW } from './rewards.js';
-import { boardCap, cargoMult, here, herePrep, mod, signalRate, wear } from './ship.js';
+import { boardCap, cargoMult, here, herePrep, mod, signalRate } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { specMult } from './hulls.js';
-import { hullBlock, hullHit, hullSays } from './voice.js';
+import { hullSays } from './voice.js';
 import { finishRefit, isRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
@@ -98,22 +98,21 @@ export function rollTraits(diff){
   return out;
 }
 export const hasTrait=(c,k)=>!!c?.traits?.includes(k);
-// Moral alta (fase E): un rasgo adverso deja de contar hasta `suppress.until`. `at`: cuándo pasa lo que se mira.
-export const suppressed=(c,k,at=Date.now())=>c?.suppress?.trait===k&&at<c.suppress.until;
-export const traitOn=(c,k,at=Date.now())=>hasTrait(c,k)&&!suppressed(c,k,at);
-// Cuándo se hizo lo de `day`: ahora, o el inicio de ese día si llega del repaso de ayer.
-const whenOf=(day)=>day===todayStr()?Date.now():dayParse(day).getTime();
+// Moral alta (fase E): un rasgo adverso deja de contar hasta que tu avance llega a `suppress.until`
+// (un tramo más desde que se usa; docs/plan-impactos-tramos.md).
+export const suppressed=(c,k)=>c?.suppress?.trait===k&&(+c.progress||0)<c.suppress.until;
+export const traitOn=(c,k)=>hasTrait(c,k)&&!suppressed(c,k);
 const r2=(v)=>Math.round(v*100)/100;
 // Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff}) el día `day`.
 export function traitMult(c,src={},day=todayStr()){
   const kind=src.kind==='habit'?'habit':'task', diff=src.diff||'normal';
-  let m=1; const at=whenOf(day);
+  let m=1;
   for(const t of c?.traits||[]){
     if(t==='solar'&&(diff==='hard'||diff==='epic')) m*=1.5;
     else if(t==='window'&&!(c.daily?.[day]>0)) m*=WINDOW_MULT;
     else if(t==='habits') m*=kind==='habit'?1.5:0.5;
     else if(t==='errands') m*=kind==='task'?1.5:0.5;
-    else if(t==='armored'&&(diff==='micro'||diff==='easy')&&!suppressed(c,t,at)) m*=0.5;
+    else if(t==='armored'&&(diff==='micro'||diff==='easy')&&!suppressed(c,t)) m*=0.5;
   }
   return m;
 }
@@ -121,7 +120,7 @@ export function traitMult(c,src={},day=todayStr()){
 // lo que restó ({c,n}) para que deshacer la caída lo devuelva, o null.
 export function stormLoss(h,day=todayStr()){
   const c=state.ship.contract;
-  if(!traitOn(c,'storm',whenOf(day))||hasDeadline(c)||(c.acceptedOn||'')>day) return null;
+  if(!traitOn(c,'storm')||hasDeadline(c)||(c.acceptedOn||'')>day) return null;
   const n=Math.min(c.progress,effOf(h)); if(!(n>0)) return null;
   c.progress=r2(c.progress-n);
   return {c:c.id,n};
@@ -160,8 +159,8 @@ export function onAccepted(c){
 export function contractFrom(o,now=new Date()){
   const c={...o,reward:{...o.reward,mc:agedMc(o)},acceptedOn:todayStr(now),acceptedAt:now.getTime(),progress:0};
   if(!hasDeadline(o)){
-    // amenaza: el escudo empieza cargado y el primer impacto ya se sabe si será fuerte
-    if(THREATS[o.threat]) Object.assign(c,{shield:{armed:false,readyOn:c.acceptedOn},heavy:Math.random()<heavyP(c),hits:0,blocked:0});
+    // amenaza: el escudo empieza cargado y el primer impacto ya se sabe si será fuerte (core/strikes.js)
+    if(THREATS[o.threat]) Object.assign(c,{shield:{armed:false,wait:0},heavy:Math.random()<heavyP(c),hits:0,blocked:0,struck:0});
     if(c.traits?.length) c.daily={};   // puntos que contaron cada día: Ventana de lanzamiento y Regenerativo
     const route=newRoute(c); if(route) c.route=route;   // rutas por etapas (fase D)
     return c;
@@ -227,38 +226,25 @@ export function checkContractEnd(){
     lines:[`Plazo agotado con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha.`,...home]});
   return true;
 }
-// Amenaza (docs/plan-misiones.md, fase B): el impacto de la noche que cierra `day`.
-// El día en que se acepta no hay impacto. El daño es fijo, no depende del ritmo.
+// Amenaza (docs/plan-misiones.md, fase B): los impactos llegan a mitad de cada tramo
+// (core/strikes.js, docs/plan-impactos-tramos.md). El daño es fijo, no depende del ritmo.
 export const hitOf=(c,heavy=c.heavy)=>(HIT[c.diff]||HIT.normal)*(heavy?2:1);
-export const heavyP=(c,at=Date.now())=>traitOn(c,'artillery',at)?HEAVY_P_ART:HEAVY_P;
+export const heavyP=(c)=>traitOn(c,'artillery')?HEAVY_P_ART:HEAVY_P;
+// La noche que cierra `day` en una misión sin plazo: ya no trae impacto, solo el Regenerativo
+// (un día entero sin avance hace retroceder la misión) y la limpieza de los días viejos.
+// El día en que se acepta no cuenta.
 export function missionNight(day){
   const c=state.ship.contract;
-  if(!c||!THREATS[c.threat]||!c.shield||hasDeadline(c)||day<=c.acceptedOn) return;
-  const T=THREATS[c.threat], heavy=!!c.heavy, sh=c.shield;
-  const at=dayParse(addDays(day,1)).getTime();   // la medianoche de esa noche, aunque se procese días después
-  c.heavy=Math.random()<heavyP(c,at);   // el siguiente se sortea ya, para poder avisar
-  // Regenerativo: un día sin avance, la misión retrocede (el escudo no lo para)
-  if(traitOn(c,'regen',at)&&!(c.daily?.[day]>0)&&c.progress>0){
+  if(!c||!hasQuota(c)||hasDeadline(c)||!c.daily||day<=c.acceptedOn) return;
+  if(traitOn(c,'regen')&&!(c.daily[day]>0)&&c.progress>0){
     const n=Math.min(c.progress,r2(c.quota*REGEN)); c.progress=r2(c.progress-n);
     logShip({kind:'mission',tone:'warn',title:`Regenerativo: la misión retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:['Un día entero sin avanzar.']});
   }
-  if(c.daily) for(const d of Object.keys(c.daily)) if(d<addDays(day,-7)) delete c.daily[d];   // solo hacen falta los últimos días
-  if(sh.armed){
-    sh.armed=false; sh.readyOn=addDays(day,SHIELD_GAP+1); c.blocked++;
-    logShip({kind:'mission',tone:'info',title:`Escudo: impacto${heavy?' fuerte':''} bloqueado`,
-      lines:[hullBlock(c.threat,T.blocks),`Vuelve a estar listo el ${fDate(sh.readyOn)}.`]});
-    return;
-  }
-  c.hits++;
-  const w=wear({},hitOf(c,heavy)), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
-  // Saqueadores: el impacto se lleva 1 material de la recompensa
-  const loot=traitOn(c,'looters',at)&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
-  if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; lines.push(`Los saqueadores se llevan 1 ${RES[k].sym} ${RES[k].name} de la recompensa.`); }
-  logShip({kind:'mission',tone:'warn',title:`${T.name}: impacto${heavy?' fuerte':''}${w?` en ${MODS[w.k].name} −${w.n} %`:''}`,lines});
+  for(const d of Object.keys(c.daily)) if(d<addDays(day,-7)) delete c.daily[d];   // solo hacen falta los últimos días
 }
-// El escudo bloquea el siguiente impacto. Tras bloquear, se recarga durante SHIELD_GAP impactos.
-// Desactivarlo no lo gasta.
-export const shieldReady=(c,day=todayStr())=>!!c?.shield&&!c.shield.armed&&day>=c.shield.readyOn;
+// El escudo bloquea el siguiente impacto. Tras bloquear, deja pasar SHIELD_GAP impactos
+// (`shield.wait` cuenta los que faltan). Desactivarlo no lo gasta.
+export const shieldReady=(c)=>!!c?.shield&&!c.shield.armed&&!(c.shield.wait>0);
 export function armShield(on=true){
   const c=state.ship.contract; if(!c?.shield) return false;
   if(on&&!shieldReady(c)) return false;

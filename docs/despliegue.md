@@ -384,6 +384,21 @@ público, va la URL de la web en lugar de un correo.
   concedido.
 - En local, pon las tres variables en `.dev.vars`.
 
+## Reparar la nave de un aliado
+
+Reparar la nave de otro miembro de la alianza (docs/plan-impactos-tramos.md,
+fase 5) necesita la migración `0013_alliance_repairs.sql`. Como el despliegue
+desde GitHub **no aplica migraciones**, hay que lanzarla a mano:
+
+```bash
+npm run db:remote
+```
+
+Mientras falte, la foto de la alianza trae `repairs: []` y las rutas
+`/api/alliance/repair*` responden `503 not_ready`: el botón Reparar avisa de
+que aún no está preparado y devuelve el dinero. Da igual desplegar antes o
+después de migrar.
+
 ## Límites conocidos
 
 1. **El progreso es falsificable.** Cualquiera puede editar `localStorage` o

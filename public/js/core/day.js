@@ -49,7 +49,7 @@ export function processDays(){
   for(;day<t;day=addDays(day,1)){ decayDay(day,miss); selfHeal(); nights.push(day); }   // la Enfermería recupera algo cada día
   sh.lastTick=y;
   logWear(before,miss);
-  for(const d of nights) missionNight(d);   // impactos de la amenaza: aparte, no son desgaste por hábitos ni tareas
+  for(const d of nights) missionNight(d);   // el Regenerativo de las misiones (los impactos van por tramos: core/strikes.js)
   missionCrewXp(sh.contract);   // experiencia de la tripulación por los días de misión cumplidos
   if(!checkContractEnd()) tickBoard();   // si vence, ya avanza la señal tras dañar la reputación
   // tripulación: sueldos semanales automáticos; el tablón de candidatos se renueva cada domingo

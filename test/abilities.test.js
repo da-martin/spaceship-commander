@@ -58,21 +58,26 @@ test('Reparación de emergencia: +15 % al módulo más dañado y recarga según 
   const r = useAbility('engineer');
   assert.ok(r);
   assert.deepEqual([s.ship.modules.engines.cond, s.ship.modules.cargo.cond], [65, 80]);
-  assert.equal(s.ship.contract.cd.engineer, Date.now() + 60 * H);
-  assert.equal(stateOf('engineer').state, 'cooldown');
+  assert.equal(s.ship.contract.cd.engineer, 25);   // con 25 puntos de avance vuelve a estar lista
+  assert.deepEqual([stateOf('engineer').state, stateOf('engineer').left], ['cooldown', 25]);
   assert.ok(s.ship.log.some((e) => e.title === 'Ana engineer usa Reparación de emergencia'));
   assert.equal(useAbility('engineer'), null);
-  clock('2026-11-16T22:00:00');   // 60 h después
+  clock('2026-11-20T10:00:00');   // el tiempo ya no la recarga
+  assert.equal(stateOf('engineer').state, 'cooldown');
+  s.ship.contract.progress = 24.5;
+  assert.deepEqual([stateOf('engineer').state, stateOf('engineer').left], ['cooldown', 0.5]);
+  s.ship.contract.progress = 25;
   assert.equal(stateOf('engineer').state, 'ready');
 });
 
-test('las recargas: 72, 60, 48 y 36 h según el nivel', () => {
-  for (const [lv, h] of [[1, 72], [2, 60], [3, 48], [4, 36]]) {
+test('las recargas: 30, 25, 20 y 15 puntos de avance según el nivel, desde lo que llevas', () => {
+  for (const [lv, pts] of [[1, 30], [2, 25], [3, 20], [4, 15]]) {
     const s = fresh({ modules: { engines: { lv: 1, cond: 10 } } });
     s.ship.contract = accept();
+    s.ship.contract.progress = 7;
     s.ship.crew = [member('engineer', { lv, xp: CREW_LV[lv - 1].xp })];
     useAbility('engineer');
-    assert.equal(s.ship.contract.cd.engineer, Date.now() + h * H, `nivel ${lv}`);
+    assert.equal(s.ship.contract.cd.engineer, 7 + pts, `nivel ${lv}`);
   }
 });
 
@@ -106,11 +111,11 @@ test('Refuerzo del escudo: lo deja listo, una vez por misión', () => {
   const s = fresh();
   s.ship.contract = accept();
   s.ship.crew = [member('medic')];
-  s.ship.contract.shield.readyOn = '2026-11-17';
+  s.ship.contract.shield.wait = 2;
   assert.ok(useAbility('medic'));
-  assert.equal(s.ship.contract.shield.readyOn, '2026-11-14');
+  assert.equal(s.ship.contract.shield.wait, 0);
   assert.deepEqual(s.ship.contract.used, ['medic']);
-  s.ship.contract.shield.readyOn = '2026-11-17';
+  s.ship.contract.shield.wait = 2;
   assert.equal(stateOf('medic').state, 'used');
   assert.equal(useAbility('medic'), null);
 });
@@ -121,7 +126,7 @@ test('Maniobra evasiva: el próximo impacto fuerte pasa a normal', () => {
   s.ship.crew = [member('pilot')];
   assert.ok(useAbility('pilot'));
   assert.equal(s.ship.contract.heavy, false);
-  assert.equal(s.ship.contract.cd.pilot, Date.now() + 72 * H);
+  assert.equal(s.ship.contract.cd.pilot, 30);
 });
 
 test('Rumbo alternativo: +3 puntos de avance, sin tocar la cuota ni la recompensa', () => {
@@ -204,7 +209,7 @@ test('Doble turno con la Ventana de lanzamiento: ×4', () => {
   assert.equal(s.ship.contract.progress, 4);
 });
 
-test('Moral alta: con dos rasgos adversos hay que elegir; Blindado deja de contar 24 h', () => {
+test('Moral alta: con dos rasgos adversos hay que elegir; Blindado deja de contar un tramo', () => {
   const s = fresh();
   s.ship.contract = accept({ traits: ['armored', 'regen'] });
   s.ship.crew = [member('instructor')];
@@ -213,22 +218,25 @@ test('Moral alta: con dos rasgos adversos hay que elegir; Blindado deja de conta
   assert.equal(c.cd, undefined);
   assert.equal(traitMult(c, easy), 0.5);
   assert.ok(useAbility('instructor', 'armored'));
-  assert.deepEqual(c.suppress, { trait: 'armored', until: Date.now() + 24 * H });
+  assert.deepEqual(c.suppress, { trait: 'armored', until: 10 });   // 10 puntos de avance desde 0
   assert.equal(traitMult(c, easy), 1);
-  clock('2026-11-15T10:00:01');
-  assert.equal(traitMult(c, easy, '2026-11-15'), 0.5);
+  clock('2026-11-18T10:00:00');   // el tiempo no la gasta
+  assert.equal(traitMult(c, easy, '2026-11-18'), 1);
+  c.progress = 10;
+  assert.equal(traitMult(c, easy, '2026-11-18'), 0.5);
 });
 
-test('Moral alta: Regenerativo mira la medianoche de esa noche, aunque se procese después', () => {
+test('Moral alta: el Regenerativo no retrocede mientras dura', () => {
   const s = fresh();
   s.ship.contract = { ...accept({ traits: ['regen'] }), acceptedOn: '2026-11-12' };
   s.ship.crew = [member('instructor')];
   const c = s.ship.contract; c.progress = 10;
-  assert.ok(useAbility('instructor'));   // hasta el 15 a las 10:00
-  clock('2026-11-17T09:00:00');
-  missionNight('2026-11-14');   // medianoche del 15: anulado
+  assert.ok(useAbility('instructor'));   // hasta llevar 20
+  missionNight('2026-11-14');
+  missionNight('2026-11-15');
   assert.equal(c.progress, 10);
-  missionNight('2026-11-15');   // medianoche del 16: ya no
+  c.suppress.until = 10;   // ya gastada
+  missionNight('2026-11-16');
   assert.equal(c.progress, 7);
 });
 
@@ -350,16 +358,20 @@ test(`cada uso da ${ABILITY_XP} XP a quien la usa, con el aviso de ascenso`, () 
   assert.ok(s.ship.log.some((e) => e.title === 'Tripulante listo para ascender'));
 });
 
-test('normShip: basura en las habilidades, recargas a un año vista y misiones de antes', () => {
+test('normShip: basura en las habilidades, recargas de antes (en horas) y misiones de antes', () => {
   fresh();
-  const now = Date.now(), c = accept({ traits: ['armored'] });
-  const sh = normShip({ contract: { ...c, cd: { engineer: now + 365 * 864e5, pilot: 'x', foo: now + H, medic: now + H, quarter: now - 1 },
-    used: ['medic', 'engineer', 'zzz', 'medic'], boost: 'sí', suppress: { trait: 'armored', until: now + 9e9 } } });
-  assert.deepEqual(sh.contract.cd, { engineer: now + 72 * H });
+  const now = Date.now(), c = { ...accept({ traits: ['armored'] }), progress: 12 };
+  const sh = normShip({ contract: { ...c, cd: { engineer: 30, pilot: 'x', foo: 20, medic: 20, quarter: 12, instructor: 43 },
+    used: ['medic', 'engineer', 'zzz', 'medic'], boost: 'sí', suppress: { trait: 'armored', until: 20 } } });
+  // la recarga ya cumplida (12) y la que pasa de la más larga (12 + 30 < 43) se descartan
+  assert.deepEqual(sh.contract.cd, { engineer: 30 });
   assert.deepEqual(sh.contract.used, ['medic']);
   assert.equal(sh.contract.boost, undefined);
-  assert.deepEqual(sh.contract.suppress, { trait: 'armored', until: now + 24 * H });
-  const bad = normShip({ contract: { ...c, suppress: { trait: 'solar', until: now + H } } });
+  assert.deepEqual(sh.contract.suppress, { trait: 'armored', until: 20 });
+  // las de antes, que eran horas (una fecha en milisegundos), quedan listas
+  const was = normShip({ contract: { ...c, cd: { engineer: now + H }, suppress: { trait: 'armored', until: now + H } } }).contract;
+  assert.deepEqual([was.cd, was.suppress], [undefined, undefined]);
+  const bad = normShip({ contract: { ...c, suppress: { trait: 'solar', until: 20 } } });
   assert.equal(bad.contract.suppress, undefined);
   const adv = normShip({ contract: { ...c, advance: { mc: 108, due: 130 } }, board: { debt: 80.7 } });
   assert.deepEqual(adv.contract.advance, { mc: 108, due: 130 });

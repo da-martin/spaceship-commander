@@ -121,7 +121,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 
 ### Recarga
 
-- **Enfriamiento**: en horas reales desde que se usa. El nivel de quien la usa lo acorta: Aprendiz 72 h, Veterano 60 h, Oficial 48 h, Élite 36 h. Se guarda por rol, así que despedir a alguien y contratar a otro del mismo rol no la recarga.
+- **Enfriamiento**: en horas reales desde que se usa. El nivel de quien la usa lo acorta: Aprendiz 72 h, Veterano 60 h, Oficial 48 h, Élite 36 h. Desde [plan-impactos-tramos.md](plan-impactos-tramos.md) se recarga con tu avance en la misión: 30, 25, 20 y 15 puntos. Se guarda por rol, así que despedir a alguien y contratar a otro del mismo rol no la recarga.
 - **1 por misión**: se gasta hasta la misión siguiente.
 - Todo se guarda en el contrato: al terminar la misión, todo vuelve a estar listo para la siguiente.
 - Usar una habilidad da **5 XP** a quien la usa (`ABILITY_XP`, con `gainCrewXp`, que ya avisa si puede ascender).

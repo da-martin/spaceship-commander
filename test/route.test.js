@@ -102,7 +102,7 @@ test('el yacimiento da sus materiales al completarse, una sola vez aunque se des
 
 test('la parada técnica alarga el tramo, repara el módulo más dañado y recarga el escudo', () => {
   const s = fresh({ modules: { comms: { lv: 1, cond: 50 }, bridge: { lv: 1, cond: 80 } } });
-  s.ship.contract = { ...accept(), shield: { armed: false, readyOn: '2026-11-20' } };
+  s.ship.contract = { ...accept(), shield: { armed: false, wait: 2 }, struck: 3 };   // sin impactos: solo cuenta la reparación
   go(10);
   s.ship.contract.route.pick = ['direct', 'station', 'short'];
   pickLeg('station');
@@ -110,7 +110,7 @@ test('la parada técnica alarga el tramo, repara el módulo más dañado y recar
   go(10); assert.equal(s.ship.modules.comms.cond, 50);   // aún no ha terminado
   go(2);
   assert.equal(s.ship.modules.comms.cond, 55);
-  assert.equal(s.ship.contract.shield.readyOn, '2026-11-14');
+  assert.equal(s.ship.contract.shield.wait, 0);
 });
 
 test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos puntos de ruta', () => {

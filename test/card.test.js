@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODS } from '../public/js/config.js';
-import { cleanCard, sceneOf, shipCard } from '../public/js/core/card.js';
+import { cardHealth, cleanCard, sceneOf, shipCard } from '../public/js/core/card.js';
 import { startRefit } from '../public/js/core/refit.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
@@ -58,4 +58,16 @@ test('la de otro miembro se limpia antes de dibujarla', () => {
   assert.equal(cleanCard({ hull: 'faro', system: 'madre', scene: 'refit', refit: { from: 'x', to: 'y' } }).scene, 'home');
   assert.deepEqual(cleanCard({ hull: 'faro', system: 'madre', scene: 'refit', refit: { from: 'faro', to: 'arca', back: 1, p: 7, was: -1 } }).refit,
     { from: 'faro', to: 'arca', back: true, p: 1, was: 0 });
+});
+
+// La salud que ve la alianza (docs/plan-impactos-tramos.md, fase 4).
+test('la salud: el estado medio de los módulos construidos, y cada uno', () => {
+  fresh({ modules: { comms: { lv: 2, cond: 50 }, engines: { lv: 1, cond: 81 }, health: { lv: 1, cond: 100 }, cargo: { lv: 0, cond: 10 } } });
+  const h = cardHealth(shipCard());
+  assert.equal(h.pct, 77);   // (81 + 50 + 100) / 3: la Bodega sin construir no cuenta
+  assert.deepEqual(h.mods, [{ k: 'engines', lv: 1, cond: 81 }, { k: 'comms', lv: 2, cond: 50 }, { k: 'health', lv: 1, cond: 100 }]);
+  fresh();
+  assert.equal(cardHealth(shipCard()), null);   // sin nada construido no hay salud que enseñar
+  assert.equal(cardHealth(cleanCard({ scene: 'home', mods: { bridge: [3, 40] } })).pct, 40);
+  assert.equal(cardHealth(null), null);
 });
