@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, REPAIR_MC, RANKS } from '../public/js/config.js';
+import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, REPAIR_MC, RANKS, SELL_RATE } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, untapNeg, addXP, wageOf } from '../public/js/core/rewards.js';
 import { modCost, repairCost, priceOf, sellOf, buyPrice, priceHistory, priceStats } from '../public/js/core/shipyard.js';
 import { on } from '../public/js/core/events.js';
@@ -150,7 +150,8 @@ test('mercado: precios fijos para cada día y material, entre 15 y 40 ¢', () =>
     const p = priceOf(k, '2026-11-14');
     assert.equal(p, priceOf(k, '2026-11-14'));
     assert.ok(p >= 15 && p <= 40, `${k} ${p}`);
-    assert.equal(sellOf(k), Math.floor(priceOf(k) * 0.6));
+    assert.equal(sellOf(k), Math.floor(priceOf(k) * SELL_RATE));
+    assert.equal(sellOf(k), Math.floor(priceOf(k) * 0.5));   // al 50 % desde la barra de material
     assert.equal(buyPrice(k), priceOf(k));   // sin comerciante a bordo
   }
 });

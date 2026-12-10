@@ -215,6 +215,9 @@ export const effOf = (x) => x?.kind==='acc' ? EFFORT.easy : (EFFORT[x?.diff]||1)
 export const payRound = (v,ef) => ef<1 ? Math.floor(v+1e-9) : Math.round(v);
 // Tramos de esfuerzo diario (docs/plan-tramos-material.md): cada TIER_PTS puntos
 // marcados en un día, lo siguiente vale TIER_STEP menos, sin bajar de TIER_MIN.
+// Lo que se paga al vender material en el Mercado, sobre el precio del día. Era 0,6:
+// con la barra de material, lo difícil y lo épico dan más material (docs/plan-tramos-material.md).
+export const SELL_RATE = 0.5;
 export const TIER_PTS = 10, TIER_STEP = 0.2, TIER_MIN = 0.2, MARKED_DAYS = 7;
 
 /* ---------- libro de cuentas: ¢ que entran y salen cada día (state.ship.books) ---------- */
@@ -412,6 +415,7 @@ export const UPDATES = [
     'El esfuerzo de cada día se cuenta por tramos de 10 puntos. Los primeros 10 valen entero; cada tramo siguiente vale un 20 % menos, hasta un 20 %. Afecta a los ¢, los méritos, las reparaciones, el avance de la misión y el material.',
     'El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.',
     'Prospección ya no da material extra al azar: llena más la barra.',
+    'El Mercado paga el material al 50 % de su precio, antes al 60 %.',
     'Marcar, las rachas y el desgaste no cambian.',
   ]},
 ];

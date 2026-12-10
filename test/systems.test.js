@@ -2,7 +2,7 @@
 // y su ficha decide mercado, astillero, tablón y candidatos.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { MATS, MISSION_BY_ID, MOD_MC, MODS, REPAIR_MC, ROLES, TRAVEL_ON } from '../public/js/config.js';
+import { MATS, MISSION_BY_ID, MOD_MC, MODS, REPAIR_MC, ROLES, TRAVEL_ON, SELL_RATE } from '../public/js/config.js';
 import { genCandidates } from '../public/js/core/crew.js';
 import { docked, genOpenOffer, missionStory, pickMission } from '../public/js/core/missions.js';
 import { here, herePrep } from '../public/js/core/ship.js';
@@ -66,7 +66,7 @@ test('el mercado multiplica el precio del día; con ×0 no se comercia', () => {
   travel(s);
   assert.equal(priceOf('ecos', '2026-11-14'), base.ecos);   // sin multiplicador: ×1
   assert.ok(Math.abs(priceOf('bio', '2026-11-14') - base.bio * 2) <= 1);   // se redondea una vez
-  assert.equal(sellOf('bio'), Math.floor(priceOf('bio') * 0.6));
+  assert.equal(sellOf('bio'), Math.floor(priceOf('bio') * SELL_RATE));
   assert.equal(buyPrice('bio'), priceOf('bio'));
   assert.equal(onSale('ale'), false);
   assert.equal(onSale('bio'), true);

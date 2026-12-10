@@ -199,8 +199,8 @@ Este va antes del reactor porque los dos tocan cómo se paga lo marcado (`core/r
 2. **El tramo se calcula con lo marcado cada día**, no con lo liberado.
 3. **Material por barra de área**, con el valor rebajado.
 4. **Prospección llena más la barra**, sin azar.
+5. **El material se vende al 50 % del precio** (`SELL_RATE`, antes al 60 %), porque las tareas difíciles y épicas dan más material.
 
 ## Por decidir
 
 - **La línea de «Hoy» en Commander:** si a quien no usa la nave le molesta, se puede mostrar solo a partir de 10 puntos.
-- **Precio de mercado:** las tareas difíciles y épicas dan más material. Si el material sobra, se puede bajar el precio de venta (`sellOf`, ahora al 60 %).
