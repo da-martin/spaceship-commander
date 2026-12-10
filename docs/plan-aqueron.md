@@ -79,16 +79,39 @@ No se vota: cada jugador elige lo que haría, y gana el grupo que antes lo consi
    - Si gana sellar, quien iba a abrir: «Estabais a mitad del río cuando las voces se apagaron de golpe, todas a la vez. La radio se quedó en silencio y el polvo dejó de moverse bajo la nave. Alguien había llegado antes.»
    - Si gana abrir, quien iba a sellar: «Quedaban monedas en la barca cuando las naves de la orilla encendieron sus luces, una tras otra. El Barquero dejó de remar y no dijo nada. Cuando volvisteis a mirar, la barca estaba vacía.»
 5. **El aviso.** En el chat de la alianza sale un hito con el final y quiénes lo consiguieron, por ejemplo «Ana y Bea han sellado Aquerón». Todos los miembros, también quien no fue o perdió, reciben en la bitácora el texto completo del final que ganó.
-6. **La historia de la alianza guarda qué final ganó**, además del capítulo. De momento solo cambia el texto; guardarlo permite que más adelante cada final cambie algo en el juego.
+6. **La historia de la alianza guarda qué final ganó**, además del capítulo. De él dependen la tarjeta de la señal, la llegada a Aquerón y el evento de ruta de cada final (ver «Lo que cambia cada final»).
 
 **En el código** es la parte más grande que queda:
 - El servidor admite hoy un solo capítulo en curso por alianza (`chapterOn` en `src/alliance.js`). Hay que permitir los dos del final a la vez, que el primero en terminar cancele el otro y guardar el final en la historia de la alianza (probablemente una migración).
 - La elección es una pantalla nueva: hoy los capítulos se votan sí o no, y aquí se elige entre sellar, abrir o no ir.
 - Cada jugador va en un solo grupo, así que su capítulo en curso (`mine`) sigue siendo uno.
 
-**Decidido:** de momento, cada final cambia solo el texto: su relato y su última línea.
+### Lo que cambia cada final
 
-**Pendiente:** si cada final cambia algo más en el juego (el sistema, el tablón, un casco).
+Además de su relato y su última línea, cada final deja dos huellas. Ninguno es claramente mejor: abrir trae ayuda y peligro; sellar es más tranquilo, pero mantenerlo cerrado cuesta. Las ve toda la alianza, también quien no fue o perdió la carrera: se vive con lo que eligieron otros.
+
+**1. Aquerón cambia.**
+
+| | Sellado | Abierto |
+|---|---|---|
+| Tarjeta de la señal en Madre | Coordenadas fijas, sin cifras que cambien cada día. «La señal se apagó. Nadie en el puerto la ha vuelto a oír.» | Coordenadas completas, que siguen cambiando cada día. «La señal ya no susurra: llama.» |
+| Llegada al sistema | El río inmóvil, la radio muda, el polvo quieto bajo la nave. | Las naves de la orilla con las luces encendidas; la barca, vacía y amarrada. |
+
+Se puede seguir saltando a Aquerón con cualquiera de los dos finales.
+
+**2. Un evento de ruta en todo el juego.** Uno por final, en el catálogo de eventos de los puntos de ruta (`route-events.js`). Solo sale en las alianzas con ese final, en cualquier sistema, y mucho menos que los demás para que sorprenda: por ejemplo, con la mitad de probabilidad y como mucho una vez por misión (por decidir).
+
+- **Abierto: «Una nave de la orilla».** Una nave sin luces aparece en el radar y se coloca a vuestro lado.
+  - *Seguirla*: acorta el tramo, pero a veces daña un módulo.
+  - *Contestar a su llamada* (el cuaderno decía «No contestéis»): una apuesta; bien, materiales; mal, daño y algún tripulante tocado.
+  - *No contestar*: se aleja despacio, y la seguís viendo en el radar mucho rato.
+- **Sellado: «Grietas en el silencio».** La radio capta un susurro muy débil, como algo que empuja desde el otro lado.
+  - *Reforzar el sello*: cuesta ¢ o alarga el tramo, y da algo de XP a la tripulación.
+  - *Ignorarlo*: sin efecto, solo una frase inquietante en la bitácora.
+
+**Descartado:** un casco distinto para cada final y misiones nuevas en el tablón de Aquerón según el final.
+
+**En el código:** el cliente necesita saber qué final tiene la alianza (viene con su historia), y los eventos de ruta, una condición nueva que los limite a ese final, como la que ya existe para las misiones con amenaza (`needs`).
 
 ## La ficha del sistema
 
@@ -124,4 +147,4 @@ Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); A
 1. **Las cuatro pistas** como epílogos de cada historia. Hecho.
 2. **La señal que se descubre**: la tarjeta con las cuatro etapas y sus entradas de bitácora. Hecho.
 3. **El sistema**: ficha, catálogo y los ocho capítulos, y el salto con cuatro pistas (cliente y servidor).
-4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos y el final guardado en la historia de la alianza.
+4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos el final guardado en la historia de la alianza, y lo que cambia cada final (la tarjeta, la llegada y su evento de ruta).
