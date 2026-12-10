@@ -19,7 +19,6 @@ export function paintSettings(){
   document.getElementById('setProjects').setAttribute('aria-checked',String(state.settings.showProjects));
   document.getElementById('setEvents').setAttribute('aria-checked',String(state.settings.showEvents));
   document.getElementById('setBadgeEvents').setAttribute('aria-checked',String(state.settings.badgeEvents));
-  document.getElementById('setAllyProgress').setAttribute('aria-checked',String(state.settings.allyProgress));
   document.getElementById('setAllyEvents').setAttribute('aria-checked',String(state.settings.allyEvents));
   document.getElementById('setVR').setAttribute('aria-checked',String(state.settings.showVR));
   document.getElementById('setBooks').setAttribute('aria-checked',String(state.settings.showLedger));
@@ -75,8 +74,6 @@ export function init(){
   document.getElementById('setProjects').onclick=()=>{ state.settings.showProjects=!state.settings.showProjects; save(); render(); paintSettings(); };
   document.getElementById('setEvents').onclick=()=>{ state.settings.showEvents=!state.settings.showEvents; save(); render(); paintSettings(); };
   document.getElementById('setBadgeEvents').onclick=()=>{ state.settings.badgeEvents=!state.settings.badgeEvents; save(); render(); paintSettings(); };
-  // save() avisa a alliance-share: al apagar el progreso se borra del servidor.
-  document.getElementById('setAllyProgress').onclick=()=>{ state.settings.allyProgress=!state.settings.allyProgress; save(); paintSettings(); };
   document.getElementById('setAreas').onclick=openAreas;
   document.getElementById('areasClose').onclick=closeAreas;
   document.getElementById('areasCancel').onclick=closeAreas;

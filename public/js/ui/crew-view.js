@@ -30,7 +30,7 @@ function crewXp(m){
     </div>`;
 }
 // Su habilidad en las misiones sin plazo (fase E), para saberla antes de contratar.
-const abilityLine=(m)=>{ const A=ABILITIES[m.role]; return A&&missionsUnlocked()?`<div class="mono text-[11px] text-slate-400 mt-1">En misión: ${A.name} · ${A.once?'1 por misión':`recarga ${ABILITY_CD[m.lv-1]} h`}</div>`:''; };
+const abilityLine=(m)=>{ const A=ABILITIES[m.role]; return A&&missionsUnlocked()?`<div class="mono text-[11px] text-slate-400 mt-1">En misión: ${A.name} · ${A.once?'1 por misión':`recarga ${ABILITY_CD[m.lv-1]} puntos de avance`}</div>`:''; };
 export const roleTile=(role)=>`<span class="w-10 h-10 shrink-0 rounded-lg grid place-items-center border border-cyan-800 bg-cyan-950/40 mono text-[11px] font-bold text-cyan-300" aria-hidden="true">${ROLES[role].code}</span>`;
 export function renderRank(){
   const xp=state.cmd.xp, i=rankIdx(), next=RANKS[i+1], base=RANKS[i][1], st=state.cmd.stats;

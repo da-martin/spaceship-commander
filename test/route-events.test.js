@@ -169,9 +169,9 @@ test('efectos: reparar, dañar, escudo e impacto', () => {
   assert.equal(before - total(), 5);
   s = withEvent('ambush', { c: { threat: 'pirates' } });
   s.ship.crew = [member('medic'), member('pilot')];
-  s.ship.contract.shield.readyOn = '2026-11-20';
+  s.ship.contract.shield.wait = 2;
   resolveEvent(1);
-  assert.equal(s.ship.contract.shield.readyOn, '2026-11-14');
+  assert.equal(s.ship.contract.shield.wait, 0);
   s = withEvent('ambush', { c: { threat: 'pirates' } });
   s.ship.crew = [member('pilot')];
   s.ship.contract.heavy = true;

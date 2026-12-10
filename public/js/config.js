@@ -76,8 +76,9 @@ export const SPEED_BONUS = 0.25;
 export const STORY_PTS = 50, STORY_WINDOW = 6;
 export const STORY_FINAL_PTS = 75, STORY_FINAL_WINDOW = 7;
 export const ENGINE_PUSH = 0.06;   // Motores: avance extra en misión por nivel efectivo
-// Amenazas de las misiones sin plazo (fase B): cada noche de misión, un impacto de daño fijo
-// (HIT, puntos de estado según la dificultad; ×2 si es fuerte) en un módulo general.
+// Amenazas de las misiones sin plazo (fase B; docs/plan-impactos-tramos.md): un impacto de daño
+// fijo a mitad de cada tramo (HIT, puntos de estado según la dificultad; ×2 si es fuerte) en un
+// módulo general. Cada misión recibe tantos impactos como tramos tiene, vaya rápida o lenta.
 // `bar`: lo que mide la barra de progreso; `hit`: la frase del impacto en la bitácora.
 // `hits`: frases del impacto, con {m} = el módulo dañado con su artículo; `blocks`: las del escudo.
 export const THREATS = {
@@ -128,9 +129,9 @@ export const THREATS = {
   ]},
 };
 export const threatFor = (topic) => Object.keys(THREATS).find(k=>THREATS[k].topics.includes(topic)) || 'radiation';
-export const HIT = {easy:4, normal:6, hard:8};
+export const HIT = {easy:6, normal:9, hard:12};   // antes 4/6/8 (docs/plan-impactos-tramos.md, fase 3)
 export const HEAVY_P = 0.3;     // probabilidad de que el siguiente impacto sea fuerte (se avisa antes)
-export const SHIELD_GAP = 2;    // tras bloquear, impactos que pasan antes de poder volver a usar el escudo
+export const SHIELD_GAP = 3;    // tras bloquear, impactos que pasan antes de poder volver a usar el escudo
 // Rasgos de las misiones sin plazo (fase C): cambian cuánto cuenta el esfuerzo PARA LA MISIÓN
 // (¢, méritos y material no cambian). `kind`: good (favorable), mid (neutro) o bad (adverso).
 export const TRAITS = {
@@ -164,20 +165,21 @@ export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5;
 // ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo.
 export const EVENT_P = 0.08, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95;
 // Habilidades de la tripulación (docs/plan-misiones-rutas.md, fase E): una por rol, solo en las
-// misiones sin plazo. `once`: 1 por misión; las demás se recargan en ABILITY_CD[nivel − 1] horas.
-// El nivel solo acorta la recarga: el efecto es el mismo con cualquier nivel.
+// misiones sin plazo. `once`: 1 por misión; las demás se recargan con ABILITY_CD[nivel − 1] puntos
+// de tu avance en la misión (10 = un tramo; docs/plan-impactos-tramos.md). El nivel solo acorta la
+// recarga: el efecto es el mismo con cualquier nivel.
 export const ABILITIES = {
   engineer:  {name:'Reparación de emergencia', desc:'+15 % de estado al módulo más dañado'},
   medic:     {name:'Refuerzo del escudo',      desc:'El escudo vuelve a estar listo ya', once:true},
   pilot:     {name:'Maniobra evasiva',         desc:'El próximo impacto fuerte pasa a normal'},
   navigator: {name:'Rumbo alternativo',        desc:'+3 puntos de avance en la misión', once:true},
   quarter:   {name:'Doble turno',              desc:'Lo próximo que completes cuenta ×2 para la misión'},
-  instructor:{name:'Moral alta',               desc:'Un rasgo adverso deja de contar durante 24 h'},
+  instructor:{name:'Moral alta',               desc:'Un rasgo adverso deja de contar durante un tramo (10 puntos de avance)'},
   prospector:{name:'Sondeo',                   desc:'+1 material a la recompensa', once:true},
   trader:    {name:'Anticipo',                 desc:'Cobras ya el 30 % de los ¢; al terminar se descuenta con un 20 % más', once:true},
 };
-export const ABILITY_CD = [72,60,48,36], ABILITY_XP = 5;
-export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_H = 24;
+export const ABILITY_CD = [30,25,20,15], ABILITY_XP = 5;
+export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_PTS = 10;
 // Anticipo (Comercio, docs/plan-anticipo.md): la parte de los ¢ de la recompensa base que se
 // adelanta y la comisión sobre lo adelantado que se descuenta al cobrar (en total, un 6 % menos).
 export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
@@ -397,6 +399,30 @@ export const UPDATES = [
     'Siguen moviéndose entre 15 y 40 ¢, con la misma media que antes. Lo que cambia es que ahora se puede ver venir una subida o una bajada.',
     'Cada material tiene en su tarjeta un gráfico con sus precios de los últimos 7, 14 o 30 días, y una etiqueta que dice si hoy está barato, normal o caro.',
     'Los precios de hoy han cambiado con este ajuste, así que pueden no coincidir con los que viste antes.',
+  ]},
+  {id:'missions-strikes-2026-12', kind:'mission', title:'Cambio en las misiones: impactos por tramos', lines:[
+    'La amenaza ya no golpea cada noche: golpea a mitad de cada tramo. Una misión corta recibe 2 impactos, una media 4 y una larga 6, vayas rápido o despacio.',
+    'En el panel de la misión ves a cuántos puntos está el próximo impacto y si será fuerte, para activar el escudo a tiempo.',
+    `El escudo bloquea un impacto y después deja pasar ${SHIELD_GAP} antes de poder usarlo otra vez.`,
+    `Las habilidades de la tripulación se recargan con tu avance en la misión, no con las horas: ${ABILITY_CD.join(', ')} puntos según el nivel (un tramo son 10). Moral alta anula el rasgo durante un tramo.`,
+    'En los capítulos en grupo los impactos van con la barra de la alianza: cada uno recibe los mismos, 5 por capítulo (8 en el final), aporte quien aporte.',
+    'Las misiones que ya tengas en marcha siguen con lo que llevan: el escudo y las habilidades quedan listos, y los impactos que ya quedaron atrás no se repiten.',
+  ]},
+  {id:'heal-areas-2026-12', kind:'wear', title:'Cambio en la nave: cada hábito cura su área', lines:[
+    'Completar un hábito o una tarea cura solo el módulo de su área: el Observatorio, el Salón, el Taller o la Enfermería, si los tienes construidos. Lo que no tiene área ya no cura.',
+    'Los módulos generales (Puente, Motores, Bodega, Antena y Camarotes) se reparan en su ficha, con ¢, y también con la Enfermería, la Reparación de emergencia de Ingeniería y las paradas técnicas.',
+    `Las amenazas golpean más fuerte: ${HIT.easy} %, ${HIT.normal} % o ${HIT.hard} % según la dificultad, el doble si el impacto es fuerte. El escudo y la tripulación cuentan más que nunca.`,
+    'Para que tus hábitos sigan cuidando la nave, ponles un área al editarlos.',
+  ]},
+  {id:'alliance-health-2026-12', kind:'travel', title:'Cambio en la alianza: la salud de cada nave', lines:[
+    'En la alianza ya no se ve el progreso del día de cada uno: se ve la salud de su nave, el estado medio de sus módulos construidos.',
+    'Toca la salud de una nave para ver cómo está cada módulo.',
+    'Desaparece el ajuste «Compartir mi progreso del día», y el porcentaje que estuviera guardado se borra.',
+  ]},
+  {id:'alliance-repair-2026-12', kind:'travel', title:'Novedad: repara la nave de un aliado', lines:[
+    'En la alianza, las naves dañadas de los demás tienen un botón Reparar. Eliges cuánto pones y se reparan sus módulos más dañados.',
+    'Cuesta lo mismo que reparar tu nave, con el descuento de tu Taller. Si su nave ya no lo necesita, se te devuelve el dinero.',
+    'Se puede reparar aunque esté en misión. Le llega un aviso, y el chat de la alianza lo cuenta.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

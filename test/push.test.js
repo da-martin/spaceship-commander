@@ -309,3 +309,20 @@ test('clip: una línea y como mucho 120 caracteres', () => {
   assert.equal([...long].length, 120);
   assert.ok(long.endsWith('…'));
 });
+
+test('reparar la nave de un aliado avisa solo a quien la recibe, con su propio topic', async () => {
+  const { player, allianceOf, flush } = await setup();
+  const ana = player('Ana'), luis = player('Luis'), eva = player('Eva');
+  await allianceOf(ana, luis, eva);
+  const [bAna, bLuis, bEva] = await Promise.all([browser(), browser(), browser()]);
+  for (const [p, b] of [[ana, bAna], [luis, bLuis], [eva, bEva]]) await p.api('POST', '/api/push/subscribe', sub(b));
+  await luis.post('/ship', { ship: { name: '', hull: 'faro', system: 'madre', scene: 'home', berths: 2, mods: { engines: [1, 60] } } });
+  assert.equal((await ana.post('/repair', { to: luis.id, pts: 12 })).repaired, 12);
+  await flush();
+  assert.deepEqual([to(bAna).length, to(bEva).length], [0, 0]);
+  const [req] = to(bLuis);
+  assert.equal(req.headers.topic, 'reparacion');
+  assert.deepEqual(JSON.parse(await decrypt(bLuis, req.body)), {
+    t: 'repair', body: 'Ana ha reparado tu nave: 12 puntos de estado', title: 'Los Valientes', url: '/?vista=alianza',
+  });
+});

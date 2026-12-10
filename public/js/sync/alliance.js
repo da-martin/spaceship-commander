@@ -40,14 +40,14 @@ export async function loadAlly(){
   }
 }
 
-// Una acción: {ok:true} y la foto nueva adoptada, o {ok:false, error}.
+// Una acción: {ok:true, res} y la foto nueva adoptada (`res`, por si trae algo más), o {ok:false, error}.
 export async function allyAct(path,body){
   const seq=++ally.seq;
   try{
     const r=await post(path,body), res=await r.json().catch(()=>({}));
     if(!r.ok) return {ok:false,error:res.error||'network'};
     adopt(seq,res);
-    return {ok:true};
+    return {ok:true,res};
   }catch{ return {ok:false,error:'network'}; }
 }
 
@@ -75,9 +75,11 @@ export const markRead=(id)=>chatCall('/read',{method:'POST',headers:{'content-ty
 
 /* ---------- lo que comparte tu juego ---------- */
 const jsonPost=(body)=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-// {day, pct} publica el porcentaje de tu día; {day:null} deja de compartirlo.
+// {day:null} borra el porcentaje de tu día que se compartía antes.
 export const postProgress=(p)=>chatCall('/progress',jsonPost({day:p.day,pct:p.pct??null}));
 // La tarjeta de tu nave (core/card.js): la alianza la dibuja en la lista de miembros.
 export const postShip=(ship)=>chatCall('/ship',jsonPost({ship}));
 // {kind:'rank', rank} | {kind:'mission', topic}: hitos que anuncia el chat.
 export const postEvent=(ev)=>chatCall('/event',jsonPost(ev));
+// Las reparaciones de aliados que tu partida ya ha aplicado (core/allyrepair.js): el servidor las borra.
+export const ackRepairs=(ids)=>chatCall('/repair/ack',jsonPost({ids}));

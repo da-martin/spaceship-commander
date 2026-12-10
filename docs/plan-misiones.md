@@ -5,7 +5,7 @@ Hoy la cuota de una misión es `días × ritmo medio de 14 días × push`, y `pu
 Este plan cambia el modelo:
 
 1. **Distancia** (fase A, hecha): la misión es un tramo fijo de puntos, sin plazo. El plazo pasa a ser una bonificación opcional.
-2. **Amenaza y escudo** (fase B, hecha): cada noche de misión hay un impacto contra la nave. El escudo lo bloquea, pero tarda en recargarse.
+2. **Amenaza y escudo** (fase B, hecha): cada noche de misión hay un impacto contra la nave. El escudo lo bloquea, pero tarda en recargarse. Desde [plan-impactos-tramos.md](plan-impactos-tramos.md), el impacto llega a mitad de cada tramo y no cada noche.
 3. **Rasgos** (fase C, hecha): modificadores que cambian *qué* cuenta y *cuánto*, no la cantidad que se pide.
 
 Cada fase se puede publicar por separado. La fase A ya quita el problema de raíz.

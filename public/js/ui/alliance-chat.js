@@ -85,6 +85,12 @@ function msgHtml(m,prev){
   const TRIP_NOTE={ trip_withdraw:`${name} retira la propuesta de viajar ${sys('a')}`, trip_cancel:m.userId?`${name}, el fundador, vota que no: la alianza no viaja ${sys('a')}`:`Votación cerrada: la alianza no viaja ${sys('a')}`, trip_stay:`${name} se queda ${sys('en')} y sale de la alianza` };
   if(TRIP_NOTE[m.kind]) return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${TRIP_NOTE[m.kind]}</div>`;
   if(/^(chapter|story)_/.test(m.kind)) return day+chapterHtml(m,name);
+  // Reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5): `body` es JSON con a quién y cuánto.
+  if(m.kind==='repair'){
+    let b={}; try{ b=JSON.parse(m.body)||{}; }catch{}
+    const pts=Math.max(0,Math.floor(+b.pts||0));
+    return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-emerald-300 my-2">✚ ${name} ha reparado la nave de ${escapeHtml(String(b.to||'un aliado'))}${pts?` · +${pts} ${pts===1?'punto':'puntos'}`:''}</div>`;
+  }
   if(m.kind!=='text')
     return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${name} ${NOTICE[m.kind]||''}</div>`;
   // Seguidos de la misma persona: el nombre solo va en el primero.
@@ -169,7 +175,7 @@ function append(fresh){
   el.innerHTML=listHtml();
   if(stick) toBottom(el); else el.scrollTop=top;
   if(stick) seen();
-  if(fresh.some(m=>NOTICE[m.kind]||/^(trip|chapter|story)_/.test(m.kind))) onRoster();   // quién está, o cómo va un viaje o un capítulo
+  if(fresh.some(m=>NOTICE[m.kind]||m.kind==='repair'||/^(trip|chapter|story)_/.test(m.kind))) onRoster();   // quién está, cómo va un viaje o un capítulo, o una reparación que aplicar
 }
 async function loadOlder(){
   if(chat.busy||!chat.msgs.length) return;

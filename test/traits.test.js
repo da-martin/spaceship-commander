@@ -17,7 +17,7 @@ const mission = (traits, over = {}) => ({
   id: 'm1', kind: 'open', mid: 'esc-magnate', topic: 'Escolta', flavor: 'x', diff: 'normal', size: 'mid', window: 4, quota: 30, progress: 10,
   reward: { mc: 360, mats: { ale: 2 } }, urgent: false, postedOn: '2026-11-12', threat: 'pirates', traits, daily: {},
   acceptedOn: '2026-11-12', acceptedAt: new Date('2026-11-12T10:00:00').getTime(),
-  shield: { armed: false, readyOn: '2026-11-12' }, heavy: false, hits: 0, blocked: 0, ...over,
+  shield: { armed: false, wait: 0 }, heavy: false, hits: 0, blocked: 0, struck: 1, ...over,   // 3 tramos: impactos en 5, 15 y 25
 });
 const task = (diff = 'normal') => ({ kind: 'task', diff });
 const habit = (diff = 'normal') => ({ kind: 'habit', diff });
@@ -89,12 +89,12 @@ test('Ventana de lanzamiento: lo primero del día cuenta ×2; deshacerlo la deja
   assert.equal(c.cef, 2);
 });
 
-test('Regenerativo: una noche sin avance la misión retrocede un 10 %, aunque el escudo pare el impacto', () => {
+test('Regenerativo: una noche sin avance la misión retrocede un 10 %, y el escudo no lo para', () => {
   const s = withComms();
-  s.ship.contract = mission(['regen'], { shield: { armed: true, readyOn: '2026-11-12' } });
+  s.ship.contract = mission(['regen'], { shield: { armed: true, wait: 0 } });
   missionNight('2026-11-13');
   assert.equal(s.ship.contract.progress, 7);   // 10 − 10 % de 30
-  assert.equal(s.ship.contract.blocked, 1);
+  assert.deepEqual([s.ship.contract.blocked, s.ship.contract.shield.armed], [0, true]);   // la noche ya no trae impacto
   assert.ok(s.ship.log.some((e) => /Regenerativo: la misión retrocede 3 puntos/.test(e.title)));
 });
 
@@ -108,10 +108,10 @@ test('Regenerativo: con algo hecho ese día, nada', () => {
 test('Saqueadores: cada impacto sin bloquear se lleva 1 material de la recompensa', () => {
   const s = withComms();
   s.ship.contract = mission(['looters']);
-  missionNight('2026-11-13');
+  addEffort(5);   // cruza 15
   assert.deepEqual(s.ship.contract.reward.mats, { ale: 1 });
-  assert.match(s.ship.log.at(-1).lines.at(-1), /Los saqueadores se llevan 1/);
-  armShield(); missionNight('2026-11-14');
+  assert.ok(s.ship.log.at(-1).lines.some((l) => /Los saqueadores se llevan 1/.test(l)));
+  armShield(); addEffort(10);   // cruza 25
   assert.deepEqual(s.ship.contract.reward.mats, { ale: 1 });   // bloqueado: no se llevan nada
 });
 

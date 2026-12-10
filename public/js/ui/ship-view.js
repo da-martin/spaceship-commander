@@ -1,7 +1,7 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
 import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, REP_DAYS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, SPEED_BONUS, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
-import { abilitiesFor, badTraits, cooldownH } from '../core/abilities.js';
+import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
@@ -11,6 +11,7 @@ import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
 import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
 import { perk } from '../core/rewards.js';
+import { nextStrike } from '../core/strikes.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, maxDays, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
@@ -363,25 +364,28 @@ export const missionEndTxt=(c)=>'hasta '+atTxt(c.endsAt);
 const BONUS_PCT=Math.round(SPEED_BONUS*100);
 const openTag=(o)=>o.group?'en grupo · sin plazo':(SIZES[o.size]?SIZES[o.size].name.toLowerCase()+' · ':'')+'sin plazo';
 // Amenaza y escudo (fase B): el próximo impacto se conoce antes, para decidir cuándo usar el escudo.
+// Llega a mitad de cada tramo (core/strikes.js): se dice cuántos puntos de barra faltan.
+const impTxt=(n)=>`${n} ${n===1?'impacto':'impactos'}`;
 function threatBox(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
-  const sh=c.shield, ready=shieldReady(c), heavy=!!c.heavy;
+  const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next;
   const dmg=Math.round(hitOf(c)*(1-perk('engineer')));
-  const when=c.acceptedOn>=todayStr()?'mañana por la noche':'esta noche';
   const stTxt=sh.armed?'<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>'
-    :ready?'Escudo listo':`Escudo recargando: listo el ${fDate(sh.readyOn)}`;
+    :ready?'Escudo listo':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
   const btn=sh.armed?'<button data-shield class="ml-auto text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button>'
-    :`<button data-shield class="${btnCls(ready)} ml-auto" ${ready?'':'disabled'}>Activar escudo</button>`;
+    :`<button data-shield class="${btnCls(ready&&!!next)} ml-auto" ${ready&&next?'':'disabled'}>Activar escudo</button>`;
+  const nextTxt=!next?'Ya no quedan impactos en esta misión'
+    :`Próximo impacto: a mitad del tramo ${next.k+1} de ${next.n}, dentro de ${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}${c.group?' de la barra de la alianza':''} · ${heavy?'FUERTE':'normal'} · −${dmg} % a un módulo`;
   return `<div class="rounded-lg border ${heavy&&!sh.armed?'border-red-800':'border-slate-700'} p-3 mt-4">
       <div class="flex flex-wrap items-center gap-2">
         <span class="sys-label">Amenaza</span><span class="font-semibold text-sm">${T.name}</span>
-        <span class="mono text-[11px] text-slate-400 ml-auto">${c.hits} ${c.hits===1?'impacto':'impactos'} · ${c.blocked} ${c.blocked===1?'bloqueado':'bloqueados'}</span>
+        <span class="mono text-[11px] text-slate-400 ml-auto">${impTxt(c.hits)} · ${c.blocked} ${c.blocked===1?'bloqueado':'bloqueados'}</span>
       </div>
-      <div class="mono text-[11px] mt-1.5 ${heavy?'text-red-300':'text-slate-300'}">Próximo impacto: ${when}, al cambiar de día · ${heavy?'FUERTE':'normal'} · −${dmg} % a un módulo</div>
+      <div class="mono text-[11px] mt-1.5 ${heavy?'text-red-300':'text-slate-300'}">${nextTxt}</div>
       <div class="flex flex-wrap items-center gap-2 mt-2">
         <span class="text-sm text-slate-400">${stTxt}</span>${btn}
       </div>
-      <div class="mono text-[11px] text-slate-500 mt-1.5">El escudo bloquea un impacto. Después deja pasar ${SHIELD_GAP} impactos antes de poder usarlo otra vez.</div>
+      <div class="mono text-[11px] text-slate-500 mt-1.5">Un impacto a mitad de cada tramo${c.group?', con lo que avancéis entre todos':''}. El escudo bloquea uno y después deja pasar ${SHIELD_GAP} antes de poder usarlo otra vez.</div>
     </div>`;
 }
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
@@ -392,7 +396,7 @@ function traitList(o,live=false){
   return `<div class="flex flex-col gap-1 mt-2">${ts.map(k=>{ const T=TRAITS[k];
     const now=live&&k==='window'?(o.daily?.[todayStr()]>0?' · ya usada hoy':' · <span class="text-emerald-300">lo próximo de hoy cuenta ×${WINDOW_MULT}</span>'):'';
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
-    return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta el ${atTxt(o.suppress.until)}</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
+    return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(o.suppress.until)} puntos</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
 // Una carta del punto de ruta: cuánto mide el tramo, lo que da o cuesta respecto a Directo (lo
 // que acorta suma al avance; lo que alarga es más por hacer) y en cuánto queda la misión, y aparte
@@ -453,12 +457,12 @@ function abilityBox(c){
   const list=abilitiesFor(c); if(!list.length) return '';
   const cards=list.map(a=>{
     const A=ABILITIES[a.role], ready=a.state==='ready';
-    const st=ready?'<span class="text-emerald-300">Lista</span>':a.state==='cooldown'?`Recargando · lista el ${atTxt(a.readyAt)}`:a.state==='used'?'Usada en esta misión':escapeHtml(a.why);
+    const st=ready?'<span class="text-emerald-300">Lista</span>':a.state==='cooldown'?`Recargando · faltan ${fmtEf(a.left)} ${a.left===1?'punto':'puntos'} de avance`:a.state==='used'?'Usada en esta misión':escapeHtml(a.why);
     const bad=ready&&a.role==='instructor'?badTraits(c):[];
     const btns=!ready?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
       :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
     return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'?' opacity-60':''}">
-      <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownH(a.m)} h`}</span></div>
+      <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownPts(a.m)} puntos`}</span></div>
       <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
       <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):A.desc}</div>
       <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400">${st}</span><span class="ml-auto flex flex-wrap gap-1.5">${btns}</span></div>
@@ -706,7 +710,7 @@ export function renderShip(){
       ${ch?`<div class="text-sm font-semibold text-violet-100 mt-1.5">${escapeHtml(ch.title)}</div>`:''}
       <div class="text-sm font-medium mt-1.5">${o.flavor}</div>
       <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${SIZES[o.size]&&!o.story?` en ${legCount(o.quota)} tramos`:''}, sin plazo${o.window?` · <span class="text-emerald-300">+${BONUS_PCT} % si llegas en ${o.window} días</span>`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
-      ${THREATS[o.threat]?`<div class="mono text-[11px] text-slate-400 mt-1">Amenaza: ${THREATS[o.threat].name} · −${HIT[o.diff]||HIT.normal} % a un módulo cada noche</div>`:''}
+      ${THREATS[o.threat]?`<div class="mono text-[11px] text-slate-400 mt-1">Amenaza: ${THREATS[o.threat].name} · un impacto a mitad de cada tramo, −${HIT[o.diff]||HIT.normal} % a un módulo</div>`:''}
       ${traitList(o)}
       ${ch?'':`<div class="mono text-[11px] mt-1 ${o.expiresOn<=todayStr()?'text-amber-300':'text-slate-400'}">${expiryTxt(o)}${age?` · <span class="text-emerald-300">+${Math.round(AGE_BONUS*age*100)}% por espera</span>`:''}</div>`}
       ${o.urgent?`<div class="mono text-[11px] text-amber-300 mt-1">Si fallas: sin cobro y reputación dañada ${REP_DAYS} días</div>`:''}
