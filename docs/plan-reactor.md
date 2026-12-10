@@ -59,7 +59,7 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
     | Halcón | Postquemador | Velocidad y chulería. |
     | Sombra | Núcleo Eidolon | Un fantasma: se intuye, no se ve. |
     | Halo | Corazón del Eje | El anillo gira alrededor de él. |
-    | Bastión | *pendiente* (provisional: Reactor de Pliegue) | Homenaje a Dune, sin citar nombres. |
+    | Bastión | Cámara de Trance | Los pilotos que guían la nave en trance (homenaje a Dune, sin citar nombres). |
     | Tridente | Núcleo de Neón | La ciudad de noche en una palabra. |
     | Arca | Sala de Calderas | Trabajo de currante y pasillos oscuros. |
 
