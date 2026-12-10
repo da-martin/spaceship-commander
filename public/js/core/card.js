@@ -30,12 +30,13 @@ export function shipCard(now=Date.now(),step=0.05){
   return card;
 }
 
-// La salud de una nave para la alianza (docs/plan-impactos-tramos.md, fase 4): el estado medio de
-// sus módulos construidos y cada uno, en el orden de MODS. null si no tiene ninguno construido.
+// La salud de una nave para la alianza (docs/plan-impactos-tramos.md, fase 4): solo el estado
+// medio de sus módulos construidos. El de cada módulo no se enseña a los demás: es demasiado
+// detalle de la nave de otro. null si no tiene ninguno construido.
 export function cardHealth(card){
-  const mods=Object.keys(MODS).filter(k=>card?.mods?.[k]?.[0]>0).map(k=>({k,lv:card.mods[k][0],cond:card.mods[k][1]}));
-  if(!mods.length) return null;
-  return {pct:Math.round(mods.reduce((a,m)=>a+m.cond,0)/mods.length),mods};
+  const conds=Object.keys(MODS).filter(k=>card?.mods?.[k]?.[0]>0).map(k=>card.mods[k][1]);
+  if(!conds.length) return null;
+  return {pct:Math.round(conds.reduce((a,c)=>a+c,0)/conds.length)};
 }
 
 // La tarjeta de otro miembro, tal como llega del servidor: lo que no cuadra se descarta

@@ -435,11 +435,11 @@ export const UPDATES = [
   ]},
   {id:'alliance-health-2026-12', kind:'travel', title:'Cambio en la alianza: la salud de cada nave', lines:[
     'En la alianza ya no se ve el progreso del día de cada uno: se ve la salud de su nave, el estado medio de sus módulos construidos.',
-    'Toca la salud de una nave para ver cómo está cada módulo.',
+    'Solo se ve la salud media: cómo está cada módulo de la nave de otro no se enseña.',
     'Desaparece el ajuste «Compartir mi progreso del día», y el porcentaje que estuviera guardado se borra.',
   ]},
   {id:'alliance-repair-2026-12', kind:'travel', title:'Novedad: repara la nave de un aliado', lines:[
-    'En la alianza, las naves dañadas de los demás tienen un botón Reparar. Eliges cuánto pones y se reparan sus módulos más dañados.',
+    'En la alianza, toca la salud de la nave dañada de otro para repararla. Eliges cuánto pones y se reparan primero sus módulos más dañados.',
     'Cuesta lo mismo que reparar tu nave, con el descuento de tu Taller. Si su nave ya no lo necesita, se te devuelve el dinero.',
     'Se puede reparar aunque esté en misión. Le llega un aviso, y el chat de la alianza lo cuenta.',
   ]},

@@ -88,7 +88,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 
 ## Fase 4 · La salud en la alianza (hecha)
 
-- Se quita la barra de «progreso de hoy» de cada miembro. En su lugar, la **salud**: el estado medio de los módulos construidos (`cardHealth`, en core/card.js), con los colores del esquema de la nave (verde desde 70, ámbar desde 35, rojo por debajo). Al tocarla se abre cada módulo con su estado.
+- Se quita la barra de «progreso de hoy» de cada miembro. En su lugar, la **salud**: el estado medio de los módulos construidos (`cardHealth`, en core/card.js), con los colores del esquema de la nave (verde desde 70, ámbar desde 35, rojo por debajo). Solo la media: el estado de cada módulo de la nave de otro no se enseña, es demasiado detalle. En la nave dañada de otro, tocar la salud abre la reparación (fase 5).
 - La tarjeta de la nave ya llevaba el estado de cada módulo: no ha hecho falta tocar el servidor. Se publica tras cada guardado (features/alliance-share.js), así que la alianza ve el daño de cada impacto.
 - Desaparece el ajuste «Compartir mi progreso del día» (`settings.allyProgress`) y la partida deja de enviar el porcentaje. Si el servidor aún guarda el tuyo, la partida lo borra una vez con `POST /api/alliance/progress {day: null}`.
 - Las columnas `progress_day` y `progress_pct` y la ruta `/progress` se quedan en el servidor, sin usar más que para borrar: quitarlas pediría una migración y no aporta nada.
@@ -96,7 +96,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 
 ## Fase 5 · Reparar a un aliado (hecha)
 
-- Botón **Reparar** en cada miembro con la nave dañada: abre las cantidades (10, 25 y 50 ¢, y «todo» lo que le falta según su tarjeta), al precio de reparación con el descuento de **tu** Taller (`REPAIR_MC` × `yardMult()`), lo mismo que repararte a ti. Tocar una paga y la envía (core/allyrepair.js, ui/alliance-view.js).
+- En cada miembro con la nave dañada, **tocar su salud** («Salud ▬ 72 % Reparar ›») abre las cantidades (10, 25 y 50 ¢, y «todo» lo que le falta según su tarjeta), al precio de reparación con el descuento de **tu** Taller (`REPAIR_MC` × `yardMult()`), lo mismo que repararte a ti. Tocar una paga y la envía (core/allyrepair.js, ui/alliance-view.js).
 - Se paga antes de enviar. El servidor acepta como mucho lo que le falta según su última tarjeta, menos lo que ya tiene pendiente, y responde cuántos puntos acepta (`repaired`): la partida devuelve los ¢ de lo que no, o todo si falla. En el libro de cuentas va como Reparaciones.
 - **Servidor**: migración 0013 (`alliance_repairs`: de quién, con su nombre, para quién, puntos y cuándo). `POST /api/alliance/repair {to, pts}` y `POST /api/alliance/repair/ack {ids}`. La foto de la alianza trae siempre las reparaciones pendientes de quien pregunta (`repairs`), esté o no en una alianza: lo pagado llega aunque salga. Sin la migración, la foto trae `[]` y las rutas responden 503.
 - La partida que las recibe las aplica a sus módulos más dañados, del peor al siguiente (`applyAllyRepairs`), las apunta en la bitácora («Ana ha reparado tu nave») y las confirma, y el servidor las borra. `ship.allyRepairs` guarda las ya aplicadas para no aplicarlas dos veces desde otro dispositivo. Lo que sobra si la nave ya está mejor se pierde.

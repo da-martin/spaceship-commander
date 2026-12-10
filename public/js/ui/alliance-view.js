@@ -141,15 +141,15 @@ function lobby(invites){
 function alliancePanel(a){
   const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max;
   // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron.
-  const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship);
+  const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship), fix=canRepair(m,card,me);
     return `<li class="${row}">
       ${card?shipThumb(card,m.id):''}
       <span class="min-w-0 flex-1 basis-24 flex flex-col gap-1">
         <span class="flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
-        ${card?shipLines(card)+healthHtml(card):''}
+        ${card?shipLines(card)+healthHtml(card,m,fix):''}
       </span>
       ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
-      ${m.id!==me?repairHtml(m,card):''}
+      ${fix?repairHtml(m,card):''}
     </li>`; }).join('');
   const pending=a.invites.length?`<div class="sys-label mt-5">Invitaciones pendientes</div>
     <ul class="mt-3 space-y-2">${a.invites.map(i=>`<li class="${row}">
@@ -440,27 +440,28 @@ function shipLines(card){
   return `<span class="mono text-[11px] text-slate-400 break-words">${card.name?`${escapeHtml(card.name)} (${escapeHtml(hull)})`:escapeHtml(hull)}</span>
         <span class="flex items-center gap-1.5 mono text-[11px] ${tc}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dc}" aria-hidden="true"></span>${escapeHtml(where)}</span>`;
 }
-// La salud de la nave (docs/plan-impactos-tramos.md, fase 4): el estado medio de sus módulos
-// construidos, con los colores del esquema de la nave. Al tocarla se abre cada módulo.
+// La salud de la nave (docs/plan-impactos-tramos.md, fase 4): solo el estado medio de sus módulos
+// construidos, con los colores del esquema de la nave. Cómo está cada módulo no se enseña.
+// En la nave dañada de otro, tocarla abre la reparación (repairHtml).
 const healthBar=(pct,w)=>`<span class="block ${w} h-1.5 rounded-full bg-slate-800 overflow-hidden shrink-0" aria-hidden="true"><span class="block h-full rounded-full ${condBar(pct)}" style="width:${pct}%"></span></span>`;
-function healthHtml(card){
+function healthHtml(card,m,canRepair){
   const h=cardHealth(card); if(!h) return '';
-  const rows=h.mods.map(x=>`<span class="flex items-center gap-2" aria-label="${MODS[x.k].name}: ${x.cond} por ciento"><span class="mono text-[11px] text-slate-300 w-[4.5rem] truncate" aria-hidden="true">${MODS[x.k].name}</span>${healthBar(x.cond,'w-12 sm:w-20')}<span class="mono text-[11px] tabular-nums text-slate-400 w-7 text-right" aria-hidden="true">${x.cond}</span></span>`).join('');
-  return `<details class="group">
-          <summary class="flex items-center gap-2 cursor-pointer list-none min-h-[28px]" aria-label="Salud de la nave: ${h.pct} por ciento. Ver cada módulo"><span class="mono text-[11px] text-slate-400">Salud</span>${healthBar(h.pct,'w-16 sm:w-24')}<span class="mono text-xs tabular-nums text-slate-300">${h.pct} %</span><span class="mono text-[11px] text-slate-500 group-open:rotate-90 transition-transform" aria-hidden="true">›</span></summary>
-          <span class="flex flex-col gap-1 mt-1.5 max-w-xs">${rows}</span>
-        </details>`;
+  const inner=`<span class="mono text-[11px] text-slate-400">Salud</span>${healthBar(h.pct,'w-16 sm:w-24')}<span class="mono text-xs tabular-nums text-slate-300 whitespace-nowrap">${h.pct} %</span>`;
+  if(!canRepair) return `<span class="flex items-center gap-2 min-h-[28px]" aria-label="Salud de la nave: ${h.pct} por ciento">${inner}</span>`;
+  const open=ui.repairFor===m.id;
+  return `<button type="button" data-ally="repair-open" data-id="${m.id}" aria-expanded="${open}" class="self-start flex items-center gap-2 min-h-[44px] -my-1.5 pr-1 rounded-md text-left hover:text-cyan-200" aria-label="Salud de la nave: ${h.pct} por ciento. Reparar">${inner}<span class="mono text-[11px] text-cyan-300 whitespace-nowrap" aria-hidden="true">Reparar ${open?'▾':'›'}</span></button>`;
 }
 
 // Reparar la nave de otro miembro (docs/plan-impactos-tramos.md, fase 5): al mismo precio que
-// la tuya. El botón abre las cantidades; tocar una paga y la envía. Lo que le falta sale de su
-// tarjeta: el servidor vuelve a mirarlo y devuelve lo que no haga falta.
+// la tuya. Tocar su salud abre las cantidades; tocar una paga y la envía, y en su nave se
+// reparan primero los módulos más dañados. Lo que le falta sale de su tarjeta: el servidor
+// vuelve a mirarlo y devuelve lo que no haga falta.
+const canRepair=(m,card,me)=>m.id!==me&&!!card&&cardMissing(card)>0;
 function repairHtml(m,card){
-  const missing=card?cardMissing(card):0; if(!missing) return '';
-  if(ui.repairFor!==m.id) return `<button type="button" data-ally="repair-open" data-id="${m.id}" class="${btn}">Reparar</button>`;
-  const opts=allyRepairOpts(missing).map(o=>`<button type="button" data-ally="repair" data-id="${m.id}" data-pts="${o.pts}" class="${o.ok?'btn-primary font-medium h-11 px-3 rounded-lg text-sm':btn+' opacity-50 cursor-not-allowed'}" ${o.ok?'':'disabled'} aria-label="Reparar ${o.pts} puntos por ${o.mc} megacréditos">${o.all?'Todo · ':''}+${o.pts} pts · ${o.mc} ¢</button>`).join('');
+  if(ui.repairFor!==m.id) return '';
+  const opts=allyRepairOpts(cardMissing(card)).map(o=>`<button type="button" data-ally="repair" data-id="${m.id}" data-pts="${o.pts}" class="${o.ok?'btn-primary font-medium h-11 px-3 rounded-lg text-sm':btn+' opacity-50 cursor-not-allowed'}" ${o.ok?'':'disabled'} aria-label="Reparar ${o.pts} puntos por ${o.mc} megacréditos">${o.all?'Todo · ':''}+${o.pts} pts · ${o.mc} ¢</button>`).join('');
   return `<span class="basis-full flex flex-col gap-2 rounded-lg border border-slate-700 p-3">
-        <span class="text-sm text-slate-300">Repara los módulos más dañados de ${escapeHtml(m.name)}. Cuesta lo mismo que reparar tu nave: tienes ${state.wallet.mc} ¢.</span>
+        <span class="text-sm text-slate-300">Repara la nave de ${escapeHtml(m.name)}: primero se arreglan sus módulos más dañados. Cuesta lo mismo que reparar tu nave: tienes ${state.wallet.mc} ¢.</span>
         <span class="flex flex-wrap gap-2">${opts}<button type="button" data-ally="repair-close" class="${btn}">Cancelar</button></span>
       </span>`;
 }
@@ -579,7 +580,7 @@ export function init(){
       else if(k==='withdraw') await act('/trip/withdraw',null,'Propuesta retirada');
       return;
     }
-    if(a==='repair-open'){ ui.repairFor=id; return renderAlliance(); }
+    if(a==='repair-open'){ ui.repairFor=ui.repairFor===id?null:id; return renderAlliance(); }
     if(a==='repair-close'){ ui.repairFor=null; return renderAlliance(); }
     if(a==='repair') return sendRepair(id,+b.dataset.pts);
     if(a==='vote') return act('/trip/vote',{tripId:id,vote:b.dataset.vote},b.dataset.vote==='yes'?'Has votado que sí':'Has votado que no');
