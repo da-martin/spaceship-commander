@@ -50,18 +50,18 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
 - **Repaso de ayer:** «4 cosas al reactor · 5,5 pts».
 - **Navegación:** un contador en el botón de Spaceship con el número de entradas pendientes, solo con el ajuste encendido y si hay alguna.
 - **Pestaña Nave, tarjeta «Reactor»**, encima de la misión:
-  - Cabecera: la etiqueta pequeña «REACTOR», debajo el **nombre del reactor de tu casco** («Reactor de Fotones») con «7 cosas · 9,5 pts», y el botón «Liberar todo».
+  - Cabecera: la etiqueta pequeña «REACTOR», debajo el **nombre del reactor de tu casco** («Llama Piloto») con «7 cosas · 9,5 pts», y el botón «Liberar todo».
   - **Cada casco tiene su reactor** (`HULLS[k].reactor` en `config.js`). Solo cambia el nombre de la tarjeta: los botones y avisos siguen diciendo «Liberar» y «Al reactor», y lo acumulado se queda al cambiar de casco.
 
     | Casco | Reactor | Por qué |
     |---|---|---|
-    | Faro | Reactor de Fotones | Luz: el faro de siempre. |
+    | Faro | Llama Piloto | La llama pequeña que nunca se apaga, como un faro. |
     | Halcón | Postquemador | Velocidad y chulería. |
-    | Sombra | Reactor Eidolon | Un fantasma: se intuye, no se ve. |
-    | Halo | Reactor Gravitatorio | El anillo que gira y el tiempo que pesa. |
-    | Bastión | Reactor de Pliegue | Las naves que viajan plegando el espacio (homenaje a Dune). |
-    | Tridente | Reactor de Taquiones | Exótico, de ciudad futurista de noche. |
-    | Arca | Reactor W-Y | Guiño a la compañía de Alien. Excepción consciente a la regla de los homenajes (docs/plan-naves.md). |
+    | Sombra | Núcleo Eidolon | Un fantasma: se intuye, no se ve. |
+    | Halo | Corazón del Eje | El anillo gira alrededor de él. |
+    | Bastión | *pendiente* (provisional: Reactor de Pliegue) | Homenaje a Dune, sin citar nombres. |
+    | Tridente | Núcleo de Neón | La ciudad de noche en una palabra. |
+    | Arca | Sala de Calderas | Trabajo de currante y pasillos oscuros. |
 
     Un casco sin `reactor` (por ejemplo, uno nuevo) muestra solo «Reactor».
   - **Estado del reactor**, en una línea bajo la cabecera, según los puntos acumulados. El borde de la tarjeta y el texto del estado toman su color:

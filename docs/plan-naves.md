@@ -33,8 +33,6 @@ Dos cosas: el **carácter**, que solo cambia los textos, y la **especialidad**, 
 
 Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En los ejemplos, `{m}` es el módulo dañado, como en `THREATS`. Los textos son originales: recuerdan el ambiente de cada homenaje sin citar nombres, personajes ni frases de las películas.
 
-**Excepción:** el reactor del Arca se llama «Reactor W-Y», un guiño a la compañía de Alien con sus iniciales (docs/plan-reactor.md). Es una decisión consciente y la única excepción a esta regla, por ahora.
-
 **Faro**: la nave de serie.
 - **Cómo es:** fiable y sin adornos; nunca falla.
 - **Personalidad:** la constancia, estar en casa.
