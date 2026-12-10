@@ -4,7 +4,7 @@
  * Lo que acorta (Maniobra arriesgada, los atajos de los eventos) no encoge el tramo: suma esos
  * puntos al avance. Lo que alarga sí alarga el tramo. Para acabar la misión es lo mismo, pero así
  * lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». */
-import { EVENT_P, EVENT_P_MAX, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, RES, ROLES, SIZES } from '../config.js';
+import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, RES, ROLES, SIZES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { crewActive } from './rewards.js';
@@ -94,12 +94,17 @@ function loseEvent(r){
   const e=evOf(r); r.event=null;
   if(e) logShip({kind:'mission',tone:'info',title:`Señal perdida: ${e.title}`,lines:['El tramo terminó sin respuesta.']});
 }
+// Si el evento puede salir en la misión `c`: con amenaza los que la usan y, los de un final,
+// solo si tu alianza lo eligió.
+const fits=(e,c)=>(e.needs!=='threat'||!!c.shield)&&(!e.after||state.ship.endings?.[e.after[0]]===e.after[1]);
+const weight=(e)=>e.after?EVENT_RARE_W:1;
 // Al llegar a un punto de ruta: EVENT_P de que llegue un evento que no haya salido en la misión.
 export function rollEvent(c){
   const r=c.route; if(!r||r.event||Math.random()>=EVENT_P) return null;
-  const seen=r.seen||[], pool=ROUTE_EVENTS.filter(e=>!seen.includes(e.id)&&(e.needs!=='threat'||!!c.shield));
+  const seen=r.seen||[], pool=ROUTE_EVENTS.filter(e=>!seen.includes(e.id)&&fits(e,c));
   if(!pool.length) return null;
-  const e=pick(pool);
+  let x=Math.random()*pool.reduce((t,e)=>t+weight(e),0);
+  const e=pool.find(e=>(x-=weight(e))<0)||pool.at(-1);
   r.event={id:e.id,at:r.at}; r.seen=[...seen,e.id];
   logShip({kind:'mission',tone:'info',title:`Señal en el punto de ruta: ${e.title}`,lines:[e.text,'Decide en el panel de la misión antes de terminar este tramo.']});
   return e;

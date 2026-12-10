@@ -53,7 +53,7 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 
 ## Los capítulos de Aquerón
 
-Escritos en `public/js/systems/aqueron.js`: del 1 al 7 en `story` y el final, en dos versiones, en `endings`. Del 1 al 7 se juegan desde la fase 3. El final llega con la fase 4: hasta entonces, la historia lo muestra como «Capítulo 8 de 8» sin botón («La orilla espera. Nadie a bordo se atreve todavía a decidir qué hacer con ella.»), y el servidor responde `no_chapter` (`SYSTEM_CHAPTERS` es 7 y `SYSTEM_FINALE`, 8). Lo que revela cada uno no puede salir antes en el catálogo, que está en el tablón desde la llegada.
+Escritos en `public/js/systems/aqueron.js`: del 1 al 7 en `story` y el final, en dos versiones, en `endings`. Del 1 al 7 se juegan desde la fase 3, y el final, desde la fase 4 (`SYSTEM_CHAPTERS` y `SYSTEM_FINALE` son 8). Lo que revela cada uno no puede salir antes en el catálogo, que está en el tablón desde la llegada.
 
 | | Capítulo | Tema | Lo que revela |
 |---|---|---|---|
@@ -80,10 +80,14 @@ No se vota: cada jugador elige lo que haría, y gana el grupo que antes lo consi
 5. **El aviso.** En el chat de la alianza sale un hito con el final y quiénes lo consiguieron, por ejemplo «Ana y Bea han sellado Aquerón». Todos los miembros, también quien no fue o perdió, reciben en la bitácora el texto completo del final que ganó.
 6. **La historia de la alianza guarda qué final ganó**, además del capítulo. De él dependen la tarjeta de la señal, la llegada a Aquerón y el evento de ruta de cada final (ver «Lo que cambia cada final»).
 
-**En el código** es la parte más grande que queda:
-- El servidor admite hoy un solo capítulo en curso por alianza (`chapterOn` en `src/alliance.js`). Hay que permitir los dos del final a la vez, que el primero en terminar cancele el otro y guardar el final en la historia de la alianza (probablemente una migración).
-- La elección es una pantalla nueva: hoy los capítulos se votan sí o no, y aquí se elige entre sellar, abrir o no ir.
-- Cada jugador va en un solo grupo, así que su capítulo en curso (`mine`) sigue siendo uno.
+**Cómo funciona (fase 4):**
+- **La migración 0014** añade `ending` a `alliance_trips` (la versión de cada grupo) y a `alliance_trip_votes` (la que eligió cada uno), y `endings` a `alliances` (el final que ganó, `{"aqueron": "sellar"}`). Sin ella todo sigue igual, salvo el final, que responde `not_ready`.
+- **Proponer** (`/chapter` con `ending`) ya es elegir: sin versión válida, `bad_ending`. Al votar, decir que sí exige versión (`/trip/vote` con `ending`); decir que no es no ir. Las versiones salen de `ENDINGS` en `src/alliance.js`, que un test compara con las del cliente.
+- **La salida** (`startRace`): un grupo por versión elegida. El primero aprovecha la fila de la propuesta; el otro es una fila nueva en `alliance_trips`, con su tripulación, su cuota (`STORY_FINAL_PTS` por persona) y su aviso «Sale el grupo de…». Sin veto del fundador: sale al responder todos o al cerrarse el plazo, con que uno haya elegido.
+- **La carrera** (`chapterTick`): mira cada grupo en curso. El que llega a su cuota solo se da por terminado si no hay ya otro terminado (una condición en el mismo `UPDATE`, así que no puede haber dos ganadores). Al ganar, guarda el final en `alliances.endings`, avanza la historia y deja al otro grupo en `'lost'`. El hito del chat lleva la versión y los nombres.
+- **La foto de la alianza** manda `chapters` (los dos grupos; `chapter` es el tuyo) y `endings`. En la partida (`core/chapters.js`), con `'lost'` se cobra la parte hecha y se lee el texto de quien llega tarde (`lose`); después, `noteEnding` cuenta el final que ganó a quien no lo jugó y lo copia a `state.ship.endings`. La Crónica guarda las dos cosas.
+- **Quien sale de la alianza y funda otra** se lleva el final, como la historia, pero solo si la terminó.
+- **Las pantallas** (`ui/alliance-view.js`): el capítulo 8 se propone con un botón por versión («Proponer y elegir «Sellar»»); la elección muestra qué ha elegido cada uno; en curso, un panel por grupo («La carrera del final»).
 
 ### Lo que cambia cada final
 
@@ -98,7 +102,7 @@ Además de su relato y su última línea, cada final deja dos huellas. Ninguno e
 
 Se puede seguir saltando a Aquerón con cualquiera de los dos finales.
 
-**2. Un evento de ruta en todo el juego.** Uno por final, en el catálogo de eventos de los puntos de ruta (`route-events.js`). Solo sale en las alianzas con ese final, en cualquier sistema, y mucho menos que los demás para que sorprenda: por ejemplo, con la mitad de probabilidad y como mucho una vez por misión (por decidir).
+**2. Un evento de ruta en todo el juego.** Uno por final, en el catálogo de eventos de los puntos de ruta (`route-events.js`). Solo sale en las alianzas con ese final, en cualquier sistema, y mucho menos que los demás para que sorprenda: por ejemplo, con la mitad de peso al sortear y, como todos, como mucho una vez por misión.
 
 - **Abierto: «Una nave de la orilla».** Una nave sin luces aparece en el radar y se coloca a vuestro lado.
   - *Seguirla*: acorta el tramo, pero a veces daña un módulo.
@@ -110,7 +114,9 @@ Se puede seguir saltando a Aquerón con cualquiera de los dos finales.
 
 **Descartado:** un casco distinto para cada final y misiones nuevas en el tablón de Aquerón según el final.
 
-**En el código:** el cliente necesita saber qué final tiene la alianza (viene con su historia), y los eventos de ruta, una condición nueva que los limite a ese final, como la que ya existe para las misiones con amenaza (`needs`).
+**Cómo funciona (fase 4):** el final de la alianza está en `state.ship.endings` (lo trae su foto).
+- **Tarjeta y llegada:** `after` en `systems/aqueron.js`. Con las cuatro pistas y un final, `signal()` usa su `senal` y su `desc`. Con `drift` (abierto), a cada grupo de las coordenadas le cambia una cifra cada día (`coords`). `arrive()` (`core/travel.js`) cuenta su `intro` en vez de la de siempre.
+- **Eventos:** `after: ['aqueron', 'abrir']` en `route-events.js` limita el evento a ese final (`fits` en `core/route.js`). Al sortear pesa `EVENT_RARE_W` (0,5) frente al 1 de los demás. «Una nave de la orilla» (`shore-ship`) y «Grietas en el silencio» (`seal-cracks`). Como no hay un efecto que toque a un tripulante, en «Contestar a su llamada» el mal resultado es daño al casco, y lo del tripulante solo se cuenta. «Reforzar el sello» tiene dos opciones: pagar (−15 ¢ de la recompensa) o parar (+2 al tramo); las dos dan 25 XP.
 
 ## La ficha del sistema
 
@@ -148,4 +154,4 @@ Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); A
 1. **Las cuatro pistas** como epílogos de cada historia. Hecho.
 2. **La señal que se descubre**: la tarjeta con las cuatro etapas y sus entradas de bitácora. Hecho.
 3. **El sistema**: ficha, catálogo y los capítulos 1 a 7, sus reglas sin muelles, y el salto con cuatro pistas (cliente y servidor). Hecho.
-4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos, el final guardado en la historia de la alianza, y lo que cambia cada final (la tarjeta, la llegada y su evento de ruta).
+4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos, el final guardado en la historia de la alianza, y lo que cambia cada final (la tarjeta, la llegada y su evento de ruta). Hecho.

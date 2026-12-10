@@ -155,6 +155,9 @@ export function normShip(s){
     story:Object.fromEntries(Object.entries(s?.story&&typeof s.story==='object'?s.story:{}).filter(([k])=>Object.hasOwn(SYSTEMS,k)).map(([k,n])=>[k,clampInt(n,0,999,0)]).filter(([,n])=>n>0)),
     // pistas de Aquerón ya anunciadas en la bitácora (core/aqueron.js)
     clues:clampInt(s?.clues,0,99,0),
+    // el final de cada historia con varias versiones (Aquerón), el de tu alianza: {aqueron:'sellar'}
+    endings:Object.fromEntries(Object.entries(s?.endings&&typeof s.endings==='object'?s.endings:{})
+      .filter(([k,e])=>Object.hasOwn(SYSTEMS,k)&&SYSTEMS[k].endings.some(m=>m.ending===e))),
     activity:(s?.activity&&typeof s.activity==='object')?s.activity:{},
     // barra de cada material, de 0 a 1 (core/material.js); en las partidas de antes, vacía
     fill:normFill(s?.fill),
@@ -184,16 +187,21 @@ export function normShip(s){
 //   {k:'go', sys, n, at, crew:[nombres]}  saliste al capítulo n (su relato de entrada)
 //   {k:'done', sys, n, at, fast}       terminaste el capítulo n (su final); fast: a tiempo para la bonificación de rapidez, que ya no existe (solo en las de antes)
 //   {k:'clue', n, at}                  la señal de Aquerón llegó a la etapa n
+//   {k:'end', sys, n, e, at}           el final de la historia con varias versiones: el que ganó tu alianza
+// En el final con varias versiones (Aquerón), 'go' y 'done' llevan además `e`, la versión.
 // `at` es null en lo que se rellenó de una partida de antes de la crónica.
-export const CHRONICLE_KINDS=['arrive','go','done','clue'];
+export const CHRONICLE_KINDS=['arrive','go','done','clue','end'];
 export function normChronicle(a){
   const at=(v)=>v!==null&&Number.isFinite(+v)&&+v>0?+v:null;
   const okSys=(id)=>id!==HOME&&Object.hasOwn(SYSTEMS,id??'');
-  const okN=(e)=>Number.isInteger(e.n)&&e.n>=1&&e.n<=(e.k==='clue'?AQUERON.signal.length:SYSTEMS[e.sys].story.length);
-  return (Array.isArray(a)?a:[]).filter(e=>e&&CHRONICLE_KINDS.includes(e.k)&&(e.k==='clue'||okSys(e.sys))&&(e.k==='arrive'||okN(e))).map(e=>({
+  const okN=(e)=>Number.isInteger(e.n)&&e.n>=1&&e.n<=(e.k==='clue'?AQUERON.signal.length:Math.max(SYSTEMS[e.sys].story.length,SYSTEMS[e.sys].finale));
+  const okE=(e)=>typeof e.e==='string'&&SYSTEMS[e.sys]?.endings.some(m=>m.chapter===e.n&&m.ending===e.e);
+  return (Array.isArray(a)?a:[]).filter(e=>e&&CHRONICLE_KINDS.includes(e.k)&&(e.k==='clue'||okSys(e.sys))&&(e.k==='arrive'||okN(e))
+      &&(e.k!=='end'||okE(e))&&(e.n<=SYSTEMS[e.sys]?.story.length||e.k==='clue'||e.k==='arrive'||okE(e))).map(e=>({
     k:e.k, ...(e.k==='clue'?{}:{sys:e.sys}), ...(e.k==='arrive'?{}:{n:e.n}), at:at(e.at),
     ...(e.k==='go'?{crew:(Array.isArray(e.crew)?e.crew:[]).filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,40))}:{}),
-    ...(e.k==='done'&&e.fast?{fast:true}:{})   // a tiempo para la bonificación de rapidez: solo en los de antes
+    ...(e.k==='done'&&e.fast?{fast:true}:{}),   // a tiempo para la bonificación de rapidez: solo en los de antes
+    ...(okE(e)?{e:e.e}:{})
   })).slice(-CHRONICLE_MAX);
 }
 // Una partida de antes de la crónica la empieza con lo que ya se sabe: los

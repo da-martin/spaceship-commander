@@ -84,7 +84,7 @@ export function arrive(now=Date.now()){
   const sys=sysOf(sh.system), b=sh.board;
   b.offers=[]; b.signal=0; b.sigAt=null;   // tickBoard da la primera transmisión al momento
   chronicle({k:'arrive',sys:sh.system,at:c.endsAt});
-  logShip({kind:'travel',big:true,tone:'win',title:'Llegada '+sysPrep(sys,'a'),quote:sys.quote||null,story:sys.intro||null,
+  logShip({kind:'travel',big:true,tone:'win',title:'Llegada '+sysPrep(sys,'a'),quote:sys.quote||null,story:sys.after[sh.endings[sys.id]]?.intro||sys.intro||null,
     lines:[returnHome()].filter(Boolean)});
   emit('jumpArrived',c);
   return true;

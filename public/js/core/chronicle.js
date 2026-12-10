@@ -13,7 +13,7 @@ import AQUERON from '../systems/aqueron.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS } from '../systems.js';
 
-const same=(a,b)=>a.k===b.k&&a.sys===b.sys&&a.n===b.n;
+const same=(a,b)=>a.k===b.k&&a.sys===b.sys&&a.n===b.n&&(a.k!=='end'||a.e===b.e);
 
 // Apunta un hecho. Una llegada, un final o una pista, una sola vez (volver a un
 // sistema no repite su llegada). Una salida, la última: si se abandonó un
@@ -30,7 +30,10 @@ export function chronicle(e){
 // Lo que pinta la vista: un apartado por sistema, en el orden en que llegaste,
 // con sus capítulos en orden; y aparte, la señal de Aquerón.
 //   systems: [{id, name, art, quote, intro, travel, at, chapters:[{n, title,
-//     epilogue, finale, brief, win, from, to, crew, fast, done}]}]
+//     epilogue, finale, brief, win, lost, from, to, crew, fast, done}]}]
+// En el final con varias versiones, el relato de entrada es el de la que jugaste
+// (`go.e`) y el desenlace, el de la que ganó tu alianza; si no fue la tuya, antes
+// va lo que leíste al llegar tarde (`lost`).
 //   signal:  [{n, title, story, quote, at}]
 export function chronicleBook(C=state.ship.chronicle){
   const secs=new Map(), clues=new Map();
@@ -44,11 +47,16 @@ export function chronicleBook(C=state.ship.chronicle){
   }
   const systems=[...secs.values()].map(s=>{
     const sys=SYSTEMS[s.id];
-    const chapters=[...s.ch.values()].sort((a,b)=>a.n-b.n).map(({n,go,done})=>{
-      const m=sys.story[n-1];
-      return {n,title:m.title,epilogue:!!m.epilogue,finale:n===sys.finale,brief:m.brief||null,win:done?m.win||null:null,
-        from:go?.at??null,to:done?.at??null,crew:go?.crew||[],fast:!!done?.fast,done:!!done};
-    });
+    const chapters=[...s.ch.values()].sort((a,b)=>a.n-b.n).map(({n,go,done,end})=>{
+      const won=done?.e||end?.e||null, went=go?.e||won;
+      const ver=(e)=>sys.endings.find(m=>m.chapter===n&&m.ending===e)||null;
+      const m=sys.story[n-1]||ver(went), w=won?ver(won):m;
+      if(!m) return null;
+      const lost=end&&went&&went!==won?m.lost||null:null;   // el título, el de lo que viviste
+      return {n,title:(lost?m:w||m).title,epilogue:!!m.epilogue,finale:n===sys.finale,brief:go||done?m.brief||null:null,
+        win:done||end?w?.win||null:null,lost,
+        from:go?.at??null,to:done?.at??end?.at??null,crew:go?.crew||[],fast:!!done?.fast,done:!!(done||end)};
+    }).filter(Boolean);
     return {id:s.id,name:sys.name,art:sys.art,quote:sys.quote||null,intro:sys.intro||null,travel:sys.travel,at:s.at,chapters};
   });
   const signal=[...clues.values()].sort((a,b)=>a.n-b.n).map(e=>{

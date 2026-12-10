@@ -3,7 +3,7 @@
 // compartida y la historia de la alianza.
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_FINAL_PTS as S_FINAL, STORY_PTS as S_PTS, SYSTEM_CHAPTERS, SYSTEM_FINALE, chapterPts } from '../src/alliance.js';
+import { ENDINGS, STORY_FINAL_PTS as S_FINAL, STORY_PTS as S_PTS, SYSTEM_CHAPTERS, SYSTEM_FINALE, chapterPts } from '../src/alliance.js';
 import { STORY_FINAL_PTS, STORY_PTS } from '../public/js/config.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { server } from './server.js';
@@ -33,8 +33,10 @@ const crew = (ch) => Object.fromEntries(ch.crew.map((m) => [m.name, m.left ? 'fu
 
 test('los capítulos del servidor son los del juego, y su cuota la de config.js', () => {
   for (const [id, sys] of Object.entries(SYSTEMS)) {
-    assert.equal(SYSTEM_CHAPTERS[id], sys.story.length, id);
+    // el final con varias versiones (Aquerón) cuenta como un capítulo más, después de `story`
+    assert.equal(SYSTEM_CHAPTERS[id], sys.story.length + (sys.endings.length ? 1 : 0), id);
     assert.equal(SYSTEM_FINALE[id], sys.finale, id);
+    assert.deepEqual(ENDINGS[id] ?? [], sys.endings.map((m) => m.ending), id);
   }
   assert.equal(S_PTS, STORY_PTS);
   assert.equal(S_FINAL, STORY_FINAL_PTS);

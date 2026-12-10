@@ -42,6 +42,7 @@ const ERR={
   trip_open:'Ya hay un viaje en votación.',
   bad_destination:'Desde aquí no hay ruta a ese sistema.',
   no_clues:'Todavía faltan pistas: el salto no está calculado.',
+  bad_ending:'Elige cómo quieres que acabe.',
   no_trip:'Esa votación ya se ha cerrado.',
   not_proposer:'Solo quien propuso el viaje puede retirarlo.',
   not_ready:'Los viajes aún no están preparados en el servidor.',
@@ -289,7 +290,7 @@ function tripPanel(a){
           ${jumping()||refitting()?'':`<span class="ml-auto">${confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span>`}
         </div>
       </div>
-    </li>`;}).join('')+signalCard(signalFrom(a.system,a.story||state.ship.story),a.system,solo);
+    </li>`;}).join('')+signalCard(signalFrom(a.system,a.story||state.ship.story,a.endings?.aqueron),a.system,solo);
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
       <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
@@ -336,7 +337,7 @@ function yardLines(sys){
 
 /* ---------- capítulos de historia en grupo (fase 6; solo con TRAVEL_ON) ---------- */
 
-const chTitle=(sys,n)=>escapeHtml(chapterOf(sys,n)?.title||'');
+const chTitle=(sys,n,e=null)=>escapeHtml(chapterOf(sys,n,e)?.title||(e?'':'El final'));
 const finaleTag=(sys,n)=>isFinale(sys,n)?tag('CAPÍTULO FINAL','border-amber-600 text-amber-300'):'';
 const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya · sin plazo`;
 
@@ -345,15 +346,9 @@ function storyPanel(a){
   const sys=sysOf(a.system), total=Math.max(sys.story?.length||0,sys.finale||0);   // Aquerón: el final no está en `story`
   if(!total) return '';
   const done=a.story?.[a.system]||0, n=done+1;
-  if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p>${rereadBtn(a.system,'mt-3')}</section>`;
+  if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}${a.endings?.[a.system]&&chapterOf(a.system,total,a.endings[a.system])?` con «${chTitle(a.system,total,a.endings[a.system])}»`:''}.</p>${rereadBtn(a.system,'mt-3')}</section>`;
   const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping(), dock=refitting();
-  // El final de Aquerón, en dos versiones, llega con la fase 4 (docs/plan-aqueron.md): hasta entonces, espera.
-  if(!ch) return `<section class="panel p-4 sm:p-5 border-violet-900">
-      <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
-      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}</h3>${finaleTag(a.system,n)}</div>
-      <p class="text-sm text-slate-300 mt-1">La orilla espera. Nadie a bordo se atreve todavía a decidir qué hacer con ella.</p>
-      ${rereadBtn(a.system,'mt-3')}
-    </section>`;
+  if(!ch) return sys.endings?.length?finalePanel(a,sys,n,total,solo,away,dock):'';
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: ${escapeHtml(ch.title)}</h3>${finaleTag(a.system,n)}</div>
@@ -366,10 +361,30 @@ function storyPanel(a){
       ${rereadBtn(a.system,'mt-3')}
     </section>`;
 }
+// El final de Aquerón, en dos versiones (docs/plan-aqueron.md, fase 4): no se vota, cada
+// uno elige el suyo. Quien lo propone elige ya; los demás, en la votación (chapterVote).
+const raceRule=(sys,n)=>`Salen los dos grupos a la vez, cada uno con ${chapterPts(sys,n)} puntos de esfuerzo por persona, y el primero que reúne su cuota decide cómo acaba la historia. El otro grupo cobra la parte hecha. Quien no va sigue en la alianza y lee el final.`;
+function finalePanel(a,sys,n,total,solo,away,dock){
+  const opts=sys.endings.map(m=>`<li class="rounded-lg border border-violet-900 bg-violet-950/20 p-3">
+        <div class="text-sm font-semibold text-violet-100">${escapeHtml(m.title)}</div>
+        <p class="text-sm text-slate-300 mt-0.5">${escapeHtml(m.flavor)}</p>
+        ${away||dock?'':`<div class="flex mt-2">${confirmBtns('chapter:'+m.ending,'Proponer y elegir «'+escapeHtml(m.verb)+'»',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer el final y elegir este?',true)}</div>`}
+      </li>`).join('');
+  return `<section class="panel p-4 sm:p-5 border-violet-900">
+      <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: el final</h3>${finaleTag(a.system,n)}</div>
+      <p class="text-sm text-slate-300 mt-1">El final no se vota: cada uno elige el suyo. Quien lo propone elige ya, y los demás tienen 3 días para elegir o quedarse.</p>
+      <ul class="mt-3 space-y-2">${opts}</ul>
+      ${away||dock?`<p class="mono text-[11px] text-slate-400 mt-3">${dock?'Podrás proponerlo cuando tu nave salga del muelle orbital.':'Podrás proponerlo cuando llegues.'}</p>`:''}
+      <p class="text-slate-400 text-xs mt-3">${raceRule(a.system,n)}</p>
+      ${rereadBtn(a.system,'mt-3')}
+    </section>`;
+}
 // Lo que ya has vivido de esa historia, en la Crónica (features/chronicle.js).
 const rereadBtn=(sys,cls='')=>hasChronicle(sys)?`<button type="button" data-ally="chronicle" data-id="${sys}" class="${btn} ${cls}">Releer la historia en la Crónica</button>`:'';
 
 function chapterVote(a,t){
+  if(t.endings&&sysOf(t.to).endings?.length&&isFinale(t.to,t.chapter)) return raceVote(a,t);
   const me=cloud.user.id, mine=t.votes[me], by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract, sys=t.to, ch=chapterOf(sys,t.chapter);
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Capítulo en votación</div>
@@ -384,27 +399,57 @@ function chapterVote(a,t){
     </section>`;
 }
 
+// La elección del final: cada uno elige una versión o no ir. Quien lo propuso también
+// puede cambiar de versión; para echarse atrás, retira la propuesta.
+function raceVote(a,t){
+  const me=cloud.user.id, sys=sysOf(t.to), by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract;
+  const pick=(id)=>t.votes[id]==='yes'?t.endings[id]||null:t.votes[id]==='no'?'no':null, mine=pick(me);
+  const verOf=(e)=>sys.endings.find(m=>m.ending===e);
+  const choice=(id)=>{ const p=pick(id); return !p?'<span class="mono text-[11px] text-slate-500">sin elegir</span>'
+    :p==='no'?tag('NO VA','border-slate-600 text-slate-400'):tag(escapeHtml(verOf(p)?.verb.toUpperCase()||p),'border-violet-600 text-violet-200'); };
+  const b=(v,e,label)=>{ const on=e?mine===e:mine==='no';
+    return `<button type="button" data-ally="vote" data-vote="${v}" ${e?`data-ending="${e}"`:''} data-id="${t.id}" aria-pressed="${on}" class="${on?'btn-primary font-medium':btn} h-11 px-4 rounded-lg text-sm">${escapeHtml(label)}</button>`; };
+  const mineBy=t.proposedBy===me;
+  return `<section class="panel p-4 sm:p-5 border-violet-900">
+      <div class="sys-label">El final de la historia ${escapeHtml(sysPrep(sys,'de'))}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${t.chapter}: cada uno elige</h3>${finaleTag(t.to,t.chapter)}</div>
+      <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · se cierra en ${hoursLeft(t.closesAt)}</p>
+      <ul class="mt-3 space-y-2">${sys.endings.map(m=>`<li class="text-sm"><span class="font-semibold text-violet-100">${escapeHtml(m.title)}</span><span class="text-slate-300"> · ${escapeHtml(m.flavor)}</span></li>`).join('')}</ul>
+      <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${choice(m.id)}</li>`).join('')}</ul>
+      <div class="flex flex-wrap items-center gap-2 mt-4">${sys.endings.map(m=>b('yes',m.ending,m.verb)).join('')}${mineBy?'':b('no',null,'No voy')}
+        ${mineBy?`<span class="ml-auto">${confirmBtns('withdraw','Retirar propuesta','¿Retirar la propuesta?')}</span>`:''}</div>
+      ${mine&&mine!=='no'&&c&&!isGroup(c)?`<p class="text-[12px] text-amber-200 mt-3">Tu misión ${escapeHtml(c.topic)} se cancelará al salir: cobras la parte hecha.</p>`:''}
+      <p class="text-slate-400 text-xs mt-3">Si todos han elegido, salís en ese momento; si no, al cerrarse. Nadie tiene la última palabra, tampoco el fundador. ${raceRule(t.to,t.chapter)}</p>
+    </section>`;
+}
+
 // El capítulo en curso: la barra de todos y lo que lleva cada uno. Lo tuyo,
-// de tu partida, que puede ir por delante de lo enviado.
+// de tu partida, que puede ir por delante de lo enviado. En la carrera del final,
+// un panel por grupo.
 function chapterPanel(a){
-  const ch=a.chapter, me=cloud.user.id, c=state.ship.contract, mineLocal=isGroup(c)&&c.group===ch.id;
+  const list=a.chapters?.length?a.chapters:[a.chapter];
+  return list.map(ch=>chapterBox(ch,list.length>1)).join('');
+}
+function chapterBox(ch,race){
+  const me=cloud.user.id, c=state.ship.contract, mineLocal=isGroup(c)&&c.group===ch.id;
   const pts=(m)=>m.id===me&&mineLocal?Math.min(c.progress,ch.quota):m.points;
   const total=Math.round(ch.crew.reduce((s,m)=>s+pts(m),0)*100)/100, pct=Math.min(100,Math.round(total/ch.quota*100));
   const going=ch.crew.some(m=>m.id===me&&!m.left);
   return `<section class="panel p-4 sm:p-5 border-violet-800">
-      <div class="sys-label">Capítulo en curso</div>
-      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${ch.chapter}: ${chTitle(ch.system,ch.chapter)}</h3>${finaleTag(ch.system,ch.chapter)}</div>
+      <div class="sys-label">${race?'La carrera del final':'Capítulo en curso'}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${ch.chapter}: ${chTitle(ch.system,ch.chapter,ch.ending||null)}</h3>${finaleTag(ch.system,ch.chapter)}</div>
       <div class="flex items-center gap-2 mt-3">
         <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Progreso del capítulo" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-violet-400 rounded-full" style="width:${pct}%"></div></div>
         <span class="mono text-sm text-violet-200">${fmtPts(total)}/${ch.quota}</span>
       </div>
       <ul class="mt-3 space-y-1.5">${ch.crew.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}<span class="mono text-[11px] ml-auto ${m.left?'text-slate-500':'text-slate-300'}">${fmtPts(pts(m))} puntos${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
-      <p class="text-slate-400 text-xs mt-3">${going?'Lo que haces suma a la barra de todos. Termina para todos a la vez, al reunir la cuota, y cada uno cobra la paga entera.':'No vas en este capítulo. Cuando termine, la historia avanza para toda la alianza.'}</p>
+      <p class="text-slate-400 text-xs mt-3">${race?(going?'Lo que haces suma a la barra de tu grupo. Si la llenáis antes que el otro, decidís el final y cada uno cobra la paga entera; si el otro llega antes, cobráis la parte hecha.':'No vas en este grupo. El primero que reúna su cuota decide el final.')
+        :going?'Lo que haces suma a la barra de todos. Termina para todos a la vez, al reunir la cuota, y cada uno cobra la paga entera.':'No vas en este capítulo. Cuando termine, la historia avanza para toda la alianza.'}</p>
     </section>`;
 }
 const fmtPts=(v)=>String(Math.round(v*10)/10).replace('.',',');
 
-const CHAPTER_TOAST={ go:'La alianza sale al capítulo: ¡en marcha!', done:'Capítulo completado ✓', cancel:'El capítulo se ha cancelado', gone:'Ya no vas en el capítulo' };
+const CHAPTER_TOAST={ go:'La alianza sale al capítulo: ¡en marcha!', done:'Capítulo completado ✓', cancel:'El capítulo se ha cancelado', gone:'Ya no vas en el capítulo', lost:'Otro grupo ha llegado antes: cobras la parte hecha' };
 // Lo que hace tu partida con la foto: si la alianza zarpó contigo dentro, saltas
 // con ella; si salió a un capítulo contigo, sales; si terminó, cobras.
 function followAlliance(){
@@ -589,18 +634,20 @@ export function init(){
     if(a==='yes'){
       const k=ui.confirm||'';
       // con la nave en el muelle orbital no se abren votaciones (docs/plan-naves.md)
-      if((k.startsWith('trip:')||k==='chapter')&&refitting()){ ui.confirm=null; toast('Tu nave está en el muelle orbital: podrás proponerlo cuando salga'); return renderAlliance(); }
+      if((k.startsWith('trip:')||k.startsWith('chapter'))&&refitting()){ ui.confirm=null; toast('Tu nave está en el muelle orbital: podrás proponerlo cuando salga'); return renderAlliance(); }
       if(k==='leave'){ if(await act('/leave',null,'Has salido de la alianza')){ resetSearch(); if(leftAlliance()){ save(); render(); } } }
       else if(k==='disband'){ if(await act('/disband',null,'Alianza disuelta')) resetSearch(); }
       else if(k.startsWith('kick:')) await act('/kick',{userId:k.slice(5)},'Expulsado de la alianza');
       else if(k.startsWith('trip:')) await act('/trip',{to:k.slice(5)},'Viaje propuesto ✓');
       else if(k==='chapter') await act('/chapter',null,'Capítulo propuesto ✓');
+      else if(k.startsWith('chapter:')) await act('/chapter',{ending:k.slice(8)},'Final propuesto ✓');
       else if(k==='withdraw') await act('/trip/withdraw',null,'Propuesta retirada');
       return;
     }
     if(a==='repair-open'){ ui.repairFor=ui.repairFor===id?null:id; return renderAlliance(); }
     if(a==='repair-close'){ ui.repairFor=null; return renderAlliance(); }
     if(a==='repair') return sendRepair(id,+b.dataset.pts);
+    if(a==='vote'&&b.dataset.ending) return act('/trip/vote',{tripId:id,vote:'yes',ending:b.dataset.ending},'Has elegido «'+b.textContent.trim()+'»');
     if(a==='vote') return act('/trip/vote',{tripId:id,vote:b.dataset.vote},b.dataset.vote==='yes'?'Has votado que sí':'Has votado que no');
     if(a==='accept'){ if(await act('/accept',{allianceId:id},'Te has unido a la alianza ✓')){ afterJoin(); renderAlliance(); } return; }
     if(a==='decline') return act('/decline',{allianceId:id},'Invitación rechazada');
@@ -624,6 +671,6 @@ export function init(){
     if(name.length<3){ toast(ERR.bad_name); return; }
     // Nace donde estás (o adonde vas, si estás saltando).
     const c=state.ship.contract;
-    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story},'Alianza fundada ✓');
+    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story,endings:state.ship.endings},'Alianza fundada ✓');
   });
 }

@@ -7,6 +7,7 @@ import { chanceOf, eventOpts, pendingEvent, pickLeg, resolveEvent } from '../pub
 import { addEffort, finishIfDone } from '../public/js/core/ship.js';
 import { EVENT_FX, ROUTE_EVENTS } from '../public/js/route-events.js';
 import { normShip } from '../public/js/store.js';
+import { SYSTEMS } from '../public/js/systems.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
@@ -182,12 +183,13 @@ test('efectos: reparar, dañar, escudo e impacto', () => {
 test('el catálogo es válido', () => {
   const ids = ROUTE_EVENTS.map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.equal(ids.length, 15);
+  assert.equal(ids.length, 17);
   const roles = new Set();
   const fxOk = (fx) => Object.keys(fx).every((k) => EVENT_FX.includes(k));
   for (const e of ROUTE_EVENTS) {
     assert.ok(e.title && e.text, e.id);
     assert.ok(e.needs == null || e.needs === 'threat', e.id);
+    if (e.after) assert.ok(SYSTEMS[e.after[0]]?.endings.some((m) => m.ending === e.after[1]), `${e.id}: final`);
     assert.ok(e.opts.length >= 2 && e.opts.length <= 3, e.id);
     assert.ok(e.opts.some((o) => !o.role), `${e.id}: sin opción para todos`);
     for (const o of e.opts) {

@@ -25,6 +25,7 @@ function chapterHtml(sys,c){
       <h4 class="text-sm text-slate-100 font-semibold mt-0.5">${escapeHtml(c.title)}</h4>
       ${meta?`<p class="mono text-[11px] text-slate-400 mt-0.5">${meta}</p>`:''}
       ${para(c.brief)}
+      ${c.lost?`<div class="border-t border-slate-800 mt-2.5 pt-1">${para(c.lost,'text-slate-400')}</div>`:''}
       ${c.win?`<div class="border-t border-slate-800 mt-2.5 pt-1">${para(c.win,'text-slate-200')}</div>`:''}
     </article>`;
 }

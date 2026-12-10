@@ -297,5 +297,5 @@ const MADRE = [
 export const SYSTEM_DATA = [ZETA, UMBRAL, CANOPO, BETELGEUSE, AQUERON];
 export const MISSIONS = [
   ...MADRE,
-  ...SYSTEM_DATA.flatMap(s=>[...s.missions,...s.story].map(m=>({...m,system:s.id})))
+  ...SYSTEM_DATA.flatMap(s=>[...s.missions,...s.story,...(s.endings||[])].map(m=>({...m,system:s.id})))
 ];

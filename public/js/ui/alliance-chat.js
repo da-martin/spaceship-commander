@@ -54,9 +54,21 @@ const andList=(a)=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a.at(-1)
 // destacan; el final de la historia, más.
 function chapterHtml(m,name){
   let b={}; try{ b=JSON.parse(m.body)||{}; }catch{}
-  const sys=sysOf(b.s), n=+b.c||0, ch=SYSTEMS[b.s]?.story[n-1], who=Array.isArray(b.n)?escapeHtml(andList(b.n.map(String))):'';
+  // `e`: la versión del final, en las historias que lo tienen en varias (Aquerón)
+  const sys=sysOf(b.s), n=+b.c||0, ver=b.e?SYSTEMS[b.s]?.endings.find(x=>x.chapter===n&&x.ending===b.e):null, ch=ver||SYSTEMS[b.s]?.story[n-1];
+  const names=Array.isArray(b.n)?b.n.map(String):[], who=names.length?escapeHtml(andList(names)):'';
   const title=ch?` · «${escapeHtml(ch.title)}»`:'', of=escapeHtml(sysPrep(sys,'de'));
   const big=(txt,cls)=>`<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border ${cls} break-words">${txt}</div></div>`;
+  // «Ana y Bea han sellado Aquerón»
+  if(m.kind==='story_done'&&ver&&who){
+    return big(`✪ <span class="font-semibold">${who} ${names.length>1?'han':'ha'} ${escapeHtml(ver.did)} ${escapeHtml(sys.art+sys.name)}</span><span class="block text-[12px] mt-0.5">${escapeHtml(ver.title)}</span>`,'border-amber-600 bg-amber-950/50 text-amber-100 text-[14px] py-2');
+  }
+  if(m.kind==='chapter_go'&&ver){
+    return big(`✦ Sale el grupo de «${escapeHtml(ver.title)}»${who?` · van ${who}`:''}`,'border-violet-800 bg-violet-950/40 text-violet-200');
+  }
+  if(m.kind==='chapter_propose'&&SYSTEMS[b.s]?.endings.length&&n===SYSTEMS[b.s].finale){
+    return big(`✦ ${name} propone el final de la historia ${of}: cada uno elige el suyo`,'border-violet-800 bg-violet-950/40 text-violet-200');
+  }
   if(m.kind==='story_done'){
     const a=escapeHtml(ally.data?.alliance?.name||'');
     return big(`✪ <span class="font-semibold">La alianza${a?' '+a:''} ha completado la historia ${of}</span>${who?`<span class="block text-[12px] mt-0.5">${who}</span>`:''}`,'border-amber-600 bg-amber-950/50 text-amber-100 text-[14px] py-2');

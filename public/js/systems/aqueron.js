@@ -2,7 +2,12 @@
  * (como las de systems.js) y la señal: la tarjeta que se descubre en la lista de
  * destinos con las pistas, una etapa por pista (core/aqueron.js). Los capítulos
  * 1 a 7 están en `story`; el 8, el final, tiene dos versiones en `endings`
- * (sellar o abrir) y llega con la fase 4: se elige con una carrera.
+ * (sellar o abrir) y se elige con una carrera (src/alliance.js, ENDINGS): cada
+ * versión lleva `lost`, lo que lee quien iba a ella si el otro grupo llega antes,
+ * y `verb` y `did`, para el botón («Sellar») y el aviso del chat («han sellado Aquerón»).
+ * `after`: lo que cambia cada final (el que ganó la alianza): `intro`, la llegada al
+ * sistema (core/travel.js), y en la tarjeta de la señal, `senal` y `desc`; con
+ * `drift`, las cifras de las coordenadas cambian cada día (core/aqueron.js).
  * `port: false`: allí no hay muelles. Rigen las reglas de estar en misión (sin
  * mercado, astillero ni tripulantes nuevos; ver `inPort` en core/missions.js).
  * Solo se salta con las cuatro pistas (core/aqueron.js y canJump en src/alliance.js).
@@ -31,6 +36,14 @@ export default {
   ],
   intro:'Al salir del salto, ningún sol enciende las pantallas. En el centro del sistema hay un hueco, una ausencia redonda donde debería haber una estrella, y a su alrededor gira despacio una banda de polvo gris que la tripulación ya llama el río. Es la única luz, y no calienta. Ninguna baliza saluda, ninguna frecuencia responde, y el ordenador de a bordo tarda en encontrar algo que medir. En la orilla del río, todavía lejos, algo refleja la luz como el casco de una nave.',
   coords:'417 293 801 066',
+  after:{
+    sellar:{senal:'apagada',
+      desc:'La señal se apagó. Nadie en el puerto la ha vuelto a oír.',
+      intro:'Al salir del salto, todo está donde lo dejasteis: el hueco en el centro, el río alrededor y las naves de la orilla, a oscuras. Pero el río ya no gira. El polvo cuelga quieto bajo la nave, como si alguien hubiera parado el tiempo a medio paso, y la radio no capta ni siquiera el ruido de fondo. En el muelle del Barquero no hay nadie. En la orilla, delante de cada nave, sigue habiendo una moneda.'},
+    abrir:{senal:'llama', drift:true,
+      desc:'La señal ya no susurra: llama.',
+      intro:'Al salir del salto, la orilla del río está llena de luces. Las naves que estaban quietas tienen encendidas las luces de posición, todas, y algunas ya no están donde estaban. La radio no calla: decenas de voces se cruzan en la frecuencia de la nave, y de vez en cuando alguna dice vuestro nombre. En el muelle del Barquero, la barca sigue amarrada, vacía.'},
+  },
   signal:[
     {name:'Señal sin identificar', code:'???', salto:'sin calcular', senal:'sin origen', groups:0,
      desc:'Algo en los registros de la nave no cuadra. Hay una señal que nadie sabe de dónde viene, y desaparece cada vez que alguien intenta rastrearla.',
@@ -149,11 +162,13 @@ export default {
      win:'La nave cruzó el río a ciegas, guiada solo por la voz. Al otro lado no había nada que los sensores pudieran medir, pero sí una baliza: la de la Marea Lenta, con su número de serie y sus registros. Las últimas entradas eran de años después de la llamarada, con el estilo de Iria. Hablaban del Barquero, de cómo borra los registros de todos los sistemas y de cómo nadie le ha visto nunca la cara. La última entrada era de esa misma mañana. Decía: «Ya estáis cerca».'},
   ],
   endings:[
-    {id:'aq-h08-sellar', chapter:8, ending:'sellar', title:'Sellar la orilla', topic:'Escolta', flavor:'Escoltar la barca del Barquero mientras sella el río', open:true,
+    {id:'aq-h08-sellar', chapter:8, ending:'sellar', verb:'Sellar', did:'sellado', title:'Sellar la orilla', topic:'Escolta', flavor:'Escoltar la barca del Barquero mientras sella el río', open:true,
      brief:'El Barquero sabe que habéis cruzado. Os espera en su muelle con la barca cargada de monedas y una sola petición: que lo escoltéis río arriba mientras deja una en la orilla por cada nave quieta. Dice que así se cierra el paso, para siempre. Dice también que la voz intentará impedirlo con todo lo que ha aprendido de vosotros.',
-     win:'La barca avanzó despacio, y la nave detrás, con los focos sobre el polvo. Durante todo el trayecto, la radio habló con vuestras propias voces: pedían ayuda, decían vuestros nombres, os llamaban desde la otra orilla. Nadie contestó. Cuando cayó la última moneda, el río dejó de moverse y la señal se apagó de golpe. El Barquero no se despidió. Ya en el salto de vuelta, la tripulación repasó el diario de a bordo. Había una entrada nueva, con la misma firma que la primera noche: «Hemos salido».'},
-    {id:'aq-h08-abrir', chapter:8, ending:'abrir', title:'Abrir el paso', topic:'Rescate', flavor:'Contestar a la voz desde el otro lado del río', open:true,
+     win:'La barca avanzó despacio, y la nave detrás, con los focos sobre el polvo. Durante todo el trayecto, la radio habló con vuestras propias voces: pedían ayuda, decían vuestros nombres, os llamaban desde la otra orilla. Nadie contestó. Cuando cayó la última moneda, el río dejó de moverse y la señal se apagó de golpe. El Barquero no se despidió. Ya en el salto de vuelta, la tripulación repasó el diario de a bordo. Había una entrada nueva, con la misma firma que la primera noche: «Hemos salido».',
+     lost:'Quedaban monedas en la barca cuando las naves de la orilla encendieron sus luces, una tras otra. El Barquero dejó de remar y no dijo nada. Cuando volvisteis a mirar, la barca estaba vacía.'},
+    {id:'aq-h08-abrir', chapter:8, ending:'abrir', verb:'Abrir', did:'abierto', title:'Abrir el paso', topic:'Rescate', flavor:'Contestar a la voz desde el otro lado del río', open:true,
      brief:'Iria dice que el paso se abre desde fuera: basta con que una nave cruce el río y conteste en voz alta, con su nombre. El Barquero lo sabe. Esta noche ha dejado de mover las balizas y os espera en su muelle, quieto, mirando hacia vosotros. No intentará deteneros. Solo os ha pedido que lo penséis dos veces.',
-     win:'La nave cruzó el río por última vez y la tripulación dijo su nombre en voz alta por la radio, uno a uno. Al otro lado, las voces se callaron todas a la vez. Luego, en la orilla, las naves quietas encendieron sus luces de posición una tras otra, como una ciudad que despierta, y empezaron a moverse. Del Barquero solo quedó la barca, vacía, a la deriva. Durante el salto de vuelta, la radio se encendió una última vez. Era la voz de Iria, o algo que sonaba exactamente como ella. Dijo: «Gracias».'},
+     win:'La nave cruzó el río por última vez y la tripulación dijo su nombre en voz alta por la radio, uno a uno. Al otro lado, las voces se callaron todas a la vez. Luego, en la orilla, las naves quietas encendieron sus luces de posición una tras otra, como una ciudad que despierta, y empezaron a moverse. Del Barquero solo quedó la barca, vacía, a la deriva. Durante el salto de vuelta, la radio se encendió una última vez. Era la voz de Iria, o algo que sonaba exactamente como ella. Dijo: «Gracias».',
+     lost:'Estabais a mitad del río cuando las voces se apagaron de golpe, todas a la vez. La radio se quedó en silencio y el polvo dejó de moverse bajo la nave. Alguien había llegado antes.'},
   ],
 };

@@ -24,6 +24,11 @@
  * envía su total de puntos y `settle` da el capítulo por hecho al llegar a la
  * cuota. La historia es de la alianza (`alliances.story`).
  *
+ * El final de Aquerón (docs/plan-aqueron.md, fase 4) tiene dos versiones
+ * (ENDINGS): cada miembro elige una o no ir, sin veto del fundador, y salen los
+ * dos grupos a la vez. El primero que reúne su cuota decide el final; el otro
+ * queda en 'lost'. El final que ganó queda en `alliances.endings` (migración 0014).
+ *
  * Reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5): quien
  * repara paga en su partida y aquí queda la reparación (`alliance_repairs`)
  * hasta que la partida del otro la aplica y la confirma. La foto trae siempre
@@ -85,16 +90,21 @@ const later = (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promi
 // public/js/systems.js (un test lo comprueba). Después del final puede venir un
 // epílogo. La cuota de un capítulo es de STORY_PTS por cada uno que va, y la del
 // final de la historia, de STORY_FINAL_PTS (los de public/js/config.js). En
-// Aquerón el final (el 8) va después del último capítulo que hay: llega con la
-// fase 4, y hasta entonces no se puede proponer. Se fija
+// Aquerón el final (el 8) tiene dos versiones (ENDINGS), fuera de su `story` en el
+// cliente: la carrera de la
+// fase 4. Se fija
 // al salir (alliance_trips.per): eran 50 / 75 hasta diciembre de 2026, y los que
 // ya estaban en marcha, sin `per`, siguen con eso (LEGACY_PTS).
-export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10, aqueron: 7 };
+export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10, aqueron: 8 };
 export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9, aqueron: 8 };
 export const STORY_PTS = 60;
 export const STORY_FINAL_PTS = 90;
 const LEGACY_PTS = { story: 50, finale: 75 };
 export const isFinale = (system, n) => n === SYSTEM_FINALE[system];
+// Las versiones del final de cada sistema que las tiene (las de `endings` en
+// public/js/systems/<id>.js; un test lo comprueba). null si el capítulo no es uno de ellos.
+export const ENDINGS = { aqueron: ['sellar', 'abrir'] };
+export const endingsOf = (system, n) => (isFinale(system, n) && ENDINGS[system]) || null;
 export const chapterPts = (system, n) => (isFinale(system, n) ? STORY_FINAL_PTS : STORY_PTS);
 // Lo que pide por persona un capítulo en curso: lo fijado al salir; sin fijar (salió
 // antes del cambio), lo de antes; y sin la columna (antes de la migración 0013), lo de ahora.
@@ -114,6 +124,14 @@ function storyOf(x) {
     if (max && Number.isInteger(n) && n > 0) out[k] = Math.min(n, max);
   }
   return out;
+}
+
+// El final de cada historia con dos versiones, {"aqueron": "sellar"}: solo los que existen.
+function endingsOut(x) {
+  let o = x;
+  if (typeof x === 'string') try { o = JSON.parse(x); } catch { o = null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  return Object.fromEntries(Object.entries(o).filter(([k, e]) => Object.hasOwn(ENDINGS, k) && ENDINGS[k].includes(e)));
 }
 
 // ¿Están aplicadas las migraciones 0009 y 0010? Sin ellas las alianzas
@@ -148,6 +166,23 @@ async function perReady(env) {
     throw err;
   }
   perCol.add(env.DB);
+  return true;
+}
+
+// Las columnas `ending` (migración 0014): sin ellas, todo funciona igual salvo el
+// final con dos versiones, que no se puede proponer hasta migrar.
+const endingCol = new WeakSet();
+async function endingReady(env) {
+  if (endingCol.has(env.DB)) return true;
+  try {
+    await env.DB.batch([env.DB.prepare('SELECT ending FROM alliance_trips LIMIT 0'), env.DB.prepare('SELECT ending FROM alliance_trip_votes LIMIT 0'),
+      env.DB.prepare('SELECT endings FROM alliances LIMIT 0')]);
+  }
+  catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  endingCol.add(env.DB);
   return true;
 }
 
@@ -191,7 +226,8 @@ async function overview(env, user) {
       .all();
     return { alliance: null, invites: results, repairs: await myRepairs(env, user.id) };
   }
-  const [members, invites, unread, open = { results: [] }, jump = { results: [] }, current = { results: [] }, last = { results: [] }] = await env.DB.batch([
+  const withEnding = trips && (await endingReady(env));
+  const [members, invites, unread, open = { results: [] }, jump = { results: [] }, current = { results: [] }, last = { results: [] }, won = { results: [] }] = await env.DB.batch([
     env.DB.prepare(
       `SELECT u.id, u.name, m.joined_at AS joinedAt, m.progress_day AS progressDay, m.progress_pct AS progressPct, m.ship
          FROM alliance_members m JOIN users u ON u.id = m.user_id
@@ -211,28 +247,41 @@ async function overview(env, user) {
       `SELECT COUNT(*) AS n FROM alliance_messages
         WHERE alliance_id = ? AND id > ? AND (user_id IS NULL OR user_id != ?)`
     ).bind(mine.id, mine.lastRead, user.id),
-    ...(trips ? tripQueries(env, mine.id, user.id) : []),
+    ...(trips ? tripQueries(env, mine.id, user.id, withEnding) : []),
   ]);
-  const trip = open.results[0] ? { ...open.results[0], votes: JSON.parse(open.results[0].votes || '{}') } : null;
+  const o = open.results[0];
+  const trip = o ? { ...o, votes: JSON.parse(o.votes || '{}'), ...(withEnding ? { endings: JSON.parse(o.endings || '{}') } : {}) } : null;
+  // Los capítulos en curso: uno, o los dos grupos del final de Aquerón. `chapter` es
+  // el tuyo, si vas en uno; si no, el primero.
+  const chapters = current.results.map(chapterOut);
+  const chapter = chapters.find((c) => c.crew.some((m) => m.id === user.id)) ?? chapters[0] ?? null;
   return {
     alliance: {
       ...mine, story: storyOf(mine.story), max: ALLIANCE_MAX, unread: unread.results[0].n, members: members.results.map(memberOut), invites: invites.results,
       trip, jump: jump.results[0] ?? null,
-      // `chapter`: el capítulo en curso de la alianza; `mine`: el último en el que vas o fuiste
-      chapter: chapterOut(current.results[0]), mine: chapterOut(last.results[0]),
+      // `chapter`: el capítulo en curso de la alianza (`chapters`: todos, si son los dos grupos del
+      // final); `mine`: el último en el que vas o fuiste; `endings`: el final de cada historia que
+      // lo tiene en dos versiones, {"aqueron": "sellar"}
+      chapter, chapters, mine: chapterOut(last.results[0]),
+      // (sin la migración 0014 no se manda, y la partida no toca el suyo)
+      ...(withEnding ? { endings: endingsOut(won.results[0]?.endings) } : {}),
     },
     invites: [],
     repairs: await myRepairs(env, user.id),
   };
 }
 
-const tripQueries = (env, allianceId, userId) => [
-  // La votación abierta (de un viaje o de un capítulo), con los votos de quien sigue dentro.
+const tripQueries = (env, allianceId, userId, withEnding) => [
+  // La votación abierta (de un viaje o de un capítulo), con los votos de quien sigue dentro
+  // y, en el final con dos versiones, la que eligió cada uno (`endings`).
   env.DB.prepare(
     `SELECT t.id, t.kind, t.chapter, t.from_system AS "from", t.to_system AS "to", t.proposed_by AS proposedBy, t.created_at AS createdAt, t.closes_at AS closesAt,
             (SELECT json_group_object(v.user_id, v.vote) FROM alliance_trip_votes v
                JOIN alliance_members m ON m.user_id = v.user_id AND m.alliance_id = t.alliance_id
-              WHERE v.trip_id = t.id) AS votes
+              WHERE v.trip_id = t.id) AS votes${withEnding ? `,
+            (SELECT json_group_object(v.user_id, v.ending) FROM alliance_trip_votes v
+               JOIN alliance_members m ON m.user_id = v.user_id AND m.alliance_id = t.alliance_id
+              WHERE v.trip_id = t.id AND v.vote = 'yes' AND v.ending IS NOT NULL) AS endings` : ''}
        FROM alliance_trips t WHERE t.alliance_id = ? AND t.status = 'open'`
   ).bind(allianceId),
   // El último salto, aunque ya haya llegado: quien tenía la app cerrada al
@@ -242,17 +291,21 @@ const tripQueries = (env, allianceId, userId) => [
        FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status IN ('sailing', 'done')
       ORDER BY departed_at DESC LIMIT 1`
   ).bind(allianceId),
-  // El capítulo en curso, con quién va y cuánto lleva cada uno.
-  env.DB.prepare(`SELECT ${CHAPTER_COLS} FROM alliance_trips t WHERE t.alliance_id = ? AND t.kind = 'chapter' AND t.status = 'sailing'`).bind(allianceId),
+  // El capítulo en curso (o los dos grupos del final), con quién va y cuánto lleva cada uno.
+  env.DB.prepare(`SELECT ${chapterCols(withEnding)} FROM alliance_trips t WHERE t.alliance_id = ? AND t.kind = 'chapter' AND t.status = 'sailing' ORDER BY t.rowid`).bind(allianceId),
   // El último capítulo en el que vas o fuiste: así tu partida se entera de que
-  // salió, de que cambió la cuota o de que terminó, aunque tuvieras la app cerrada.
+  // salió, de que cambió la cuota o de que terminó (o de que otro grupo llegó antes: 'lost'),
+  // aunque tuvieras la app cerrada.
   env.DB.prepare(
-    `SELECT ${CHAPTER_COLS} FROM alliance_trips t JOIN alliance_trip_crew me ON me.trip_id = t.id AND me.user_id = ?
-      WHERE t.alliance_id = ? AND t.kind = 'chapter' AND t.status IN ('sailing', 'done', 'cancelled')
+    `SELECT ${chapterCols(withEnding)} FROM alliance_trips t JOIN alliance_trip_crew me ON me.trip_id = t.id AND me.user_id = ?
+      WHERE t.alliance_id = ? AND t.kind = 'chapter' AND t.status IN ('sailing', 'done', 'cancelled', 'lost')
       ORDER BY t.departed_at DESC LIMIT 1`
   ).bind(userId, allianceId),
+  // El final que ganó en cada historia con dos versiones.
+  ...(withEnding ? [env.DB.prepare('SELECT endings FROM alliances WHERE id = ?').bind(allianceId)] : []),
 ];
 
+const chapterCols = (withEnding) => CHAPTER_COLS + (withEnding ? ', t.ending' : '');
 const CHAPTER_COLS = `t.id, t.to_system AS system, t.chapter, t.quota, t.status, t.departed_at AS departedAt, t.done_at AS doneAt,
        (SELECT json_group_array(json_object('id', x.id, 'name', x.name, 'points', x.points, 'left', x.gone))
           FROM (SELECT c.user_id AS id, u.name, c.points, c.left_at IS NOT NULL AS gone
@@ -294,7 +347,7 @@ export async function alliance(request, env, user, url, ctx) {
   if (path === '/trip') return propose(request, env, user, ctx);
   if (path === '/trip/vote') return vote(request, env, user);
   if (path === '/trip/withdraw') return withdraw(request, env, user);
-  if (path === '/chapter') return proposeChapter(env, user, ctx);
+  if (path === '/chapter') return proposeChapter(request, env, user, ctx);
   if (path === '/chapter/progress') return chapterProgress(request, env, user);
   if (path === '/chapter/leave') return leaveChapter(request, env, user);
   if (path === '/decline') return decline(request, env, user);
@@ -308,7 +361,9 @@ async function create(request, env, user) {
   // La alianza nace donde está quien la funda (lo dice su partida), y con su
   // historia: quien sale de una alianza sigue la suya desde donde iba.
   const system = known(str(body?.system)) ? body.system : HOME;
-  const story = JSON.stringify(storyOf(body?.story));
+  // y su final, solo de las historias que ha terminado
+  const done = storyOf(body?.story), story = JSON.stringify(done);
+  const endings = JSON.stringify(Object.fromEntries(Object.entries(endingsOut(body?.endings)).filter(([k]) => done[k] >= SYSTEM_CHAPTERS[k])));
 
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -317,7 +372,9 @@ async function create(request, env, user) {
     // lote es una transacción: no queda una alianza sin nadie dentro.
     await env.DB.batch([
       (await tripsReady(env))
-        ? env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story) VALUES (?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story)
+        ? (await endingReady(env))
+          ? env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story, endings) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story, endings)
+          : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story) VALUES (?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story)
         : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at) VALUES (?, ?, ?, ?)').bind(id, name, user.id, now),
       env.DB.prepare('INSERT INTO alliance_members (user_id, alliance_id, joined_at) VALUES (?, ?, ?)').bind(user.id, id, now),
       env.DB.prepare('DELETE FROM alliance_invites WHERE user_id = ?').bind(user.id),
@@ -491,10 +548,17 @@ const openTrip = (env, allianceId) =>
                     FROM alliance_trips WHERE alliance_id = ? AND status = 'open'`).bind(allianceId).first();
 const sailingTo = (env, allianceId, now) =>
   env.DB.prepare(`SELECT to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at > ?`).bind(allianceId, now).first();
+// El capítulo en curso (el primero, si son los dos grupos del final): para saber si hay alguno.
 const chapterOn = (env, allianceId) =>
-  env.DB.prepare(`SELECT *, to_system AS system FROM alliance_trips WHERE alliance_id = ? AND kind = 'chapter' AND status = 'sailing'`).bind(allianceId).first();
-// Lo que llevan los avisos de un capítulo en `body`: sistema, número y, si hace falta, quiénes.
-const chapterBody = (t, names) => JSON.stringify({ s: t.to ?? t.system, c: t.chapter, ...(names ? { n: names } : {}) });
+  env.DB.prepare(`SELECT *, to_system AS system FROM alliance_trips WHERE alliance_id = ? AND kind = 'chapter' AND status = 'sailing' ORDER BY rowid`).bind(allianceId).first();
+const chaptersOn = async (env, allianceId) =>
+  (await env.DB.prepare(`SELECT *, to_system AS system FROM alliance_trips WHERE alliance_id = ? AND kind = 'chapter' AND status = 'sailing' ORDER BY rowid`).bind(allianceId).all()).results;
+// Uno en curso por su id: con los dos grupos del final, cada uno envía a lo suyo.
+const chapterById = (env, allianceId, id) =>
+  env.DB.prepare(`SELECT *, to_system AS system FROM alliance_trips WHERE id = ? AND alliance_id = ? AND kind = 'chapter' AND status = 'sailing'`).bind(id, allianceId).first();
+// Lo que llevan los avisos de un capítulo en `body`: sistema, número, la versión del
+// final (`e`) y, si hace falta, quiénes.
+const chapterBody = (t, names) => JSON.stringify({ s: t.to ?? t.system, c: t.chapter, ...(t.ending ? { e: t.ending } : {}), ...(names ? { n: names } : {}) });
 
 // Mira si la votación abierta ya está decidida y la resuelve; de paso, da por
 // llegado el salto que haya cumplido su plazo. Devuelve true si zarpó o se
@@ -505,8 +569,9 @@ async function settle(env, allianceId, now = Date.now()) {
   const ended = await chapterTick(env, allianceId, now);
   const trip = await openTrip(env, allianceId);
   if (!trip) return ended;
+  const race = trip.kind === 'chapter' && endingsOf(trip.to, trip.chapter) && (await endingReady(env));
   const { results } = await env.DB.prepare(
-    `SELECT m.user_id AS id, u.name, v.vote, m.user_id = a.founder_id AS founder FROM alliance_members m
+    `SELECT m.user_id AS id, u.name, v.vote, ${race ? 'v.ending' : 'NULL AS ending'}, m.user_id = a.founder_id AS founder FROM alliance_members m
        JOIN alliances a ON a.id = m.alliance_id
        JOIN users u ON u.id = m.user_id
        LEFT JOIN alliance_trip_votes v ON v.trip_id = ? AND v.user_id = m.user_id
@@ -515,6 +580,14 @@ async function settle(env, allianceId, now = Date.now()) {
   ).bind(trip.id, allianceId).all();
   const yes = results.filter((r) => r.vote === 'yes'), no = results.filter((r) => r.vote === 'no');
   const founder = results.find((r) => r.founder);
+  // El final con dos versiones no se vota: cada uno elige la suya o no ir, y nadie
+  // tiene veto. Salen cuando todos han elegido o al cerrarse el plazo; si no va nadie, no hay final.
+  if (race) {
+    const all = yes.length + no.length === results.length;
+    if (!all && now < trip.closesAt) return ended;
+    if (!yes.length) return cancel(env, allianceId, trip);
+    return startRace(env, allianceId, trip, yes, all ? now : trip.closesAt);
+  }
   // El fundador tiene la última palabra: si dice que no, no hay viaje, y nunca
   // se queda fuera de su propia alianza.
   if (founder?.vote === 'no') return cancel(env, allianceId, trip, founder.id);
@@ -558,12 +631,40 @@ async function startChapter(env, allianceId, trip, go, at) {
   return true;
 }
 
+// El final con dos versiones: un grupo por versión elegida, que salen a la vez. El
+// primero usa la propuesta; los demás, una fila nueva cada uno. La cuota es la de
+// cualquier capítulo final, por cada uno del grupo: un grupo grande no tiene ventaja.
+async function startRace(env, allianceId, trip, yes, at) {
+  const per = chapterPts(trip.to, trip.chapter), withPer = await perReady(env);
+  const groups = ENDINGS[trip.to].map((e) => [e, yes.filter((r) => r.ending === e)]).filter(([, go]) => go.length);
+  if (!groups.length) return cancel(env, allianceId, trip);
+  const [[e0, go0], ...rest] = groups;
+  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, quota = ?, ending = ?${withPer ? ', per = ?' : ''} WHERE id = ? AND status = 'open'`)
+    .bind(at, per * go0.length, e0, ...(withPer ? [per] : []), trip.id).run();
+  if (!res.meta.changes) return false;
+  const rows = [[trip.id, e0, go0], ...rest.map(([e, go]) => [crypto.randomUUID(), e, go])];
+  await env.DB.batch([
+    ...rows.slice(1).map(([id, e, go]) => env.DB.prepare(
+      `INSERT INTO alliance_trips (id, alliance_id, kind, chapter, from_system, to_system, proposed_by, created_at, closes_at, status, departed_at, quota, ending${withPer ? ', per' : ''})
+       VALUES (?, ?, 'chapter', ?, ?, ?, ?, ?, ?, 'sailing', ?, ?, ?${withPer ? ', ?' : ''})`
+    ).bind(id, allianceId, trip.chapter, trip.from, trip.to, trip.proposedBy, at, trip.closesAt, at, per * go.length, e, ...(withPer ? [per] : []))),
+    ...rows.flatMap(([id, , go]) => go.map((r) => env.DB.prepare('INSERT INTO alliance_trip_crew (trip_id, user_id) VALUES (?, ?)').bind(id, r.id))),
+    ...rows.map(([, e, go]) => notice(env, allianceId, 'chapter_go', null, chapterBody({ ...trip, ending: e }, go.map((r) => r.name)))),
+  ]);
+  return true;
+}
+
+// Los capítulos en curso (uno, o los dos grupos del final). Devuelve true si alguno terminó.
+async function chapterTick(env, allianceId, now) {
+  let ended = false;
+  for (const ch of await chaptersOn(env, allianceId)) if (await chapterTickOne(env, allianceId, ch, now)) ended = true;
+  return ended;
+}
+
 // El capítulo en curso: quien ya no está en la alianza lo ha abandonado; la
 // cuota es de lo fijado al salir (perOf) por cada uno que sigue, y al llegar a ella se termina
 // para todos. Si no queda nadie, se cancela. Devuelve true si terminó.
-async function chapterTick(env, allianceId, now) {
-  const ch = await chapterOn(env, allianceId);
-  if (!ch) return false;
+async function chapterTickOne(env, allianceId, ch, now) {
   await env.DB.prepare(
     `UPDATE alliance_trip_crew SET left_at = ?1
       WHERE trip_id = ?2 AND left_at IS NULL AND user_id NOT IN (SELECT user_id FROM alliance_members WHERE alliance_id = ?3)`
@@ -583,14 +684,24 @@ async function chapterTick(env, allianceId, now) {
     if (quota !== ch.quota) await env.DB.prepare(`UPDATE alliance_trips SET quota = ? WHERE id = ? AND status = 'sailing'`).bind(quota, ch.id).run();
     return false;
   }
-  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'done', done_at = ?, quota = ? WHERE id = ? AND status = 'sailing'`).bind(now, quota, ch.id).run();
+  // En la carrera del final solo termina el primero: si otro grupo ya ganó, este no.
+  const res = await env.DB.prepare(
+    `UPDATE alliance_trips SET status = 'done', done_at = ?1, quota = ?2 WHERE id = ?3 AND status = 'sailing'${ch.ending ? `
+        AND NOT EXISTS (SELECT 1 FROM alliance_trips w WHERE w.alliance_id = ?4 AND w.kind = 'chapter' AND w.to_system = ?5 AND w.chapter = ?6 AND w.status = 'done' AND w.ending IS NOT NULL)` : ''}`
+  ).bind(now, quota, ch.id, ...(ch.ending ? [allianceId, ch.system, ch.chapter] : [])).run();
   if (!res.meta.changes) return false;
   // La historia avanza para toda la alianza; el final de la historia tiene su propio hito.
+  // En la carrera, el otro grupo llega tarde: su capítulo queda en 'lost' (cobra la parte hecha).
   const last = isFinale(ch.system, ch.chapter);
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE alliances SET story = json_set(story, '$.' || ?1, MAX(COALESCE(json_extract(story, '$.' || ?1), 0), ?2)) WHERE id = ?3`
     ).bind(ch.system, ch.chapter, allianceId),
+    ...(ch.ending ? [env.DB.prepare(
+      `UPDATE alliances SET endings = json_set(COALESCE(endings, '{}'), '$.' || ?1, ?2) WHERE id = ?3`
+    ).bind(ch.system, ch.ending, allianceId), env.DB.prepare(
+      `UPDATE alliance_trips SET status = 'lost', done_at = ? WHERE alliance_id = ? AND kind = 'chapter' AND to_system = ? AND chapter = ? AND status = 'sailing' AND id != ?`
+    ).bind(now, allianceId, ch.system, ch.chapter, ch.id)] : []),
     notice(env, allianceId, last ? 'story_done' : 'chapter_done', null, chapterBody(ch, on.map((c) => c.name))),
   ]);
   return true;
@@ -657,6 +768,18 @@ async function vote(request, env, user) {
   await settle(env, mine.id);
   const trip = await openTrip(env, mine.id);
   if (!trip || trip.id !== str(body?.tripId)) return fail('no_trip', 404);
+  // En el final con dos versiones, decir que sí es elegir una (`ending`).
+  const options = trip.kind === 'chapter' && endingsOf(trip.to, trip.chapter);
+  if (options) {
+    if (!(await endingReady(env))) return fail('not_ready', 503);
+    const e = v === 'yes' ? str(body?.ending) : null;
+    if (v === 'yes' && !options.includes(e)) return fail('bad_ending');
+    await env.DB.prepare(
+      `INSERT INTO alliance_trip_votes (trip_id, user_id, vote, voted_at, ending) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(trip_id, user_id) DO UPDATE SET vote = excluded.vote, voted_at = excluded.voted_at, ending = excluded.ending`
+    ).bind(trip.id, user.id, v, Date.now(), e).run();
+    return snapshot(env, user);
+  }
   await env.DB.prepare(
     `INSERT INTO alliance_trip_votes (trip_id, user_id, vote, voted_at) VALUES (?, ?, ?, ?)
      ON CONFLICT(trip_id, user_id) DO UPDATE SET vote = excluded.vote, voted_at = excluded.voted_at`
@@ -685,8 +808,10 @@ const voteText = (name, what) => `${name} ${what} · tienes ${VOTE_DAYS} días p
 /* ---------- capítulos de historia en grupo ---------- */
 
 // Cualquier miembro propone el capítulo siguiente de la alianza en su sistema, y
-// vota sí. Votar y retirar van por /trip/vote y /trip/withdraw.
-async function proposeChapter(env, user, ctx) {
+// vota sí. Votar y retirar van por /trip/vote y /trip/withdraw. En el final con dos
+// versiones, quien lo propone elige ya la suya (`ending`).
+async function proposeChapter(request, env, user, ctx) {
+  const ending = str((await readBody(request))?.ending);
   const mine = await membership(env, user.id);
   if (!mine) return fail('no_alliance', 409);
   const now = Date.now();
@@ -697,6 +822,9 @@ async function proposeChapter(env, user, ctx) {
   if (!a) return fail('no_alliance', 409);
   const next = (storyOf(a.story)[a.system] || 0) + 1;
   if (next > (SYSTEM_CHAPTERS[a.system] || 0)) return fail('no_chapter');
+  const options = endingsOf(a.system, next);
+  if (options && !(await endingReady(env))) return fail('not_ready', 503);
+  if (options && !options.includes(ending)) return fail('bad_ending');
   const id = crypto.randomUUID();
   const trip = { to: a.system, chapter: next };
   try {
@@ -705,14 +833,17 @@ async function proposeChapter(env, user, ctx) {
         `INSERT INTO alliance_trips (id, alliance_id, kind, chapter, from_system, to_system, proposed_by, created_at, closes_at)
          VALUES (?, ?, 'chapter', ?, ?, ?, ?, ?, ?)`
       ).bind(id, mine.id, next, a.system, a.system, user.id, now, now + VOTE_MS),
-      env.DB.prepare(`INSERT INTO alliance_trip_votes (trip_id, user_id, vote, voted_at) VALUES (?, ?, 'yes', ?)`).bind(id, user.id, now),
+      options
+        ? env.DB.prepare(`INSERT INTO alliance_trip_votes (trip_id, user_id, vote, voted_at, ending) VALUES (?, ?, 'yes', ?, ?)`).bind(id, user.id, now, ending)
+        : env.DB.prepare(`INSERT INTO alliance_trip_votes (trip_id, user_id, vote, voted_at) VALUES (?, ?, 'yes', ?)`).bind(id, user.id, now),
       notice(env, mine.id, 'chapter_propose', user.id, chapterBody(trip)),
     ]);
   } catch (err) {
     if (/UNIQUE/i.test(String(err?.message))) return fail('trip_open', 409);
     throw err;
   }
-  later(ctx, notifyAlliance(env, mine.id, user.id, { t: 'vote', body: voteText(user.name, `propone el capítulo ${next} de la historia ${sysPrep(a.system, 'de')}`) }));
+  const what = options ? `propone el final de la historia ${sysPrep(a.system, 'de')}: cada uno elige el suyo` : `propone el capítulo ${next} de la historia ${sysPrep(a.system, 'de')}`;
+  later(ctx, notifyAlliance(env, mine.id, user.id, { t: 'vote', body: voteText(user.name, what) }));
   return snapshot(env, user, 201);   // la foto resuelve: una alianza de uno sale ya
 }
 
@@ -725,8 +856,8 @@ async function chapterProgress(request, env, user) {
   const mine = await membership(env, user.id);
   if (!mine) return fail('no_alliance', 409);
   await settle(env, mine.id);
-  const ch = await chapterOn(env, mine.id);
-  if (!ch || ch.id !== str(body?.tripId)) return fail('no_chapter', 404);
+  const ch = await chapterById(env, mine.id, str(body?.tripId));
+  if (!ch) return fail('no_chapter', 404);
   const res = await env.DB.prepare('UPDATE alliance_trip_crew SET points = ? WHERE trip_id = ? AND user_id = ? AND left_at IS NULL')
     .bind(Math.min(points, ch.quota), ch.id, user.id).run();
   if (!res.meta.changes) return fail('not_crew', 403);
@@ -739,8 +870,8 @@ async function leaveChapter(request, env, user) {
   const mine = await membership(env, user.id);
   if (!mine) return fail('no_alliance', 409);
   await settle(env, mine.id);
-  const ch = await chapterOn(env, mine.id);
-  if (!ch || ch.id !== str((await readBody(request))?.tripId)) return fail('no_chapter', 404);
+  const ch = await chapterById(env, mine.id, str((await readBody(request))?.tripId));
+  if (!ch) return fail('no_chapter', 404);
   const res = await env.DB.prepare('UPDATE alliance_trip_crew SET left_at = ? WHERE trip_id = ? AND user_id = ? AND left_at IS NULL')
     .bind(Date.now(), ch.id, user.id).run();
   if (!res.meta.changes) return fail('not_crew', 403);

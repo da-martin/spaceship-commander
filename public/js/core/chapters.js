@@ -11,6 +11,11 @@
  * - el final: cada participante cobra la paga entera del capítulo;
  * - la historia de la alianza, que pasa a ser la tuya.
  *
+ * El final de Aquerón tiene dos versiones (docs/plan-aqueron.md, fase 4): salen
+ * dos grupos y el primero que reúne su cuota decide el final. El otro llega
+ * tarde (`status: 'lost'`): cobra la parte hecha y lee su propio texto. Toda la
+ * alianza lee después el final que ganó (`a.endings`, que pasa a ser el tuyo).
+ *
  * `c.progress` es solo lo tuyo (así deshacer, Motores y demás funcionan como en
  * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
  * guarda: lo hace quien lo llama. */
@@ -24,6 +29,7 @@ import { legCount } from './route.js';
 import { checkStrikes } from './strikes.js';
 import { addXP } from './rewards.js';
 import { herePrep } from './ship.js';
+import { sysPrep } from '../systems.js';
 import { hullSays } from './voice.js';
 import { state } from '../store.js';
 import { SYSTEMS } from '../systems.js';
@@ -36,7 +42,8 @@ export const isFinale=(sys,n)=>n===(SYSTEMS[sys]?.finale||0);
 // Cuota por participante y días del capítulo `n` de `sys` (`window`: el tope de la experiencia de la tripulación).
 export const chapterPts=(sys,n)=>isFinale(sys,n)?STORY_FINAL_PTS:STORY_PTS;
 export const chapterWindow=(sys,n)=>isFinale(sys,n)?STORY_FINAL_WINDOW:STORY_WINDOW;
-export const chapterOf=(sys,n)=>SYSTEMS[sys]?.story[n-1]||null;
+// `ending`: la versión del final, en los sistemas que lo tienen en varias (Aquerón).
+export const chapterOf=(sys,n,ending=null)=>ending?SYSTEMS[sys]?.endings.find(m=>m.chapter===n&&m.ending===ending)||null:SYSTEMS[sys]?.story[n-1]||null;
 // El capítulo que toca en el sistema en el que estás, o null si ya no quedan.
 export const nextChapter=(sys=state.ship.system)=>chapterOf(sys,(state.ship.story[sys]||0)+1);
 
@@ -50,8 +57,8 @@ export const missionTotal=(c)=>isGroup(c)?Math.round((othersPts(c)+c.progress)*1
 // paga es la de la cuota de una persona (no se multiplica ni se reparte); la
 // cuota de la barra es la compartida.
 // `pts`: lo que pide por persona (los que salieron antes del cambio, 50 / 75).
-export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,n)){
-  const ch=chapterOf(sys,n); if(!ch) return null;
+export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,n),ending=null){
+  const ch=chapterOf(sys,n,ending); if(!ch) return null;
   const D=DIFFS.normal;
   const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
     threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(chapterWindow(sys,n),D)},
@@ -84,11 +91,11 @@ function depart(ch,me){
   }
   // la paga sale de la cuota del servidor entre los que siguen: así un capítulo que salió antes del cambio paga lo de antes
   const on=(ch.crew||[]).filter(m=>!m.left).length, per=on>0&&ch.quota>0?Math.round(ch.quota/on):undefined;
-  const k=chapterContract(ch.system,ch.chapter,ch.id,ch.quota,now,per); if(!k) return null;
+  const k=chapterContract(ch.system,ch.chapter,ch.id,ch.quota,now,per,ch.ending||null); if(!k) return null;
   k.crew=crewOf(ch,me);
   sh.contract=k;
   const m=MISSION_BY_ID[k.mid];
-  chronicle({k:'go',sys:ch.system,n:ch.chapter,at:when(ch.departedAt),crew:ch.crew.filter(x=>x.id!==me).map(x=>String(x.name||''))});
+  chronicle({k:'go',sys:ch.system,n:ch.chapter,at:when(ch.departedAt),crew:ch.crew.filter(x=>x.id!==me).map(x=>String(x.name||'')),...(ch.ending?{e:ch.ending}:{})});
   logShip({kind:'mission',big:true,tone:'info',title:`Capítulo ${ch.chapter}: ${m.title}`,story:m.brief||null,rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,
     lines:[...lines,`La alianza sale en grupo: ${ch.crew.map(x=>x.name).join(', ')}. Reunís ${ch.quota} puntos entre todos.`]});
   return k;
@@ -99,11 +106,41 @@ function finish(c,ch){
   const sh=state.ship, m=MISSION_BY_ID[c.mid];
   const p=finishContract(1); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
+  if(ch.ending) sh.endings[ch.system]=ch.ending;   // el final es el tuyo: no hace falta contártelo otra vez (noteEnding)
   const end=isFinale(ch.system,ch.chapter);
-  chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when(ch.doneAt)});
+  chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when(ch.doneAt),...(ch.ending?{e:ch.ending}:{})});
   logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
     lines:['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   logBoardNews();
+}
+
+// La carrera del final: otro grupo ha llegado antes. Se cobra la parte hecha (lo
+// tuyo de lo que pide a cada uno), sin daño a la reputación, y se lee el texto de
+// quien llega tarde. El final que ganó llega después, como a toda la alianza (noteEnding), y
+// las novedades del tablón, después de él (followChapter).
+function lose(c,ch){
+  const m=MISSION_BY_ID[c.mid], per=perHead(c), done=Math.min(c.progress,per);
+  const rew=finishContract(per>0?Math.min(1,c.progress/per):0);
+  logShip({kind:'mission',big:true,tone:'warn',title:`Otro grupo ha llegado antes: ${m?.title||c.topic}`,story:m?.lost||null,rew,
+    lines:[`Cobras la parte hecha: ${fmtEf(done)}/${per}, sin daño a la reputación.`,'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
+}
+
+// El final de cada historia con varias versiones, de la foto (`a.endings`): pasa a
+// ser el tuyo, y si es nuevo y no lo has jugado tú, se cuenta en la bitácora. Sin la
+// migración el servidor no lo manda, y no se toca nada. Devuelve true si cambió algo.
+function noteEnding(a){
+  if(!a.endings||typeof a.endings!=='object') return false;
+  const sh=state.ship, next=Object.fromEntries(Object.entries(a.endings).filter(([k,e])=>chapterOf(k,SYSTEMS[k]?.finale,e)));
+  let out=false;
+  for(const [k,e] of Object.entries(next)){
+    if(sh.endings[k]===e) continue;
+    const m=chapterOf(k,SYSTEMS[k].finale,e);
+    chronicle({k:'end',sys:k,n:m.chapter,e});
+    logShip({kind:'mission',big:true,tone:'win',title:`El final ${sysPrep(SYSTEMS[k],'de')}: ${m.title}`,story:m.win});
+    out=true;
+  }
+  if(JSON.stringify(next)!==JSON.stringify(sh.endings)){ sh.endings=next; out=true; }
+  return out;
 }
 
 // Se acabó sin ti (lo abandonaste en otro dispositivo, saliste de la alianza o
@@ -124,8 +161,9 @@ export function dropChapter(why){
 // (solo la historia, o una pista nueva de Aquerón) o null. La pista, si la hay,
 // va a la bitácora después del capítulo que la trae.
 export function followChapter(a,me){
-  const out=follow(a,me);
-  return noteClues()?out||'story':out;
+  const out=follow(a,me), clues=noteClues(), ended=noteEnding(a);   // la señal, antes que el final
+  if(out==='lost') logBoardNews();
+  return clues||ended?out||'story':out;
 }
 const busy=(c)=>!!c&&!hasQuota(c);   // un salto o el muelle orbital: no se interrumpen
 function follow(a,me){
@@ -146,6 +184,7 @@ function follow(a,me){
   const c=sh.contract; if(!isGroup(c)) return out;
   if(!ch||ch.id!==c.group||!mine||mine.left){ dropChapter('Ya no vas en el capítulo de la alianza.'); return 'gone'; }
   if(ch.status==='cancelled'){ dropChapter('Todos lo han abandonado: el capítulo se cancela.'); return 'cancel'; }
+  if(ch.status==='lost'){ lose(c,ch); return 'lost'; }
   const crew=crewOf(ch,me);
   if(c.quota!==ch.quota||JSON.stringify(crew)!==JSON.stringify(c.crew)){ c.quota=ch.quota; c.crew=crew; out=out||'quota'; }
   // lo que han avanzado los demás también acerca la amenaza; al terminar llegan los que falten
