@@ -51,7 +51,8 @@ Si hay entradas, el interruptor avisa: «Se aplicará lo que hay en el hangar».
 - **Navegación:** un contador en el botón de Spaceship con el número de entradas pendientes, solo con el ajuste encendido y si hay alguna.
 - **Pestaña Nave, tarjeta «Hangar»**, encima de la misión:
   - Cabecera: «Hangar · 7 cosas · 9,5 pts» y el botón «Aplicar todo».
-  - Una fila por entrada, de la más antigua a la más reciente: título, tipo (tarea, hábito, acción rápida) y dificultad, «hoy», «ayer» o la fecha, «×N» en los hábitos libres, los puntos y el botón «Aplicar».
+  - **Una sola lista**, sin separar por días, de la más antigua a la más reciente. Cada fila: título, tipo (tarea, hábito, acción rápida), dificultad, área, «hoy», «ayer» o la fecha, «×N» en los hábitos libres, los puntos (con «de 2 · al 80 %» si el tramo los rebajó) y el botón «Aplicar».
+  - **Altura fija**: se ven tres filas enteras y asoma la cuarta, con un degradado abajo que indica que hay más. El resto se ve con scroll dentro de la tarjeta. Con tres entradas o menos, la lista ocupa solo lo que necesita.
   - Sin entradas: «Hangar vacío. Lo que marques en Commander se guarda aquí hasta que lo apliques.»
   - Con una misión en curso, una línea: «Aplicar todo: +9,5 pts a la misión» (antes de Motores y rasgos).
 - **Al aplicar:** el toast de siempre (`gainText`). Con «Aplicar todo», uno con la suma: «+84 ¢ · +3 material · +9,5 pts a la misión». La misión completada, el ascenso de rango y el resto de avisos salen como siempre.
