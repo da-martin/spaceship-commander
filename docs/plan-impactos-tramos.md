@@ -86,11 +86,13 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 - Novedad en la bitácora (`heal-areas-2026-12`) que explica el cambio y recomienda ponerles un área a los hábitos.
 - Pruebas en `test/heal.test.js`.
 
-## Fase 4 · La salud en la alianza
+## Fase 4 · La salud en la alianza (hecha)
 
-- Se quita la barra de «progreso de hoy» de cada miembro. En su lugar, el **estado medio de los módulos construidos**, en verde, ámbar o rojo, y al tocarlo, cada módulo.
-- La tarjeta de la nave (`core/card.js`) ya lleva el estado de cada módulo: no hace falta tocar el servidor para verlo. Hay que volver a publicarla después de cada impacto.
-- Queda por decidir qué se hace con `progress_day` y `progress_pct` en el servidor y con el ajuste de compartir el progreso.
+- Se quita la barra de «progreso de hoy» de cada miembro. En su lugar, la **salud**: el estado medio de los módulos construidos (`cardHealth`, en core/card.js), con los colores del esquema de la nave (verde desde 70, ámbar desde 35, rojo por debajo). Al tocarla se abre cada módulo con su estado.
+- La tarjeta de la nave ya llevaba el estado de cada módulo: no ha hecho falta tocar el servidor. Se publica tras cada guardado (features/alliance-share.js), así que la alianza ve el daño de cada impacto.
+- Desaparece el ajuste «Compartir mi progreso del día» (`settings.allyProgress`) y la partida deja de enviar el porcentaje. Si el servidor aún guarda el tuyo, la partida lo borra una vez con `POST /api/alliance/progress {day: null}`.
+- Las columnas `progress_day` y `progress_pct` y la ruta `/progress` se quedan en el servidor, sin usar más que para borrar: quitarlas pediría una migración y no aporta nada.
+- Novedad en la bitácora (`alliance-health-2026-12`). Pruebas en `test/card.test.js`.
 
 ## Fase 5 · Reparar a un aliado
 

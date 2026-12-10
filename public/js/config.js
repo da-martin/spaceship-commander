@@ -414,6 +414,11 @@ export const UPDATES = [
     `Las amenazas golpean más fuerte: ${HIT.easy} %, ${HIT.normal} % o ${HIT.hard} % según la dificultad, el doble si el impacto es fuerte. El escudo y la tripulación cuentan más que nunca.`,
     'Para que tus hábitos sigan cuidando la nave, ponles un área al editarlos.',
   ]},
+  {id:'alliance-health-2026-12', kind:'travel', title:'Cambio en la alianza: la salud de cada nave', lines:[
+    'En la alianza ya no se ve el progreso del día de cada uno: se ve la salud de su nave, el estado medio de sus módulos construidos.',
+    'Toca la salud de una nave para ver cómo está cada módulo.',
+    'Desaparece el ajuste «Compartir mi progreso del día», y el porcentaje que estuviera guardado se borra.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

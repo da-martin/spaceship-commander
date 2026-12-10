@@ -1,14 +1,16 @@
 /* Lo que tu juego comparte con la alianza: los hitos que el chat anuncia
- * (ascensos y misiones completadas), el porcentaje de tu día y la tarjeta de tu
- * nave. Nunca tareas ni hábitos, ni cuántos son. Los hitos y el porcentaje tienen
- * su interruptor en Ajustes; la nave se comparte siempre, solo lo justo para
- * dibujarla (core/card.js). */
-import { todayProgress } from '../core/day.js';
+ * (ascensos y misiones completadas) y la tarjeta de tu nave. Nunca tareas ni
+ * hábitos, ni cuántos son. Los hitos tienen su interruptor en Ajustes; la nave se
+ * comparte siempre, solo lo justo para dibujarla y ver su salud (core/card.js).
+ * Se publica tras cada guardado, así que la alianza ve el daño de cada impacto.
+ *
+ * El porcentaje del día ya no se comparte (docs/plan-impactos-tramos.md, fase 4):
+ * en su lugar la alianza ve la salud de la nave. Si el servidor aún guarda el
+ * tuyo, se borra una vez. */
 import { shipCard } from '../core/card.js';
 import { ally, postEvent, postProgress, postShip } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { state } from '../store.js';
-import { todayStr } from '../util.js';
 
 const OUTKEY='spaceship-commander:ally-out';
 const OUT_MAX=20;
@@ -43,28 +45,15 @@ async function flushEvents(){
   } finally { flushing=false; }
 }
 
-/* ---------- porcentaje del día ---------- */
-// Lo que debería ver la alianza ahora mismo: null si no compartes.
-function wanted(){
-  if(!state.settings.allyProgress) return null;
-  const {done,total}=todayProgress();
-  // Hacia abajo: 100 % es solo con todo hecho. Sin nada programado no hay porcentaje.
-  return {day:todayStr(),pct:total?Math.floor(done/total*100):null};
-}
-const same=(a,b)=>(!a&&!b)||(!!a&&!!b&&a.day===b.day&&a.pct===b.pct);
-let sending=false, again=false, timer=null, onShown=()=>{};
-
-async function syncProgress(){
-  const a=myAlliance(); if(!a) return;
-  const me=a.members.find(m=>m.id===cloud.user.id); if(!me) return;
-  const want=wanted();
-  if(same(me.progress,want)) return;
-  if(sending){ again=true; return; }
-  sending=true;
-  const res=await postProgress(want||{day:null});
-  sending=false;
-  if(!res.error){ me.progress=want; onShown(); }
-  if(again){ again=false; syncProgress(); }
+/* ---------- el porcentaje del día de antes ---------- */
+let clearing=false, timer=null;
+async function clearProgress(){
+  const a=myAlliance(); if(!a||clearing) return;
+  const me=a.members.find(m=>m.id===cloud.user.id); if(!me?.progress) return;
+  clearing=true;
+  const res=await postProgress({day:null});
+  clearing=false;
+  if(!res.error) me.progress=null;
 }
 
 // Tras cada guardado: se agrupan los toques seguidos en un solo envío.
@@ -72,7 +61,7 @@ export function scheduleShare(){ if(!cloud.user) return; clearTimeout(timer); ti
 // Con la foto de la alianza recién cargada, o al volver la red. `onSync` lo
 // pone alliance-view: envía tus puntos del capítulo en grupo, si los hay.
 let onSync=()=>{};
-export function shareSync(){ flushEvents(); syncProgress(); syncShip(); onSync(); }
+export function shareSync(){ flushEvents(); clearProgress(); syncShip(); onSync(); }
 
 /* ---------- la nave ---------- */
 // Se publica cuando cambia lo que se dibuja. El progreso del muelle va de 5 en 5 %.
@@ -90,5 +79,3 @@ async function syncShip(){
   if(shipAgain){ shipAgain=false; syncShip(); }
 }
 export function onShareSync(fn){ onSync=fn; }
-// alliance-view repinta el progreso cuando el tuyo se ha publicado.
-export function onShareShown(fn){ onShown=fn; }

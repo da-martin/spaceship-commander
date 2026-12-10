@@ -3,7 +3,7 @@
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
 import { HULLS, MATS, MODS, RES, SPEED_BONUS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
-import { cleanCard, shipCard } from '../core/card.js';
+import { cardHealth, cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
 import { checkContractEnd } from '../core/missions.js';
@@ -15,12 +15,12 @@ import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
 import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
 import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refreshPush } from '../sync/push.js';
-import { onShareShown, onShareSync, shareSync } from '../features/alliance-share.js';
+import { onShareSync, shareSync } from '../features/alliance-share.js';
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
 import { holoOf, holoScene } from './holo-art.js';
-import { shipArtFor } from './ship-view.js';
+import { condBar, shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
 import { toast } from './toast.js';
@@ -143,8 +143,7 @@ function alliancePanel(a){
       ${card?shipThumb(card,m.id):''}
       <span class="min-w-0 flex-1 basis-24 flex flex-col gap-1">
         <span class="flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
-        ${card?shipLines(card):''}
-        <span data-prog="${m.id}">${progHtml(m)}</span>
+        ${card?shipLines(card)+healthHtml(card):''}
       </span>
       ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
     </li>`; }).join('');
@@ -437,20 +436,16 @@ function shipLines(card){
   return `<span class="mono text-[11px] text-slate-400 break-words">${card.name?`${escapeHtml(card.name)} (${escapeHtml(hull)})`:escapeHtml(hull)}</span>
         <span class="flex items-center gap-1.5 mono text-[11px] ${tc}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${dc}" aria-hidden="true"></span>${escapeHtml(where)}</span>`;
 }
-// El día de cada uno: solo el porcentaje. Si lo publicado no es de hoy, aún no ha abierto el juego.
-function progHtml(m){
-  const p=m.progress;
-  if(!p) return '';
-  const dim=(t)=>`<span class="mono text-[11px] text-slate-500">${t}</span>`;
-  if(p.day!==todayStr()) return dim('sin actividad hoy');
-  if(p.pct===null) return dim('día libre');
-  const full=p.pct>=100;
-  return `<span class="flex items-center gap-2" title="Progreso de hoy"><span class="block w-16 sm:w-24 h-1.5 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true"><span class="block h-full rounded-full ${full?'bg-emerald-400':'bg-cyan-500'}" style="width:${p.pct}%"></span></span><span class="mono text-xs tabular-nums w-10 text-right ${full?'text-emerald-300':'text-slate-300'}">${p.pct}%</span><span class="sr-only">de su día</span></span>`;
-}
-// Cambia a menudo: se pinta en su sitio, sin repintar la vista.
-function paintProgress(){
-  const a=ally.data&&ally.data.alliance; if(!a) return;
-  for(const m of a.members){ const el=document.querySelector(`[data-prog="${m.id}"]`); if(el) el.innerHTML=progHtml(m); }
+// La salud de la nave (docs/plan-impactos-tramos.md, fase 4): el estado medio de sus módulos
+// construidos, con los colores del esquema de la nave. Al tocarla se abre cada módulo.
+const healthBar=(pct,w)=>`<span class="block ${w} h-1.5 rounded-full bg-slate-800 overflow-hidden shrink-0" aria-hidden="true"><span class="block h-full rounded-full ${condBar(pct)}" style="width:${pct}%"></span></span>`;
+function healthHtml(card){
+  const h=cardHealth(card); if(!h) return '';
+  const rows=h.mods.map(x=>`<span class="flex items-center gap-2" aria-label="${MODS[x.k].name}: ${x.cond} por ciento"><span class="mono text-[11px] text-slate-300 w-[4.5rem] truncate" aria-hidden="true">${MODS[x.k].name}</span>${healthBar(x.cond,'w-12 sm:w-20')}<span class="mono text-[11px] tabular-nums text-slate-400 w-7 text-right" aria-hidden="true">${x.cond}</span></span>`).join('');
+  return `<details class="group">
+          <summary class="flex items-center gap-2 cursor-pointer list-none min-h-[28px]" aria-label="Salud de la nave: ${h.pct} por ciento. Ver cada módulo"><span class="mono text-[11px] text-slate-400">Salud</span>${healthBar(h.pct,'w-16 sm:w-24')}<span class="mono text-xs tabular-nums text-slate-300">${h.pct} %</span><span class="mono text-[11px] text-slate-500 group-open:rotate-90 transition-transform" aria-hidden="true">›</span></summary>
+          <span class="flex flex-col gap-1 mt-1.5 max-w-xs">${rows}</span>
+        </details>`;
 }
 
 const STATUS={member:'Ya está en tu alianza',invited:'Invitado',taken:'En otra alianza'};
@@ -504,9 +499,9 @@ export async function refreshAlliance(){
   const pending=loadAlly();
   if(ally.status==='loading') renderAlliance();
   const changed=await pending;
-  paintDots(); paintProgress();   // sin leer y progreso: cambian sin que cambie nada más
+  paintDots();                    // sin leer: cambia sin que cambie nada más
   followAlliance();               // la alianza zarpó (quizá con la app cerrada)
-  shareSync();                    // y lo tuyo: hitos en cola y tu porcentaje, si no están al día
+  shareSync();                    // y lo tuyo: hitos en cola y tu nave, si no están al día
   if(changed){
     renderAlliance();
     // Los resultados dicen quién está invitado o dentro: con la foto nueva ya no valen.
@@ -523,9 +518,8 @@ export function allianceBoot(){ ui.known=true; return refreshAlliance(); }
 export function init(){
   const body=document.getElementById('allianceBody');
   // La foto de la alianza se mira de vez en cuando: fuera de la vista, para el
-  // punto de aviso; dentro, para el progreso de cada uno. El chat va aparte.
+  // punto de aviso; dentro, para ver cómo van las naves de los demás. El chat va aparte.
   setInterval(()=>{ if(cloud.user&&!document.hidden) refreshAlliance(); },BG_POLL_MS);
-  onShareShown(paintProgress);
   onShareSync(syncChapter);
   onPush(()=>{ if(uiMode==='alliance') renderAlliance(); });   // la tarjeta de avisos aparece o se va
   initChat(body,{

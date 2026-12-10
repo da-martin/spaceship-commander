@@ -16,6 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+  /* sin el triángulo de <details> en Safari: la flecha la pone cada vista */
+  summary::-webkit-details-marker{display:none}
   body{background:#0a0f1a;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}
   .mono{font-family:"JetBrains Mono",monospace}
   .panel{background:linear-gradient(180deg,#111827 0%,#0d1526 100%);border:1px solid #1f2a3d;border-radius:12px}
@@ -1061,13 +1063,6 @@
     <!-- Lo que tu juego cuenta a tu alianza. Nunca tareas ni hábitos. -->
     <div class="sys-label mt-6 mb-2">Alianza</div>
     <div class="flex items-center gap-3">
-      <div class="flex-1 min-w-0">
-        <div id="lblAllyProgress" class="text-sm font-medium">Compartir mi progreso del día</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">Tu alianza ve el porcentaje de «Hoy», no qué tareas son</div>
-      </div>
-      <button id="setAllyProgress" type="button" role="switch" aria-checked="true" aria-labelledby="lblAllyProgress" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
-    </div>
-    <div class="flex items-center gap-3 mt-1">
       <div class="flex-1 min-w-0">
         <div id="lblAllyEvents" class="text-sm font-medium">Anunciar mis hitos en el chat</div>
         <div class="mono text-[11px] text-slate-400 mt-0.5">Ascensos de rango y misiones completadas</div>

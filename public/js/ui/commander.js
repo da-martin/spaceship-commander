@@ -100,7 +100,7 @@ export function render(){
   const dueTasks = state.tasks.filter(x=>x.dueDate===t).sort(porPri);
   // Las atrasadas que se cierran hoy se quedan: a la vista el margen y luego en Completados.
   const overTasks = state.tasks.filter(x=>x.dueDate&&x.dueDate<t&&(!x.done||x.doneOn===t)).sort((a,b)=>(b.priority-a.priority)||(a.dueDate<b.dueDate?-1:1));
-  const {done,total} = todayProgress();   // el mismo número que ve tu alianza
+  const {done,total} = todayProgress();
   document.getElementById('todayDone').textContent = done;
   document.getElementById('todayTotal').textContent = '/ '+total;
   document.getElementById('todayProgressBar').style.width = total? (done/total*100)+'%' : '0%';
