@@ -64,11 +64,12 @@ export const hasQuota=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.quota!==false;
 // es fija en puntos según el tamaño, no depende del ritmo: hacer más no agranda las
 // siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`. Esos
 // días son su `window`: la experiencia de la tripulación no pasa de ellos (core/crew.js).
-// Ya no hay bonificación de rapidez (docs/plan-sin-urgentes.md).
+// Ya no hay bonificación de rapidez (docs/plan-sin-urgentes.md). Eran 20/40/60 puntos; desde
+// diciembre de 2026, 30/60/90 (docs/plan-misiones.md).
 export const SIZES = {
-  short:{name:'Corta', pts:20, days:2, w:0.35},
-  mid:  {name:'Media', pts:40, days:4, w:0.45},
-  long: {name:'Larga', pts:60, days:6, w:0.20},
+  short:{name:'Corta', pts:30, days:3, w:0.35},
+  mid:  {name:'Media', pts:60, days:6, w:0.45},
+  long: {name:'Larga', pts:90, days:9, w:0.20},
 };
 // Capítulos de historia en grupo (docs/plan-viajes.md, fase 6): puntos de la
 // cuota por cada participante y sus días (`window`, el tope de la experiencia de la
@@ -151,7 +152,7 @@ export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de la
 // El primero siempre es directo; al acabar cada uno se elige el siguiente entre LEG_CARDS cartas,
 // y Directo sale siempre. `mult`: distancia del tramo sobre la base. Por debajo de 1 el tramo
 // mide como Directo y la diferencia se suma al avance al elegirlo (core/route.js, legPlan).
-export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (20 → 2, 40 → 4, 60 → 6); mínimo 2
+export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (30 → 3, 60 → 6, 90 → 9); mínimo 2
 export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
@@ -418,6 +419,7 @@ export const UPDATES = [
   {id:'no-urgent-2026-12', kind:'mission', title:'Cambio en las misiones: sin urgentes ni bonificación de rapidez', lines:[
     'Ya no hay misiones urgentes. Todas las misiones del tablón son sin plazo.',
     'Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.',
+    'Las misiones son más largas: 30, 60 o 90 puntos de esfuerzo. Pagan lo mismo por punto.',
   ]},
   {id:'tiers-material-2026-12', kind:'market', title:'Cambio en el esfuerzo: tramos diarios y barra de material', lines:[
     'Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.',

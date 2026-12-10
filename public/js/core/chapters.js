@@ -14,7 +14,7 @@
  * `c.progress` es solo lo tuyo (así deshacer, Motores y demás funcionan como en
  * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
  * guarda: lo hace quien lo llama. */
-import { DIFFS, hasQuota, MISSION_BY_ID, SIZES, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
+import { DIFFS, hasQuota, MISSION_BY_ID, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { chronicle } from './chronicle.js';
@@ -33,6 +33,8 @@ export const isGroup=(c)=>!!c?.group;
 export const isFinale=(sys,n)=>n===(SYSTEMS[sys]?.finale||0);
 // Cuota por participante y días del capítulo `n` de `sys` (`window`: el tope de la experiencia de la tripulación).
 export const chapterPts=(sys,n)=>isFinale(sys,n)?STORY_FINAL_PTS:STORY_PTS;
+// El material de un capítulo, como el de una misión media de antes (4 días), aunque las misiones crecieran.
+const CHAPTER_MAT_DAYS=4;
 export const chapterWindow=(sys,n)=>isFinale(sys,n)?STORY_FINAL_WINDOW:STORY_WINDOW;
 export const chapterOf=(sys,n)=>SYSTEMS[sys]?.story[n-1]||null;
 // El capítulo que toca en el sistema en el que estás, o null si ya no quedan.
@@ -49,7 +51,7 @@ export function chapterContract(sys,n,t,quota,now=new Date()){
   const ch=chapterOf(sys,n); if(!ch) return null;
   const pts=chapterPts(sys,n), D=DIFFS.normal;
   const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
-    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(SIZES.mid.days,D)},
+    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(CHAPTER_MAT_DAYS,D)},
     postedOn:todayStr(now),expiresOn:todayStr(now)};
   const c=contractFrom(o,now);
   delete c.postedOn; delete c.expiresOn;
