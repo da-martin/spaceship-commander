@@ -106,6 +106,11 @@ export function followJump(j,joinedAt){
   return startJump(j.to,new Date(j.departedAt),{invite:true,ends:j.arrivesAt});
 }
 
+// Una propuesta de viaje o de capítulo `t` (de la foto): quien la propuso ya dijo que sí al
+// proponerla, así que no vota; para echarse atrás, la retira. Solo si su sí sigue en pie: una
+// propuesta antigua en la que cambió el voto se vota como cualquiera.
+export const proposedByMe=(t,me)=>!!t&&t.proposedBy===me&&t.votes?.[me]==='yes';
+
 // Adónde hay que ir para estar con la alianza `a` (de la foto, o de una
 // invitación): su destino si está en pleno salto; si no, su sistema.
 export const allianceTarget=(a,now=Date.now())=>a.jump&&a.jump.arrivesAt>now?a.jump.to:a.bound||a.system;

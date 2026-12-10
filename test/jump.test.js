@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CREW_XP_DAY } from '../public/js/config.js';
 import { checkContractEnd, contractFrom, docked, onAccepted, slotsUsed, tickBoard } from '../public/js/core/missions.js';
 import { addEffort } from '../public/js/core/ship.js';
-import { allianceTarget, arrive, followJump, joinAlliance, jumping, startJump } from '../public/js/core/travel.js';
+import { allianceTarget, arrive, followJump, joinAlliance, jumping, proposedByMe, startJump } from '../public/js/core/travel.js';
 import { normShip } from '../public/js/store.js';
 import { HOME, SYSTEMS, canJump, jumpDays, jumpRoute, routeText } from '../public/js/systems.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -283,4 +283,14 @@ test('joinAlliance: entre dos sistemas sin ruta directa, el rodeo por el Sistema
 test('partidas: el último salto aplicado se conserva; si no es texto, se descarta', () => {
   assert.equal(normShip({ trip: 't9' }).trip, 't9');
   assert.equal(normShip({ trip: 4 }).trip, null);
+});
+
+// Quien propone un viaje o un capítulo ya dijo que sí: la vista no le pide votar, solo retirarla.
+test('quien propone no vota: su sí ya está dado', () => {
+  const t = { id: 't1', proposedBy: 'ana', votes: { ana: 'yes', luis: 'no' } };
+  assert.equal(proposedByMe(t, 'ana'), true);
+  assert.equal(proposedByMe(t, 'luis'), false);                                  // los demás votan
+  assert.equal(proposedByMe({ ...t, votes: { ana: 'no' } }, 'ana'), false);     // cambió el voto antes: vota como cualquiera
+  assert.equal(proposedByMe({ ...t, votes: {} }, 'ana'), false);
+  assert.equal(proposedByMe(null, 'ana'), false);
 });
