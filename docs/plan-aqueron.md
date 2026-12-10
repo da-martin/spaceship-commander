@@ -68,12 +68,27 @@ Escritos en `public/js/systems/aqueron.js`, a falta de revisión: del 1 al 7 en 
 | 8 | Sellar la orilla | Escolta | Final: la voz calla. Última línea en el diario: «Hemos salido». |
 | 8 | Abrir el paso | Rescate | Final: las naves quietas despiertan. Última línea: «Gracias», con la voz de Iria. |
 
+### Cómo se elige el final: una carrera
+
+No se vota: cada jugador elige lo que haría, y gana el grupo que antes lo consigue.
+
+1. **La elección.** Cualquier miembro propone el final y se abre un plazo de 3 días, como en las votaciones de viaje. Cada miembro elige «Sellar», «Abrir» o no ir. Elegir no saca a nadie de la alianza.
+2. **La salida.** Al cerrarse el plazo salen los dos grupos a la vez, cada uno a su capítulo, con la cuota del capítulo final: 75 puntos por cada miembro del grupo (`STORY_FINAL_PTS`), sin plazo y con bonificación si se termina en 7 días. Si todos eligen lo mismo, no hay carrera: sale un solo grupo y ese es el final. Si nadie elige, no hay final y se puede volver a proponer.
+3. **La carrera.** El primer grupo que reúne su cuota decide el final, y el capítulo del otro se cancela. Como la cuota es por persona, un grupo grande no tiene ventaja: gana el que más avanza por persona.
+4. **Quien pierde cobra la parte hecha**, como al cancelar una misión, sin daño a la reputación. Antes del final recibe un texto propio:
+   - Si gana sellar, quien iba a abrir: «Estabais a mitad del río cuando las voces se apagaron de golpe, todas a la vez. La radio se quedó en silencio y el polvo dejó de moverse bajo la nave. Alguien había llegado antes.»
+   - Si gana abrir, quien iba a sellar: «Quedaban monedas en la barca cuando las naves de la orilla encendieron sus luces, una tras otra. El Barquero dejó de remar y no dijo nada. Cuando volvisteis a mirar, la barca estaba vacía.»
+5. **El aviso.** En el chat de la alianza sale un hito con el final y quiénes lo consiguieron, por ejemplo «Ana y Bea han sellado Aquerón». Todos los miembros, también quien no fue o perdió, reciben en la bitácora el texto completo del final que ganó.
+6. **La historia de la alianza guarda qué final ganó**, además del capítulo. De momento solo cambia el texto; guardarlo permite que más adelante cada final cambie algo en el juego.
+
+**En el código** es la parte más grande que queda:
+- El servidor admite hoy un solo capítulo en curso por alianza (`chapterOn` en `src/alliance.js`). Hay que permitir los dos del final a la vez, que el primero en terminar cancele el otro y guardar el final en la historia de la alianza (probablemente una migración).
+- La elección es una pantalla nueva: hoy los capítulos se votan sí o no, y aquí se elige entre sellar, abrir o no ir.
+- Cada jugador va en un solo grupo, así que su capítulo en curso (`mine`) sigue siendo uno.
+
 **Decidido:** de momento, cada final cambia solo el texto: su relato y su última línea.
 
-**Pendiente:**
-- Cómo se elige el final. Ahora las historias son lineales; una opción es que el capítulo 8 tenga dos versiones que se excluyen, y la alianza vota cuál (con empate, decide el fundador).
-- Si cada final cambia algo más en el juego (el sistema, el tablón, un casco).
-- Los textos completos de cada capítulo (`brief` y `win`).
+**Pendiente:** si cada final cambia algo más en el juego (el sistema, el tablón, un casco).
 
 ## La ficha del sistema
 
@@ -109,4 +124,4 @@ Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); A
 1. **Las cuatro pistas** como epílogos de cada historia. Hecho.
 2. **La señal que se descubre**: la tarjeta con las cuatro etapas y sus entradas de bitácora. Hecho.
 3. **El sistema**: ficha, catálogo y los ocho capítulos, y el salto con cuatro pistas (cliente y servidor).
-4. **Los dos finales**.
+4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos y el final guardado en la historia de la alianza.
