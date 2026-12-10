@@ -41,6 +41,7 @@ const ERR={
   jumping:'La alianza está saltando: podréis proponer otro viaje al llegar.',
   trip_open:'Ya hay un viaje en votación.',
   bad_destination:'Desde aquí no hay ruta a ese sistema.',
+  no_clues:'Todavía faltan pistas: el salto no está calculado.',
   no_trip:'Esa votación ya se ha cerrado.',
   not_proposer:'Solo quien propuso el viaje puede retirarlo.',
   not_ready:'Los viajes aún no están preparados en el servidor.',
@@ -288,7 +289,7 @@ function tripPanel(a){
           ${jumping()||refitting()?'':`<span class="ml-auto">${confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span>`}
         </div>
       </div>
-    </li>`;}).join('')+signalCard(signalFrom(a.system));
+    </li>`;}).join('')+signalCard(signalFrom(a.system,a.story||state.ship.story),a.system,solo);
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
       <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
@@ -299,19 +300,21 @@ function tripPanel(a){
 // La señal de Aquerón (core/aqueron.js): una tarjeta más en la lista de destinos,
 // que se descubre con las pistas; el dibujo también (ui/holo-art.js). Las
 // lecturas del escáner van siempre debajo del nombre, en el mismo sitio en todas
-// las etapas. Todavía no se puede proponer el salto.
-function signalCard(s){
+// las etapas. Con las cuatro pistas ya dice cuánto dura el salto y se puede proponer.
+function signalCard(s,from,solo){
   if(!s) return '';
   const id=s.n<CLUES_NEEDED?'aqueron-'+s.n:'aqueron', h=holoOf(id);
+  const salto=s.jump?'salto de '+plural(jumpDays(from,s.id),'día','días'):'salto '+s.salto;
   return `<li class="holo" style="--c:${h.c}">${holoScene(id)}
       <div class="relative flex flex-col gap-3 p-4">
         <div>
-          <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${escapeHtml(s.code)} · salto ${escapeHtml(s.salto)}</div>
+          <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${escapeHtml(s.code)} · ${escapeHtml(salto)}</div>
           <div class="text-lg font-semibold tracking-wide uppercase text-slate-100 mt-0.5">${escapeHtml(s.name)}</div>
         </div>
         <div class="holo-read self-start">${escapeHtml('señal'.padEnd(13)+s.senal)+'\n'+escapeHtml('coordenadas'.padEnd(13)+s.coords)}</div>
         ${s.quote?`<p class="holo-desc italic">«${escapeHtml(s.quote)}»</p>`:''}
         <p class="holo-desc">${escapeHtml(s.desc)}</p>
+        ${s.jump&&!jumping()&&!refitting()?`<div class="flex"><span class="ml-auto">${confirmBtns('trip:'+s.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span></div>`:''}
       </div>
     </li>`;
 }
@@ -339,11 +342,18 @@ const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno qu
 
 // El capítulo siguiente de la alianza, para proponerlo.
 function storyPanel(a){
-  const sys=sysOf(a.system), total=sys.story?.length||0;
+  const sys=sysOf(a.system), total=Math.max(sys.story?.length||0,sys.finale||0);   // Aquerón: el final no está en `story`
   if(!total) return '';
   const done=a.story?.[a.system]||0, n=done+1;
   if(n>total) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Historia</div><p class="text-sm text-slate-300 mt-2">La alianza ha completado la historia ${escapeHtml(sysPrep(sys,'de'))}.</p>${rereadBtn(a.system,'mt-3')}</section>`;
   const ch=chapterOf(a.system,n), solo=a.members.length===1, away=state.ship.system!==a.system||jumping(), dock=refitting();
+  // El final de Aquerón, en dos versiones, llega con la fase 4 (docs/plan-aqueron.md): hasta entonces, espera.
+  if(!ch) return `<section class="panel p-4 sm:p-5 border-violet-900">
+      <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}</h3>${finaleTag(a.system,n)}</div>
+      <p class="text-sm text-slate-300 mt-1">La orilla espera. Nadie a bordo se atreve todavía a decidir qué hacer con ella.</p>
+      ${rereadBtn(a.system,'mt-3')}
+    </section>`;
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Historia ${escapeHtml(sysPrep(sys,'de'))}</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: ${escapeHtml(ch.title)}</h3>${finaleTag(a.system,n)}</div>

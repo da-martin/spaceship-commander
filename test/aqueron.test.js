@@ -1,14 +1,21 @@
-// Aquerón, el sistema oculto (docs/plan-aqueron.md, fase 2): las pistas y la
-// señal que se descubre con ellas.
+// Aquerón, el sistema oculto (docs/plan-aqueron.md): las pistas y la señal que se
+// descubre con ellas (fase 2), y el sistema, con su salto y sus reglas (fase 3).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import AQUERON from '../public/js/systems/aqueron.js';
 import { CLUE_SYSTEMS, CLUES_NEEDED, clueCount, coords, noteClues, signal, signalFrom } from '../public/js/core/aqueron.js';
-import { followChapter } from '../public/js/core/chapters.js';
+import { followChapter, isFinale, nextChapter } from '../public/js/core/chapters.js';
+import { crewPayroll, returnHome } from '../public/js/core/crew.js';
+import { storyDone } from '../public/js/core/hulls.js';
+import { docked, genOpenOffer, inPort } from '../public/js/core/missions.js';
+import { herePrep, portPrep } from '../public/js/core/ship.js';
+import { arrive, startJump } from '../public/js/core/travel.js';
 import { MISSIONS } from '../public/js/missions.js';
 import { normShip } from '../public/js/store.js';
-import { SYSTEMS } from '../public/js/systems.js';
+import { HOME, SYSTEMS, canJump, destinations, jumpDays } from '../public/js/systems.js';
+import { CLUE_SYSTEMS as SERVER_CLUES, SYSTEM_CHAPTERS, SYSTEM_FINALE } from '../src/alliance.js';
 import { clock, seed, fresh, restore } from './helpers.js';
+import { server } from './server.js';
 
 beforeEach(() => { clock('2026-12-06T10:00:00'); seed(); });
 afterEach(restore);
@@ -31,7 +38,7 @@ test('cuentan los epílogos hechos, no el final, y en cualquier orden', () => {
 });
 
 test('la ficha: el salto más largo, uno más que el del sistema más lejano, con un fragmento por día', () => {
-  const others = Object.values(SYSTEMS).filter((s) => s.id !== 'madre');
+  const others = Object.values(SYSTEMS).filter((s) => s.id !== 'madre' && s.id !== 'aqueron');
   assert.equal(AQUERON.days, Math.max(...others.map((s) => s.days)) + 1);
   assert.equal(AQUERON.travel.length, AQUERON.days);
   for (const k of ['quote', 'desc', 'intro']) assert.ok(AQUERON[k].length > 20, k);
@@ -51,7 +58,9 @@ test('los capítulos: del 1 al 7 y el final en dos versiones, sellar o abrir', (
     }
     assert.ok(topics.has(m.topic), `${m.id}: ${m.topic}`);
   }
-  const ids = [...MISSIONS, ...all].map((m) => m.id), flavors = [...MISSIONS, ...all].map((m) => m.flavor);
+  // el catálogo y los capítulos 1 a 7 ya están en MISSIONS; el final, todavía no (fase 4)
+  for (const m of [...AQUERON.story, ...AQUERON.missions]) assert.equal(MISSIONS.find((x) => x.id === m.id)?.system, 'aqueron', m.id);
+  const ids = [...MISSIONS, ...AQUERON.endings].map((m) => m.id), flavors = [...MISSIONS, ...AQUERON.endings].map((m) => m.flavor);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(new Set(flavors).size, flavors.length);
 });
@@ -164,4 +173,106 @@ test('la partida guarda las pistas ya anunciadas', () => {
   assert.equal(normShip({}).clues, 0);
   assert.equal(normShip({ clues: 3 }).clues, 3);
   assert.equal(normShip({ clues: 'x' }).clues, 0);
+});
+
+/* ---------- fase 3: el sistema ---------- */
+
+const allClues = () => Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]));
+const member = (over = {}) => ({ id: 'm1', name: 'Lina Okafor', role: 'pilot', lv: 1, xp: 0, wage: 45, until: '2026-12-10', cancel: false, idle: false, owed: false, ...over });
+
+test('Aquerón ya es un sistema: oculto, sin muelles y con el final después del capítulo 7', () => {
+  const a = SYSTEMS.aqueron;
+  assert.equal(a.name, 'Aquerón');
+  assert.equal(a.hidden, true);
+  assert.equal(a.port, false);
+  assert.equal(a.missions.length, 16);
+  assert.equal(a.story.length, 7);
+  assert.equal(a.finale, 8);
+  // los demás sistemas tienen muelles y no se ocultan
+  for (const s of Object.values(SYSTEMS)) if (s.id !== 'aqueron') assert.ok(s.port && !s.hidden, s.id);
+  // en el servidor, lo mismo: 7 capítulos y el final, el 8
+  assert.equal(SYSTEM_CHAPTERS.aqueron, 7);
+  assert.equal(SYSTEM_FINALE.aqueron, 8);
+});
+
+test('no sale en la lista de destinos: sale su señal, y con las cuatro pistas se puede proponer', () => {
+  assert.ok(!destinations(HOME).some((s) => s.id === 'aqueron'));
+  assert.equal(jumpDays(HOME, 'aqueron'), 5);
+  assert.ok(canJump(HOME, 'aqueron'));   // la ruta existe: quien entra en una alianza que está allí, salta
+  const three = { ...allClues(), zeta: 0 };
+  assert.equal(signal(three).jump, false);
+  assert.equal(signal(allClues()).jump, true);
+  assert.equal(signal(allClues()).id, 'aqueron');
+  // la cuarta etapa ya no dice que nadie se atreve a proponer el salto: se puede
+  assert.doesNotMatch(AQUERON.signal[3].desc + AQUERON.signal[3].log.story, /todavía a proponer/);
+  // el servidor cuenta las pistas de los mismos sistemas
+  assert.deepEqual([...SERVER_CLUES].sort(), [...CLUE_SYSTEMS].sort());
+});
+
+test('el servidor: sin las cuatro pistas de la alianza no se propone el salto a Aquerón', async () => {
+  const { env, player, allianceOf } = server({ TRAVEL_ON: '1' });
+  const ana = player('Ana'), bea = player('Bea');
+  const id = await allianceOf(ana, bea);
+  const story = (o) => env.DB.raw.prepare('UPDATE alliances SET story = ? WHERE id = ?').run(JSON.stringify(o), id);
+  story({ ...allClues(), zeta: epilogue('zeta') - 1 });   // el final de Zeta, pero no su epílogo
+  assert.equal((await ana.post('/trip', { to: 'aqueron' })).error, 'no_clues');
+  story(allClues());
+  const r = await ana.post('/trip', { to: 'aqueron' });
+  assert.equal(r.status, 201);
+  assert.equal(r.alliance.trip.to, 'aqueron');
+});
+
+test('el servidor: en Aquerón se juegan los capítulos 1 a 7, y el 8 todavía no', async () => {
+  const { env, player, allianceOf } = server({ TRAVEL_ON: '1' });
+  const ana = player('Ana');
+  const id = await allianceOf(ana);
+  env.DB.raw.prepare('UPDATE alliances SET system = ?, story = ? WHERE id = ?').run('aqueron', JSON.stringify({ ...allClues(), aqueron: 6 }), id);
+  const r = await ana.post('/chapter');
+  assert.equal(r.status, 201);
+  assert.equal(r.alliance.chapter.chapter, 7);
+  env.DB.raw.prepare('UPDATE alliance_trips SET status = ? WHERE alliance_id = ?').run('done', id);
+  env.DB.raw.prepare('UPDATE alliances SET story = ? WHERE id = ?').run(JSON.stringify({ ...allClues(), aqueron: 7 }), id);
+  assert.equal((await ana.post('/chapter')).error, 'no_chapter');
+});
+
+test('la historia de Aquerón: el capítulo 7 no es el final, y tras él no hay capítulo que proponer', () => {
+  const s = fresh();
+  s.ship.system = 'aqueron';
+  assert.equal(isFinale('aqueron', 7), false);
+  assert.equal(isFinale('aqueron', 8), true);
+  s.ship.story = { aqueron: 7 };
+  assert.equal(nextChapter(), null);
+  assert.equal(storyDone('aqueron'), false);   // la historia no está acabada hasta el final
+});
+
+test('en Aquerón hay tablón, pero no puerto: ni mercado, ni astillero, ni tripulantes nuevos', () => {
+  const s = fresh();
+  assert.ok(inPort());
+  s.ship.system = 'aqueron';
+  assert.ok(docked());     // atracado: el tablón funciona
+  assert.equal(inPort(), false);
+  const all = new Set(SYSTEMS.aqueron.missions.map((m) => m.id));
+  for (let i = 0; i < 40; i++) assert.ok(all.has(genOpenOffer('2026-12-06').mid));
+  // lo que diga «al volver» habla del Sistema Madre, el único sitio al que se vuelve
+  assert.equal(herePrep('a'), 'a Aquerón');
+  assert.equal(portPrep('a'), 'al Sistema Madre');
+});
+
+test('en Aquerón, quien termina contrato sigue a bordo y desembarca en el Sistema Madre', () => {
+  const s = fresh({ wallet: { mc: 0 } });
+  s.ship.system = 'aqueron';
+  s.ship.crew = [member({ cancel: true, until: '2026-12-05' })];
+  crewPayroll('2026-12-06');
+  assert.equal(s.ship.crew.length, 1);       // en un puerto se marcharía: aquí se queda
+  assert.equal(s.ship.crew[0].idle, true);
+  assert.equal(returnHome(), null);           // al terminar una misión en Aquerón no baja nadie
+  assert.equal(s.ship.crew.length, 1);
+  // de vuelta al Sistema Madre, desembarca al llegar
+  startJump(HOME);
+  assert.equal(s.ship.contract.days, 5);
+  clock('2026-12-11T10:00:01');
+  assert.ok(arrive());
+  assert.equal(s.ship.system, HOME);
+  assert.deepEqual(s.ship.crew, []);
+  assert.match(s.ship.log.at(-1).lines.join(' '), /Lina Okafor desembarca en el Sistema Madre/);
 });

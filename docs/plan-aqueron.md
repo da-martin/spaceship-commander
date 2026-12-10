@@ -27,14 +27,14 @@ Cada pista es un **epílogo**: un capítulo más de la historia de cada sistema,
 | Umbral | 6, «La cuenta atrás» | Los pulsos de la Sima nunca pararon: el final que faltaba es una cuenta atrás. El reloj de a bordo pierde un minuto cada noche. |
 | Zeta Reticuli | 10, «Los dibujos de Ilse» | Ilse dibuja un sitio que nunca ha visto. El informe sin censurar de la expedición lo describe igual, y se borra solo mientras lo leéis. |
 
-## La revelación, poco a poco (hecho, salvo el salto)
+## La revelación, poco a poco (hecho)
 
 La ficha de destino aparece con la primera pista y crece con cada una. Avanza según **cuántas** pistas tiene el jugador, no según **cuáles**, porque se pueden hacer en cualquier orden; los textos de las etapas 1 a 3 no nombran ninguna pista concreta. Cada etapa deja además una entrada en la bitácora.
 
 1. **Señal sin identificar.** «Algo en los registros de la nave no cuadra. Hay una señal que nadie sabe de dónde viene, y desaparece cada vez que alguien intenta rastrearla.»
 2. **«Aquerón»**, entre comillas, porque es un apodo. «Nadie sabe quién empezó. Una noche, en la cocina, alguien lo llamó Aquerón, como el río que cruzan los muertos en los cuentos viejos. Era una broma, pero nadie se rió, y desde entonces a bordo nadie lo llama de otra forma.»
 3. **Aquerón**, ya sin comillas: el nombre ya es de uso común. Aparece la cita. «Los rumores ya tienen coordenadas. Cada vez que el ordenador de a bordo las guarda, al día siguiente faltan cifras. Alguien no quiere que lleguéis.»
-4. **Ficha completa**. La descripción ya menciona las cuatro pistas. Hasta la fase 3 no hay salto, y la tarjeta lo cuenta dentro de la historia: «Nadie a bordo se atreve todavía a proponer el salto».
+4. **Ficha completa**. La descripción ya menciona las cuatro pistas, y la tarjeta dice cuánto dura el salto y tiene el botón para proponerlo: «Las coordenadas están completas y el salto, calculado. Solo falta que alguien se atreva a proponerlo».
 
 **Decidido:**
 - Para saltar hacen falta las **cuatro** pistas, para que los textos de Aquerón puedan referirse a cualquiera de ellas.
@@ -49,12 +49,11 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 
 **Descartado:** que el Barquero «borre» a veces un trozo de la ficha que ya se veía. Las cifras de la tercera etapa, que cambian cada día, ya cumplen esa función.
 
-**Pendiente:**
-- Con la fase 3: el botón para proponer el salto con cuatro pistas y la comprobación en el servidor (`canJump` en `src/alliance.js`, con la historia de la alianza, que ya guarda).
+**El salto (fase 3):** con las cuatro pistas, la tarjeta se propone como cualquier destino (`signal().jump` en `core/aqueron.js`). El servidor lo comprueba con la historia de la alianza: sin los cuatro epílogos, `/trip` a Aquerón responde `no_clues` (`clueCount` en `src/alliance.js`). Aquerón no sale en `destinations()` (`hidden` en `systems.js`), pero la ruta existe: quien entra en una alianza que está allí salta hasta ella.
 
 ## Los capítulos de Aquerón
 
-Escritos en `public/js/systems/aqueron.js`, a falta de revisión: del 1 al 7 en `story` y el final, en dos versiones, en `endings`. Lo que revela cada uno no puede salir antes en el catálogo, que está en el tablón desde la llegada.
+Escritos en `public/js/systems/aqueron.js`: del 1 al 7 en `story` y el final, en dos versiones, en `endings`. Del 1 al 7 se juegan desde la fase 3. El final llega con la fase 4: hasta entonces, la historia lo muestra como «Capítulo 8 de 8» sin botón («La orilla espera. Nadie a bordo se atreve todavía a decidir qué hacer con ella.»), y el servidor responde `no_chapter` (`SYSTEM_CHAPTERS` es 7 y `SYSTEM_FINALE`, 8). Lo que revela cada uno no puede salir antes en el catálogo, que está en el tablón desde la llegada.
 
 | | Capítulo | Tema | Lo que revela |
 |---|---|---|---|
@@ -73,7 +72,7 @@ Escritos en `public/js/systems/aqueron.js`, a falta de revisión: del 1 al 7 en 
 No se vota: cada jugador elige lo que haría, y gana el grupo que antes lo consigue.
 
 1. **La elección.** Cualquier miembro propone el final y se abre un plazo de 3 días, como en las votaciones de viaje. Cada miembro elige «Sellar», «Abrir» o no ir. Elegir no saca a nadie de la alianza.
-2. **La salida.** Al cerrarse el plazo salen los dos grupos a la vez, cada uno a su capítulo, con la cuota del capítulo final: 75 puntos por cada miembro del grupo (`STORY_FINAL_PTS`), sin plazo y con bonificación si se termina en 7 días. Si todos eligen lo mismo, no hay carrera: sale un solo grupo y ese es el final. Si nadie elige, no hay final y se puede volver a proponer.
+2. **La salida.** Al cerrarse el plazo salen los dos grupos a la vez, cada uno a su capítulo, con la cuota del capítulo final por cada miembro del grupo (`STORY_FINAL_PTS`, hoy 90), sin plazo y con la bonificación del capítulo final (`STORY_FINAL_WINDOW`, hoy 9 días). Si todos eligen lo mismo, no hay carrera: sale un solo grupo y ese es el final. Si nadie elige, no hay final y se puede volver a proponer.
 3. **La carrera.** El primer grupo que reúne su cuota decide el final, y el capítulo del otro se cancela. Como la cuota es por persona, un grupo grande no tiene ventaja: gana el que más avanza por persona.
 4. **Quien pierde cobra la parte hecha**, como al cancelar una misión, sin daño a la reputación. Antes del final recibe un texto propio:
    - Si gana sellar, quien iba a abrir: «Estabais a mitad del río cuando las voces se apagaron de golpe, todas a la vez. La radio se quedó en silencio y el polvo dejó de moverse bajo la nave. Alguien había llegado antes.»
@@ -123,6 +122,8 @@ Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie 
   - Sin mercado y sin tablón de tripulación.
   - Sin mejoras en el astillero, pero se puede reparar pagando, desde el esquema de la nave.
   - La tripulación sigue a bordo y cobrando. Si se le acaba el contrato, se queda sin contrato hasta volver; despedir a alguien es «despedir al volver».
+
+  **Cómo funciona (fase 3):** la ficha lleva `port: false`. `inPort()` (`core/missions.js`) es estar atracado en un sistema con muelles: lo piden el mercado, el astillero y contratar o despedir; el tablón solo pide estar atracado (`docked()`). Sin muelles, quien termina contrato queda sin contrato a bordo y nadie desembarca (`returnHome`) hasta llegar al Sistema Madre; los textos de «al volver» lo nombran (`portPrep`). En la pantalla, el panel del sistema solo enseña el tablón, con una nota que explica por qué, y la ficha de un módulo dice que para mejorarlo hay que volver al Sistema Madre. El fondo de la nave es el hueco, con el río de polvo (`PLANETS` en `ui/ship-view.js`).
 - **16 misiones sin gente**: nada de pasajeros, piratas ni nadie a quien entregar algo. Son trabajos que la nave hace por su cuenta, y lo único que se mueve es lo que no debería moverse.
 
 Escritas en `public/js/systems/aqueron.js` y **aprobadas**. Salen en el tablón desde la llegada, así que ninguna adelanta lo que revelan los capítulos: un test busca las palabras que lo harían (el diario, las naves de la orilla, las voces, las monedas, el Barquero, las balizas, Iria…). Tres son sin plazo: el río, el polvo y la guardia en el punto de salto.
@@ -138,13 +139,13 @@ Escritas en `public/js/systems/aqueron.js` y **aprobadas**. Salen en el tablón 
 | Escolta | acompañar a vuestra sonda río arriba, con una tercera luz detrás |
 | Chárter | ninguna |
 
-Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
+Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón es la excepción (lo comprueba `test/aqueron.test.js`). Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
 
-**Escrito** (en `public/js/systems/aqueron.js`, a falta de revisión): `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día). La cita es la de la señal.
+**Escrito** (en `public/js/systems/aqueron.js`): `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día). La cita es la de la señal.
 
 ## Fases
 
 1. **Las cuatro pistas** como epílogos de cada historia. Hecho.
 2. **La señal que se descubre**: la tarjeta con las cuatro etapas y sus entradas de bitácora. Hecho.
-3. **El sistema**: ficha, catálogo y los ocho capítulos, y el salto con cuatro pistas (cliente y servidor).
-4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos el final guardado en la historia de la alianza, y lo que cambia cada final (la tarjeta, la llegada y su evento de ruta).
+3. **El sistema**: ficha, catálogo y los capítulos 1 a 7, sus reglas sin muelles, y el salto con cuatro pistas (cliente y servidor). Hecho.
+4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos, el final guardado en la historia de la alianza, y lo que cambia cada final (la tarjeta, la llegada y su evento de ruta).

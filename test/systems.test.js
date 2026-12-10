@@ -108,11 +108,14 @@ test('con una misión normal en curso no estás atracado', () => {
 });
 
 /* ---------- Los sistemas de destino ---------- */
-const OTHERS = Object.values(SYSTEMS).filter((s) => s.id !== HOME && s.id !== 'prueba');
+// Aquerón, el sistema oculto, va aparte (test/aqueron.test.js): no sale en la lista de
+// destinos, su catálogo no tiene dos misiones de cada tipo y su historia no acaba en epílogo.
+const OTHERS = Object.values(SYSTEMS).filter((s) => s.id !== HOME && s.id !== 'prueba' && !s.hidden);
 const TOPICS = new Set(SYSTEMS[HOME].missions.map((m) => m.topic));
 
 test('hay cuatro sistemas de destino, y con los viajes abiertos se va a todos desde el Sistema Madre', () => {
   assert.deepEqual(OTHERS.map((s) => s.id), ['zeta', 'umbral', 'canopo', 'betelgeuse']);
+  assert.deepEqual(Object.values(SYSTEMS).filter((s) => s.hidden).map((s) => s.id), ['aqueron']);
   assert.equal(TRAVEL_ON, true);
   assert.deepEqual(destinations(HOME).map((s) => s.id).filter((id) => id !== 'prueba'), OTHERS.map((s) => s.id));
   // desde cualquier otro, solo se vuelve al Sistema Madre

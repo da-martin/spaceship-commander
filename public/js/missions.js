@@ -17,6 +17,7 @@ import ZETA from './systems/zeta.js';
 import UMBRAL from './systems/umbral.js';
 import CANOPO from './systems/canopo.js';
 import BETELGEUSE from './systems/betelgeuse.js';
+import AQUERON from './systems/aqueron.js';
 
 const MADRE = [
   /* ---------- Exploración ---------- */
@@ -293,7 +294,7 @@ const MADRE = [
 ];
 
 // Fichas de los demás sistemas (systems.js las convierte en SYSTEMS).
-export const SYSTEM_DATA = [ZETA, UMBRAL, CANOPO, BETELGEUSE];
+export const SYSTEM_DATA = [ZETA, UMBRAL, CANOPO, BETELGEUSE, AQUERON];
 export const MISSIONS = [
   ...MADRE,
   ...SYSTEM_DATA.flatMap(s=>[...s.missions,...s.story].map(m=>({...m,system:s.id})))

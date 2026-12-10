@@ -1,10 +1,12 @@
-/* Aquerón, el sistema oculto (docs/plan-aqueron.md, fase 2): las pistas y la
- * señal que se descubre con ellas.
+/* Aquerón, el sistema oculto (docs/plan-aqueron.md): las pistas y la señal que
+ * se descubre con ellas.
  *
  * Cada pista es el epílogo de la historia de un sistema. La historia es la de
  * tu alianza (core/chapters.js), así que las pistas también: basta con que la
  * alianza haya hecho los epílogos. La señal avanza una etapa por pista, sin
- * importar el orden, y cada etapa deja una entrada en la bitácora.
+ * importar el orden, y cada etapa deja una entrada en la bitácora. Con las
+ * cuatro, la alianza puede proponer el salto (el servidor lo comprueba con
+ * su historia: canJump en src/alliance.js).
  * Nada de esto guarda: lo hace quien lo llama. */
 import AQUERON from '../systems/aqueron.js';
 import { chronicle } from './chronicle.js';
@@ -37,11 +39,12 @@ export function coords(n,day=todayStr()){
   return g.map(x=>x.join('')).join(' ');
 }
 
-// La etapa de la señal, o null sin pistas: {n, name, code, salto, senal, coords, desc, quote (el texto o null)}.
+// La etapa de la señal, o null sin pistas: {id, n, name, code, salto, senal, coords, desc,
+// quote (el texto o null), jump (si ya se puede proponer el salto)}.
 export function signal(story=state.ship.story,day=todayStr()){
   const n=clueCount(story); if(!n) return null;
   const {log,quote,groups,erased,...s}=AQUERON.signal[n-1];
-  return {...s,n,coords:coords(n,day),quote:quote?AQUERON.quote:null};
+  return {...s,id:AQUERON.id,n,coords:coords(n,day),quote:quote?AQUERON.quote:null,jump:n>=CLUES_NEEDED};
 }
 // La señal sale en la lista de destinos solo en el Sistema Madre, el único desde el que se salta a otro sistema.
 export const signalFrom=(system,story=state.ship.story)=>system===HOME?signal(story):null;

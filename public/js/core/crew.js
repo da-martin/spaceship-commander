@@ -116,7 +116,7 @@ export function crewPayroll(t){
       const due=wageOf(m.wage);
       if(!m.cancel&&state.wallet.mc>=due){ subW('mc',due); spend(due,'wages',t); paid+=due; m.until=addDays(m.until,CREW_DAYS); continue; }
       if(!m.cancel){ m.owed=true; notes.push(`${m.name} no ha cobrado: deja de trabajar y su deuda sube ${dayWage(m)} ¢ al día hasta que le pagues o le despidas`); }
-      else if(isAway(sh.contract)){ m.idle=true; notes.push(`${m.name} termina su contrato; sigue a bordo sin contrato hasta volver`); }
+      else if(isAway(sh.contract)||!here().port){ m.idle=true; notes.push(`${m.name} termina su contrato; sigue a bordo sin contrato hasta volver`); }
       else { m.gone=true; notes.push(`${m.name} termina su contrato y se marcha`); }
       break;
     }
@@ -159,7 +159,7 @@ export const payDue=(days=CREW_DAYS,t=todayStr())=>state.ship.crew.filter(m=>wor
 // Las noticias del tablón que esperaban a la vuelta las da quien llama.
 export function returnHome(){
   const sh=state.ship, leaves=(m)=>m.idle||(m.owed&&m.cancel), off=sh.crew.filter(leaves);
-  if(!off.length) return null;
+  if(!off.length||!here().port) return null;   // sin muelles no baja nadie: esperan al Sistema Madre
   sh.crew=sh.crew.filter(m=>!leaves(m));
   return `${off.map(m=>m.name).join(', ')} ${off.length>1?'desembarcan':'desembarca'} ${herePrep('en')}`;
 }

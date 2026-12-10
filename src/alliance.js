@@ -56,14 +56,20 @@ const VOTE_MS = 3 * DAY;             // la votación de un viaje dura 3 días
 // comprueba). El Sistema Madre es el centro: desde él se va a cualquiera, y
 // desde los demás solo se vuelve a él. Volver dura los días del sistema que se deja.
 const HOME = 'madre';
-export const SYSTEM_DAYS = { madre: 0, zeta: 3, umbral: 1, canopo: 4, betelgeuse: 2 };
+export const SYSTEM_DAYS = { madre: 0, zeta: 3, umbral: 1, canopo: 4, betelgeuse: 2, aqueron: 5 };
 const known = (id) => Object.hasOwn(SYSTEM_DAYS, id);
 export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS[from] || 1);
 const canJump = (from, to) => known(to) && to !== from && (from === HOME || to === HOME);
+// Aquerón, el sistema oculto (docs/plan-aqueron.md): solo se salta con las cuatro
+// pistas, los epílogos de la historia de la alianza en estos sistemas (los de
+// CLUE_SYSTEMS en public/js/core/aqueron.js; un test lo comprueba).
+export const HIDDEN = 'aqueron';
+export const CLUE_SYSTEMS = ['zeta', 'umbral', 'canopo', 'betelgeuse'];
+export const clueCount = (story) => CLUE_SYSTEMS.filter((k) => (story[k] || 0) >= SYSTEM_CHAPTERS[k]).length;
 const travelOn = (env) => env.TRAVEL_ON === '1';
 // Nombre y artículo de cada sistema, para el texto de las notificaciones: los
 // de public/js/systems.js (un test lo comprueba).
-export const SYSTEM_NAMES = { madre: ['el ', 'Sistema Madre'], zeta: ['', 'Zeta Reticuli'], umbral: ['el ', 'Umbral'], canopo: ['', 'Canopo'], betelgeuse: ['', 'Betelgeuse'] };
+export const SYSTEM_NAMES = { madre: ['el ', 'Sistema Madre'], zeta: ['', 'Zeta Reticuli'], umbral: ['el ', 'Umbral'], canopo: ['', 'Canopo'], betelgeuse: ['', 'Betelgeuse'], aqueron: ['', 'Aquerón'] };
 // «a Zeta Reticuli», «al Umbral», «del Sistema Madre» (como sysPrep en el cliente).
 export function sysPrep(id, prep) {
   const [art, name] = SYSTEM_NAMES[id] || SYSTEM_NAMES[HOME];
@@ -78,11 +84,13 @@ const later = (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promi
 // Capítulos de la historia de cada sistema y cuál es el final: los de
 // public/js/systems.js (un test lo comprueba). Después del final puede venir un
 // epílogo. La cuota de un capítulo es de STORY_PTS por cada uno que va, y la del
-// final de la historia, de STORY_FINAL_PTS (los de public/js/config.js). Se fija
+// final de la historia, de STORY_FINAL_PTS (los de public/js/config.js). En
+// Aquerón el final (el 8) va después del último capítulo que hay: llega con la
+// fase 4, y hasta entonces no se puede proponer. Se fija
 // al salir (alliance_trips.per): eran 50 / 75 hasta diciembre de 2026, y los que
 // ya estaban en marcha, sin `per`, siguen con eso (LEGACY_PTS).
-export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 };
-export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9 };
+export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10, aqueron: 7 };
+export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9, aqueron: 8 };
 export const STORY_PTS = 60;
 export const STORY_FINAL_PTS = 90;
 const LEGACY_PTS = { story: 50, finale: 75 };
@@ -617,9 +625,10 @@ async function propose(request, env, user, ctx) {
   await settle(env, mine.id, now);
   if (await sailingTo(env, mine.id, now)) return fail('jumping', 409);
   if (await chapterOn(env, mine.id)) return fail('chapter_on', 409);
-  const here = (await membership(env, user.id))?.system;
+  const a = await membership(env, user.id), here = a?.system;
   if (!here) return fail('no_alliance', 409);
   if (!canJump(here, to)) return fail('bad_destination');
+  if (to === HIDDEN && clueCount(storyOf(a.story)) < CLUE_SYSTEMS.length) return fail('no_clues', 409);
   const id = crypto.randomUUID();
   try {
     await env.DB.batch([
