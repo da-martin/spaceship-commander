@@ -422,10 +422,10 @@ export const UPDATES = [
   {id:'tiers-material-2026-12', kind:'market', title:'Cambio en el esfuerzo: tramos diarios y barra de material', lines:[
     'Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.',
     'El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.',
-    'El Mercado paga el material al 50 % de su precio, antes al 60 %.',
   ]},
   {id:'reactor-2026-12', kind:'settings', title:'Nuevo: el reactor', lines:[
     'Con el reactor, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.',
+    'Si prefieres cobrar al marcar, como antes, apágalo en Ajustes › Reactor.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

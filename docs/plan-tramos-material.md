@@ -146,7 +146,6 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 
 - «Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.»
 - «El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.»
-- «El Mercado paga el material al 50 % de su precio, antes al 60 %.»
 
 ## Pruebas
 
