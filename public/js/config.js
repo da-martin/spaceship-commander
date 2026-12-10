@@ -435,7 +435,7 @@ export const UPDATES = [
   ]},
   {id:'alliance-health-2026-12', kind:'travel', title:'Cambio en la alianza: la salud de cada nave', lines:[
     'En la alianza ya no se ve el progreso del día de cada uno: se ve la salud de su nave, el estado medio de sus módulos construidos.',
-    'Toca la salud de una nave para ver cómo está cada módulo.',
+    'Toca la salud de la nave dañada de otro para repararla: se arreglan primero sus módulos más dañados.',
     'Desaparece el ajuste «Compartir mi progreso del día», y el porcentaje que estuviera guardado se borra.',
   ]},
   {id:'alliance-repair-2026-12', kind:'travel', title:'Novedad: repara la nave de un aliado', lines:[
