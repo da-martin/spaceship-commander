@@ -285,10 +285,10 @@ test('Anticipo: al completar se descuenta con su comisión; en total, un 6 % de 
   useAbility('trader');
   s.ship.contract.progress = 30;
   assert.ok(finishIfDone());
-  // 360 × 1,25 por rapidez = 450; −130 del anticipo
-  assert.equal(s.wallet.mc, 108 + 320);
-  assert.equal(450 - (108 + 320), 22);   // 0,2 × 108
-  assert.equal(s.ship.books.days['2026-11-14'].in.mission, 428);
+  // 360 de paga (ya sin bonificación de rapidez); −130 del anticipo
+  assert.equal(s.wallet.mc, 108 + 230);
+  assert.equal(360 - (108 + 230), 22);   // 0,2 × 108
+  assert.equal(s.ship.books.days['2026-11-14'].in.mission, 338);
   assert.ok(s.ship.log.some((e) => e.title === 'Anticipo devuelto: 130 ¢' && e.lines.includes('130 ¢ descontados de la paga')));
   s.ship.contract = accept({ id: 'm2' });   // la siguiente misión empieza sin anticipo y con la habilidad lista
   assert.equal(s.ship.contract.advance, undefined);

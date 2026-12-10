@@ -5,12 +5,13 @@ import { todayProgress } from '../core/day.js';
 import { isDoneToday, isScheduledToday } from '../core/habits.js';
 import { projById } from '../core/projects.js';
 import { rankIdx } from '../core/rewards.js';
+import { markedOn, tierOf } from '../core/tiers.js';
 import { renderFocus } from '../features/focus.js';
 import { paintLog } from '../features/log.js';
 import { state } from '../store.js';
 import { addProject } from './actions.js';
 import { fillProjectSelect, openModal, paintAreaFilters, paintProjHint } from './modal.js';
-import { uiMode } from './mode.js';
+import { paintReactorCount, uiMode } from './mode.js';
 import { renderProjects } from './projects.js';
 import { doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl } from './rows.js';
 import { renderShip } from './ship-view.js';
@@ -88,7 +89,7 @@ export function render(){
   document.getElementById('stardate').textContent = hoy.toLocaleDateString('es-ES',{day:'2-digit',month:'short'});
   document.getElementById('stardateYear').textContent = ' '+hoy.getFullYear();
   document.getElementById('hdrRank').textContent = RANKS[rankIdx()][0].toUpperCase();
-  paintLog();
+  paintLog(); paintReactorCount();
   document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
 
   // --- 1) Orden del día: hábitos que tocan y tareas con fecha de hoy ---
@@ -104,6 +105,10 @@ export function render(){
   document.getElementById('todayDone').textContent = done;
   document.getElementById('todayTotal').textContent = '/ '+total;
   document.getElementById('todayProgressBar').style.width = total? (done/total*100)+'%' : '0%';
+  // Tramos: de 10 en 10 puntos al día, lo siguiente vale un 20 % menos (docs/plan-tramos-material.md).
+  const pts=markedOn(t), tier=document.getElementById('todayTier');
+  tier.classList.toggle('hidden',!(pts>0));
+  tier.textContent=`${pts.toLocaleString('es-ES',{maximumFractionDigits:1})} pts hoy${tierOf(pts)<1?` · lo siguiente cuenta al ${Math.round(tierOf(pts)*100)} %`:''}`;
   paintAreaFilters();
   // En frío, Commander es solo la bienvenida: ni filtros, ni cajas vacías, ni
   // pestañas que repartan la nada entre dos mitades.

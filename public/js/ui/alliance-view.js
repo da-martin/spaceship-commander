@@ -1,11 +1,11 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { HULLS, MATS, MODS, RES, SPEED_BONUS, TRAVEL_ON } from '../config.js';
+import { HULLS, MATS, MODS, RES, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
 import { cardHealth, cleanCard, shipCard } from '../core/card.js';
-import { chapterOf, chapterPts, chapterWindow, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
+import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
@@ -325,7 +325,7 @@ function yardLines(sys){
 
 const chTitle=(sys,n)=>escapeHtml(chapterOf(sys,n)?.title||'');
 const finaleTag=(sys,n)=>isFinale(sys,n)?tag('CAPÍTULO FINAL','border-amber-600 text-amber-300'):'';
-const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya · +${Math.round(SPEED_BONUS*100)} % de ¢ si llegáis en ${chapterWindow(sys,n)} días`;
+const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya · sin plazo`;
 
 // El capítulo siguiente de la alianza, para proponerlo.
 function storyPanel(a){

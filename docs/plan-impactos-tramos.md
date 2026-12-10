@@ -24,7 +24,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 
 ### Cuándo llega el impacto
 
-- Un impacto **a mitad de cada tramo**, al cruzarla. Corta, media y larga: 2, 4 y 6 impactos, vayas rápido o despacio.
+- Un impacto **a mitad de cada tramo**, al cruzarla. Corta, media y larga: 3, 6 y 9 impactos (con los tamaños de 30, 60 y 90; eran 2, 4 y 6 con 20, 40 y 60), vayas rápido o despacio.
 - A mitad y no al final: así no coincide con elegir la carta del punto de ruta ni con terminar la misión.
 - Con ruta (`c.route`), el impacto k cae a mitad del tramo k con lo que mida en ese momento (un Yacimiento o un evento lo alargan). Sin ruta, la barra se parte en `c.strikes` partes iguales.
 - `c.struck` cuenta los impactos ya llegados. Deshacer un hábito no quita el impacto ni lo repite al volver a marcarlo, igual que un tramo completado no se deshace.
@@ -65,7 +65,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 
 ## Fase 2 · Capítulos en grupo (hecha)
 
-- Los tramos se cuentan sobre la **barra compartida** (`missionTotal`), pero el número de impactos sale de la **cuota de una persona**: `c.strikes = legCount(chapterPts)`, 5 en un capítulo y 8 en el final, seáis los que seáis.
+- Los tramos se cuentan sobre la **barra compartida** (`missionTotal`), pero el número de impactos sale de la **cuota de una persona**: `c.strikes = legCount(chapterPts)`, 6 en un capítulo y 9 en el final (5 y 8 en los que salieron antes de los 60 / 90 por persona), seáis los que seáis.
 - Si los impactos dependieran de lo que aporta cada uno, se castigaría al más activo. Así la flota cruza la misma tormenta, y quien aporta menos también se lleva golpes: ahí entra la ayuda de los aliados (fase 5).
 - `followChapter` llama a `checkStrikes` cada vez que llega la foto de la alianza. Quien estaba desconectado recibe los suyos al volver. Al terminar el capítulo llegan los que falten, antes de cobrar.
 - Un capítulo de antes sin `strikes` los calcula con la cuota entre los que van.

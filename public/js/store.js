@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SHIELD_GAP, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SHIELD_GAP, SIZES, THREATS, TRAITS, REACTOR_MAX, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -50,6 +50,9 @@ export function normShip(s){
   const timed=(c)=>Number.isFinite(+c.endsAt)&&+c.endsAt>0?c:{...c,endsAt:at(c.endsOn,1),acceptedAt:at(c.acceptedOn||c.endsOn)};
   // contratos y ofertas de antes de los viajes: todos eran misiones normales
   const kinded=(o)=>CONTRACT_KINDS[o.kind]?o:{...o,kind:'run'};
+  // Ya no hay urgentes (docs/plan-sin-urgentes.md): la que esté en curso termina con su plazo,
+  // pero sin castigo (cobra la parte hecha, como cualquier misión con plazo).
+  const noUrgent=(o)=>{ if(!o) return o; const {urgent,...r}=o; return r; };
   // misiones sin plazo con tamaño (docs/plan-misiones.md): sin un tamaño conocido siguen las reglas de antes
   // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma.
   // Fase D2: `adj` (puntos de los eventos) y `gain` (lo que sumó al avance una carta que acorta) en cada tramo, el evento pendiente del tramo en curso y los ya salidos.
@@ -68,7 +71,8 @@ export function normShip(s){
   const sized=(o)=>{
     const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,...r}=o;
     if(!SIZES[size]||hasDeadline(o)) return r;
-    const x={...r,size,window:clampInt(w,1,60,SIZES[size].days),...(Number.isFinite(+bonusAt)&&+bonusAt>0?{bonusAt:+bonusAt}:{})};
+    // `bonusAt` (la bonificación de rapidez) se descarta: ya no existe. `window` sigue: es el tope de la experiencia de la tripulación.
+    const x={...r,size,window:clampInt(w,1,60,SIZES[size].days)};
     const tr=[...new Set(Array.isArray(traits)?traits.filter(k=>Object.hasOwn(TRAITS,k)):[])];
     if(tr.length){
       x.traits=tr;
@@ -138,9 +142,9 @@ export function normShip(s){
     // último capítulo en grupo ya aplicado (core/chapters.js, followChapter)
     chapter:typeof s?.chapter==='string'?s.chapter:null,
     // el salto no tiene cuota: vale si su destino existe
-    contract:refit(normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.kind==='refit'?refitOk(c):c.quota>0)?sized(kinded(c)):null)),
+    contract:noUrgent(refit(normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.kind==='refit'?refitOk(c):c.quota>0)?sized(kinded(c)):null))),
     board:{
-      offers:(Array.isArray(b?.offers)?b.offers:[]).filter(o=>o&&o.id&&o.quota>0&&o.reward&&!o.story).map(o=>o.postedOn?unCargo(o,t):{...unCargo(o,t),expiresOn:todayStr(exp)}).map(kinded).map(sized).map(o=>hasDeadline(o)&&o.days<2?{...o,days:2}:o),   // mínimo 2 días
+      offers:(Array.isArray(b?.offers)?b.offers:[]).filter(o=>o&&o.id&&o.quota>0&&o.reward&&!o.story).map(o=>o.postedOn?unCargo(o,t):{...unCargo(o,t),expiresOn:todayStr(exp)}).map(kinded).filter(o=>!hasDeadline(o)).map(sized).map(noUrgent),   // las que tenían plazo eran urgentes: ya no hay
       signal:Math.min(1,Math.max(0,+b?.signal||0)), sigAt:Number.isFinite(+b?.sigAt)&&+b.sigAt>0?+b.sigAt:null,
       repUntil:typeof b?.repUntil==='string'?b.repUntil:null,
       // deuda del Anticipo sin devolver: bloquea el tablón hasta saldarla (core/missions.js)
@@ -152,6 +156,10 @@ export function normShip(s){
     // pistas de Aquerón ya anunciadas en la bitácora (core/aqueron.js)
     clues:clampInt(s?.clues,0,99,0),
     activity:(s?.activity&&typeof s.activity==='object')?s.activity:{},
+    // barra de cada material, de 0 a 1 (core/material.js); en las partidas de antes, vacía
+    fill:normFill(s?.fill),
+    // lo marcado y aún sin liberar (core/reactor.js)
+    reactor:normReactor(s?.reactor),
     lastTick:typeof s?.lastTick==='string'?s.lastTick:null,
     rot:clampInt(s?.rot,0,1e9,0),
     crew:(Array.isArray(s?.crew)?s.crew:[]).filter(m=>m&&ROLES[m.role]&&typeof m.name==='string'&&typeof m.until==='string')
@@ -174,7 +182,7 @@ export function normShip(s){
 // relatos salen del contenido (systems/*.js) al pintarla.
 //   {k:'arrive', sys, at}              llegaste al sistema (su cita, su viaje y su llegada)
 //   {k:'go', sys, n, at, crew:[nombres]}  saliste al capítulo n (su relato de entrada)
-//   {k:'done', sys, n, at, fast}       terminaste el capítulo n (su final)
+//   {k:'done', sys, n, at, fast}       terminaste el capítulo n (su final); fast: a tiempo para la bonificación de rapidez, que ya no existe (solo en las de antes)
 //   {k:'clue', n, at}                  la señal de Aquerón llegó a la etapa n
 // `at` es null en lo que se rellenó de una partida de antes de la crónica.
 export const CHRONICLE_KINDS=['arrive','go','done','clue'];
@@ -185,7 +193,7 @@ export function normChronicle(a){
   return (Array.isArray(a)?a:[]).filter(e=>e&&CHRONICLE_KINDS.includes(e.k)&&(e.k==='clue'||okSys(e.sys))&&(e.k==='arrive'||okN(e))).map(e=>({
     k:e.k, ...(e.k==='clue'?{}:{sys:e.sys}), ...(e.k==='arrive'?{}:{n:e.n}), at:at(e.at),
     ...(e.k==='go'?{crew:(Array.isArray(e.crew)?e.crew:[]).filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,40))}:{}),
-    ...(e.k==='done'?{fast:!!e.fast}:{})
+    ...(e.k==='done'&&e.fast?{fast:true}:{})   // a tiempo para la bonificación de rapidez: solo en los de antes
   })).slice(-CHRONICLE_MAX);
 }
 // Una partida de antes de la crónica la empieza con lo que ya se sabe: los
@@ -196,7 +204,7 @@ export function seedChronicle(sh){
   for(const [sys,n] of Object.entries(sh.story)){
     if(sys===HOME) continue;
     C.push({k:'arrive',sys,at:null});
-    for(let i=1;i<=Math.min(n,SYSTEMS[sys].story.length);i++) C.push({k:'done',sys,n:i,at:null,fast:false});
+    for(let i=1;i<=Math.min(n,SYSTEMS[sys].story.length);i++) C.push({k:'done',sys,n:i,at:null});
   }
   if(here) C.push({k:'arrive',sys:sh.system,at:null});
   for(let i=1;i<=Math.min(sh.clues,AQUERON.signal.length);i++) C.push({k:'clue',n:i,at:null});
@@ -205,7 +213,7 @@ export function seedChronicle(sh){
 // La bitácora va en la partida —y en la nube— para que lo que pasó mientras
 // no mirabas sobreviva a recargar. `seen`: ya se avisó al entrar en la nave;
 // `read`: ya se abrió en la bitácora (o se aceptó, si es un informe).
-export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market'], LOG_TONES=['win','warn','bad','info'];
+export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor'], LOG_TONES=['win','warn','bad','info'];
 export function normLog(a){
   const num=(v)=>Number.isFinite(+v)?+v:0;
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)).map(e=>({
@@ -220,11 +228,11 @@ export function normLog(a){
   })).slice(-LOG_MAX);
 }
 // Una partida nueva ya empieza con lo que anuncian las novedades: no las recibe.
-export function freshState(){ return {tasks:[],habits:[],projects:[],wallet:{mc:0,ecos:0,nexos:0,ale:0,bio:0},ship:{...normShip(null),updates:UPDATES.map(u=>u.id)},focus:normFocus(null),cmd:{xp:0,stats:normStats(null)},settings:{...normSettings(null),areaNames:{}},rpg:normRpg(null)}; }
+export function freshState(){ return {tasks:[],habits:[],projects:[],wallet:{mc:0,ecos:0,nexos:0,ale:0,bio:0},ship:{...normShip(null),updates:UPDATES.map(u=>u.id)},focus:normFocus(null),cmd:{xp:0,stats:normStats(null),marked:{}},settings:{...normSettings(null),areaNames:{}},rpg:normRpg(null)}; }
 // Protocolo Forster: lista larga persistente (líneas que apuntan a tareas/hábitos o acciones rápidas propias)
 export function normFocus(f){
   const lines=(Array.isArray(f?.lines)?f.lines:[]).filter(l=>l&&typeof l.id==='string'&&['task','habit','acc'].includes(l.kind)&&typeof l.ref==='string'&&(l.kind!=='acc'||typeof l.title==='string'))
-    .map(l=>({id:l.id,kind:l.kind,ref:l.ref,...(l.kind==='acc'?{title:l.title}:{}),...(l.kind==='acc'&&l.grant&&typeof l.grant==='object'?{grant:l.grant}:{}),dotted:!!l.dotted,status:['progress','done'].includes(l.status)?l.status:null,re:clampInt(l.re,0,999,0),added:Number.isFinite(+l.added)?+l.added:Date.now()}));
+    .map(l=>({id:l.id,kind:l.kind,ref:l.ref,...(l.kind==='acc'?{title:l.title}:{}),...(l.kind==='acc'&&l.grant&&typeof l.grant==='object'?{grant:l.grant}:{}),...(l.kind==='acc'&&typeof l.doneOn==='string'?{doneOn:l.doneOn}:{}),dotted:!!l.dotted,status:['progress','done'].includes(l.status)?l.status:null,re:clampInt(l.re,0,999,0),added:Number.isFinite(+l.added)?+l.added:Date.now()}));
   const counts=(o)=>({progress:clampInt(o?.progress,0,1e6,0),done:clampInt(o?.done,0,1e6,0),mc:clampInt(o?.mc,0,1e9,0)});
   return {lines,phase:f?.phase==='work'?'work':'prep',day:typeof f?.day==='string'?f.day:null,workStart:Number.isFinite(+f?.workStart)&&f?.workStart!==null?+f.workStart:null,
     session:counts(f?.session),round:counts(f?.round)};
@@ -241,7 +249,7 @@ export function startMode(saved, settings){ return !settings?.startCommander && 
 // se toca (salir de él pasa por su aviso) y una visita corta, tampoco.
 export const RESUME_MS = 60e3;
 export function resumeMode(mode, settings, awayMs){ return settings?.startCommander && awayMs>=RESUME_MS && START_VIEWS.includes(mode) && mode!=='focus' ? 'commander' : null; }
-export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,showVR:false,showLedger:false,startCommander:false}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
+export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,showVR:false,showLedger:false,startCommander:false,reactor:true}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
 // Nombres propios de las áreas: la clave interna (Spirit…) no cambia nunca; vacío = el de siempre.
 export const AREA_NAME_MAX = 24;
 export function normAreaNames(x){ const d={}; for(const a of AREAS){ const v=typeof x?.[a]==='string'?x[a].trim().slice(0,AREA_NAME_MAX):''; if(v&&v!==a) d[a]=v; } return d; }
@@ -281,11 +289,34 @@ export function normState(s){
   // partidas sin rango: los méritos se calculan con el historial (tareas hechas y días de hábito cumplidos)
   // VR Training: el minijuego guarda aquí todo lo suyo y no toca nada más.
   st.rpg=normRpg(s?.rpg);
-  st.cmd={xp:Number.isFinite(+s?.cmd?.xp)?Math.max(0,Math.floor(+s.cmd.xp)):retroXP(st),stats:normStats(s?.cmd?.stats)};
+  st.cmd={xp:Number.isFinite(+s?.cmd?.xp)?Math.max(0,Math.floor(+s.cmd.xp)):retroXP(st),stats:normStats(s?.cmd?.stats),marked:normMarked(s?.cmd?.marked)};
   return st;
 }
+const r2=(v)=>Math.round(v*100)/100;
+// Puntos de esfuerzo marcados cada día, sin rebajar (core/tiers.js).
+export function normMarked(x){
+  const o={}; if(x&&typeof x==='object') for(const [d,v] of Object.entries(x)) if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+v)&&+v>0) o[d]=r2(+v);
+  return o;
+}
+// Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_MAX.
+// En un hábito libre, `v` es la lista de lo que vale cada toque y `n` cuántos son.
+const REACTOR_KINDS=['task','acc','habit','free'];
+export function normReactor(a){
+  const seen=new Set(), num=(v)=>Number.isFinite(+v)&&+v>=0?r2(+v):null;
+  return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.id==='string'&&!seen.has(e.id)&&typeof e.ref==='string'&&REACTOR_KINDS.includes(e.kind)&&DAY_RE.test(e.key)&&num(e.ef)!=null&&seen.add(e.id)).map(e=>{
+    const ef=num(e.ef), free=e.kind==='free';
+    const v=free?(Array.isArray(e.v)?e.v:[]).map(num).filter(x=>x!=null):(num(e.v)??ef);
+    return {id:e.id,ref:e.ref,kind:e.kind,key:e.key,at:Number.isFinite(+e.at)&&+e.at>0?+e.at:Date.now(),ef,v,
+      diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
+  }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_MAX);
+}
+// Barra de cada material: [0, 1) con dos decimales.
+export function normFill(x){
+  const o={}; for(const k of Object.keys(RES)){ const v=+x?.[k]; if(Number.isFinite(v)&&v>0) o[k]=Math.min(0.99,r2(v)); }
+  return o;
+}
 // contadores de la hoja de servicios que no se pueden deducir del historial (empiezan en 0 en partidas antiguas)
-export function normStats(x){ const d={missions:0,rounds:0,hires:0,urgentFails:0,tasksPast:0,allyRepaired:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
+export function normStats(x){ const d={missions:0,rounds:0,hires:0,tasksPast:0,allyRepaired:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
 // Usa los valores de antes de las dificultades (tarea 10, hábito 5): solo corre
 // una vez, en partidas que aún no tenían méritos.
 export function retroXP(st){

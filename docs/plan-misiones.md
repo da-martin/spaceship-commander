@@ -1,5 +1,9 @@
 # Misiones sin plazo: distancia, amenazas y rasgos
 
+> **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
+
+> **Misiones más largas (diciembre de 2026):** los tamaños pasan de 20 / 40 / 60 puntos a **30 / 60 / 90** (3 / 6 / 9 días a 10 puntos al día, y 3 / 6 / 9 tramos de ruta de 10). La paga por punto no cambia. Las ofertas y la misión en curso de antes conservan su cuota. Los capítulos en grupo no cambian: su material se sigue calculando como el de una misión de 4 días (`CHAPTER_MAT_DAYS` en `core/chapters.js`).
+
 Hoy la cuota de una misión es `días × ritmo medio de 14 días × push`, y `push` vale 0,95, 1,10 o 1,25 según la dificultad. Una misión normal pide un 10 % más que tu media. Si la cumples, la media sube y la siguiente pide un 10 % más sobre la media nueva: el listón no deja de subir. Además, el plazo hace que importe el volumen por día y no la constancia.
 
 Este plan cambia el modelo:

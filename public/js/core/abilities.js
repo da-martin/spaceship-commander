@@ -14,7 +14,7 @@ import { repairWorst } from './ship.js';
 import { state } from '../store.js';
 import { pick } from '../util.js';
 
-// Solo las misiones sin plazo en curso: ni las urgentes ni el salto.
+// Solo las misiones sin plazo en curso: ni las urgentes de antes ni el salto.
 export const hasAbilities=(c)=>hasQuota(c)&&!!c.size&&!hasDeadline(c)&&typeof c.acceptedOn==='string';
 // Puntos de avance que tarda en recargarse con el nivel de `m`. `c.cd[rol]`: el avance con el que vuelve a estar lista.
 export const cooldownPts=(m)=>ABILITY_CD[m.lv-1]??ABILITY_CD[0];

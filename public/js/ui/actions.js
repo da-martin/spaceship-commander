@@ -1,11 +1,12 @@
 /* Lo que hacen los botones de la nave, la tripulación, los proyectos y las listas:
  * aplican la regla de core/, guardan, repintan y avisan. */
-import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, REP_DAYS, RES } from '../config.js';
+import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
-import { advanceDebt, armShield, contractFrom, docked, boardNews, failUrgent, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
+import { advanceDebt, armShield, contractFrom, docked, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
+import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
@@ -145,12 +146,11 @@ export async function abandonContract(){
     state.ship.chapter=c.group;
   }
   tickBoard();
-  if(c.urgent) failUrgent(addDays(todayStr(),REP_DAYS-1));
   state.ship.contract=null;
   // Anticipo: abandonar no cobra nada, así que se devuelve entero del monedero
   const adv=c.advance?settleAdvance(c.advance.due):null;
   const r=[adv&&(adv.short?`devuelves ${adv.paid} ¢ del anticipo · deuda de ${adv.short} ¢ y reputación dañada`:`devuelves ${adv.paid} ¢ del anticipo`),returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
-  toast((c.urgent?'Misión urgente abandonada · reputación dañada':isGroup(c)?'Capítulo abandonado · lo que aportaste sigue contando':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
+  toast((isGroup(c)?'Capítulo abandonado · lo que aportaste sigue contando':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
 }
 // Saldar la deuda del Anticipo con lo que haya: si no llega para todo, paga una parte.
 export function payDebtNow(){
@@ -234,6 +234,9 @@ export function toggleHabitToday(h){
   else { h.log[k]=1; const g=checkHabit(h,k); save(); render(); toast(gainText(g)); return; }
   save(); render();
 }
+/* ---------- reactor (core/reactor.js) ---------- */
+export function releaseReactor(id){ const r=releaseEntry(id); if(!r) return; save(); render(); toast(releaseText(r)); }
+export function releaseReactorAll(){ const r=releaseAll(); if(!r.n) return; save(); render(); toast(releaseText(r)); }
 export function completeTask(x){ x.done=true; const g=grantTask(x); save(); render(); toast(gainText(g)); return g; }
 export function deleteTask(id){ state.tasks=state.tasks.filter(y=>y.id!==id); dropFocusRef(id); save(); render(); toast('Tarea eliminada'); }
 export function deleteHabit(id){ state.habits=state.habits.filter(y=>y.id!==id); dropFocusRef(id); save(); render(); toast('Hábito eliminado'); }

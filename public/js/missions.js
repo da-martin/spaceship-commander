@@ -3,7 +3,7 @@
  * tipo, la frase del tablón y tres finales para el informe y la bitácora:
  *   win     — cuota cumplida
  *   partial — el plazo se agota con parte hecha (se cobra la parte)
- *   fail    — urgente fallida, o el plazo se agota sin nada hecho
+ *   fail    — el plazo se agota sin nada hecho (solo las misiones con plazo de antes)
  * Esta lista es la del Sistema Madre. Los demás sistemas traen su catálogo y su
  * historia en systems/<id>.js; MISSIONS los junta a todos (con `system`) para
  * que una misión aceptada encuentre su relato esté donde esté.

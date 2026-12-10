@@ -1,5 +1,5 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
-import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, SPEED_BONUS, XP_CONTRACT } from '../config.js';
+import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
@@ -9,16 +9,16 @@ import { finishContract, logBoardNews, missionStory, traitMult } from './mission
 import { checkLegs } from './route.js';
 import { SPEC_PCT } from './hulls.js';
 import { hullPrep } from './refit.js';
+import { unmarkDay } from './tiers.js';
 import { hullSays } from './voice.js';
-import { addW, addXP, perk, subW, subXP } from './rewards.js';
+import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { dayParse, efRound, plural, todayStr } from '../util.js';
+import { dayParse, plural, todayStr } from '../util.js';
 
 export const mod=(k)=>state.ship.modules[k];
 export const eff=(k)=>mod(k).lv*mod(k).cond/100;   // niveles efectivos: el bonus baja con el estado
 export const boardCap=()=>BOARD_BASE+Math.floor(eff('bridge'));
-export const maxDays=()=>Math.min(7,3+Math.floor(eff('engines')));   // las urgentes duran de 2 a este máximo
 export const enginePush=()=>1+ENGINE_PUSH*eff('engines');            // avance por punto en las misiones sin plazo
 const r2=(v)=>Math.round(v*100)/100;   // el avance con Motores lleva centésimas: con décimas, 0,5 × 1,06 se quedaría en 0,5
 export const cargoMult=()=>1+0.1*eff('cargo');
@@ -70,7 +70,7 @@ export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 // `src`: de dónde llega ({kind:'task'|'habit', diff}), para los rasgos.
 export function addEffort(ef,day=todayStr(),g=null,src={}){
   const sh=state.ship;
-  sh.activity[day]=efRound((sh.activity[day]||0)+ef);
+  sh.activity[day]=r2((sh.activity[day]||0)+ef);
   return addMissionEffort(ef,day,g,src);
 }
 // Solo el avance de la misión en curso, sin la actividad del día: lo usan los
@@ -83,7 +83,7 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
   // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
   if(c.size&&c.boost&&g){ cef=r2(cef*2); c.boost=false; g.boost=true; }
-  c.progress=c.size?r2(c.progress+cef):efRound(c.progress+ef);
+  c.progress=r2(c.progress+(c.size?cef:ef));
   if(g&&c.size) g.cef=cef;
   if(c.daily) c.daily[day]=r2((c.daily[day]||0)+cef);
   checkLegs(c);   // rutas por etapas: tramos terminados y punto de ruta
@@ -91,17 +91,17 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   return c.id;
 }
 // Si la misión en curso ya reúne su cuota, la cobra y vuelve. También tras elegir un tramo
-// más corto. `day`: cuándo se hizo lo último (para la bonificación de rapidez).
+// más corto. `day`: cuándo se hizo lo último (para la fecha de la crónica).
 export function finishIfDone(day=todayStr()){
   const sh=state.ship, c=sh.contract;
   // un capítulo en grupo lo termina el servidor, al reunir entre todos la cuota (core/chapters.js)
   if(!hasQuota(c)||c.group||!(c.quota>0)||c.progress<c.quota) return false;
-  // la bonificación mira cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
-  const when=day===todayStr()?Date.now():dayParse(day).getTime(), fast=!!c.bonusAt&&when<c.bonusAt;
-  const p=finishContract(1,fast); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  // cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
+  const when=day===todayStr()?Date.now():dayParse(day).getTime();
+  const p=finishContract(1); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
-  if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when,fast}); }
-  logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(fast?[`Bonificación de rapidez: +${Math.round(SPEED_BONUS*100)} % de ¢`]:[]),...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});
+  if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when}); }
+  logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});
   if(ch) noteClues();
   logBoardNews();
   emit('missionWon',c);
@@ -109,29 +109,30 @@ export function finishIfDone(day=todayStr()){
 }
 // `day`: el día en que se hizo (ayer, si llega desde el repaso de ayer). `kind`: 'task' o 'habit'.
 // Las acciones rápidas del Focus cuentan como tareas fáciles.
+// Paga con el valor rebajado por el tramo del día (g.v; lo de antes de los tramos no lo tiene: g.ef).
+// El material ya lo ha dado quien llama (core/material.js), Prospección incluida.
+export const valOf=(g)=>g.v??g.ef??1;
 export function onComplete(x,g,day=todayStr(),kind='task'){
-  const ef=g.ef??1; g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
-  const h=healFor(x,ef); if(h) g.heal=h;
-  // El material extra solo lo da Prospección: los módulos de área ya no suben
-  // la ganancia del material que ellos mismos cuestan.
-  if(g.res&&Math.random()<perk('prospector')){ addW(g.res,1); g.bonus=1; }
-  const c=addEffort(ef,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal')}); if(c) g.c=c;
-  g.xp=addXP(payRound(EF_XP*ef,ef));
+  const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
+  const h=healFor(x,v); if(h) g.heal=h;
+  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal')}); if(c) g.c=c;
+  g.xp=addXP(payRound(EF_XP*v,ef));
 }
 export function onUndo(g){
   if(!g) return;
-  const sh=state.ship, t=g.day||todayStr(), ef=g.ef??1;
-  sh.activity[t]=Math.max(0,efRound((sh.activity[t]||0)-ef));
-  if(g.bonus&&g.res) subW(g.res,g.bonus);
+  const sh=state.ship, t=g.day||todayStr();
+  sh.activity[t]=Math.max(0,r2((sh.activity[t]||0)-valOf(g)));
+  if(g.v!=null) unmarkDay(g.mk||t,g.ef);   // el tramo es el del día marcado (con el reactor, puede no ser el de pagar)
+  if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);
   undoMissionEffort(g,t);
 }
 // Resta de la misión lo que sumó addMissionEffort (g.c, g.cef, g.boost), si sigue en curso.
 export function undoMissionEffort(g,t=g.day||todayStr()){
-  const c=state.ship.contract, ef=g.ef??1;
+  const c=state.ship.contract;
   if(g.c&&c?.id===g.c){
-    c.progress=Math.max(0,g.cef!=null?r2(c.progress-g.cef):efRound(c.progress-ef));
+    c.progress=Math.max(0,r2(c.progress-(g.cef??valOf(g))));
     if(c.daily&&g.cef!=null&&c.daily[t]>0){ c.daily[t]=r2(c.daily[t]-g.cef); if(!(c.daily[t]>0)) delete c.daily[t]; }
     if(g.boost) c.boost=true;   // el Doble turno vuelve a esperar
   }

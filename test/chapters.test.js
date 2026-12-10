@@ -38,9 +38,9 @@ test('los capítulos del servidor son los del juego, y su cuota la de config.js'
   }
   assert.equal(S_PTS, STORY_PTS);
   assert.equal(S_FINAL, STORY_FINAL_PTS);
-  assert.equal(chapterPts('zeta', 1), 50);
-  assert.equal(chapterPts('zeta', 9), 75);   // el final de la historia
-  assert.equal(chapterPts('zeta', 10), 50);  // el epílogo, como uno cualquiera
+  assert.equal(chapterPts('zeta', 1), 60);   // eran 50 hasta diciembre de 2026
+  assert.equal(chapterPts('zeta', 9), 90);   // el final de la historia (eran 75)
+  assert.equal(chapterPts('zeta', 10), 60);  // el epílogo, como uno cualquiera
 });
 
 test('sin TRAVEL_ON las rutas de capítulo no existen; sin la migración 0010, «no preparado»', async () => {
@@ -75,7 +75,7 @@ test('alianza de uno: proponer es salir al momento, con la cuota de uno', async 
   const ch = r.alliance.chapter;
   assert.equal(ch.system, 'zeta');
   assert.equal(ch.chapter, 3);
-  assert.equal(ch.quota, 50);
+  assert.equal(ch.quota, 60);
   assert.equal(ch.status, 'sailing');
   assert.equal(ch.departedAt, T0);
   assert.deepEqual(crew(ch), { Ana: 0 });
@@ -114,7 +114,7 @@ test('se vota como un viaje y no se puede proponer otra cosa mientras tanto', as
   await ana.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
   const r = await cai.post('/trip/vote', { tripId: trip.id, vote: 'yes' });   // todos que sí: salen ya
   assert.equal(r.alliance.trip, null);
-  assert.equal(r.alliance.chapter.quota, 150);
+  assert.equal(r.alliance.chapter.quota, 180);
   assert.deepEqual(crew(r.alliance.chapter), { Ana: 0, Bea: 0, Cai: 0 });
 });
 
@@ -128,7 +128,7 @@ test('al cerrar, con el sí del fundador salen los del sí; quien dijo que no si
   const r = await dan.get();
   assert.deepEqual(r.alliance.members.map((m) => m.name), ['Ana', 'Bea', 'Cai', 'Dan']);
   assert.equal(r.alliance.chapter.departedAt, T0 + 3 * DAY);
-  assert.equal(r.alliance.chapter.quota, 100);
+  assert.equal(r.alliance.chapter.quota, 120);
   assert.deepEqual(crew(r.alliance.chapter), { Ana: 0, Bea: 0 });
   assert.equal(r.alliance.mine, null);   // Dan no va
   assert.equal((await ana.get()).alliance.mine.id, trip.id);
@@ -174,10 +174,10 @@ test('termina para todos al llegar a la cuota: la historia avanza para toda la a
   await ana.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
   later(3 * DAY);
   const ch = (await ana.get()).alliance.chapter;
-  assert.equal(ch.quota, 100);
-  await ana.post('/chapter/progress', { tripId: ch.id, points: 60 });
+  assert.equal(ch.quota, 120);
+  await ana.post('/chapter/progress', { tripId: ch.id, points: 70 });
   later(3600e3);
-  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 40 });
+  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 50 });
   assert.equal(r.alliance.chapter, null);
   assert.equal(r.alliance.mine.status, 'done');
   assert.equal(r.alliance.mine.doneAt, T0 + 3 * DAY + 3600e3);
@@ -197,31 +197,31 @@ test('lo enviado nunca pasa de la cuota', async () => {
   const ch = (await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' })).alliance.chapter;
   const r = await ana.post('/chapter/progress', { tripId: ch.id, points: 9999 });
   assert.equal(r.alliance.mine.status, 'done');
-  assert.deepEqual(crew(r.alliance.mine), { Ana: 100, Bea: 0 });
+  assert.deepEqual(crew(r.alliance.mine), { Ana: 120, Bea: 0 });
 });
 
-test('el capítulo final pide 75 por cada uno y su hito es el de la historia completada', async () => {
+test('el capítulo final pide 90 por cada uno y su hito es el de la historia completada', async () => {
   const ana = player('Ana'), bea = player('Bea');
   await allianceIn('zeta', { zeta: 8 }, ana, bea);
   const { alliance: { trip } } = await ana.post('/chapter');
   const ch = (await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' })).alliance.chapter;
   assert.equal(ch.chapter, 9);
-  assert.equal(ch.quota, 150);
-  await ana.post('/chapter/progress', { tripId: ch.id, points: 75 });
-  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 75 });
+  assert.equal(ch.quota, 180);
+  await ana.post('/chapter/progress', { tripId: ch.id, points: 90 });
+  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 90 });
   assert.deepEqual(r.alliance.story, { zeta: 9 });
   assert.deepEqual((await chat(ana)).at(-1), `story_done::${body(9, ['Ana', 'Bea'])}`);
 });
 
-test('después del final llega el epílogo: cuota de 50 y su hito es el de un capítulo', async () => {
+test('después del final llega el epílogo: cuota de 60 y su hito es el de un capítulo', async () => {
   const ana = player('Ana'), bea = player('Bea');
   await allianceIn('zeta', { zeta: 9 }, ana, bea);
   const { alliance: { trip } } = await ana.post('/chapter');
   const ch = (await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' })).alliance.chapter;
   assert.equal(ch.chapter, 10);
-  assert.equal(ch.quota, 100);
-  await ana.post('/chapter/progress', { tripId: ch.id, points: 50 });
-  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 50 });
+  assert.equal(ch.quota, 120);
+  await ana.post('/chapter/progress', { tripId: ch.id, points: 60 });
+  const r = await bea.post('/chapter/progress', { tripId: ch.id, points: 60 });
   assert.deepEqual(r.alliance.story, { zeta: 10 });
   assert.deepEqual((await chat(ana)).at(-1), `chapter_done::${body(10, ['Ana', 'Bea'])}`);
   assert.equal((await ana.post('/chapter')).error, 'no_chapter');
@@ -233,18 +233,18 @@ test('abandonar: lo aportado cuenta, la cuota baja y, si ya se llega, termina pa
   const { alliance: { trip } } = await ana.post('/chapter');
   await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
   const ch = (await cai.post('/trip/vote', { tripId: trip.id, vote: 'yes' })).alliance.chapter;
-  await ana.post('/chapter/progress', { tripId: ch.id, points: 50 });
+  await ana.post('/chapter/progress', { tripId: ch.id, points: 60 });
   await cai.post('/chapter/progress', { tripId: ch.id, points: 20 });
   let r = await cai.post('/chapter/leave', { tripId: ch.id });
-  assert.equal(r.alliance.chapter.quota, 100);
-  assert.deepEqual(crew(r.alliance.chapter), { Ana: 50, Bea: 0, Cai: 'fuera' });
+  assert.equal(r.alliance.chapter.quota, 120);
+  assert.deepEqual(crew(r.alliance.chapter), { Ana: 60, Bea: 0, Cai: 'fuera' });
   assert.equal((await cai.post('/chapter/progress', { tripId: ch.id, points: 30 })).error, 'not_crew');
   assert.equal((await cai.post('/chapter/leave', { tripId: ch.id })).error, 'not_crew');
-  r = await bea.post('/chapter/progress', { tripId: ch.id, points: 20 });   // 50 + 20 + 20 = 90 de 100
+  r = await bea.post('/chapter/progress', { tripId: ch.id, points: 20 });   // 60 + 20 + 20 = 100 de 120
   assert.equal(r.alliance.chapter.id, ch.id);
-  r = await bea.post('/chapter/leave', { tripId: ch.id });                 // la cuota baja a 50: ya se llega
+  r = await bea.post('/chapter/leave', { tripId: ch.id });                 // la cuota baja a 60: ya se llega
   assert.equal(r.alliance.mine.status, 'done');
-  assert.equal(r.alliance.mine.quota, 50);
+  assert.equal(r.alliance.mine.quota, 60);
   const log = await chat(ana);
   assert.deepEqual(log.slice(-3), [`chapter_leave:Cai:${body(1)}`, `chapter_leave:Bea:${body(1)}`, `chapter_done::${body(1, ['Ana'])}`]);
 });
@@ -269,7 +269,7 @@ test('salir de la alianza es abandonar el capítulo; quien entra durante uno no 
   await bea.post('/chapter/progress', { tripId: ch.id, points: 10 });
   await bea.post('/leave');
   let r = await ana.get();
-  assert.equal(r.alliance.chapter.quota, 50);
+  assert.equal(r.alliance.chapter.quota, 60);
   assert.deepEqual(crew(r.alliance.chapter), { Ana: 0, Bea: 'fuera' });
   await ana.post('/invite', { userId: cai.id });
   r = await cai.post('/accept', { allianceId: id });
@@ -284,4 +284,27 @@ test('un capítulo no cambia de sistema ni aparece como salto', async () => {
   const r = await ana.post('/chapter');
   assert.equal(r.alliance.jump, null);
   assert.equal(env.DB.raw.prepare('SELECT system FROM alliances').get().system, 'zeta');
+});
+
+test('los capítulos que ya estaban en marcha siguen con la cuota de antes (50 por cada uno)', async () => {
+  const ana = player('Ana'), bea = player('Bea');
+  await allianceIn('zeta', {}, ana, bea);
+  const { alliance: { trip } } = await ana.post('/chapter');
+  const ch = (await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' })).alliance.chapter;
+  assert.equal(ch.quota, 120);
+  env.DB.raw.prepare('UPDATE alliance_trips SET per = NULL, quota = 100 WHERE id = ?').run(ch.id);   // salió antes del cambio
+  let r = await ana.post('/chapter/progress', { tripId: ch.id, points: 50 });
+  assert.equal(r.alliance.chapter.quota, 100);
+  r = await bea.post('/chapter/progress', { tripId: ch.id, points: 50 });
+  assert.equal(r.alliance.mine.status, 'done');
+});
+
+test('sin la migración 0013 los capítulos piden la cuota de ahora', async () => {
+  ({ env, player } = server({ TRAVEL_ON: '1' }, ['0013']));
+  const ana = player('Ana');
+  await allianceIn('zeta', {}, ana);
+  const ch = (await ana.post('/chapter')).alliance.chapter;
+  assert.equal(ch.quota, 60);
+  const r = await ana.post('/chapter/progress', { tripId: ch.id, points: 60 });
+  assert.equal(r.alliance.mine.status, 'done');
 });

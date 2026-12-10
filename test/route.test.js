@@ -18,7 +18,8 @@ const go = (n) => addEffort(n, '2026-11-14', {}, { kind: 'task', diff: 'normal' 
 
 test('tramos de 10 puntos: el primero directo y la cuota es su suma', () => {
   fresh();
-  assert.deepEqual(Object.values(SIZES).map((S) => legCount(S.pts)), [2, 4, 6]);
+  assert.deepEqual(Object.values(SIZES).map((S) => S.pts), [30, 60, 90]);   // antes 20/40/60
+  assert.deepEqual(Object.values(SIZES).map((S) => legCount(S.pts)), [3, 6, 9]);
   for (const [size, S] of Object.entries(SIZES)) {
     const r = newRoute({ size, quota: S.pts });
     assert.equal(r.legs.length, S.pts / 10, size);

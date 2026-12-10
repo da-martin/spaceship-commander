@@ -205,7 +205,7 @@ export function focusComplete(l){
   const it=focusItem(l), k=todayStr(), dotted=l.dotted; let g=null;
   if(l.kind==='task'){ it.done=true; g=grantTask(it); }
   else if(l.kind==='habit'){ if(it.type==='free') g=tapFree(it,k); else { it.log=it.log||{}; it.log[k]=1; g=checkHabit(it,k); } }
-  else if(!l.grant) g=grantTask(l);   // acción rápida: cuenta como una tarea fácil
+  else if(!l.grant&&!l.doneOn) g=grantTask(l);   // acción rápida: cuenta como una tarea fácil (con el reactor, pendiente sin grant)
   for(const x of state.focus.lines) if(x.ref===l.ref&&!x.status) x.status='done';
   focusCount('done',1); if(g) focusCount('mc',g.mc);
   closeFocusModal(); save(); render();

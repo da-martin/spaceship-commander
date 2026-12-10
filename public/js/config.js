@@ -29,7 +29,7 @@ export const MATS = ['ecos','nexos','ale','bio'];
 // generales que sirvan etiquetes o no por áreas.
 export const MODS = {
   bridge:  {name:'Puente',      the:'el Puente',      kind:'gen',  mcMult:1.2, desc:'+1 hueco en el tablón de misiones por nivel'},
-  engines: {name:'Motores',     the:'los Motores',    kind:'gen',  desc:'+6% de avance en misión por nivel; urgentes de hasta 1 día más'},
+  engines: {name:'Motores',     the:'los Motores',    kind:'gen',  desc:'+6% de avance en misión por nivel'},
   cargo:   {name:'Bodega',      the:'la Bodega',      kind:'gen',  desc:'+10% ¢ en recompensas de misión por nivel'},
   comms:   {name:'Antena',      the:'la Antena',      kind:'gen',  mcMult:0.5, desc:'+0,5 misiones al día en el tablón por nivel'},
   quarters:{name:'Camarotes',   the:'los Camarotes',  kind:'gen',  desc:'+1 litera para la tripulación por nivel'},
@@ -60,21 +60,23 @@ export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,de
 export const isAway=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.away!==false;          // sin tipo conocido: fuera, por si acaso
 export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
 export const hasQuota=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.quota!==false;
-// Misiones sin plazo (docs/plan-misiones.md): todas las no urgentes. Su distancia
+// Misiones sin plazo (docs/plan-misiones.md): todas las del tablón. Su distancia
 // es fija en puntos según el tamaño, no depende del ritmo: hacer más no agranda las
-// siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`, los días
-// desde que la aceptas en los que la paga sube SPEED_BONUS. Sin día de margen.
+// siguientes. Calibradas a 10 puntos al día: a ese ritmo se llega justo en `days`. Esos
+// días son su `window`: la experiencia de la tripulación no pasa de ellos (core/crew.js).
+// Ya no hay bonificación de rapidez (docs/plan-sin-urgentes.md). Eran 20/40/60 puntos; desde
+// diciembre de 2026, 30/60/90 (docs/plan-misiones.md).
 export const SIZES = {
-  short:{name:'Corta', pts:20, days:2, w:0.35},
-  mid:  {name:'Media', pts:40, days:4, w:0.45},
-  long: {name:'Larga', pts:60, days:6, w:0.20},
+  short:{name:'Corta', pts:30, days:3, w:0.35},
+  mid:  {name:'Media', pts:60, days:6, w:0.45},
+  long: {name:'Larga', pts:90, days:9, w:0.20},
 };
-export const SPEED_BONUS = 0.25;
 // Capítulos de historia en grupo (docs/plan-viajes.md, fase 6): puntos de la
-// cuota por cada participante y días de la bonificación de rapidez. El último
-// capítulo de cada historia, el final, pide más.
-export const STORY_PTS = 50, STORY_WINDOW = 6;
-export const STORY_FINAL_PTS = 75, STORY_FINAL_WINDOW = 7;
+// cuota por cada participante y sus días (`window`, el tope de la experiencia de la
+// tripulación). El último capítulo de cada historia, el final, pide más.
+// Desde diciembre de 2026, una misión media (60) y el final una larga (90); eran 50 y 75.
+export const STORY_PTS = 60, STORY_WINDOW = 6;
+export const STORY_FINAL_PTS = 90, STORY_FINAL_WINDOW = 9;
 export const ENGINE_PUSH = 0.06;   // Motores: avance extra en misión por nivel efectivo
 // Amenazas de las misiones sin plazo (fase B; docs/plan-impactos-tramos.md): un impacto de daño
 // fijo a mitad de cada tramo (HIT, puntos de estado según la dificultad; ×2 si es fuerte) en un
@@ -152,7 +154,7 @@ export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de la
 // El primero siempre es directo; al acabar cada uno se elige el siguiente entre LEG_CARDS cartas,
 // y Directo sale siempre. `mult`: distancia del tramo sobre la base. Por debajo de 1 el tramo
 // mide como Directo y la diferencia se suma al avance al elegirlo (core/route.js, legPlan).
-export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (20 → 2, 40 → 4, 60 → 6); mínimo 2
+export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (30 → 3, 60 → 6, 90 → 9); mínimo 2
 export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
@@ -186,7 +188,8 @@ export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
 // Viajes a otros sistemas (docs/plan-viajes.md). Va a la par con la variable TRAVEL_ON
 // del Worker (wrangler.jsonc): sin ella, las rutas de viaje y de capítulo responden 404.
 export const TRAVEL_ON = true;
-export const URGENT_P = 0.2, URGENT_TTL = [1,2], URGENT_BONUS = 0.5, REP_DAYS = 3;
+// Reputación dañada: días que dura si no puedes devolver un Anticipo al abandonar (docs/plan-anticipo.md).
+export const REP_DAYS = 3;
 // dificultad: ¢ por unidad de cuota (pay), material extra (mats) y probabilidad
 // de salir (w). Nunca sube la cuota: pedir más que tu ritmo hacía que el listón no parase de subir.
 export const DIFFS = {
@@ -214,6 +217,12 @@ export const EF_PROGRESS = 0.1;                   // puntos de cada Progreso en 
 export const effOf = (x) => x?.kind==='acc' ? EFFORT.easy : (EFFORT[x?.diff]||1);
 // Lo fácil redondea ¢ y méritos hacia abajo (2,5 → 2); lo demás, a la más cercana.
 export const payRound = (v,ef) => ef<1 ? Math.floor(v+1e-9) : Math.round(v);
+// Tramos de esfuerzo diario (docs/plan-tramos-material.md): cada TIER_PTS puntos
+// marcados en un día, lo siguiente vale TIER_STEP menos, sin bajar de TIER_MIN.
+// Lo que se paga al vender material en el Mercado, sobre el precio del día. Era 0,6:
+// con la barra de material, lo difícil y lo épico dan más material (docs/plan-tramos-material.md).
+export const SELL_RATE = 0.5;
+export const TIER_PTS = 10, TIER_STEP = 0.2, TIER_MIN = 0.2, MARKED_DAYS = 7;
 
 /* ---------- libro de cuentas: ¢ que entran y salen cada día (state.ship.books) ---------- */
 // Solo los Megacréditos. Se guardan BOOKS_DAYS días, como la actividad de la nave.
@@ -236,15 +245,25 @@ export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
 // `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
 export const HULLS = {
-  faro:    {name:'Faro',     the:'el Faro'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}},
-  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}},
-  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}},
-  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}},
-  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}},
+  faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
+  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}, reactor:'Sala de Calderas'},
 };
 export const HULL_SPEC = 0.08;
+// Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
+// de REACTOR_MAX entradas se libera solo en el cambio de día.
+export const REACTOR_DAYS = 14, REACTOR_MAX = 200;
+// Estado según los puntos acumulados (hasta `max`). Solo decoración.
+export const REACTOR_STATES = [
+  {max:0,        name:'En reposo',        color:'#94a3b8', border:'#334155'},
+  {max:10,       name:'Estable',          color:'#67e8f9', border:'#0e7490'},
+  {max:30,       name:'Cargado',          color:'#fcd34d', border:'#b45309'},
+  {max:Infinity, name:'A plena potencia', color:'#fdba74', border:'#ea580c', glow:true},
+];
 // Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.
 export const HULL_REMOUNT_MC = 150;
 export const REFIT_H = {first:24, worn:12};
@@ -269,7 +288,7 @@ export const ROLES = {
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
   medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v}% de reparación extra al completar`},
   navigator: {code:'NAV', name:'Navegación',    eff:[.15,.25,.4,.55], desc:(v)=>`+${pctTxt(v)} ¢ al cobrar misiones`},
-  prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`${pctTxt(v)} de prob. de material extra`},
+  prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`+${pctTxt(v)} de material`},
   trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25],  desc:(v)=>`−${pctTxt(v)} al comprar en el mercado`},
   pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${v} ¢ por Progreso en el Protocolo Forster`}
 };
@@ -401,11 +420,11 @@ export const UPDATES = [
     'Los precios de hoy han cambiado con este ajuste, así que pueden no coincidir con los que viste antes.',
   ]},
   {id:'missions-strikes-2026-12', kind:'mission', title:'Cambio en las misiones: impactos por tramos', lines:[
-    'La amenaza ya no golpea cada noche: golpea a mitad de cada tramo. Una misión corta recibe 2 impactos, una media 4 y una larga 6, vayas rápido o despacio.',
+    'La amenaza ya no golpea cada noche: golpea a mitad de cada tramo. Una misión corta recibe 3 impactos, una media 6 y una larga 9, vayas rápido o despacio.',
     'En el panel de la misión ves a cuántos puntos está el próximo impacto y si será fuerte, para activar el escudo a tiempo.',
     `El escudo bloquea un impacto y después deja pasar ${SHIELD_GAP} antes de poder usarlo otra vez.`,
     `Las habilidades de la tripulación se recargan con tu avance en la misión, no con las horas: ${ABILITY_CD.join(', ')} puntos según el nivel (un tramo son 10). Moral alta anula el rasgo durante un tramo.`,
-    'En los capítulos en grupo los impactos van con la barra de la alianza: cada uno recibe los mismos, 5 por capítulo (8 en el final), aporte quien aporte.',
+    'En los capítulos en grupo los impactos van con la barra de la alianza: cada uno recibe los mismos, 6 por capítulo (9 en el final), aporte quien aporte.',
     'Las misiones que ya tengas en marcha siguen con lo que llevan: el escudo y las habilidades quedan listos, y los impactos que ya quedaron atrás no se repiten.',
   ]},
   {id:'heal-areas-2026-12', kind:'wear', title:'Cambio en la nave: cada hábito cura su área', lines:[
@@ -423,6 +442,19 @@ export const UPDATES = [
     'En la alianza, las naves dañadas de los demás tienen un botón Reparar. Eliges cuánto pones y se reparan sus módulos más dañados.',
     'Cuesta lo mismo que reparar tu nave, con el descuento de tu Taller. Si su nave ya no lo necesita, se te devuelve el dinero.',
     'Se puede reparar aunque esté en misión. Le llega un aviso, y el chat de la alianza lo cuenta.',
+  ]},
+  {id:'no-urgent-2026-12', kind:'mission', title:'Cambio en las misiones: sin urgentes ni bonificación de rapidez', lines:[
+    'Ya no hay misiones urgentes. Todas las misiones del tablón son sin plazo.',
+    'Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.',
+    'Las misiones son más largas: 30, 60 o 90 puntos de esfuerzo, y los capítulos en grupo, 60 por persona (90 el final). Pagan lo mismo por punto.',
+  ]},
+  {id:'tiers-material-2026-12', kind:'market', title:'Cambio en el esfuerzo: tramos diarios y barra de material', lines:[
+    'Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.',
+    'El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.',
+  ]},
+  {id:'reactor-2026-12', kind:'settings', title:'Nuevo: el reactor', lines:[
+    'Con el reactor, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.',
+    'Si prefieres cobrar al marcar, como antes, apágalo en Ajustes › Reactor.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

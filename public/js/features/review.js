@@ -1,6 +1,7 @@
 /* Repaso de ayer: marcar lo olvidado antes de procesar el día. */
 import { processDays } from '../core/day.js';
 import { habitKind, isScheduledOn } from '../core/habits.js';
+import { reactorOn } from '../core/reactor.js';
 import { checkHabit, grantTask, tapFree } from '../core/rewards.js';
 import { save, state } from '../store.js';
 import { render } from '../ui/commander.js';
@@ -91,15 +92,16 @@ export function closeReview(){ rv.open=false; rv.sel={}; clearRvSel(); document.
 // Marca lo elegido con fecha de ayer y, ya con eso, procesa el día.
 export function answerReview(apply){
   if(!rv.open) return;
-  const p=yesterdayPending(), y=p.y; let n=0, mc=0;
+  const p=yesterdayPending(), y=p.y; let n=0, mc=0, pts=0;
   if(apply){
-    for(const h of p.habits) if(rv.sel[h.id]===true){ h.log=h.log||{}; h.log[y]=1; mc+=checkHabit(h,y).mc; n++; }
-    for(const h of p.free) for(let i=0;i<(rv.sel[h.id]||0);i++){ mc+=tapFree(h,y).mc; n++; }
-    for(const x of p.tasks) if(rv.sel[x.id]===true){ x.done=true; mc+=grantTask(x,y).mc; n++; }
+    const add=(g)=>{ mc+=g.mc; pts+=g.v??g.ef??0; n++; };
+    for(const h of p.habits) if(rv.sel[h.id]===true){ h.log=h.log||{}; h.log[y]=1; add(checkHabit(h,y)); }
+    for(const h of p.free) for(let i=0;i<(rv.sel[h.id]||0);i++) add(tapFree(h,y));
+    for(const x of p.tasks) if(rv.sel[x.id]===true){ x.done=true; add(grantTask(x,y)); }
   }
   rv.done=todayStr(); closeReview();
   dailyTick(); render();
-  if(n) toast(`Ayer: ${n} ${n===1?'marcado':'marcados'} · +${mc} ¢`);
+  if(n) toast(reactorOn()?`${n} ${n===1?'cosa':'cosas'} al reactor · ${(Math.round(pts*100)/100).toLocaleString('es-ES')} pts`:`Ayer: ${n} ${n===1?'marcado':'marcados'} · +${mc} ¢`);
 }
 
 /* ---------- wiring: lo llama main.js al arrancar ---------- */

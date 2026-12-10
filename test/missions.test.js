@@ -1,8 +1,9 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIFFS, OFFER_TTL, SIZES, URGENT_TTL, REP_DAYS, XP_CONTRACT } from '../public/js/config.js';
-import { agedMc, finishContract, checkContractEnd, genOffer, tickBoard } from '../public/js/core/missions.js';
-import { addEffort, maxDays } from '../public/js/core/ship.js';
+import { DIFFS, OFFER_TTL, SIZES, XP_CONTRACT } from '../public/js/config.js';
+import { agedMc, finishContract, checkContractEnd, freshOffer, genOpenOffer, tickBoard } from '../public/js/core/missions.js';
+import { addEffort } from '../public/js/core/ship.js';
+import { normShip } from '../public/js/store.js';
 import { addDays } from '../public/js/util.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
@@ -11,7 +12,7 @@ afterEach(restore);
 
 const contract = (over = {}) => ({
   id: 'c1', mid: 'exp-nebulosa', topic: 'Exploración', flavor: 'x', diff: 'normal', days: 3, quota: 4, progress: 0,
-  reward: { mc: 100, mats: { ale: 3 } }, urgent: false, acceptedOn: '2026-11-13', endsOn: '2026-11-15',
+  reward: { mc: 100, mats: { ale: 3 } }, acceptedOn: '2026-11-13', endsOn: '2026-11-15',
   endsAt: new Date('2026-11-15T10:00:00').getTime(), ...over,
 });
 
@@ -65,30 +66,43 @@ test('el plazo vence a su hora: antes no pasa nada', () => {
   assert.equal(s.ship.log.at(-1).tone, 'warn');
 });
 
-test('una urgente fallida no cobra y daña la reputación', () => {
+test('una urgente de antes en curso termina con su plazo, pero sin castigo: cobra la parte hecha', () => {
   const s = fresh();
-  s.ship.contract = contract({ urgent: true, progress: 3 });
+  s.ship.contract = normShip({ contract: contract({ urgent: true, progress: 2 }) }).contract;
+  assert.equal(s.ship.contract.urgent, undefined);
   clock('2026-11-15T10:00:00');
   assert.equal(checkContractEnd(), true);
-  assert.equal(s.wallet.mc, 0);
-  assert.equal(s.ship.board.repUntil, addDays('2026-11-15', REP_DAYS));
-  assert.equal(s.cmd.stats.urgentFails, 1);
-  assert.equal(s.ship.log.at(-1).tone, 'bad');
+  assert.equal(s.ship.contract, null);
+  assert.equal(s.wallet.mc, 50);                 // la mitad hecha, la mitad cobrada
+  assert.equal(s.ship.board.repUntil, null);     // la reputación no se daña
+  assert.equal(s.cmd.stats.urgentFails, undefined);
+  assert.equal(s.ship.log.at(-1).tone, 'warn');
 });
 
 test('las ofertas salen dentro de sus límites', () => {
   fresh({ modules: { comms: { lv: 1, cond: 100 }, engines: { lv: 2, cond: 100 } } });
   for (let i = 0; i < 200; i++) {
-    const safe = i % 2 === 0, o = genOffer('2026-11-14', safe);
-    if (o.urgent) assert.ok(o.days >= 2 && o.days <= maxDays(), `días ${o.days}`);
-    else { assert.equal(o.kind, 'open'); assert.equal(o.days, undefined); assert.equal(o.quota, SIZES[o.size].pts); }
+    const safe = i % 2 === 0, o = genOpenOffer('2026-11-14', safe);
+    assert.equal(o.kind, 'open'); assert.equal(o.days, undefined); assert.equal(o.quota, SIZES[o.size].pts);
+    assert.equal(o.urgent, undefined); assert.equal(o.window, SIZES[o.size].days);
     assert.ok(o.quota >= 2);
     assert.ok(o.reward.mc > 0);
     assert.ok(DIFFS[o.diff]);
-    const [lo, hi] = o.urgent ? URGENT_TTL : OFFER_TTL;
+    const [lo, hi] = OFFER_TTL;
     assert.ok(o.expiresOn >= addDays('2026-11-14', lo - 1) && o.expiresOn <= addDays('2026-11-14', hi - 1), o.expiresOn);
-    if (safe) { assert.equal(o.urgent, false); assert.notEqual(o.diff, 'hard'); }
+    if (safe) assert.notEqual(o.diff, 'hard');
   }
+});
+
+test('el tablón ya no trae urgentes ni plazos, tampoco con buena reputación', () => {
+  const s = fresh({ modules: { comms: { lv: 3, cond: 100 }, bridge: { lv: 5, cond: 100 } } });
+  for (let d = 0; d < 30; d++) {
+    clock(addDays('2026-11-14', d) + 'T10:00:00');
+    tickBoard();
+    for (const o of s.ship.board.offers) { assert.equal(o.kind, 'open'); assert.equal(o.urgent, undefined); }
+  }
+  assert.ok(s.ship.board.offers.length > 0);
+  for (let i = 0; i < 100; i++) assert.equal(freshOffer([]).kind, 'open');
 });
 
 test('sin Antena no llegan misiones; con ella, la primera llega al momento', () => {

@@ -23,6 +23,11 @@ let shipTab = 'ship';
 try{ const t=localStorage.getItem(STABKEY); if(t==='alliance'||t==='vr'||t==='books') shipTab=t; }catch{}
 export const SHIP_TABS = ['ship','alliance','vr','books'];
 const navMode = (m) => SHIP_TABS.includes(m) ? 'ship' : 'commander';
+// Cuántas cosas esperan en el reactor, en el botón de Spaceship: solo con el ajuste y si hay alguna.
+export function paintReactorCount(){
+  const n=state.settings.reactor?state.ship.reactor.length:0;
+  document.querySelectorAll('[data-reactor-count]').forEach(b=>{ b.classList.toggle('hidden',!n); b.textContent=n>99?'99+':String(n); });
+}
 // La pestaña de VR Training solo existe con el ajuste activado.
 export function paintVRTab(){ document.getElementById('vrTab').classList.toggle('hidden',!state.settings.showVR); }
 export function setMode(m){

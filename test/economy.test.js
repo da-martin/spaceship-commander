@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, REPAIR_MC, RANKS } from '../public/js/config.js';
+import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, REPAIR_MC, RANKS, SELL_RATE } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, untapNeg, addXP, wageOf } from '../public/js/core/rewards.js';
 import { modCost, repairCost, priceOf, sellOf, buyPrice, priceHistory, priceStats } from '../public/js/core/shipyard.js';
 import { on } from '../public/js/core/events.js';
@@ -31,9 +31,9 @@ test('completar una tarea paga según la dificultad y desmarcarla lo devuelve to
   const before = clone(s);
   const g = grantTask(x);
   assert.equal(g.mc, 10);
-  assert.equal(g.res, 'ale');
+  assert.deepEqual(g.mats, { ale: 2 });   // la barra de material: 2 puntos, 2 de aleación
   assert.equal(s.wallet.mc, 10);
-  assert.equal(s.wallet.ale, 1);
+  assert.equal(s.wallet.ale, 2);
   assert.equal(s.cmd.xp, 10);
   assert.equal(s.ship.activity['2026-11-14'], 2);
   revokeTask(x);
@@ -71,7 +71,7 @@ test('hábito libre: cada toque paga y −1 resta lo mismo', () => {
   tapFree(h, '2026-11-14'); tapFree(h, '2026-11-14');
   assert.equal(h.log['2026-11-14'], 2);
   assert.equal(s.wallet.mc, 8);        // 2 ¢ × 2 puntos, por toque
-  assert.equal(s.wallet.bio, 1);       // el material, solo el primero
+  assert.equal(s.wallet.bio, 2);       // el material, solo el primero: llena la barra con sus 2 puntos
   untapFree(h, '2026-11-14'); untapFree(h, '2026-11-14');
   assert.equal(s.wallet.mc, 0);
   assert.equal(s.wallet.bio, 0);
@@ -150,7 +150,8 @@ test('mercado: precios fijos para cada día y material, entre 15 y 40 ¢', () =>
     const p = priceOf(k, '2026-11-14');
     assert.equal(p, priceOf(k, '2026-11-14'));
     assert.ok(p >= 15 && p <= 40, `${k} ${p}`);
-    assert.equal(sellOf(k), Math.floor(priceOf(k) * 0.6));
+    assert.equal(sellOf(k), Math.floor(priceOf(k) * SELL_RATE));
+    assert.equal(sellOf(k), Math.floor(priceOf(k) * 0.5));   // al 50 % desde la barra de material
     assert.equal(buyPrice(k), priceOf(k));   // sin comerciante a bordo
   }
 });

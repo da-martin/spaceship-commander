@@ -24,7 +24,7 @@ const snap = ({ n = 1, status = 'sailing', story = {}, id = 't1', departedAt = D
 });
 const chapterOf = (n, sys = 'zeta') => chronicleBook().systems.find((s) => s.id === sys)?.chapters.find((c) => c.n === n);
 
-test('un capítulo en grupo: su entrada, su final, con quién, cuándo y si fue a tiempo', () => {
+test('un capítulo en grupo: su entrada, su final, con quién y cuándo', () => {
   inZeta();
   const t0 = Date.now();
   followChapter(snap(), 'me');
@@ -41,7 +41,7 @@ test('un capítulo en grupo: su entrada, su final, con quién, cuándo y si fue 
   assert.equal(c.win, ZETA.story[0].win);
   assert.equal(c.done, true);
   assert.equal(c.to, end);
-  assert.equal(c.fast, true);
+  assert.equal(c.fast, false);   // ya no hay bonificación de rapidez
 });
 
 test('la bitácora caduca, la crónica no', () => {
@@ -126,10 +126,10 @@ test('una partida de antes de la crónica la empieza con lo que ya se sabe', () 
   const sh = normShip({ system: 'umbral', story: { zeta: 2, canopo: 1 }, clues: 1 });
   assert.deepEqual(sh.chronicle, [
     { k: 'arrive', sys: 'zeta', at: null },
-    { k: 'done', sys: 'zeta', n: 1, at: null, fast: false },
-    { k: 'done', sys: 'zeta', n: 2, at: null, fast: false },
+    { k: 'done', sys: 'zeta', n: 1, at: null },
+    { k: 'done', sys: 'zeta', n: 2, at: null },
     { k: 'arrive', sys: 'canopo', at: null },
-    { k: 'done', sys: 'canopo', n: 1, at: null, fast: false },
+    { k: 'done', sys: 'canopo', n: 1, at: null },
     { k: 'arrive', sys: 'umbral', at: null },
     { k: 'clue', n: 1, at: null },
   ]);

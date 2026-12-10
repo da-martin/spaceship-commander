@@ -1,5 +1,5 @@
 /* Astillero y mercado: mejorar y reparar módulos, comprar y vender materiales. */
-import { MOD_MAT, MOD_MC, MODS, REPAIR_MC, RES, YARD_CUT } from '../config.js';
+import { MOD_MAT, MOD_MC, MODS, REPAIR_MC, RES, SELL_RATE, YARD_CUT } from '../config.js';
 import { perk } from './rewards.js';
 import { eff, here, mod } from './ship.js';
 import { marketMult } from '../systems.js';
@@ -47,5 +47,5 @@ export function priceStats(h){
   const pos=max===min?0.5:(p-min)/(max-min);
   return {min,max,avg,tag:pos<=1/3?'low':pos>=2/3?'high':'mid'};
 }
-export const sellOf=(k)=>Math.floor(priceOf(k)*0.6);
+export const sellOf=(k)=>Math.floor(priceOf(k)*SELL_RATE);
 export const buyPrice=(k)=>Math.max(1,Math.round(priceOf(k)*(1-perk('trader'))));

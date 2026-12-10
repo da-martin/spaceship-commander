@@ -2,6 +2,7 @@
 import { loadCalEvents, paintCalendars, showCalMsg } from '../integrations/calendars.js';
 import { paintTh, thc, thRefreshMap, thsMsg } from '../integrations/taskhero.js';
 import { AREA_DOT, AREAS, TRAVEL_ON } from '../config.js';
+import { releaseAll, releaseText } from '../core/reactor.js';
 import { AREA_NAME_MAX, SHIP_NAME_DEFAULT, areaName, normAreaNames, normShipName, save, state } from '../store.js';
 import { cloud } from '../sync/cloud.js';
 import { disablePush, enablePush, onPush, push, PUSH_RESULT } from '../sync/push.js';
@@ -21,12 +22,29 @@ export function paintSettings(){
   document.getElementById('setBadgeEvents').setAttribute('aria-checked',String(state.settings.badgeEvents));
   document.getElementById('setAllyEvents').setAttribute('aria-checked',String(state.settings.allyEvents));
   document.getElementById('setVR').setAttribute('aria-checked',String(state.settings.showVR));
+  document.getElementById('setReactor').setAttribute('aria-checked',String(state.settings.reactor));
+  paintReactorWarn();
   document.getElementById('setBooks').setAttribute('aria-checked',String(state.settings.showLedger));
   document.getElementById('setAreasSub').textContent=AREAS.map(areaName).join(' · ');
   paintPush();
   paintCalendars(); paintTh();
 }
 
+// Reactor: al apagarlo con algo dentro, el primer toque avisa y el segundo lo libera todo.
+let reactorOff=0;
+function paintReactorWarn(){
+  const n=state.ship.reactor.length, w=document.getElementById('setReactorWarn'), on=reactorOff>Date.now()&&n>0;
+  w.classList.toggle('hidden',!on);
+  w.textContent=on?`Se liberará lo que hay en el reactor (${n===1?'1 cosa':n+' cosas'}). Toca otra vez para apagarlo.`:'';
+}
+function toggleReactor(){
+  const s=state.settings;
+  if(s.reactor&&state.ship.reactor.length){
+    if(!(reactorOff>Date.now())){ reactorOff=Date.now()+8000; paintReactorWarn(); setTimeout(paintReactorWarn,8100); return; }
+    reactorOff=0; const r=releaseAll(); s.reactor=false; save(); paintSettings(); render(); toast(releaseText(r)); return;
+  }
+  reactorOff=0; s.reactor=!s.reactor; save(); paintSettings(); render();
+}
 // Avisos push: solo con cuenta y con el servidor preparado. Si no se pueden
 // activar aquí, el interruptor se apaga y la línea dice por qué.
 const PUSH_WHY={
@@ -100,6 +118,7 @@ export function init(){
   };
   onPush(()=>{ if(!document.getElementById('settingsModal').classList.contains('hidden')) paintPush(); });
   document.getElementById('setAllyEvents').onclick=()=>{ state.settings.allyEvents=!state.settings.allyEvents; save(); paintSettings(); };
+  document.getElementById('setReactor').onclick=toggleReactor;
   // VR Training: al apagarlo desaparece la pestaña; lo jugado se queda guardado.
   document.getElementById('setVR').onclick=()=>{
     state.settings.showVR=!state.settings.showVR; save(); paintSettings(); paintVRTab();

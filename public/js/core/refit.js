@@ -55,7 +55,7 @@ export function startRefit(id,now=new Date(),{voting=false}={}){
   subW('mc',q.mc); spend(q.mc,'yard',todayStr(now));
   if(!ownsHull(id)) sh.hulls[id]={worn:false};
   const c={id:uid(),kind:'refit',from:sh.hull,to:id,topic:'Muelle orbital',flavor:title({from:sh.hull,to:id}),quota:0,progress:0,
-    reward:{mc:0},diff:'normal',urgent:false,hours:q.hours,paid:q.mc,first:q.first,
+    reward:{mc:0},diff:'normal',hours:q.hours,paid:q.mc,first:q.first,
     acceptedOn:todayStr(now),acceptedAt:now.getTime(),endsOn:todayStr(end),endsAt:end.getTime(),told:0,back:false};
   sh.contract=c;
   tellRefit();
