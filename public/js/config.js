@@ -213,6 +213,9 @@ export const EF_PROGRESS = 0.1;                   // puntos de cada Progreso en 
 export const effOf = (x) => x?.kind==='acc' ? EFFORT.easy : (EFFORT[x?.diff]||1);
 // Lo fácil redondea ¢ y méritos hacia abajo (2,5 → 2); lo demás, a la más cercana.
 export const payRound = (v,ef) => ef<1 ? Math.floor(v+1e-9) : Math.round(v);
+// Tramos de esfuerzo diario (docs/plan-tramos-material.md): cada TIER_PTS puntos
+// marcados en un día, lo siguiente vale TIER_STEP menos, sin bajar de TIER_MIN.
+export const TIER_PTS = 10, TIER_STEP = 0.2, TIER_MIN = 0.2, MARKED_DAYS = 7;
 
 /* ---------- libro de cuentas: ¢ que entran y salen cada día (state.ship.books) ---------- */
 // Solo los Megacréditos. Se guardan BOOKS_DAYS días, como la actividad de la nave.
@@ -268,7 +271,7 @@ export const ROLES = {
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
   medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v}% de reparación extra al completar`},
   navigator: {code:'NAV', name:'Navegación',    eff:[.15,.25,.4,.55], desc:(v)=>`+${pctTxt(v)} ¢ al cobrar misiones`},
-  prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`${pctTxt(v)} de prob. de material extra`},
+  prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`+${pctTxt(v)} de material`},
   trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25],  desc:(v)=>`−${pctTxt(v)} al comprar en el mercado`},
   pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${v} ¢ por Progreso en el Protocolo Forster`}
 };
@@ -404,6 +407,12 @@ export const UPDATES = [
     'Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.',
     'Los Motores siguen dando +6 % de avance por nivel.',
     'Si tienes una urgente en curso, termina con su plazo, pero si expira cobras la parte hecha y la reputación no se daña.',
+  ]},
+  {id:'tiers-material-2026-12', kind:'market', title:'Cambio en el esfuerzo: tramos diarios y barra de material', lines:[
+    'El esfuerzo de cada día se cuenta por tramos de 10 puntos. Los primeros 10 valen entero; cada tramo siguiente vale un 20 % menos, hasta un 20 %. Afecta a los ¢, los méritos, las reparaciones, el avance de la misión y el material.',
+    'El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.',
+    'Prospección ya no da material extra al azar: llena más la barra.',
+    'Marcar, las rachas y el desgaste no cambian.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

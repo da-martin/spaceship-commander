@@ -7,6 +7,7 @@ import { pruneHistory } from './history.js';
 import { logShip, logUpdates } from './log.js';
 import { docked, checkContractEnd, logBoardNews, missionNight, tickBoard } from './missions.js';
 import { logWear, mod, selfHeal, wear } from './ship.js';
+import { trimMarked } from './tiers.js';
 import { state } from '../store.js';
 import { addDays, dayParse, todayStr, weekStart } from '../util.js';
 
@@ -57,6 +58,7 @@ export function processDays(){
   if(docked()) logBoardNews();
   const cut=addDays(t,-30); for(const k of Object.keys(sh.activity)) if(k<cut) delete sh.activity[k];
   trimBooks(t);
+  trimMarked(t);
   pruneHistory(t);
   logUpdates();   // novedades del juego, una vez por partida
 }

@@ -9,11 +9,12 @@ import { finishContract, logBoardNews, missionStory, traitMult } from './mission
 import { checkLegs } from './route.js';
 import { SPEC_PCT } from './hulls.js';
 import { hullPrep } from './refit.js';
+import { unmarkDay } from './tiers.js';
 import { hullSays } from './voice.js';
-import { addW, addXP, perk, subW, subXP } from './rewards.js';
+import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { dayParse, efRound, plural, todayStr } from '../util.js';
+import { dayParse, plural, todayStr } from '../util.js';
 
 export const mod=(k)=>state.ship.modules[k];
 export const eff=(k)=>mod(k).lv*mod(k).cond/100;   // niveles efectivos: el bonus baja con el estado
@@ -66,7 +67,7 @@ export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 // `src`: de dónde llega ({kind:'task'|'habit', diff}), para los rasgos.
 export function addEffort(ef,day=todayStr(),g=null,src={}){
   const sh=state.ship;
-  sh.activity[day]=efRound((sh.activity[day]||0)+ef);
+  sh.activity[day]=r2((sh.activity[day]||0)+ef);
   return addMissionEffort(ef,day,g,src);
 }
 // Solo el avance de la misión en curso, sin la actividad del día: lo usan los
@@ -79,7 +80,7 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
   // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
   if(c.size&&c.boost&&g){ cef=r2(cef*2); c.boost=false; g.boost=true; }
-  c.progress=c.size?r2(c.progress+cef):efRound(c.progress+ef);
+  c.progress=r2(c.progress+(c.size?cef:ef));
   if(g&&c.size) g.cef=cef;
   if(c.daily) c.daily[day]=r2((c.daily[day]||0)+cef);
   checkLegs(c);   // rutas por etapas: tramos terminados y punto de ruta
@@ -105,29 +106,30 @@ export function finishIfDone(day=todayStr()){
 }
 // `day`: el día en que se hizo (ayer, si llega desde el repaso de ayer). `kind`: 'task' o 'habit'.
 // Las acciones rápidas del Focus cuentan como tareas fáciles.
+// Paga con el valor rebajado por el tramo del día (g.v; lo de antes de los tramos no lo tiene: g.ef).
+// El material ya lo ha dado quien llama (core/material.js), Prospección incluida.
+export const valOf=(g)=>g.v??g.ef??1;
 export function onComplete(x,g,day=todayStr(),kind='task'){
-  const ef=g.ef??1; g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
-  const h=healFor(x,ef); if(h) g.heal=h;
-  // El material extra solo lo da Prospección: los módulos de área ya no suben
-  // la ganancia del material que ellos mismos cuestan.
-  if(g.res&&Math.random()<perk('prospector')){ addW(g.res,1); g.bonus=1; }
-  const c=addEffort(ef,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal')}); if(c) g.c=c;
-  g.xp=addXP(payRound(EF_XP*ef,ef));
+  const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
+  const h=healFor(x,v); if(h) g.heal=h;
+  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal')}); if(c) g.c=c;
+  g.xp=addXP(payRound(EF_XP*v,ef));
 }
 export function onUndo(g){
   if(!g) return;
-  const sh=state.ship, t=g.day||todayStr(), ef=g.ef??1;
-  sh.activity[t]=Math.max(0,efRound((sh.activity[t]||0)-ef));
-  if(g.bonus&&g.res) subW(g.res,g.bonus);
+  const sh=state.ship, t=g.day||todayStr();
+  sh.activity[t]=Math.max(0,r2((sh.activity[t]||0)-valOf(g)));
+  if(g.v!=null) unmarkDay(t,g.ef);
+  if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);
   undoMissionEffort(g,t);
 }
 // Resta de la misión lo que sumó addMissionEffort (g.c, g.cef, g.boost), si sigue en curso.
 export function undoMissionEffort(g,t=g.day||todayStr()){
-  const c=state.ship.contract, ef=g.ef??1;
+  const c=state.ship.contract;
   if(g.c&&c?.id===g.c){
-    c.progress=Math.max(0,g.cef!=null?r2(c.progress-g.cef):efRound(c.progress-ef));
+    c.progress=Math.max(0,r2(c.progress-(g.cef??valOf(g))));
     if(c.daily&&g.cef!=null&&c.daily[t]>0){ c.daily[t]=r2(c.daily[t]-g.cef); if(!(c.daily[t]>0)) delete c.daily[t]; }
     if(g.boost) c.boost=true;   // el Doble turno vuelve a esperar
   }

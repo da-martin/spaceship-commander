@@ -81,7 +81,8 @@ test('Micro y Épica: lo que pagan y desgastan', () => {
   const g = grantTask(micro);
   assert.equal(g.mc, 0);                 // 0,5 ¢ hacia abajo
   assert.equal(s.cmd.xp, 0);
-  assert.equal(s.wallet.ale, 1);         // el material no depende de la dificultad
+  assert.equal(s.wallet.ale, 0);         // la barra de material: 0,1 de 1
+  assert.equal(s.ship.fill.ale, 0.1);
   const epic = { id: 'e', title: 'Épica', type: 'daily', diff: 'epic', areas: [], log: {} };
   epic.log['2026-11-16'] = 1;
   assert.equal(checkHabit(epic, '2026-11-16').mc, 15);

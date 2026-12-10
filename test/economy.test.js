@@ -31,9 +31,9 @@ test('completar una tarea paga según la dificultad y desmarcarla lo devuelve to
   const before = clone(s);
   const g = grantTask(x);
   assert.equal(g.mc, 10);
-  assert.equal(g.res, 'ale');
+  assert.deepEqual(g.mats, { ale: 2 });   // la barra de material: 2 puntos, 2 de aleación
   assert.equal(s.wallet.mc, 10);
-  assert.equal(s.wallet.ale, 1);
+  assert.equal(s.wallet.ale, 2);
   assert.equal(s.cmd.xp, 10);
   assert.equal(s.ship.activity['2026-11-14'], 2);
   revokeTask(x);
@@ -71,7 +71,7 @@ test('hábito libre: cada toque paga y −1 resta lo mismo', () => {
   tapFree(h, '2026-11-14'); tapFree(h, '2026-11-14');
   assert.equal(h.log['2026-11-14'], 2);
   assert.equal(s.wallet.mc, 8);        // 2 ¢ × 2 puntos, por toque
-  assert.equal(s.wallet.bio, 1);       // el material, solo el primero
+  assert.equal(s.wallet.bio, 2);       // el material, solo el primero: llena la barra con sus 2 puntos
   untapFree(h, '2026-11-14'); untapFree(h, '2026-11-14');
   assert.equal(s.wallet.mc, 0);
   assert.equal(s.wallet.bio, 0);

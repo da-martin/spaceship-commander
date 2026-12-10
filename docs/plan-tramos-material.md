@@ -184,6 +184,15 @@ Adaptar `test/economy.test.js` y los demás que comprueben el material o los ¢ 
 
 Este va antes del reactor porque los dos tocan cómo se paga lo marcado (`core/rewards.js`), y el reactor solo tiene que separar el «cuándo».
 
+## Al implementarlo
+
+- **Desmarcar también corrige hacia el otro lado.** Si sin lo desmarcado la barra habría completado un material más con lo marcado después, ese material se da al deshacer (la barra no se queda en 1 o más). Así el monedero y la barra quedan como si nunca se hubiera marcado.
+- **Una barra vacía no se guarda** en `ship.fill`: desmarcar deja la partida igual que estaba.
+- **La actividad del día** (`ship.activity`) pasa a guardar centésimas, como el valor rebajado (0,8 × 0,1 = 0,08).
+- **El Progreso del Focus** (0,1 pts, sin deshacer) no cuenta en los tramos: no se marca nada.
+- **Los toques extra de los hábitos libres** guardan sus ¢ en `more` (`mc`), y el libro de cuentas los suma al rehacer un día.
+- **La línea de «Hoy»** se muestra en cuanto hay puntos marcados ese día; la nave está siempre disponible.
+
 ## Decisiones tomadas
 
 1. **Tramos de 10 puntos que bajan un 20 % cada uno, hasta un 20 %.**
