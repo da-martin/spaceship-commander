@@ -6,7 +6,7 @@ Este plan es un boceto. Lo marcado **Pendiente** está por decidir.
 
 ## La idea
 
-Una **voz** lleva años llamando desde un sistema que no sale en ningún mapa. Aprende a imitar a quien la escucha, y nadie que haya contestado ha vuelto. Al mismo tiempo, una **mano** borra cada rastro de la llamada: el Apagón de Betelgeuse, las zonas en blanco de los mapas de Tamesh, los pulsos cortados del Umbral, Brumal retirada de los mapas del Consorcio. Esa mano es el **Barquero**, que lleva siglos sellando Aquerón para que nadie conteste. Nunca se le ve: solo deja monedas.
+Una **voz** lleva años llamando desde un sistema que no sale en ningún mapa. Aprende a imitar a quien la escucha, y nadie que haya contestado ha vuelto. Al mismo tiempo, una **mano** borra cada rastro de la llamada: el Apagón de Betelgeuse, las zonas en blanco de los mapas de Tamesh, los pulsos cortados del Umbral, Brumal retirada de los mapas del Consorcio. Esa mano es el **Barquero**, que lleva siglos sellando Aquerón para que nadie conteste. Nunca se le ve del todo, y nunca entra en la nave: vigila desde fuera y mueve las balizas. Sus monedas aparecen a bordo, pero lo que se sugiere es que las trajo el tripulante que perdió las horas.
 
 La nave queda en medio y no sabe a quién creer. Al final, el jugador decide si el sistema se abre o se queda sellado, y nadie le dice quién tenía razón.
 
@@ -47,37 +47,104 @@ La ficha de destino aparece con la primera pista y crece con cada una. Avanza se
 - El dibujo del holograma también se forma con las pistas (`ui/holo-art.js`): en la primera etapa solo hay interferencia, en la segunda se entrevé un hueco sin estrella, en la tercera aparece el río y en la cuarta, las naves quietas en la orilla.
 - Al llegar a una etapa, una entrada grande en la bitácora, después del capítulo que trae la pista (`noteClues`). Si llegan varias de golpe, una por etapa, en orden. `state.ship.clues` guarda las ya anunciadas, para que no se repitan si la historia baja al cambiar de alianza.
 
+**Descartado:** que el Barquero «borre» a veces un trozo de la ficha que ya se veía. Las cifras de la tercera etapa, que cambian cada día, ya cumplen esa función.
+
 **Pendiente:**
-- Que el Barquero «borre» a veces un trozo de la ficha que ya se veía (opcional, añade trabajo).
 - Con la fase 3: el botón para proponer el salto con cuatro pistas y la comprobación en el servidor (`canJump` en `src/alliance.js`, con la historia de la alianza, que ya guarda).
 
 ## Los capítulos de Aquerón
 
-1. **La otra orilla.** Llegáis a un sistema sin luz donde nada responde. En el diario de a bordo hay una entrada de hace tres horas que nadie escribió.
-2. **Las naves quietas.** En órbita flota un cementerio de naves intactas, con la comida servida y nadie a bordo. Una de ellas desapareció de Betelgeuse hace años.
-3. **La voz.** La señal ya no son pulsos, sino voces humanas: las de los desaparecidos. Os piden que bajéis.
-4. **El óbolo.** Aparece una moneda en el puente, así que alguien ha estado a bordo. Hay un mensaje: «No contestéis».
-5. **Lo que falta.** Os faltan horas. Las cámaras muestran a un tripulante en la esclusa, hablando con nadie, y él no lo recuerda.
-6. **El Barquero.** Encontráis su estación. Os cuenta que lo que llama imita y que los desaparecidos contestaron. Pero ¿es humano todavía?
-7. **Una voz conocida.** La voz habla ahora con la de Iria, la capitana de la Marea Lenta. Dice que el Barquero es un carcelero y que al otro lado siguen vivos. Tiene pruebas, y parecen reales.
-8. **La decisión.** Sellar Aquerón y abandonar a quien quizá está vivo, o abrirlo y dejar salir lo que haya. Los dos finales terminan con una última línea inquietante: una entrada más en el diario de a bordo, o un «gracias» con la voz de Iria.
+Escritos en `public/js/systems/aqueron.js`, a falta de revisión: del 1 al 7 en `story` y el final, en dos versiones, en `endings`. Lo que revela cada uno no puede salir antes en el catálogo, que está en el tablón desde la llegada.
 
-**Pendiente:**
-- Cómo se elige el final. Ahora las historias son lineales; una opción es que el capítulo 8 tenga dos versiones que se excluyen, y la alianza vota cuál.
-- Qué cambia después de cada final, si es que cambia algo (el sistema, el tablón, un casco).
-- Los textos completos de cada capítulo (`brief` y `win`).
+| | Capítulo | Tema | Lo que revela |
+|---|---|---|---|
+| 1 | La otra orilla | Transporte | Una entrada del diario que nadie escribió: «Hemos llegado. Ya nos han visto». |
+| 2 | Las naves quietas | Exploración | El cementerio de naves de la orilla; una es de la lista de Betelgeuse. |
+| 3 | La voz | Reconocimiento | La señal son voces: las tripulaciones de la orilla, que piden que bajéis. |
+| 4 | El óbolo | Patrulla | Monedas a bordo y el aviso «No contestéis». |
+| 5 | Lo que falta | Reconocimiento | Horas perdidas; un tripulante habla en la esclusa con alguien, y en su taquilla están las monedas y el «No contestéis». Se sugiere, sin decirlo, que fue él. |
+| 6 | El Barquero | Exploración | Su estación, y su versión: la voz imita, y quien contestó se quedó quieto. |
+| 7 | Una voz conocida | Rescate | La voz de Iria y la baliza de la Marea Lenta: el Barquero sería un carcelero. |
+| 8 | Sellar la orilla | Escolta | Final: la voz calla. Última línea en el diario: «Hemos salido». |
+| 8 | Abrir el paso | Rescate | Final: las naves quietas despiertan. Última línea: «Gracias», con la voz de Iria. |
+
+### Cómo se elige el final: una carrera
+
+No se vota: cada jugador elige lo que haría, y gana el grupo que antes lo consigue.
+
+1. **La elección.** Cualquier miembro propone el final y se abre un plazo de 3 días, como en las votaciones de viaje. Cada miembro elige «Sellar», «Abrir» o no ir. Elegir no saca a nadie de la alianza.
+2. **La salida.** Al cerrarse el plazo salen los dos grupos a la vez, cada uno a su capítulo, con la cuota del capítulo final: 75 puntos por cada miembro del grupo (`STORY_FINAL_PTS`), sin plazo y con bonificación si se termina en 7 días. Si todos eligen lo mismo, no hay carrera: sale un solo grupo y ese es el final. Si nadie elige, no hay final y se puede volver a proponer.
+3. **La carrera.** El primer grupo que reúne su cuota decide el final, y el capítulo del otro se cancela. Como la cuota es por persona, un grupo grande no tiene ventaja: gana el que más avanza por persona.
+4. **Quien pierde cobra la parte hecha**, como al cancelar una misión, sin daño a la reputación. Antes del final recibe un texto propio:
+   - Si gana sellar, quien iba a abrir: «Estabais a mitad del río cuando las voces se apagaron de golpe, todas a la vez. La radio se quedó en silencio y el polvo dejó de moverse bajo la nave. Alguien había llegado antes.»
+   - Si gana abrir, quien iba a sellar: «Quedaban monedas en la barca cuando las naves de la orilla encendieron sus luces, una tras otra. El Barquero dejó de remar y no dijo nada. Cuando volvisteis a mirar, la barca estaba vacía.»
+5. **El aviso.** En el chat de la alianza sale un hito con el final y quiénes lo consiguieron, por ejemplo «Ana y Bea han sellado Aquerón». Todos los miembros, también quien no fue o perdió, reciben en la bitácora el texto completo del final que ganó.
+6. **La historia de la alianza guarda qué final ganó**, además del capítulo. De él dependen la tarjeta de la señal, la llegada a Aquerón y el evento de ruta de cada final (ver «Lo que cambia cada final»).
+
+**En el código** es la parte más grande que queda:
+- El servidor admite hoy un solo capítulo en curso por alianza (`chapterOn` en `src/alliance.js`). Hay que permitir los dos del final a la vez, que el primero en terminar cancele el otro y guardar el final en la historia de la alianza (probablemente una migración).
+- La elección es una pantalla nueva: hoy los capítulos se votan sí o no, y aquí se elige entre sellar, abrir o no ir.
+- Cada jugador va en un solo grupo, así que su capítulo en curso (`mine`) sigue siendo uno.
+
+### Lo que cambia cada final
+
+Además de su relato y su última línea, cada final deja dos huellas. Ninguno es claramente mejor: abrir trae ayuda y peligro; sellar es más tranquilo, pero mantenerlo cerrado cuesta. Las ve toda la alianza, también quien no fue o perdió la carrera: se vive con lo que eligieron otros.
+
+**1. Aquerón cambia.**
+
+| | Sellado | Abierto |
+|---|---|---|
+| Tarjeta de la señal en Madre | Coordenadas fijas, sin cifras que cambien cada día. «La señal se apagó. Nadie en el puerto la ha vuelto a oír.» | Coordenadas completas, que siguen cambiando cada día. «La señal ya no susurra: llama.» |
+| Llegada al sistema | El río inmóvil, la radio muda, el polvo quieto bajo la nave. | Las naves de la orilla con las luces encendidas; la barca, vacía y amarrada. |
+
+Se puede seguir saltando a Aquerón con cualquiera de los dos finales.
+
+**2. Un evento de ruta en todo el juego.** Uno por final, en el catálogo de eventos de los puntos de ruta (`route-events.js`). Solo sale en las alianzas con ese final, en cualquier sistema, y mucho menos que los demás para que sorprenda: por ejemplo, con la mitad de probabilidad y como mucho una vez por misión (por decidir).
+
+- **Abierto: «Una nave de la orilla».** Una nave sin luces aparece en el radar y se coloca a vuestro lado.
+  - *Seguirla*: acorta el tramo, pero a veces daña un módulo.
+  - *Contestar a su llamada* (el cuaderno decía «No contestéis»): una apuesta; bien, materiales; mal, daño y algún tripulante tocado.
+  - *No contestar*: se aleja despacio, y la seguís viendo en el radar mucho rato.
+- **Sellado: «Grietas en el silencio».** La radio capta un susurro muy débil, como algo que empuja desde el otro lado.
+  - *Reforzar el sello*: cuesta ¢ o alarga el tramo, y da algo de XP a la tripulación.
+  - *Ignorarlo*: sin efecto, solo una frase inquietante en la bitácora.
+
+**Descartado:** un casco distinto para cada final y misiones nuevas en el tablón de Aquerón según el final.
+
+**En el código:** el cliente necesita saber qué final tiene la alianza (viene con su historia), y los eventos de ruta, una condición nueva que los limite a ese final, como la que ya existe para las misiones con amenaza (`needs`).
 
 ## La ficha del sistema
 
-**Pendiente**, salvo el nombre y el tono:
-- `desc`, `intro` y los fragmentos del salto (`travel`, uno por día).
-- Días de salto, mercado y astillero. Idea: lejos (muchos días), mercado pobre y astillero caro o con módulos cerrados, para que se note que es un lugar hostil.
-- Roles del tablón de tripulación.
-- Las 16 misiones del catálogo, dos por tema, como en los otros sistemas.
+Aquerón no es un sitio donde se vive, sino un sitio al que se va. No hay nadie más.
+
+**Decidido:**
+- **Salto de 5 días**, uno más que el más largo (Canopo, 4).
+- **Las mismas reglas que en misión**, todo el tiempo que se esté allí:
+  - Sin mercado y sin tablón de tripulación.
+  - Sin mejoras en el astillero, pero se puede reparar pagando, desde el esquema de la nave.
+  - La tripulación sigue a bordo y cobrando. Si se le acaba el contrato, se queda sin contrato hasta volver; despedir a alguien es «despedir al volver».
+- **16 misiones sin gente**: nada de pasajeros, piratas ni nadie a quien entregar algo. Son trabajos que la nave hace por su cuenta, y lo único que se mueve es lo que no debería moverse.
+
+Escritas en `public/js/systems/aqueron.js` y **aprobadas**. Salen en el tablón desde la llegada, así que ninguna adelanta lo que revelan los capítulos: un test busca las palabras que lo harían (el diario, las naves de la orilla, las voces, las monedas, el Barquero, las balizas, Iria…). Tres son sin plazo: el río, el polvo y la guardia en el punto de salto.
+
+| Tipo | Misiones |
+|---|---|
+| Exploración | el curso del río, el borde del hueco, hasta dónde llega la oscuridad |
+| Minería | metal del polvo del río, una roca caliente que gira sola, hielo de una luna que no refleja la luz |
+| Reconocimiento | ecos de radar que llegan antes de tiempo, el frío del casco, los tres rumbos del salto de vuelta |
+| Patrulla | guardia en el punto de salto, el polvo que se acerca a la nave |
+| Rescate | una sonda que vuelve con imágenes de la nave desde fuera, vuestra lanzadera sin motor |
+| Transporte | apartar los restos que arrastra el río, esconder una reserva de combustible |
+| Escolta | acompañar a vuestra sonda río arriba, con una tercera luz detrás |
+| Chárter | ninguna |
+
+Los demás sistemas tienen dos por tipo (lo comprueba `test/systems.test.js`); Aquerón será la excepción. Los cascos especializados en Transporte, Chárter o Escolta aprovecharán menos su especialidad allí.
+
+**Escrito** (en `public/js/systems/aqueron.js`, a falta de revisión): `desc`, `intro` y los cinco fragmentos del salto (`travel`, uno por día). La cita es la de la señal.
 
 ## Fases
 
 1. **Las cuatro pistas** como epílogos de cada historia. Hecho.
 2. **La señal que se descubre**: la tarjeta con las cuatro etapas y sus entradas de bitácora. Hecho.
 3. **El sistema**: ficha, catálogo y los ocho capítulos, y el salto con cuatro pistas (cliente y servidor).
-4. **Los dos finales**.
+4. **Los dos finales**: la elección, la carrera entre los dos grupos, el pago de quien pierde, los avisos el final guardado en la historia de la alianza, y lo que cambia cada final (la tarjeta, la llegada y su evento de ruta).
