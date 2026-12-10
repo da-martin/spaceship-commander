@@ -50,7 +50,20 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
 - **Repaso de ayer:** «4 cosas al reactor · 5,5 pts».
 - **Navegación:** un contador en el botón de Spaceship con el número de entradas pendientes, solo con el ajuste encendido y si hay alguna.
 - **Pestaña Nave, tarjeta «Reactor»**, encima de la misión:
-  - Cabecera: «Reactor · 7 cosas · 9,5 pts» y el botón «Liberar todo».
+  - Cabecera: la etiqueta pequeña «REACTOR», debajo el **nombre del reactor de tu casco** («Reactor de Fotones») con «7 cosas · 9,5 pts», y el botón «Liberar todo».
+  - **Cada casco tiene su reactor** (`HULLS[k].reactor` en `config.js`). Solo cambia el nombre de la tarjeta: los botones y avisos siguen diciendo «Liberar» y «Al reactor», y lo acumulado se queda al cambiar de casco.
+
+    | Casco | Reactor | Por qué |
+    |---|---|---|
+    | Faro | Reactor de Fotones | Luz: el faro de siempre. |
+    | Halcón | Postquemador | Velocidad y chulería. |
+    | Sombra | Reactor Eidolon | Un fantasma: se intuye, no se ve. |
+    | Halo | Reactor Gravitatorio | El anillo que gira y el tiempo que pesa. |
+    | Bastión | Reactor de Pliegue | Las naves que viajan plegando el espacio (homenaje a Dune). |
+    | Tridente | Reactor de Taquiones | Exótico, de ciudad futurista de noche. |
+    | Arca | Reactor W-Y | Guiño a la compañía de Alien. Excepción consciente a la regla de los homenajes (docs/plan-naves.md). |
+
+    Un casco sin `reactor` (por ejemplo, uno nuevo) muestra solo «Reactor».
   - **Estado del reactor**, en una línea bajo la cabecera, según los puntos acumulados. El borde de la tarjeta y el texto del estado toman su color:
 
     | Puntos acumulados | Estado | Color |
@@ -92,14 +105,14 @@ ship.reactor: [
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `REACTOR_DAYS = 14`, `REACTOR_MAX = 200`. `REACTOR_STATES`: los umbrales, nombres y colores del estado. Novedad del juego `reactor-2026-12`. |
+| `config.js` | `REACTOR_DAYS = 14`, `REACTOR_MAX = 200`. `REACTOR_STATES`: los umbrales, nombres y colores del estado. `reactor` en cada casco de `HULLS`. Novedad del juego `reactor-2026-12`. |
 | `core/rewards.js` | Separar en cada función lo que es **marcar** (fecha, `emit('track')`) de lo que es **pagar** (`addW`, `earn`, `onComplete`). `grantTask`, `checkHabit` y `tapFree` llaman a las dos con el reactor apagado, y solo a marcar con él encendido. `uncheckHabit` y `untapFree` pasan a usar `g.day` en `unearn` (hoy usan el día marcado `k`, que ya no tiene por qué coincidir). |
 | `core/reactor.js` (nuevo) | `stow(x, kind, key)`, `unstow(ref, key)`, `releaseEntry(id)`, `releaseAll()` y `expireReactor(t)`. Sin DOM ni imports de `ui/`, como el resto de `core/`. |
 | `core/day.js` | `processDays()` llama a `expireReactor(t)`. |
 | `ui/actions.js` | `completeTask()` y el marcado de hábitos: toast «Al reactor» si se guardó. Acciones `releaseReactor(id)` y `releaseReactorAll()`. |
 | `ui/rows.js` | `taskFolded()` y el tiempo a la vista miran también el `at` de la entrada pendiente. |
 | `features/focus.js`, `features/review.js` | El toast cuando va al reactor. |
-| `ui/ship-view.js` | La tarjeta «Reactor». |
+| `ui/ship-view.js` | La tarjeta «Reactor», con el nombre del reactor del casco y su estado. |
 | `ui/settings.js`, `index.html` | El interruptor, con el aviso al apagarlo. |
 | `ui/mode.js`, `index.html` | El contador en el botón de Spaceship. |
 | `store.js` | `ship.reactor` y `settings.reactor`. |
@@ -126,6 +139,7 @@ ship.reactor: [
 - **Liberar todo:** en orden de marcado. Si la misión se completa a mitad, lo que queda sigue pagando ¢, material y méritos sin avance.
 - **Elemento borrado:** la entrada se libera con la copia.
 - **Caducidad:** las de más de `REACTOR_DAYS` y las que pasan de `REACTOR_MAX` se liberan solas en el cambio de día, con su entrada en la bitácora.
+- **Nombre del reactor:** la tarjeta muestra el del casco montado; al cambiar de casco cambia el nombre y las entradas siguen ahí. Un casco sin `reactor` muestra «Reactor».
 - **Estado del reactor:** «En reposo» con 0 pts, «Estable» hasta 10, «Cargado» hasta 30 y «A plena potencia» desde ahí, con su color.
 - **Apagar el ajuste:** libera todo.
 - **Desgaste:** un hábito marcado y pendiente no cuenta como fallado en `decayDay`.
