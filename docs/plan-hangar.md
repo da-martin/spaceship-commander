@@ -2,7 +2,7 @@
 
 Lo que se marca en Commander deja de pagarse al momento: se guarda en el **hangar** de la nave y se aplica cuando el comandante quiera, de uno en uno o todo a la vez. La idea viene de TaskHero, donde los puntos se guardan y se gastan después en la parte de juego.
 
-Requiere haber quitado antes las misiones urgentes y la bonificación de rapidez (docs/plan-sin-urgentes.md).
+Requiere haber quitado antes las misiones urgentes y la bonificación de rapidez (docs/plan-sin-urgentes.md). Va después de los tramos de esfuerzo y la barra de material (docs/plan-tramos-material.md): el valor de cada entrada ya viene rebajado por el tramo del día en que se marcó.
 
 ## Por qué
 
@@ -65,9 +65,11 @@ Una lista nueva en la nave:
 ```js
 ship.hangar: [
   {id, ref, kind:'task'|'acc'|'habit'|'free', key:'2026-12-10', at:1765400000000,
-   ef:1.5, diff:'normal', areas:['Spirit'], title:'Correr 30 min', n:1}
+   ef:1.5, v:1.2, diff:'normal', areas:['Spirit'], title:'Correr 30 min', n:1}
 ]
 ```
+
+- `v`: el valor rebajado por el tramo del día marcado (docs/plan-tramos-material.md), fijado al marcar. Es lo que se paga al aplicar. En un hábito libre es una lista, un valor por toque.
 
 - `ref`: el id de la tarea, el hábito o la línea del Focus. `key`: el día marcado; en los hábitos, el día de `h.log` y `h.g`. `at`: cuándo se marcó.
 - `ef`, `diff`, `areas` y `title` son una copia al marcar. Si la tarea se borra o se poda del historial antes de aplicarla, la entrada se sigue pudiendo aplicar: se paga con la copia y, sin nada donde guardar lo pagado, ya no se puede deshacer.
