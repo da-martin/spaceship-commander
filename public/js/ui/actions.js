@@ -6,6 +6,7 @@ import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { advanceDebt, armShield, contractFrom, docked, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
+import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
@@ -233,6 +234,9 @@ export function toggleHabitToday(h){
   else { h.log[k]=1; const g=checkHabit(h,k); save(); render(); toast(gainText(g)); return; }
   save(); render();
 }
+/* ---------- reactor (core/reactor.js) ---------- */
+export function releaseReactor(id){ const r=releaseEntry(id); if(!r) return; save(); render(); toast(releaseText(r)); }
+export function releaseReactorAll(){ const r=releaseAll(); if(!r.n) return; save(); render(); toast(releaseText(r)); }
 export function completeTask(x){ x.done=true; const g=grantTask(x); save(); render(); toast(gainText(g)); return g; }
 export function deleteTask(id){ state.tasks=state.tasks.filter(y=>y.id!==id); dropFocusRef(id); save(); render(); toast('Tarea eliminada'); }
 export function deleteHabit(id){ state.habits=state.habits.filter(y=>y.id!==id); dropFocusRef(id); save(); render(); toast('Hábito eliminado'); }

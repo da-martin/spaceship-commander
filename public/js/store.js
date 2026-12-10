@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, RES, ROLES, SIZES, THREATS, TRAITS } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_H, NOTES_MAX, OFFER_TTL, LEG_KINDS, REACTOR_MAX, RES, ROLES, SIZES, THREATS, TRAITS } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -151,6 +151,8 @@ export function normShip(s){
     activity:(s?.activity&&typeof s.activity==='object')?s.activity:{},
     // barra de cada material, de 0 a 1 (core/material.js); en las partidas de antes, vacía
     fill:normFill(s?.fill),
+    // lo marcado y aún sin liberar (core/reactor.js)
+    reactor:normReactor(s?.reactor),
     lastTick:typeof s?.lastTick==='string'?s.lastTick:null,
     rot:clampInt(s?.rot,0,1e9,0),
     crew:(Array.isArray(s?.crew)?s.crew:[]).filter(m=>m&&ROLES[m.role]&&typeof m.name==='string'&&typeof m.until==='string')
@@ -202,7 +204,7 @@ export function seedChronicle(sh){
 // La bitácora va en la partida —y en la nube— para que lo que pasó mientras
 // no mirabas sobreviva a recargar. `seen`: ya se avisó al entrar en la nave;
 // `read`: ya se abrió en la bitácora (o se aceptó, si es un informe).
-export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market'], LOG_TONES=['win','warn','bad','info'];
+export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor'], LOG_TONES=['win','warn','bad','info'];
 export function normLog(a){
   const num=(v)=>Number.isFinite(+v)?+v:0;
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)).map(e=>({
@@ -221,7 +223,7 @@ export function freshState(){ return {tasks:[],habits:[],projects:[],wallet:{mc:
 // Protocolo Forster: lista larga persistente (líneas que apuntan a tareas/hábitos o acciones rápidas propias)
 export function normFocus(f){
   const lines=(Array.isArray(f?.lines)?f.lines:[]).filter(l=>l&&typeof l.id==='string'&&['task','habit','acc'].includes(l.kind)&&typeof l.ref==='string'&&(l.kind!=='acc'||typeof l.title==='string'))
-    .map(l=>({id:l.id,kind:l.kind,ref:l.ref,...(l.kind==='acc'?{title:l.title}:{}),...(l.kind==='acc'&&l.grant&&typeof l.grant==='object'?{grant:l.grant}:{}),dotted:!!l.dotted,status:['progress','done'].includes(l.status)?l.status:null,re:clampInt(l.re,0,999,0),added:Number.isFinite(+l.added)?+l.added:Date.now()}));
+    .map(l=>({id:l.id,kind:l.kind,ref:l.ref,...(l.kind==='acc'?{title:l.title}:{}),...(l.kind==='acc'&&l.grant&&typeof l.grant==='object'?{grant:l.grant}:{}),...(l.kind==='acc'&&typeof l.doneOn==='string'?{doneOn:l.doneOn}:{}),dotted:!!l.dotted,status:['progress','done'].includes(l.status)?l.status:null,re:clampInt(l.re,0,999,0),added:Number.isFinite(+l.added)?+l.added:Date.now()}));
   const counts=(o)=>({progress:clampInt(o?.progress,0,1e6,0),done:clampInt(o?.done,0,1e6,0),mc:clampInt(o?.mc,0,1e9,0)});
   return {lines,phase:f?.phase==='work'?'work':'prep',day:typeof f?.day==='string'?f.day:null,workStart:Number.isFinite(+f?.workStart)&&f?.workStart!==null?+f.workStart:null,
     session:counts(f?.session),round:counts(f?.round)};
@@ -238,7 +240,7 @@ export function startMode(saved, settings){ return !settings?.startCommander && 
 // se toca (salir de él pasa por su aviso) y una visita corta, tampoco.
 export const RESUME_MS = 60e3;
 export function resumeMode(mode, settings, awayMs){ return settings?.startCommander && awayMs>=RESUME_MS && START_VIEWS.includes(mode) && mode!=='focus' ? 'commander' : null; }
-export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,allyProgress:true,showVR:false,showLedger:false,startCommander:false}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
+export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,allyProgress:true,showVR:false,showLedger:false,startCommander:false,reactor:false}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
 // Nombres propios de las áreas: la clave interna (Spirit…) no cambia nunca; vacío = el de siempre.
 export const AREA_NAME_MAX = 24;
 export function normAreaNames(x){ const d={}; for(const a of AREAS){ const v=typeof x?.[a]==='string'?x[a].trim().slice(0,AREA_NAME_MAX):''; if(v&&v!==a) d[a]=v; } return d; }
@@ -286,6 +288,18 @@ const r2=(v)=>Math.round(v*100)/100;
 export function normMarked(x){
   const o={}; if(x&&typeof x==='object') for(const [d,v] of Object.entries(x)) if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+v)&&+v>0) o[d]=r2(+v);
   return o;
+}
+// Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_MAX.
+// En un hábito libre, `v` es la lista de lo que vale cada toque y `n` cuántos son.
+const REACTOR_KINDS=['task','acc','habit','free'];
+export function normReactor(a){
+  const seen=new Set(), num=(v)=>Number.isFinite(+v)&&+v>=0?r2(+v):null;
+  return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.id==='string'&&!seen.has(e.id)&&typeof e.ref==='string'&&REACTOR_KINDS.includes(e.kind)&&DAY_RE.test(e.key)&&num(e.ef)!=null&&seen.add(e.id)).map(e=>{
+    const ef=num(e.ef), free=e.kind==='free';
+    const v=free?(Array.isArray(e.v)?e.v:[]).map(num).filter(x=>x!=null):(num(e.v)??ef);
+    return {id:e.id,ref:e.ref,kind:e.kind,key:e.key,at:Number.isFinite(+e.at)&&+e.at>0?+e.at:Date.now(),ef,v,
+      diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
+  }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_MAX);
 }
 // Barra de cada material: [0, 1) con dos decimales.
 export function normFill(x){

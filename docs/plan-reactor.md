@@ -146,6 +146,16 @@ ship.reactor: [
 - **`store.js`:** descarta entradas mal formadas y normaliza `settings.reactor`.
 - `npm test` completo.
 
+## Al implementarlo
+
+- **Con los tramos** (docs/plan-tramos-material.md): el tramo se cuenta al marcar, en el día marcado (`cmd.marked`), y la entrada guarda su valor `v`. Al liberar se paga con ese `v`. La barra de material se llena al liberar. Al deshacer algo liberado, el tramo se resta del día marcado (`g.mk`) y lo demás del día en que se liberó (`g.day`).
+- **Pagar** son funciones aparte en `core/rewards.js`: `payTask`, `payHabit`, `payFreeFirst` y `payFreeExtra`. Marcar (`grantTask`, `checkHabit`, `tapFree`) llama a una de ellas o a `stow`/`stowTap` según el ajuste.
+- **Toques extra liberados otro día:** guardan ese día en `more[i].day`, para que −1 reste del libro y de la misión del día correcto.
+- **Acciones rápidas del Focus:** la línea guarda `doneOn` al marcar (lo conserva `store.js`), para no pagarla dos veces si sigue en el reactor.
+- **La bitácora** tiene un tipo nuevo, `reactor`, para la caducidad. Si se libera por pasar de `REACTOR_MAX`, el título dice «de las más antiguas».
+- **Apagar el ajuste** pide un segundo toque en el mismo interruptor (8 s), con el aviso debajo, y entonces lo libera todo.
+- **Los totales** de la tarjeta van con una décima; cada fila, con dos (0,08 pts).
+
 ## Decisiones tomadas
 
 1. **Cuenta el día en que se libera**, no el día en que se hizo: es más fácil de entender.

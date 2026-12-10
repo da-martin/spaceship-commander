@@ -11,7 +11,7 @@ import { paintLog } from '../features/log.js';
 import { state } from '../store.js';
 import { addProject } from './actions.js';
 import { fillProjectSelect, openModal, paintAreaFilters, paintProjHint } from './modal.js';
-import { uiMode } from './mode.js';
+import { paintReactorCount, uiMode } from './mode.js';
 import { renderProjects } from './projects.js';
 import { doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl } from './rows.js';
 import { renderShip } from './ship-view.js';
@@ -89,7 +89,7 @@ export function render(){
   document.getElementById('stardate').textContent = hoy.toLocaleDateString('es-ES',{day:'2-digit',month:'short'});
   document.getElementById('stardateYear').textContent = ' '+hoy.getFullYear();
   document.getElementById('hdrRank').textContent = RANKS[rankIdx()][0].toUpperCase();
-  paintLog();
+  paintLog(); paintReactorCount();
   document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
 
   // --- 1) Orden del día: hábitos que tocan y tareas con fecha de hoy ---

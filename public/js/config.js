@@ -241,15 +241,25 @@ export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
 // `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
 export const HULLS = {
-  faro:    {name:'Faro',     the:'el Faro'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}},
-  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}},
-  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}},
-  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}},
-  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}},
+  faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
+  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}, reactor:'Sala de Calderas'},
 };
 export const HULL_SPEC = 0.08;
+// Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
+// de REACTOR_MAX entradas se libera solo en el cambio de día.
+export const REACTOR_DAYS = 14, REACTOR_MAX = 200;
+// Estado según los puntos acumulados (hasta `max`). Solo decoración.
+export const REACTOR_STATES = [
+  {max:0,        name:'En reposo',        color:'#94a3b8', border:'#334155'},
+  {max:10,       name:'Estable',          color:'#67e8f9', border:'#0e7490'},
+  {max:30,       name:'Cargado',          color:'#fcd34d', border:'#b45309'},
+  {max:Infinity, name:'A plena potencia', color:'#fdba74', border:'#ea580c', glow:true},
+];
 // Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.
 export const HULL_REMOUNT_MC = 150;
 export const REFIT_H = {first:24, worn:12};
@@ -417,6 +427,11 @@ export const UPDATES = [
     'Prospección ya no da material extra al azar: llena más la barra.',
     'El Mercado paga el material al 50 % de su precio, antes al 60 %.',
     'Marcar, las rachas y el desgaste no cambian.',
+  ]},
+  {id:'reactor-2026-12', kind:'settings', title:'Nuevo: el reactor', lines:[
+    'Con el reactor, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.',
+    'Cuenta el día en que lo liberas. Mientras está en el reactor, la misión no avanza.',
+    'Viene apagado. Actívalo en Ajustes › Reactor.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

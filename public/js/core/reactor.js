@@ -1,0 +1,108 @@
+/* Reactor (docs/plan-reactor.md). Con el ajuste encendido, lo que se marca en
+ * Commander no se paga al momento: se guarda una entrada en state.ship.reactor
+ * con sus puntos (ef) y su valor por el tramo del día marcado (v, fijado al
+ * marcar). Liberarla paga como se pagaba al marcar, el día en que se libera.
+ * Marcar sigue siendo marcar: rachas, «Hoy», desgaste y TaskHero no esperan.
+ * Sin DOM. */
+import { REACTOR_DAYS, REACTOR_MAX, REACTOR_STATES, RES } from '../config.js';
+import { logShip } from './log.js';
+import { payFreeExtra, payFreeFirst, payHabit, payTask } from './rewards.js';
+import { unmarkDay } from './tiers.js';
+import { state } from '../store.js';
+import { addDays, efRound, plural, todayStr, uid } from '../util.js';
+
+const r2=(v)=>Math.round(v*100)/100;
+const list=()=>state.ship.reactor||(state.ship.reactor=[]);
+export const reactorOn=()=>!!state.settings?.reactor;
+// Lo que vale una entrada: la suma de sus toques en un hábito libre.
+export const entryPts=(e)=>Array.isArray(e.v)?r2(e.v.reduce((a,b)=>a+b,0)):e.v;
+export const entryEf=(e)=>r2(e.ef*(e.n||1));
+export const reactorPts=()=>r2(list().reduce((a,e)=>a+entryPts(e),0));
+// Estado y color según los puntos acumulados: solo decoración.
+export const reactorState=(pts=reactorPts())=>REACTOR_STATES.find(s=>pts<=s.max)||REACTOR_STATES[REACTOR_STATES.length-1];
+
+const copy=(x,kind,key,ef,v)=>({id:uid(),ref:String(x.id),kind,key,at:Date.now(),ef,v,diff:x.diff||'normal',areas:[...(x.areas||[])],title:String(x.title||''),n:1});
+const stowed=(e,ef,v)=>({stowed:true,mc:0,ef,v});
+// Guarda una tarea, una acción rápida o un hábito marcado.
+export function stow(x,kind,key,ef,v){ const e=copy(x,kind,key,ef,v); list().push(e); return stowed(e,ef,v); }
+// Un toque de un hábito libre: los del mismo día pendientes forman una sola entrada.
+export function stowTap(h,key,ef,v){
+  const e=pendingTaps(h.id,key);
+  if(e){ e.v.push(v); e.n=e.v.length; e.at=Date.now(); return stowed(e,ef,v); }
+  const n=copy(h,'free',key,ef,[v]); list().push(n); return stowed(n,ef,v);
+}
+export const pendingTaps=(ref,key)=>list().find(e=>e.kind==='free'&&e.ref===String(ref)&&e.key===key)||null;
+export const pendingOf=(ref,key)=>list().find(e=>e.ref===String(ref)&&(key==null||e.key===key))||null;
+// Cuándo se marcó lo pendiente de `ref` (para dejar la fila a la vista como con x.grant.at).
+export const pendingAt=(ref,key)=>pendingOf(ref,key)?.at;
+
+// Desmarcar algo pendiente: se quita la entrada y sus puntos del día marcado. Nada que devolver.
+export function unstow(ref,key){
+  const L=list(), i=L.findIndex(e=>e.kind!=='free'&&e.ref===String(ref)&&e.key===key);
+  if(i<0) return false;
+  const [e]=L.splice(i,1); unmarkDay(e.key,e.ef); return true;
+}
+// −1 en un hábito libre: quita primero el último toque pendiente.
+export function unstowTap(ref,key){
+  const e=pendingTaps(ref,key); if(!e) return false;
+  e.v.pop(); e.n=e.v.length; unmarkDay(e.key,e.ef);
+  if(!e.n) list().splice(list().indexOf(e),1);
+  return true;
+}
+
+// Lo que se marcó: el elemento si sigue ahí; si no, la copia de la entrada (lo pagado no se guarda en ningún sitio).
+function source(e){
+  if(e.kind==='task') return state.tasks.find(x=>x.id===e.ref);
+  if(e.kind==='acc') return state.focus.lines.find(x=>x.id===e.ref);
+  return state.habits.find(h=>h.id===e.ref);
+}
+const stub=(e)=>({id:e.ref,kind:e.kind==='acc'?'acc':undefined,diff:e.diff,areas:e.areas,title:e.title,g:{},log:{}});
+// Libera una entrada: paga lo que pagaba marcar, con el valor fijado al marcar, hoy.
+// Devuelve lo que dio, para el aviso: {mc, ef, v, fill, mats, mission}.
+export function releaseEntry(id,t=todayStr()){
+  const L=list(), i=L.findIndex(e=>e.id===id); if(i<0) return null;
+  const [e]=L.splice(i,1), src=source(e), x=src||stub(e), c=state.ship.contract, p0=c?.progress||0;
+  let gs;
+  if(e.kind==='task'||e.kind==='acc'){ const g=payTask(x,e.ef,e.v,t,e.key); if(src) x.grant=g; gs=[g]; }
+  else if(e.kind==='habit') gs=[payHabit(x,e.key,e.ef,e.v,t)];
+  else gs=e.v.map(v=>x.g?.[e.key]?payFreeExtra(x,e.key,v,t):payFreeFirst(x,e.key,e.ef,v,t));
+  if(x.g?.[e.key]) x.g[e.key].at=Date.now();
+  const out=sumGains(gs);
+  out.mission=c&&state.ship.contract===c?r2((c.progress||0)-p0):0;
+  return out;
+}
+function sumGains(gs){
+  const o={mc:0,ef:0,v:0,mats:{}};
+  for(const g of gs){ o.mc+=g.mc||0; o.ef=r2(o.ef+(g.ef||0)); o.v=r2(o.v+(g.v??g.ef??0)); for(const [k,n] of Object.entries(g.mats||{})) o.mats[k]=(o.mats[k]||0)+n; }
+  return o;
+}
+// Libera todo, en el orden en que se marcó. Si la misión se completa a mitad, lo
+// que queda sigue pagando ¢, material y méritos, sin avance.
+export function releaseAll(t=todayStr(),filter=()=>true){
+  const ids=[...list()].filter(filter).sort((a,b)=>a.at-b.at).map(e=>e.id), o={mc:0,v:0,mats:{},mission:0,n:0};
+  for(const id of ids){
+    const r=releaseEntry(id,t); if(!r) continue;
+    o.n++; o.mc+=r.mc; o.v=r2(o.v+r.v); o.mission=r2(o.mission+r.mission);
+    for(const [k,n] of Object.entries(r.mats)) o.mats[k]=(o.mats[k]||0)+n;
+  }
+  return o;
+}
+// El aviso al liberar: «+84 ¢ · +3 ∿ Ecos · +9,5 pts a la misión».
+export function releaseText(r){
+  const num=(v)=>(+v||0).toLocaleString('es-ES',{maximumFractionDigits:2});
+  return [`+${r.mc} ¢`,...Object.entries(r.mats||{}).filter(([,n])=>n>0).map(([k,n])=>`+${n} ${RES[k].sym} ${RES[k].name}`),
+    ...(r.mission>0?[`+${num(r.mission)} pts a la misión`]:[])].join(' · ');
+}
+// En el cambio de día: lo de hace más de REACTOR_DAYS días y lo que pasa de
+// REACTOR_MAX se libera solo, para que la partida no crezca sin fin.
+export function expireReactor(t=todayStr()){
+  const L=list(); if(!L.length) return null;
+  const cut=addDays(t,-REACTOR_DAYS), old=new Set(L.filter(e=>e.key<cut).map(e=>e.id));
+  const rest=L.filter(e=>!old.has(e.id)).sort((a,b)=>a.at-b.at);
+  for(const e of rest.slice(0,Math.max(0,rest.length-REACTOR_MAX))) old.add(e.id);
+  if(!old.size) return null;
+  const aged=L.filter(e=>e.key<cut).length===old.size, r=releaseAll(t,e=>old.has(e.id));
+  logShip({kind:'reactor',tone:'info',title:`El reactor liberó solo ${plural(r.n,'cosa','cosas')} ${aged?`de hace más de ${REACTOR_DAYS} días`:'de las más antiguas'}`,
+    lines:[`+${r.mc} ¢ · ${efRound(r.v).toLocaleString('es-ES')} pts`]});
+  return r;
+}

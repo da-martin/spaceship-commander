@@ -3,6 +3,7 @@
 import { AREA_DOT, AREAS, EFFORT_NAME, RECENT_MS } from '../config.js';
 import { countToday, habitKind, isDoneToday, isScheduledToday, nextScheduled, streak } from '../core/habits.js';
 import { projBadge } from '../core/projects.js';
+import { pendingAt } from '../core/reactor.js';
 import { cleanDays, revokeTask, untapFree, untapNeg } from '../core/rewards.js';
 import { thShow } from '../integrations/taskhero.js';
 import { areaName, save, state } from '../store.js';
@@ -101,7 +102,7 @@ export function habitRowEl(h,size,t){
     sched?'':`<span class="text-slate-400">stand-by hoy${next?' · próximo: '+fmtDate(next):''}</span>`,
     areaBadges(h.areas)
   ].filter(Boolean).join('');
-  const at=h.g?.[t]?.at;
+  const at=habitAt(h,t);
   const el=rowEl({
     kind:'habit', size, title, pri:h.priority, notes:!!h.notes, linked:thShow(h),
     until:(!free&&d&&recentAt(at))?at+RECENT_MS:0,
@@ -179,8 +180,11 @@ export const HOY_LG_MAX = 5;
 // lo quita de golpe mientras espera a que dejes de tocar la lista.
 let released = Date.now();
 export const recentAt = (at) => Number.isFinite(at) && at+RECENT_MS > released;
-export const taskFolded = (x) => !!x.done && !recentAt(x.grant?.at);
-export const habitFolded = (h,t) => h.type!=='free' && h.type!=='neg' && isDoneToday(h) && !recentAt(h.g?.[t]?.at);
+// Cuándo se marcó: lo pagado (grant, g) o, con el reactor, la entrada pendiente.
+export const taskAt = (x) => x.grant?.at ?? pendingAt(x.id,x.doneOn);
+export const habitAt = (h,t) => Math.max(h.g?.[t]?.at||0, pendingAt(h.id,t)||0) || undefined;
+export const taskFolded = (x) => !!x.done && !recentAt(taskAt(x));
+export const habitFolded = (h,t) => h.type!=='free' && h.type!=='neg' && isDoneToday(h) && !recentAt(habitAt(h,t));
 export let recentTimer = null;
 // Mientras se toca una lista (y TOUCH_HOLD después), lo vencido espera: que
 // nada se mueva justo cuando uno va a pulsar. Lo anotan las listas de Commander.
@@ -192,8 +196,8 @@ export function scheduleRecent(t){
   clearTimeout(recentTimer); recentTimer=null;
   const now=Date.now(); let next=Infinity;
   const see=(at)=>{ if(Number.isFinite(at)&&at+RECENT_MS>released) next=Math.min(next,at+RECENT_MS); };
-  for(const x of state.tasks) if(x.done) see(x.grant?.at);
-  for(const h of state.habits) if(h.type!=='free'&&h.type!=='neg') see(h.g?.[t]?.at);
+  for(const x of state.tasks) if(x.done) see(taskAt(x));
+  for(const h of state.habits) if(h.type!=='free'&&h.type!=='neg') see(habitAt(h,t));
   if(next<Infinity) recentTimer=setTimeout(leaveRecent,Math.max(0,next-now)+50);
 }
 // Al acabar el margen, la fila viaja hasta la franja de completados mientras
@@ -298,7 +302,7 @@ export function taskRowEl(x,t,size,stays=false){
   ].filter(Boolean).join('');
   return rowEl({
     kind:'task', size, title, pri:x.priority, notes:!!x.notes, linked:thShow(x), done:x.done, over, on:x.done,
-    until:(!stays&&x.done&&recentAt(x.grant?.at))?x.grant.at+RECENT_MS:0,
+    until:(!stays&&x.done&&recentAt(taskAt(x)))?taskAt(x)+RECENT_MS:0,
     markText:x.done?'✓':'',
     markLabel:(x.done?'Desmarcar ':'Completar ')+title,
     meta

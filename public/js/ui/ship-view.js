@@ -22,6 +22,7 @@ import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit
 import { HULL_ART } from './hull-art.js';
 import { sceneOf, shipCard } from '../core/card.js';
 import { refitArt } from './dock-art.js';
+import { renderReactor } from './reactor-view.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
 
@@ -620,6 +621,7 @@ export function renderShip(){
   // Cada material con su barra (core/material.js): 5 segmentos de 0,2.
   const bar=(k)=>{ const f=sh.fill?.[k]||0, n=Math.floor(f*5+1e-9); return ` <span class="tracking-tighter" title="Barra de ${RES[k].name}: ${f.toLocaleString('es-ES',{maximumFractionDigits:2})}/1" aria-label="barra ${Math.round(f*100)} %">${'▰'.repeat(n)}<span class="text-slate-600">${'▱'.repeat(5-n)}</span></span>`; };
   document.getElementById('walletBar').innerHTML=Object.entries(RES).map(([k,r])=>`<span class="mono text-xs px-2 py-1 rounded border ${r.chip}">${r.sym} ${w[k]} <span class="text-slate-400">${r.name}</span>${k==='mc'?'':bar(k)}</span>`).join('');
+  renderReactor();
 
   const titleEl=document.getElementById('shipTitle'); titleEl.textContent=sh.name||SHIP_NAME_DEFAULT; titleEl.title=titleEl.textContent;
 

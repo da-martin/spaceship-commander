@@ -119,7 +119,7 @@ export function onUndo(g){
   if(!g) return;
   const sh=state.ship, t=g.day||todayStr();
   sh.activity[t]=Math.max(0,r2((sh.activity[t]||0)-valOf(g)));
-  if(g.v!=null) unmarkDay(t,g.ef);
+  if(g.v!=null) unmarkDay(g.mk||t,g.ef);   // el tramo es el del día marcado (con el reactor, puede no ser el de pagar)
   if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);

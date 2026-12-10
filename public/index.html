@@ -21,6 +21,13 @@
   .panel{background:linear-gradient(180deg,#111827 0%,#0d1526 100%);border:1px solid #1f2a3d;border-radius:12px}
   .sys-label{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#67e8f9;opacity:.8}
   .corner{position:relative}
+  /* Reactor: lista de altura fija (la calcula ui/reactor-view.js) con degradado abajo */
+  .rx-row{display:flex;align-items:center;gap:10px;border:1px solid #1f2a3d;background:rgba(15,23,42,.7);border-radius:10px;padding:9px 10px}
+  .rx-row+.rx-row{margin-top:6px}
+  .rx-list{overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#334155 transparent}
+  .rx-fade{position:absolute;left:0;right:8px;bottom:0;height:28px;pointer-events:none;background:linear-gradient(180deg,rgba(13,21,38,0),#0e1628)}
+  .rx-btn{font-size:12px;min-height:36px;padding:6px 10px;border-radius:8px;border:1px solid #0891b2;color:#a5f3fc;background:rgba(8,51,68,.5);white-space:nowrap}
+  .rx-btn:hover{border-color:#22d3ee;color:#fff}
   .corner::before,.corner::after{content:"";position:absolute;width:14px;height:14px;border-color:#22d3ee55;border-style:solid}
   .corner::before{top:-1px;left:-1px;border-width:1px 0 0 1px;border-radius:12px 0 0 0}
   .corner::after{bottom:-1px;right:-1px;border-width:0 1px 1px 0;border-radius:0 0 12px 0}
@@ -345,7 +352,7 @@
          la cabecera recupera la fila que ocupaba. -->
     <div id="navToggle" role="group" aria-label="Modo" class="hidden sm:flex bg-slate-900 border border-slate-700 rounded-lg p-1 shrink-0">
       <button id="btnCommander" aria-pressed="true" class="px-3 py-2 text-sm rounded-md bg-cyan-700 text-white font-medium">Commander</button>
-      <button id="btnSpaceship" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Spaceship<span data-logdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full" aria-hidden="true"></span><span data-allydot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span><span data-booksdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
+      <button id="btnSpaceship" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Spaceship<span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full" aria-hidden="true"></span><span data-allydot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span><span data-booksdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
     </div>
     <div id="focusNav" class="hidden w-full sm:w-auto order-2 sm:order-none items-center gap-2 shrink-0 sm:ml-auto">
       <div role="group" aria-label="Fase del Protocolo Forster" class="flex flex-1 sm:flex-none bg-slate-900 border border-slate-700 rounded-lg p-1">
@@ -499,6 +506,9 @@
 <main id="spaceship-view" class="hidden max-w-6xl mx-auto px-4 pb-24 pt-5 space-y-5">
   <div id="walletBar" class="flex flex-wrap gap-1.5"></div>
 
+  <!-- Reactor (ui/reactor-view.js): lo marcado que espera a liberarse. Solo con el ajuste encendido. -->
+  <section id="reactorPanel" class="hidden panel corner p-4 sm:p-5" aria-labelledby="reactorName"></section>
+
   <!-- 1) Situación táctica: Sistema Madre (misiones, tripulantes, mercado, astillero) o misión en curso.
        Va primero: es lo que cambia cada día y lo que se viene a mirar. -->
   <section id="homePanel" class="panel corner p-4 sm:p-5">
@@ -518,7 +528,7 @@
           <div id="modList" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
         </div>
         <div data-pane="market" role="tabpanel" class="hidden">
-          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Los precios cambian cada día. Venta al 60% del precio de compra.</p>
+          <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Los precios cambian cada día. Venta al 50% del precio de compra.</p>
           <div id="marketRange" role="group" aria-label="Periodo del gráfico de precios" class="grid grid-cols-3 gap-1 p-1 mb-3 rounded-lg border border-[#1f2a3d] bg-[#0d1526] sm:max-w-xs"></div>
           <div id="marketList" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
         </div>
@@ -1085,6 +1095,16 @@
       <button id="setAllyPush" type="button" role="switch" aria-checked="false" aria-labelledby="lblAllyPush" aria-describedby="allyPushSub" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
     </div>
 
+    <div class="sys-label mt-6 mb-2">Reactor</div>
+    <div class="flex items-center gap-3">
+      <div class="flex-1 min-w-0">
+        <div id="lblReactor" class="text-sm font-medium">Guardar lo marcado en el reactor</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">Lo que marques se guarda en la nave y lo liberas cuando quieras. Cuenta el día en que lo liberas</div>
+        <div id="setReactorWarn" class="hidden mono text-[11px] text-amber-300 mt-1" role="status"></div>
+      </div>
+      <button id="setReactor" type="button" role="switch" aria-checked="false" aria-labelledby="lblReactor" aria-describedby="setReactorWarn" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
+    </div>
+
     <div class="sys-label mt-6 mb-2">VR Training</div>
     <div class="flex items-center gap-3">
       <div class="flex-1 min-w-0">
@@ -1170,7 +1190,7 @@
     <span data-allydot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span>
     <span data-booksdot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c2.4 2.7 3.7 6.1 3.7 9.5v4.5l2.3 2.3v1.2H6v-1.2L8.3 16.5V12c0-3.4 1.3-6.8 3.7-9.5z"/><circle cx="12" cy="10" r="1.6"/></svg>
-    Spaceship
+    <span>Spaceship<span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span></span>
   </button>
 </nav>
 
