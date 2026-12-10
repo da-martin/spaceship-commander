@@ -58,8 +58,6 @@ El indicador `open` de las misiones del catálogo (`missions.js`, `systems/`) so
 
 - «Ya no hay misiones urgentes. Todas las misiones del tablón son sin plazo.»
 - «Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.»
-- «Los Motores siguen dando +6 % de avance por nivel.»
-- «Si tienes una urgente en curso, termina con su plazo, pero si expira cobras la parte hecha y la reputación no se daña.»
 
 ## Pruebas
 

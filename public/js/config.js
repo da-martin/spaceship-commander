@@ -418,20 +418,14 @@ export const UPDATES = [
   {id:'no-urgent-2026-12', kind:'mission', title:'Cambio en las misiones: sin urgentes ni bonificación de rapidez', lines:[
     'Ya no hay misiones urgentes. Todas las misiones del tablón son sin plazo.',
     'Se acaba la bonificación de rapidez, también en los capítulos en grupo. Las pagas no cambian.',
-    'Los Motores siguen dando +6 % de avance por nivel.',
-    'Si tienes una urgente en curso, termina con su plazo, pero si expira cobras la parte hecha y la reputación no se daña.',
   ]},
   {id:'tiers-material-2026-12', kind:'market', title:'Cambio en el esfuerzo: tramos diarios y barra de material', lines:[
-    'El esfuerzo de cada día se cuenta por tramos de 10 puntos. Los primeros 10 valen entero; cada tramo siguiente vale un 20 % menos, hasta un 20 %. Afecta a los ¢, los méritos, las reparaciones, el avance de la misión y el material.',
+    'Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.',
     'El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.',
-    'Prospección ya no da material extra al azar: llena más la barra.',
     'El Mercado paga el material al 50 % de su precio, antes al 60 %.',
-    'Marcar, las rachas y el desgaste no cambian.',
   ]},
   {id:'reactor-2026-12', kind:'settings', title:'Nuevo: el reactor', lines:[
     'Con el reactor, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.',
-    'Cuenta el día en que lo liberas. Mientras está en el reactor, la misión no avanza.',
-    'Viene encendido. Si prefieres cobrar al marcar, como antes, apágalo en Ajustes › Reactor.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

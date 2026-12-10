@@ -144,10 +144,9 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 
 `tiers-material-2026-12`, tipo `market` (el material es lo que más cambia):
 
-- «El esfuerzo de cada día se cuenta por tramos de 10 puntos. Los primeros 10 valen entero; cada tramo siguiente vale un 20 % menos, hasta un 20 %. Afecta a los ¢, los méritos, las reparaciones, el avance de la misión y el material.»
+- «Cuanto más esfuerzo marcas en un día, menos vale cada punto a partir de cierta cantidad.»
 - «El material ya no sale de cada cosa marcada: cada punto de esfuerzo llena la barra del material de su área, y al llenarla ganas uno. Lo difícil da más material que antes y lo fácil, menos.»
-- «Prospección ya no da material extra al azar: llena más la barra.»
-- «Marcar, las rachas y el desgaste no cambian.»
+- «El Mercado paga el material al 50 % de su precio, antes al 60 %.»
 
 ## Pruebas
 

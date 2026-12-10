@@ -122,8 +122,6 @@ ship.reactor: [
 `reactor-2026-12`, tipo `settings`:
 
 - «Nuevo: el reactor. Con él, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.»
-- «Cuenta el día en que lo liberas. Mientras está en el reactor, la misión no avanza.»
-- «Viene encendido. Si prefieres cobrar al marcar, como antes, apágalo en Ajustes › Reactor.»
 
 ## Pruebas (`test/reactor.test.js`)
 
