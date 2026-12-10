@@ -164,8 +164,9 @@ export const LEG_KINDS = {
 };
 export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
-// ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo.
-export const EVENT_P = 0.08, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95;
+// ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo. EVENT_RARE_W: el peso
+// al sortear de los que deja un final (`after`; los demás pesan 1).
+export const EVENT_P = 0.08, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95, EVENT_RARE_W = 0.5;
 // Habilidades de la tripulación (docs/plan-misiones-rutas.md, fase E): una por rol, solo en las
 // misiones sin plazo. `once`: 1 por misión; las demás se recargan con ABILITY_CD[nivel − 1] puntos
 // de tu avance en la misión (10 = un tramo; docs/plan-impactos-tramos.md). El nivel solo acorta la

@@ -67,7 +67,7 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 - `dist` positivo alarga el tramo en curso (`adj` en el tramo, que se mantiene si luego eliges carta) y la cuota. `dist` negativo (un atajo) suma esos puntos al avance, nunca más que el largo del tramo menos 1. Si un atajo deja la misión cumplida, se cobra.
 - La novedad de la bitácora dice lo mínimo, para no estropear la sorpresa.
 
-Catálogo en `public/js/route-events.js`: 15 eventos (Baliza de socorro, Anomalía gravitatoria, Contrabandistas, Avería en el reactor, Pecio a la deriva, Lluvia de micrometeoritos, Corriente de plasma, Patrulla aduanera, Colonos sin suministros, Estación abandonada, Emboscada, Mercader ambulante y tres de misterio: Transmisión sin origen, Lo que os acompaña y Siete minutos). Los 8 roles salen al menos una vez.
+Catálogo en `public/js/route-events.js`: 15 eventos (Baliza de socorro, Anomalía gravitatoria, Contrabandistas, Avería en el reactor, Pecio a la deriva, Lluvia de micrometeoritos, Corriente de plasma, Patrulla aduanera, Colonos sin suministros, Estación abandonada, Emboscada, Mercader ambulante y tres de misterio: Transmisión sin origen, Lo que os acompaña y Siete minutos), y dos más que solo salen tras cada final de Aquerón (ver `docs/plan-aqueron.md`). Los 8 roles salen al menos una vez.
 
 | Efecto | Qué hace |
 |---|---|

@@ -4,11 +4,11 @@ import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSIO
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
-import { advanceDebt, armShield, contractFrom, docked, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
+import { advanceDebt, armShield, contractFrom, docked, inPort, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
-import { boardCap, finishIfDone, herePrep, mod } from '../core/ship.js';
+import { boardCap, finishIfDone, herePrep, mod, portPrep } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
 import { REFIT_WHY, refitBlock } from '../core/hulls.js';
 import { cancelRefit, startRefit } from '../core/refit.js';
@@ -23,7 +23,7 @@ import { view } from './view.js';
 import { addDays, fDate, fmtEf, todayStr, uid } from '../util.js';
 /* ---------- tripulación ---------- */
 export function hireCrew(id){
-  if(!docked()||!crewUnlocked()) return;
+  if(!inPort()||!crewUnlocked()) return;
   const sh=state.ship, x=sh.crewBoard.cands.find(c=>c.id===id); if(!x) return;
   const why=hireBlock(x); if(why){ toast(why); return; }
   const wage=CREW_LV[x.lv-1].wage, paid=wageOf(wage);
@@ -48,7 +48,7 @@ export function toggleCancel(id){
   const m=state.ship.crew.find(c=>c.id===id); if(!m||m.idle) return;
   m.cancel=!m.cancel;
   save(); render();
-  if(m.owed) toast(m.cancel?`${m.name} desembarcará al volver ${herePrep('a')}, sin cobrar la deuda`:`${m.name} sigue a bordo con su deuda`);
+  if(m.owed) toast(m.cancel?`${m.name} desembarcará al volver ${portPrep('a')}, sin cobrar la deuda`:`${m.name} sigue a bordo con su deuda`);
   else toast(m.cancel?`${m.name} trabajará hasta el ${fDate(m.until)} y se marchará`:`Contrato de ${m.name} mantenido · se renueva solo`);
 }
 export function settleDebt(id){
@@ -65,7 +65,7 @@ export function rehireCrew(id){
 }
 export let crewReleasing=null;   // primer toque de «Despedir ya» pide confirmación
 export function releaseCrew(id){
-  if(!docked()) return;
+  if(!inPort()) return;
   if(crewReleasing!==id){ crewReleasing=id; render(); return; }
   const m=state.ship.crew.find(c=>c.id===id); crewReleasing=null; if(!m) return;
   state.ship.crew=state.ship.crew.filter(c=>c.id!==id);
@@ -190,7 +190,7 @@ export function deleteProject(id){
 
 /* ---------- astillero y mercado ---------- */
 export function buildMod(k){
-  const c=modCost(k); if(!c||!docked()||yardClosed(k)) return;
+  const c=modCost(k); if(!c||!inPort()||yardClosed(k)) return;
   if(!canAfford(c)){ toast('Recursos insuficientes'); return; }
   tickBoard();   // la señal acumulada hasta ahora va al ritmo de antes
   for(const [r,n] of Object.entries(c)) subW(r,n); spend(c.mc,'yard');
@@ -216,12 +216,12 @@ export function repairMod(k){
   subW('mc',q.mc); spend(q.mc,'repair'); m.cond+=q.pts; save(); render(); toast(`${MODS[k].name} reparado +${q.pts}%`);
 }
 export function buyMat(k,n){
-  if(!docked()||!onSale(k)) return;
+  if(!inPort()||!onSale(k)) return;
   const c=buyPrice(k)*n; if(state.wallet.mc<c){ toast('Recursos insuficientes'); return; }
   subW('mc',c); spend(c,'buy'); addW(k,n); save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${c} ¢`);
 }
 export function sellMat(k){
-  if(state.wallet[k]<1||!docked()||!onSale(k)) return;
+  if(state.wallet[k]<1||!inPort()||!onSale(k)) return;
   const p=sellOf(k); subW(k,1); addW('mc',p); earn(p,'sale'); save(); render(); toast(`−1 ${RES[k].sym} · +${p} ¢`);
 }
 

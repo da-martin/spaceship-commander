@@ -17,7 +17,17 @@
  *   story      — capítulos de la historia (misiones con `chapter`), en orden.
  *                El último puede ser un epílogo (`epilogue: true`): llega
  *                después del final y deja una pista de Aquerón (docs/plan-aqueron.md).
- *   finale     — número del capítulo final: el último que no es epílogo.
+ *   endings    — el final en varias versiones (Aquerón: sellar o abrir), fuera
+ *                de `story`: misiones con `chapter` y `ending`. Se elige con una
+ *                carrera entre los grupos de la alianza (src/alliance.js).
+ *   finale     — número del capítulo final: el último que no es epílogo. Con
+ *                `endings`, el que viene después del último de `story`.
+ *   port       — false si allí no hay muelles: se vive como en misión (sin
+ *                mercado, astillero ni tablón de tripulación).
+ *   hidden     — se descubre con pistas (los que traen `signal`, Aquerón): no
+ *                sale en `destinations()`, sino como su señal.
+ *   after      — lo que cambia según el final que ganó la alianza ({sellar: {intro…}}):
+ *                `intro` sustituye a la de siempre al llegar.
  *   roles      — roles que salen en el tablón de tripulación. Por defecto, todos.
  *
  * Los demás sistemas viven en systems/<id>.js. Mientras TRAVEL_ON sea false no
@@ -29,14 +39,16 @@ export const HOME = 'madre';
 
 export function makeSystem(d){
   const mine=MISSIONS.filter(m=>(m.system||HOME)===d.id);
-  const story=d.story||mine.filter(m=>m.chapter).sort((a,b)=>a.chapter-b.chapter);
+  const story=d.story||mine.filter(m=>m.chapter&&!m.ending).sort((a,b)=>a.chapter-b.chapter);
+  const endings=mine.filter(m=>m.ending);
   return {
     id:d.id, name:d.name, art:d.art||'',
     quote:d.quote||'', desc:d.desc||'', days:d.days||0, intro:d.intro||'', travel:d.travel||[],
     market:{...(d.market||{})},
     yard:{mult:1, closed:[], ...(d.yard||{})},
     missions:d.missions||mine.filter(m=>!m.chapter),
-    story, finale:story.filter(m=>!m.epilogue).length,
+    story, endings, finale:story.filter(m=>!m.epilogue).length+(endings.length?1:0),
+    port:d.port!==false, hidden:!!d.signal, after:d.after||{},
     roles:d.roles||Object.keys(ROLES)
   };
 }
@@ -85,7 +97,8 @@ export function routeText(from,to){
   return `No hay ruta directa: el salto pasa por el Sistema Madre y dura ${daysTxt(r.days)} (${daysTxt(r.legs[0])} hasta el Sistema Madre y ${daysTxt(r.legs[1])} más hasta ${dest.art}${dest.name}).`;
 }
 // Adónde se puede viajar desde `from`. Vacío mientras los viajes estén cerrados.
-export const destinations = (from) => TRAVEL_ON?Object.values(SYSTEMS).filter(s=>canJump(from,s.id)):[];
+// Los ocultos no: salen como su señal (core/aqueron.js).
+export const destinations = (from) => TRAVEL_ON?Object.values(SYSTEMS).filter(s=>!s.hidden&&canJump(from,s.id)):[];
 // «en el Sistema Madre», «del Sistema Madre», «al Sistema Madre»; sin artículo, «en Kepler».
 export function sysPrep(sys,prep){
   const a=sys.art||'';

@@ -98,6 +98,12 @@ const PLANETS={
     far:{ g:['#ec6a52','#a8321f','#22070a'],
       bands:[{c:'#7f1d1d',op:.55,w:10,d:['M-10 226 q50 -8 110 2','M-10 278 q50 -6 112 2']},{c:'#fb923c',op:.45,w:6,d:['M-10 250 q50 -6 112 2']},{c:'#fecaca',op:.18,w:2,d:['M-10 240 q50 -6 110 2','M-10 264 q50 -6 112 2','M-10 296 q50 -6 112 2']}],
       extra:'<ellipse cx="44" cy="268" rx="11" ry="5" fill="#fdba74" fill-opacity=".5" stroke="#fed7aa" stroke-opacity=".4" stroke-width="1"/><ellipse cx="44" cy="268" rx="5" ry="2.2" fill="#9a3412" fill-opacity=".55"/>' } },
+  // Aquerón: no hay planeta, sino el hueco, una ausencia negra con un filo pálido,
+  // cruzada por el río de polvo gris. Las pocas estrellas, apagadas.
+  aqueron:{ g:['#1b1926','#110f19','#09080e','#040306'], atmo:'#a8a2c8', edge:'#a8a2c8', star:'#6f6a88',
+    bands:[{c:'#a8a2c8',op:.16,w:12,d:['M-20 118 q60 -16 112 8','M-20 210 q56 -12 110 6']},{c:'#d4d0e6',op:.12,w:2,d:['M-20 108 q60 -16 112 8','M-20 130 q60 -14 110 8','M-20 222 q56 -12 110 6']}] ,
+    far:{ g:['#1b1926','#0d0c14','#040306'],
+      bands:[{c:'#a8a2c8',op:.2,w:8,d:['M-10 252 q46 -14 92 2']},{c:'#d4d0e6',op:.14,w:1.6,d:['M-10 244 q46 -14 92 2','M-10 262 q46 -12 92 2']}] } },
 };
 // Manchas, trazos y extra de un planeta (o de su versión lejana), para ir dentro del recorte del disco.
 const surface=(P)=>(P.blots?`<g fill="${P.blots.fill}" opacity="${P.blots.op}">${P.blots.d.map(d=>`<path d="${d}"/>`).join('')}</g>`:'')
@@ -280,6 +286,7 @@ function paintModSheet(){
   const closed=yardClosed(k);
   const yard=m.lv>=5?'<p class="mono text-[11px] text-emerald-300 mt-3 text-center">Nivel máximo</p>'
     :away?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">Para ${up?'mejorarlo':'construirlo'}, el astillero vuelve al terminar ${isJump(c)?'el salto':isRefit(c)?'el cambio de casco':'la misión'}.</p>`
+    :!here().port?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">${escapeHtml(herePrep('En'))} no hay astillero: para ${up?'mejorarlo':'construirlo'}, hay que volver al Sistema Madre.</p>`
     :closed?`<p class="mono text-[11px] text-slate-400 mt-3 text-center">No se mejora ${escapeHtml(herePrep('en'))}.</p>`
     :`<button type="button" data-ms-yard class="w-full mt-3 min-h-[48px] rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">${up?'Mejorar':'Construir'} en el astillero · ${fmtCost(modCost(k))} ›</button>`;
 
@@ -671,8 +678,13 @@ export function renderShip(){
   tabs.querySelector('[data-tab="dock"]').classList.toggle('hidden',!dock);
   if(dock&&!away) renderDock();
   paintDockSheet();
-  document.querySelectorAll('#homeTabs [data-tab]').forEach(t=>{ const on=t.dataset.tab===homeTab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showHomeTab(t.dataset.tab,false); });
-  document.querySelectorAll('#homeDock [data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==homeTab));
+  // Sin muelles (Aquerón): solo el tablón, sin pestañas, y una nota que lo explica.
+  // No se recuerda: al volver a puerto sigue la pestaña de antes.
+  const tab=sys.port?homeTab:'missions';
+  tabs.classList.toggle('hidden',!sys.port);
+  document.getElementById('homeNote').classList.toggle('hidden',sys.port);
+  document.querySelectorAll('#homeTabs [data-tab]').forEach(t=>{ const on=t.dataset.tab===tab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showHomeTab(t.dataset.tab,false); });
+  document.querySelectorAll('#homeDock [data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==tab));
 
   // misiones
   const b=sh.board;

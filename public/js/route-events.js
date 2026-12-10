@@ -1,6 +1,9 @@
 /* Eventos de los puntos de ruta (docs/plan-misiones-rutas.md, fase D2). Solo datos.
  * Al cruzar un punto de ruta, a veces llega uno: un texto con varias opciones.
  * - `needs: 'threat'`: solo sale en misiones con amenaza (usa el escudo o los impactos).
+ * - `after: [sistema, final]`: solo sale si tu alianza cerró la historia de ese sistema con
+ *   ese final (`state.ship.endings`; docs/plan-aqueron.md), en cualquier sistema y con la
+ *   mitad de peso que los demás al sortear (EVENT_RARE_W). No se anuncia en ninguna parte.
  * - Opción con `role`: solo se puede elegir con alguien de ese rol a bordo trabajando.
  * - `fx`: efectos al elegirla. `chance`: {p, role?, ok, ko, okTxt?, koTxt?}; el nivel del
  *   mejor tripulante de `role` sube `p` (EVENT_ROLE_BONUS por nivel, hasta EVENT_P_MAX).
@@ -93,6 +96,19 @@ export const ROUTE_EVENTS = [
       okTxt:'Hay datos que alguien pagará bien.', koTxt:'Los registros de esos siete minutos están vacíos.'}},
     {label:'Seguir como si nada', chance:{p:0.7, ok:{}, ko:{damage:5},
       okTxt:'Todo funciona. Casi demasiado bien.', koTxt:'Un módulo no ha vuelto igual.'}},
+  ]},
+  // Lo que deja cada final de Aquerón (docs/plan-aqueron.md, «Lo que cambia cada final»).
+  {id:'shore-ship', title:'Una nave de la orilla', after:['aqueron','abrir'], text:'Una nave sin luces aparece en el radar y se coloca a vuestro lado, a vuestra misma velocidad. No lleva nombre ni bandera. Por la radio llega una voz tranquila que pide que contestéis.', opts:[
+    {label:'Seguirla', chance:{p:0.6, role:'pilot', ok:{dist:-3}, ko:{dist:-3, damage:10},
+      okTxt:'Os lleva por una ruta que no sale en ninguna carta, y os deja justo donde ibais.', koTxt:'Os lleva por una ruta que no sale en ninguna carta. Llegáis antes, pero algo ha rozado el casco por el camino.'}},
+    {label:'Contestar a su llamada', chance:{p:0.5, ok:{mats:2}, ko:{damage:15},
+      okTxt:'La voz da las gracias. Antes de apagarse del radar, la nave suelta una carga a vuestro lado.', koTxt:'En cuanto contestáis, la nave se apaga del radar y algo golpea el casco. Quien habló por la radio tarda horas en volver a decir nada.'}},
+    {label:'No contestar', fx:{}, txt:'La nave se aleja despacio. Durante el resto del tramo sigue en el radar, cada vez más lejos, pero no llega a desaparecer.'},
+  ]},
+  {id:'seal-cracks', title:'Grietas en el silencio', after:['aqueron','sellar'], text:'La radio capta un susurro muy débil en la frecuencia de la nave, como algo que empuja desde el otro lado. No se entiende lo que dice. Solo que insiste.', opts:[
+    {label:'Reforzar el sello con lo que haya a bordo', fx:{mc:-15, crewXp:25}, txt:'La tripulación quema repuestos para emitir en esa frecuencia el silencio más largo que puede. Al amanecer, el susurro se ha callado.'},
+    {label:'Parar a reforzar el sello', fx:{dist:2, crewXp:25}, txt:'Motores parados y nadie habla en toda la noche. Al amanecer, el susurro se ha callado.'},
+    {label:'Ignorarlo', fx:{}, txt:'Nadie lo comenta. Esa noche, en el diario de a bordo, aparece una línea que nadie ha escrito: «Todavía no».'},
   ]},
 ];
 export const ROUTE_EVENT_BY_ID = Object.fromEntries(ROUTE_EVENTS.map(e=>[e.id,e]));

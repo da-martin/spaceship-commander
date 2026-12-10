@@ -253,6 +253,10 @@ export function armShield(on=true){
 }
 // Atracado en el sistema: sin contrato, o con uno que no te saca de él. Fuera no hay tablón, mercado ni astillero.
 export const docked=()=>!isAway(state.ship.contract);
+// En puerto: atracado en un sistema con muelles. Donde no los hay (Aquerón, `port: false`)
+// se vive como en misión: hay tablón, pero no mercado, astillero ni tripulantes nuevos,
+// y quien termina contrato sigue a bordo hasta volver al Sistema Madre.
+export const inPort=()=>docked()&&here().port;
 // Las misiones se abren con la Antena. La segunda condición evita dejar a nadie
 // tirado a mitad de una misión si llegara con la Antena sin mejorar.
 export const missionsUnlocked=()=>mod('comms').lv>=1||!!state.ship.contract;

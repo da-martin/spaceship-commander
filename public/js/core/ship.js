@@ -13,7 +13,7 @@ import { unmarkDay } from './tiers.js';
 import { hullSays } from './voice.js';
 import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
-import { sysOf, sysPrep } from '../systems.js';
+import { HOME, sysOf, sysPrep } from '../systems.js';
 import { dayParse, plural, todayStr } from '../util.js';
 
 export const mod=(k)=>state.ship.modules[k];
@@ -150,3 +150,5 @@ export function logWear(before,miss){
 // El sistema en el que está la nave, y su nombre con preposición: herePrep('en') → «en el Sistema Madre».
 export const here=()=>sysOf(state.ship.system);
 export const herePrep=(prep)=>sysPrep(here(),prep);
+// El puerto al que se vuelve: este sistema o, si no tiene muelles, el Sistema Madre.
+export const portPrep=(prep)=>sysPrep(here().port?here():sysOf(HOME),prep);
