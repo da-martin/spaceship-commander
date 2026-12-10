@@ -9,7 +9,7 @@ import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, 
 import { hasChronicle } from '../core/chronicle.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
-import { allianceTarget, followJump, joinAlliance, jumping } from '../core/travel.js';
+import { allianceTarget, followJump, joinAlliance, jumping, proposedByMe } from '../core/travel.js';
 import { save, state } from '../store.js';
 import { destinations, jumpDays, marketMult, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
@@ -68,6 +68,18 @@ const note=(txt)=>`<section class="panel corner p-5"><div class="sys-label">Alia
 const confirmBtns=(key,label,ask,safe=false)=>ui.confirm===key
   ? `<span class="flex flex-wrap items-center justify-end gap-2 ml-auto"><span class="text-sm ${safe?'text-cyan-200':'text-red-300'}">${ask}</span><span class="flex gap-2 shrink-0"><button type="button" data-ally="yes" class="${safe?'btn-primary h-11 px-3.5 rounded-lg text-sm font-medium':btnDanger}">Sí</button><button type="button" data-ally="no" class="${btn}">No</button></span></span>`
   : `<button type="button" data-ally="ask" data-key="${key}" class="${safe?btn:btnDanger}">${label}</button>`;
+
+// Tu voto en un viaje o un capítulo: Sí y No. Si lo propusiste tú, ya vas: no votas, solo puedes
+// retirar la propuesta (core/travel.js, proposedByMe).
+function voteRow(t,me,yes,going){
+  const mine=t.votes[me], withdraw=t.proposedBy===me?`<span class="ml-auto">${confirmBtns('withdraw','Retirar propuesta','¿Retirar la propuesta?')}</span>`:'';
+  if(proposedByMe(t,me)) return `<div class="flex flex-wrap items-center gap-2 mt-4"><span class="text-sm text-emerald-300">Lo has propuesto tú: ${going}.</span>${withdraw}</div>`;
+  const vb=(v,label)=>`<button type="button" data-ally="vote" data-vote="${v}" data-id="${t.id}" aria-pressed="${mine===v}" class="${mine===v?'btn-primary font-medium':btn} h-11 px-4 rounded-lg text-sm">${label}</button>`;
+  return `<div class="flex flex-wrap items-center gap-2 mt-4">${vb('yes',yes)}${vb('no','No')}
+        ${withdraw}</div>`;
+}
+// La primera frase de las reglas: el fundador decide. Si propuso él, su sí ya está dado.
+const founderRule=(a,t,me,what)=>a.founderId!==me?`Sin el sí del fundador no hay ${what}. `:proposedByMe(t,me)?'':`Tienes la última palabra: si votas que no, no hay ${what}. `;
 
 // El punto avisa de invitaciones o de mensajes sin leer. Dentro de la vista
 // sobra: lo estás viendo.
@@ -241,17 +253,15 @@ function tripPanel(a){
   if(t&&t.kind==='chapter') return chapterVote(a,t);
   if(t){
     const mine=t.votes[me], by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract;
-    const vb=(v,label)=>`<button type="button" data-ally="vote" data-vote="${v}" data-id="${t.id}" aria-pressed="${mine===v}" class="${mine===v?'btn-primary font-medium':btn} h-11 px-4 rounded-lg text-sm">${label}</button>`;
     return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viaje en votación</div>
       <h3 class="text-lg font-bold mt-1.5">Viaje ${escapeHtml(sysPrep(sysOf(t.to),'a'))}</h3>
       <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · salto de ${plural(sysOf(t.to).days||sysOf(t.from).days||1,'día','días')} · se cierra en ${hoursLeft(t.closesAt)}</p>
       ${sysOf(t.to).desc?`<p class="text-sm text-slate-300 mt-2">${escapeHtml(sysOf(t.to).desc)}</p>`:''}
       <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${t.votes[m.id]?voteTag[t.votes[m.id]]:'<span class="mono text-[11px] text-slate-500">sin votar</span>'}</li>`).join('')}</ul>
-      <div class="flex flex-wrap items-center gap-2 mt-4">${vb('yes','Sí, viajo')}${vb('no','No')}
-        ${t.proposedBy===me?`<span class="ml-auto">${confirmBtns('withdraw','Retirar propuesta','¿Retirar la propuesta?')}</span>`:''}</div>
+      ${voteRow(t,me,'Sí, viajo','viajas')}
       ${mine==='yes'&&c?`<p class="text-[12px] text-amber-200 mt-3">Tu misión ${escapeHtml(c.topic)} se cancelará al zarpar: cobras la parte hecha.</p>`:''}
-      <p class="text-slate-400 text-xs mt-3">${a.founderId===me?'Tienes la última palabra: si votas que no, no hay viaje.':'Sin el sí del fundador no hay viaje.'} Si todos dicen que sí, zarpáis en ese momento; si más de la mitad dice que no, se cancela. Al cerrarse, si el fundador ha dicho que sí, zarpan los del sí: quien diga que no o no vote se queda ${escapeHtml(sysPrep(sysOf(t.from),'en'))} y sale de la alianza.</p>
+      <p class="text-slate-400 text-xs mt-3">${founderRule(a,t,me,'viaje')}Si todos dicen que sí, zarpáis en ese momento; si más de la mitad dice que no, se cancela. Al cerrarse, si el fundador ha dicho que sí, zarpan los del sí: quien diga que no o no vote se queda ${escapeHtml(sysPrep(sysOf(t.from),'en'))} y sale de la alianza.</p>
     </section>`;
   }
   // Orden de las tarjetas de destino en la pantalla de viajes de la alianza.
@@ -351,7 +361,6 @@ const rereadBtn=(sys,cls='')=>hasChronicle(sys)?`<button type="button" data-ally
 
 function chapterVote(a,t){
   const me=cloud.user.id, mine=t.votes[me], by=a.members.find(m=>m.id===t.proposedBy), c=state.ship.contract, sys=t.to, ch=chapterOf(sys,t.chapter);
-  const vb=(v,label)=>`<button type="button" data-ally="vote" data-vote="${v}" data-id="${t.id}" aria-pressed="${mine===v}" class="${mine===v?'btn-primary font-medium':btn} h-11 px-4 rounded-lg text-sm">${label}</button>`;
   return `<section class="panel p-4 sm:p-5 border-violet-900">
       <div class="sys-label">Capítulo en votación</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${t.chapter}: ${chTitle(sys,t.chapter)}</h3>${finaleTag(sys,t.chapter)}</div>
@@ -359,10 +368,9 @@ function chapterVote(a,t){
       ${ch?`<p class="text-sm text-slate-300 mt-2">${escapeHtml(ch.flavor)}</p>`:''}
       <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(sys,t.chapter)}</p>
       <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${t.votes[m.id]?voteTag[t.votes[m.id]]:'<span class="mono text-[11px] text-slate-500">sin votar</span>'}</li>`).join('')}</ul>
-      <div class="flex flex-wrap items-center gap-2 mt-4">${vb('yes','Sí, voy')}${vb('no','No')}
-        ${t.proposedBy===me?`<span class="ml-auto">${confirmBtns('withdraw','Retirar propuesta','¿Retirar la propuesta?')}</span>`:''}</div>
+      ${voteRow(t,me,'Sí, voy','vas')}
       ${mine==='yes'&&c&&!isGroup(c)?`<p class="text-[12px] text-amber-200 mt-3">Tu misión ${escapeHtml(c.topic)} se cancelará al salir: cobras la parte hecha.</p>`:''}
-      <p class="text-slate-400 text-xs mt-3">${a.founderId===me?'Tienes la última palabra: si votas que no, no hay capítulo.':'Sin el sí del fundador no hay capítulo.'} Si todos dicen que sí, salís en ese momento; si más de la mitad dice que no, se cancela. Al cerrarse, si el fundador ha dicho que sí, salen los del sí. Quien diga que no o no vote se queda ${escapeHtml(sysPrep(sysOf(sys),'en'))} y sigue en la alianza.</p>
+      <p class="text-slate-400 text-xs mt-3">${founderRule(a,t,me,'capítulo')}Si todos dicen que sí, salís en ese momento; si más de la mitad dice que no, se cancela. Al cerrarse, si el fundador ha dicho que sí, salen los del sí. Quien diga que no o no vote se queda ${escapeHtml(sysPrep(sysOf(sys),'en'))} y sigue en la alianza.</p>
     </section>`;
 }
 
