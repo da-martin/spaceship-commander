@@ -15,10 +15,10 @@
  * como llegados los que ya quedaron atrás, sin daño (ya recibieron los de sus noches).
  *
  * El escudo bloquea el siguiente impacto y después deja pasar SHIELD_GAP (`shield.wait`). */
-import { hasDeadline, MODS, RES, SHIELD_GAP, THREATS } from '../config.js';
+import { hasDeadline, MODS, RES, SHIELD_GAP, THREATS, TRAITS } from '../config.js';
 import { missionTotal } from './chapters.js';
 import { logShip } from './log.js';
-import { heavyP, hitOf, traitOn } from './missions.js';
+import { heavyP, hitOf, traitKey, traitOn } from './missions.js';
 import { legCount, legEnd } from './route.js';
 import { wear } from './ship.js';
 import { hullBlock, hullHit } from './voice.js';
@@ -80,7 +80,8 @@ function strike(c,i,n){
   const w=wear({},hitOf(c,heavy)), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
   // Saqueadores: el impacto se lleva 1 material de la recompensa
   const loot=traitOn(c,'looters')&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
-  if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; lines.push(`Los saqueadores se llevan 1 ${RES[k].sym} ${RES[k].name} de la recompensa.`); }
+  if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; const lost=`1 ${RES[k].sym} ${RES[k].name}`;
+    lines.push(traitKey(c,'looters')==='looters'?`Los saqueadores se llevan ${lost} de la recompensa.`:`${TRAITS[traitKey(c,'looters')].name}: se pierde ${lost} de la recompensa.`); }
   lines.push(where+'.');
   logShip({kind:'mission',tone:'warn',title:`${T.name}: impacto${heavy?' fuerte':''}${w?` en ${MODS[w.k].name} −${w.n} %`:''}`,lines});
 }

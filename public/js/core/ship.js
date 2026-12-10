@@ -7,6 +7,7 @@ import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { finishContract, logBoardNews, missionStory, traitMult } from './missions.js';
 import { checkLegs } from './route.js';
+import { checkBeats } from './beats.js';
 import { SPEC_PCT } from './hulls.js';
 import { hullPrep } from './refit.js';
 import { unmarkDay } from './tiers.js';
@@ -87,6 +88,7 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   if(g&&c.size) g.cef=cef;
   if(c.daily) c.daily[day]=r2((c.daily[day]||0)+cef);
   checkLegs(c);   // rutas por etapas: tramos terminados y punto de ruta
+  checkBeats(c);  // capítulos: sus señales (core/beats.js)
   finishIfDone(day);
   return c.id;
 }

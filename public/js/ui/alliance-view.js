@@ -1,7 +1,7 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { HULLS, MATS, MODS, RES, TRAVEL_ON } from '../config.js';
+import { HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
 import { cardHealth, cleanCard, shipCard } from '../core/card.js';
@@ -340,6 +340,13 @@ function yardLines(sys){
 const chTitle=(sys,n,e=null)=>escapeHtml(chapterOf(sys,n,e)?.title||(e?'':'El final'));
 const finaleTag=(sys,n)=>isFinale(sys,n)?tag('CAPÍTULO FINAL','border-amber-600 text-amber-300'):'';
 const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya · sin plazo`;
+// La regla de historia del capítulo y cuántas señales trae (docs/plan-viajes.md, «Capítulos jugables»).
+function ruleTxt(ch){
+  const rules=(ch?.traits||[]).filter(k=>TRAITS[k]?.kind==='story'), n=ch?.events?.length||0;
+  if(!rules.length&&!n) return '';
+  return `<div class="flex flex-col gap-1 mt-2">${rules.map(k=>`<div class="flex flex-wrap items-center gap-x-2 gap-y-1">${tag(TRAITS[k].name.toUpperCase(),'border-violet-600 text-violet-300')}<span class="mono text-[11px] text-slate-400">${TRAITS[k].desc}</span></div>`).join('')}
+    ${n?`<div class="mono text-[11px] text-slate-400">${n===1?'Trae una señal':`Trae ${n} señales`} por el camino: cada uno decide qué hace su nave.</div>`:''}</div>`;
+}
 
 // El capítulo siguiente de la alianza, para proponerlo.
 function storyPanel(a){
@@ -354,6 +361,7 @@ function storyPanel(a){
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${n} de ${total}: ${escapeHtml(ch.title)}</h3>${finaleTag(a.system,n)}</div>
       <p class="text-sm text-slate-300 mt-1">${escapeHtml(ch.flavor)}</p>
       <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(a.system,n)}</p>
+      ${ruleTxt(ch)}
       <div class="flex flex-wrap items-center gap-2 mt-3">
         ${away||dock?`<span class="mono text-[11px] text-slate-400">${dock?'Podrás proponerlo cuando tu nave salga del muelle orbital.':'Podrás proponerlo cuando llegues.'}</span>`:confirmBtns('chapter','Proponer capítulo',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer este capítulo?',true)}
       </div>
@@ -392,6 +400,7 @@ function chapterVote(a,t){
       <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · se cierra en ${hoursLeft(t.closesAt)}</p>
       ${ch?`<p class="text-sm text-slate-300 mt-2">${escapeHtml(ch.flavor)}</p>`:''}
       <p class="mono text-[11px] text-slate-400 mt-1">${quotaTxt(sys,t.chapter)}</p>
+      ${ruleTxt(ch)}
       <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${t.votes[m.id]?voteTag[t.votes[m.id]]:'<span class="mono text-[11px] text-slate-500">sin votar</span>'}</li>`).join('')}</ul>
       ${voteRow(t,me,'Sí, voy','vas')}
       ${mine==='yes'&&c&&!isGroup(c)?`<p class="text-[12px] text-amber-200 mt-3">Tu misión ${escapeHtml(c.topic)} se cancelará al salir: cobras la parte hecha.</p>`:''}
@@ -438,6 +447,7 @@ function chapterBox(ch,race){
   return `<section class="panel p-4 sm:p-5 border-violet-800">
       <div class="sys-label">${race?'La carrera del final':'Capítulo en curso'}</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${ch.chapter}: ${chTitle(ch.system,ch.chapter,ch.ending||null)}</h3>${finaleTag(ch.system,ch.chapter)}</div>
+      ${ruleTxt(chapterOf(ch.system,ch.chapter,ch.ending||null))}
       <div class="flex items-center gap-2 mt-3">
         <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Progreso del capítulo" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-violet-400 rounded-full" style="width:${pct}%"></div></div>
         <span class="mono text-sm text-violet-200">${fmtPts(total)}/${ch.quota}</span>

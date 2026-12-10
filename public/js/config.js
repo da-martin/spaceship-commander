@@ -146,7 +146,18 @@ export const TRAITS = {
   storm:    {name:'Tormenta iónica',        kind:'bad',  desc:'Cada caída de un hábito negativo resta sus puntos a la misión'},
   looters:  {name:'Saqueadores',            kind:'bad',  desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen la mitad de las veces'},
+  // Reglas de historia (docs/plan-viajes.md, «Capítulos jugables»): cada capítulo trae la suya,
+  // fija, la misma para todos los que van. Nunca salen al azar ni se anulan con Moral alta.
+  // `as`: hacen lo mismo que ese rasgo, con su propio nombre. Sin `as`, su efecto es propio.
+  horizon:  {name:'Cerca del horizonte',    kind:'story', desc:'Todo cuenta ×1,5 para la misión, pero hay el doble de impactos'},
+  ice:      {name:'El hielo se cierra',     kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  tonnage:  {name:'Cada tonelada cuenta',   kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
+  listen:   {name:'Escucha paciente',       kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
+  sima:     {name:'Rozar la Sima',          kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  pulse:    {name:'Cada pulso cuenta',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
 };
+// Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
+export const HORIZON_MULT = 1.5, HORIZON_STRIKES = 2;
 // Rasgos por dificultad: fácil, 1 favorable; normal, 1 neutro o adverso; difícil, 2 adversos.
 export const TRAIT_ROLL = {easy:[['good']], normal:[['mid','bad']], hard:[['bad'],['bad']]};
 export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de lanzamiento: lo primero del día
@@ -456,6 +467,11 @@ export const UPDATES = [
   {id:'reactor-2026-12', kind:'settings', title:'Nuevo: el reactor', lines:[
     'Con el reactor, lo que marcas en Commander se guarda en la nave y lo liberas cuando quieras, de uno en uno o todo a la vez.',
     'Si prefieres cobrar al marcar, como antes, apágalo en Ajustes › Reactor.',
+  ]},
+  {id:'chapters-play-2026-12', kind:'travel', title:'Novedad: capítulos con reglas y señales en el Umbral', lines:[
+    'Cada capítulo de la historia del Umbral trae su propia regla, la misma para todos los que van. Por ejemplo, Cerca del horizonte: todo cuenta ×1,5, pero hay el doble de impactos. La ves al proponer el capítulo y en el panel de la misión. No se puede anular con Moral alta.',
+    'Por el camino llegan señales escritas para cada capítulo: una a mitad de la barra de la alianza y dos en el final. Llegan a todos a la vez, y cada uno decide qué hace su nave. Lo que acorta suma a tu avance y lo que alarga lo resta.',
+    'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

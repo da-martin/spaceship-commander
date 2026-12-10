@@ -133,7 +133,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 - La barra muestra el total de la última foto de la alianza más lo tuyo aún sin enviar, y debajo la parte de cada participante.
 - **Termina para todos a la vez**, cuando la suma llega a la cuota. Lo decide el servidor (`settle`), con su hora, y cada cliente lo aplica en cuanto lo ve, aunque ese día no haya aportado nada.
 - **Cada participante cobra la paga entera del capítulo**, la de un capítulo de 50 puntos, o de 75 en el final (no se multiplica ni se reparte), y la bonificación de rapidez si la alianza termina en `window` días desde la salida.
-- Lo que no se comparte: la amenaza, los impactos de cada noche y el escudo son de cada nave, como ahora. Los capítulos siguen sin rasgos ni rutas por etapas.
+- Lo que no se comparte: la amenaza, los impactos de cada noche y el escudo son de cada nave, como ahora. Los capítulos siguen sin rasgos al azar ni rutas por etapas, pero pueden traer una regla de historia y sus propias señales (ver «Capítulos jugables»).
 
 ### Abandonar
 
@@ -149,6 +149,34 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 - `state.ship.story` pasa a ser la copia local de la historia de la alianza: el cliente la toma de la foto.
 - Quien entra en una alianza toma su historia. Quien sale se queda con la que tenía (su última copia) y, con una alianza de uno, sigue desde ahí.
 - Cuando se acaba la historia del sistema, ya no se proponen capítulos.
+
+### Capítulos jugables
+
+> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. De momento, solo los del Umbral. El servidor no cambia: cada uno sigue enviando su total de puntos.
+
+**La regla de historia.** Cada capítulo lleva en su ficha `traits: ['clave']`, una regla fija y la misma para todos los que van. Son rasgos de `TRAITS` con `kind: 'story'`: nunca salen al azar en el tablón y Moral alta no las anula. Casi todas hacen lo mismo que un rasgo que ya existe (`as`), con su propio nombre (`traitKey`, `traitIs` en `core/missions.js`). `chapterContract()` la copia al contrato y la cuenta en la bitácora al salir. Se ve al proponer el capítulo, al votarlo, en curso y en el panel de la misión, en violeta.
+
+| Cap. del Umbral | Regla | Efecto | Hace lo de |
+|---|---|---|---|
+| 1. El mundo de agua | Cerca del horizonte | Todo cuenta ×1,5, pero hay el doble de impactos (`HORIZON_MULT`, `HORIZON_STRIKES`) | propia |
+| 2. El mundo helado | El hielo se cierra | Una noche sin avance, pierdes un 10 % de tu parte del capítulo | Regenerativo |
+| 3. Rozar el horizonte | Cada tonelada cuenta | Cada impacto sin bloquear quita 1 material de la recompensa | Saqueadores |
+| 4. Mensajes desde dentro | Escucha paciente | Hábitos ×1,5 y tareas ×0,5 | Ruta de hábitos |
+| 5. El tercer mundo | Rozar la Sima | Los impactos fuertes salen la mitad de las veces | Artillería pesada |
+| 6. La cuenta atrás | Cada pulso cuenta | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
+
+En grupo, el Regenerativo (y El hielo se cierra) resta el 10 % de lo que pide a cada uno, no de la cuota de todos, y lo pierde tu avance, que es lo que envías.
+
+**Las señales.** Cada capítulo lleva en su ficha `events: [{at, title, text, opts}]`, eventos escritos para su relato, con el formato de los de los puntos de ruta (`route-events.js`): opciones con rol, de suerte o para todos, y los mismos efectos. Viven en `core/beats.js`.
+
+- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios). Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
+- **Cada uno elige para su nave.** La elección y sus efectos son solo tuyos; nadie vota.
+- **Sin tramos:** lo que acorta (`dist` negativo) suma a tu avance y lo que alarga (`dist` positivo) lo resta, nunca por debajo de cero. Tu avance es lo que aportas a la barra.
+- **Una a la vez:** si se cruzan dos de golpe, la segunda espera a que contestes la primera. La que queda sin respuesta al terminar el capítulo se pierde, y lo dice la bitácora. La que tocaría justo al terminar ya no llega.
+- **En el contrato:** `beats`, cuántas han llegado, y `beat`, el número de la pendiente. Solo los capítulos que salen desde este cambio traen `beats`: los que ya estaban en marcha siguen sin señales ni regla.
+- La vista enseña la señal pendiente en el panel de la misión, con el mismo recuadro que los eventos de ruta («Señal en el capítulo»).
+
+Pruebas en `test/chapter-play.test.js`.
 
 ### En el chat
 

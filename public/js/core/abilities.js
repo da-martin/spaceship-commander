@@ -10,6 +10,7 @@ import { logShip } from './log.js';
 import { advanceQuote, shieldReady, suppressed } from './missions.js';
 import { addW, crewActive } from './rewards.js';
 import { checkLegs } from './route.js';
+import { checkBeats } from './beats.js';
 import { repairWorst } from './ship.js';
 import { state } from '../store.js';
 import { pick } from '../util.js';
@@ -66,7 +67,7 @@ const EFFECTS={
   pilot(c){ c.heavy=false; return 'El próximo impacto será normal.'; },
   // Suma a tu avance, no acorta la cuota: así vale también en un capítulo en grupo, donde tu
   // avance es lo que envías. No cuenta como avance del día (`daily`): no evita el Regenerativo.
-  navigator(c){ c.progress=Math.round((c.progress+ALT_ROUTE_PTS)*100)/100; checkLegs(c); return `+${ALT_ROUTE_PTS} puntos de avance${c.group?' para la alianza':''}.`; },
+  navigator(c){ c.progress=Math.round((c.progress+ALT_ROUTE_PTS)*100)/100; checkLegs(c); checkBeats(c); return `+${ALT_ROUTE_PTS} puntos de avance${c.group?' para la alianza':''}.`; },
   quarter(c){ c.boost=true; return 'Lo próximo que completes contará ×2 para la misión.'; },
   instructor(c,opt){
     const b=badTraits(c), k=b.includes(opt)?opt:b.length===1?b[0]:null; if(!k) return null;

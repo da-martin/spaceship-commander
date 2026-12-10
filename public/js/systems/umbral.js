@@ -1,6 +1,7 @@
 /* El Umbral: el otro lado del Paso, junto al gigante anillado (docs/plan-viajes.md).
  * Solo datos: systems.js lo convierte en ficha y missions.js junta sus misiones
- * con las demás. Los capítulos de `story` son misiones sin plazo con `chapter`. */
+ * con las demás. Los capítulos de `story` son misiones sin plazo con `chapter`, cada uno
+ * con su regla de historia (`traits`) y sus señales (`events`, core/beats.js). */
 export default {
   id:'umbral', name:'Umbral', art:'el ',
   quote:'No entres dócilmente en esa buena noche.',
@@ -89,21 +90,68 @@ export default {
   ],
   story:[
     {id:'um-h01', chapter:1, title:'El mundo de agua', topic:'Exploración', flavor:'Sondear el mundo de agua que gira junto a la Sima', open:true,
+     traits:['horizon'],
+     events:[{at:0.5, title:'Una montaña de agua', text:'La Sima levanta una ola del tamaño de una cordillera justo debajo de la nave. Desde la órbita baja se la ve crecer despacio, como si respirara.', opts:[
+       {label:'Subir de órbita y esperar a que pase', fx:{dist:2}, txt:'La ola se deshace bajo la nave. Unas horas de espera que en Raíz son semanas.'},
+       {label:'Bajar a medirla de cerca', chance:{p:0.6, role:'pilot', ok:{mats:1, crewXp:20}, ko:{damage:10},
+         okTxt:'La nave roza la cresta con todos los sensores abiertos. Los datos valen lo que han costado.', koTxt:'La espuma alcanza el casco y algo se queda empapado para siempre.'}},
+       {label:'Lanzar una sonda a la cresta', role:'prospector', fx:{mats:1}, txt:'La sonda cabalga la ola entera y vuelve cargada de muestras.'},
+     ]}],
      brief:'La estación Raíz tiene tres mundos candidatos y recursos para mudarse a uno solo. El primero es un océano sin costas que gira tan cerca de la Sima que cada hora allí son semanas en la estación. La nave baja a toda prisa, con un reloj en cada pared del puente.',
      win:'El océano resultó ser poco profundo y estar vivo de mareas: montañas de agua que la Sima levanta y deja caer sin descanso. Nadie podría vivir allí. Al volver a la órbita de Raíz, la bandeja de mensajes tenía meses acumulados: cosechas, cumpleaños, una boda y muchas preguntas. La tripulación los leyó todos, uno por uno.'},
     {id:'um-h02', chapter:2, title:'El mundo helado', topic:'Rescate', flavor:'Recoger al explorador solitario del mundo helado', open:true,
+     traits:['ice'],
+     events:[{at:0.5, title:'La voz de Krohn', text:'A mitad del descenso, Ansel Krohn llama por radio. Pide que no bajéis donde estaba previsto: dice que el hielo de esa zona no aguanta el peso de una nave.', opts:[
+       {label:'Hacerle caso y bajar más lejos', fx:{dist:2}, txt:'La nave aterriza a un día de camino de la zona prevista. Por la radio, Krohn suena aliviado.'},
+       {label:'Bajar igualmente donde estaba previsto', chance:{p:0.5, ok:{dist:-2}, ko:{damage:10},
+         okTxt:'El hielo aguanta de sobra. Krohn tarda un buen rato en volver a hablar.', koTxt:'El hielo cruje bajo los patines y la nave tiene que despegar de golpe. El casco se lleva el susto.'}},
+       {label:'Analizar el hielo desde la órbita', role:'prospector', fx:{dist:-2, crewXp:20}, txt:'El hielo aguanta de sobra. Krohn no quería que vierais esa zona de cerca.'},
+     ]}],
      brief:'El segundo candidato es un planeta de hielo bajo un cielo blanco. Su único habitante, el explorador Ansel Krohn, lleva años enviando datos prometedores: aire respirable, agua líquida bajo la superficie. La nave desciende para recogerlo y comprobar el terreno.',
      win:'El aire no era respirable, y el agua líquida era una franja estrecha a demasiada profundidad. Krohn lo admitió en cuanto subió a bordo: llevaba años solo, y sabía que nadie cruzaría tanto vacío por un mundo inútil. La tripulación le dio una cena caliente y una litera. El informe dice la verdad, y Krohn ha firmado debajo.'},
     {id:'um-h03', chapter:3, title:'Rozar el horizonte', topic:'Transporte', flavor:'Usar la gravedad de la Sima para llegar al tercer mundo', open:true,
+     traits:['tonnage'],
+     events:[{at:0.5, title:'Alarmas de masa', text:'La Sima tira más de lo calculado. Las alarmas de masa se encienden una detrás de otra: sobra peso, o falta empuje.', opts:[
+       {label:'Soltar contenedores de carga', fx:{mats:-1, dist:-3}, txt:'Los contenedores caen hacia la luz y la nave sale disparada.'},
+       {label:'Forzar los motores', fx:{damage:10, dist:-2}, txt:'Los motores aguantan. Uno de los módulos, no del todo.'},
+       {label:'Recalcular la trayectoria', role:'navigator', fx:{dist:-3}, txt:'Navegación encuentra una curva más cerrada que nadie se habría atrevido a probar. Funciona.'},
+     ]}],
      brief:'El tercer candidato está al otro lado de la Sima, y el combustible no alcanza para rodearla. La única ruta es dejarse caer hacia el horizonte y usar su gravedad para salir disparados. Nadie ha visto ese mundo de cerca, pero es la última opción, así que la nave va cargada de suministros para el primer campamento, y cada tonelada cuenta.',
      win:'La nave rozó el horizonte con los motores al máximo y las alarmas de masa encendidas. Para escapar hubo que soltar dos contenedores de carga, que cayeron hacia la Sima y se perdieron en su luz. La tripulación entera salió del otro lado, más rápido que nunca. A bordo pasaron unas horas. Fuera, mucho más.'},
     {id:'um-h04', chapter:4, title:'Mensajes desde dentro', topic:'Reconocimiento', flavor:'Descifrar el patrón que se repite en los gravímetros', open:true,
+     traits:['listen'],
+     events:[{at:0.5, title:'Un pulso distinto', text:'Entre los pulsos de siempre llega uno más fuerte, que no encaja en el patrón. Después, silencio, como si esperara algo.', opts:[
+       {label:'Responder con un pulso propio', chance:{p:0.5, ok:{dist:-3}, ko:{heavy:true},
+         okTxt:'El patrón vuelve más rápido, como si alguien se alegrara. Ahora es más fácil ordenarlo.', koTxt:'El silencio se alarga. Después, algo se mueve en el radar y se acerca.'}},
+       {label:'Grabarlo y seguir escuchando', fx:{}, txt:'El pulso no se repite. Queda en la grabación, aparte de los demás.'},
+       {label:'Convertir la escucha en entrenamiento', role:'instructor', fx:{crewXp:40}, txt:'Instrucción pone a todo el mundo a contar pulsos por turnos. Al final del día, todos saben leerlos.'},
+     ]}],
      brief:'Desde la maniobra, los gravímetros de la nave registran pulsos que se repiten en el mismo orden cada pocas horas. No es ruido ni avería. Es como si alguien, desde muy cerca del horizonte, intentara avisar de algo. La nave se queda en órbita para escuchar.',
      win:'Tras semanas de escucha, la tripulación ordenó los pulsos: eran una órbita y una fecha, repetidas sin descanso. Anunciaban una lluvia de rocas que caería sobre el tercer mundo justo donde se iba a levantar el campamento. Nadie sabe quién envió el aviso. El campamento se moverá cuarenta kilómetros al sur.'},
     {id:'um-h05', chapter:5, title:'El tercer mundo', topic:'Chárter', flavor:'Llevar a los pioneros de Raíz a su nuevo hogar', open:true,
+     traits:['sima'],
+     events:[
+       {at:1/3, title:'Una familia que no quiere subir', text:'En el muelle de Raíz, una familia se niega a embarcar. Han oído lo de rozar la Sima y no se fían: los niños se esconden detrás de las maletas.', opts:[
+         {label:'Esperar a que se convenzan', fx:{dist:2, crewXp:20}, txt:'La tripulación les enseña la nave entera, camarote a camarote. Embarcan al día siguiente.'},
+         {label:'Dejarlos para el último viaje', fx:{}, txt:'La familia se queda en el muelle, viendo despegar a los demás.'},
+         {label:'Prepararles camarote y comida caliente', role:'quarter', fx:{crewXp:30}, txt:'Intendencia les reserva el mejor camarote y una cena de verdad. Suben sin decir nada, pero los niños ya no se esconden.'},
+       ]},
+       {at:2/3, title:'Tormenta en el valle', text:'Al llegar al valle, una tormenta de polvo lo cubre todo. Abajo esperan los primeros pioneros, y la carga no puede quedarse en órbita para siempre.', opts:[
+         {label:'Esperar en órbita a que amaine', fx:{dist:2}, txt:'La tormenta dura dos días a bordo. Abajo, dos semanas.'},
+         {label:'Aterrizar a ciegas', chance:{p:0.5, role:'pilot', ok:{dist:-2}, ko:{damage:10},
+           okTxt:'La nave se posa a cien metros del campamento, guiada solo por las linternas.', koTxt:'La nave toca tierra de lado. La carga llega entera; el casco, no.'}},
+         {label:'Esperar en la luna cercana y reparar', fx:{dist:1, repair:10}, txt:'Un día en la luna, con las herramientas fuera. La nave vuelve al valle mejor de lo que salió.'},
+       ]},
+     ],
      brief:'El tercer mundo tiene aire que se puede respirar con filtro, un sol tibio lejos de la Sima y suelo que acepta raíces. La estación Raíz embarca a sus pioneros, sus semillas y sus embriones de ganado. La nave hará los viajes que hagan falta, y en cada uno tendrá que rozar la Sima, como la primera vez.',
      win:'El campamento se levantó en un valle al sur, lejos de la lluvia de rocas. En cada viaje, a bordo pasaban unas horas y en el valle, meses: los niños que bajaron en el primero recibieron al último un palmo más altos. Cuando aterrizó el último, los primeros surcos ya daban trigo bajito y verde, y los pioneros lo segaron a mano, con Ansel Krohn en primera fila. Esa noche, alrededor de un fuego, votaron un nombre para el planeta: Querencia. La nave despegó al amanecer, y desde el valle alguien estuvo haciendo señales con una linterna hasta que la perdieron de vista.'},
     {id:'um-h06', chapter:6, epilogue:true, title:'La cuenta atrás', topic:'Reconocimiento', flavor:'Volver a escuchar los pulsos de la Sima', open:true,
+     traits:['pulse'],
+     events:[{at:0.5, title:'Más abajo', text:'Para oír el patrón entero hay que bajar más de lo que dice ninguna tabla de desfases. Cuanto más abajo, más deprisa corre el tiempo en Querencia.', opts:[
+       {label:'Bajar hasta donde haga falta', fx:{dist:-3, damage:10}, txt:'El casco gime durante toda la bajada, pero el patrón llega más claro que nunca.'},
+       {label:'Quedarse en la órbita segura', fx:{dist:2}, txt:'Desde arriba, los pulsos llegan a trozos. Hará falta escuchar más tiempo.'},
+       {label:'Calcular el límite exacto', role:'navigator', fx:{dist:-3}, txt:'Navegación encuentra la órbita justa: ni un metro más abajo de lo necesario.'},
+     ]}],
      brief:'Para la tripulación han sido unos pocos días; en Querencia ya han segado tres cosechas. Los gravímetros de la nave, en cambio, nunca dejaron de registrar pulsos. Desde el aviso de la lluvia de rocas siguen llegando, más débiles, y cada repetición se corta de golpe en el mismo punto, como si alguien tapara una boca. La nave vuelve a acercarse a la Sima para escuchar lo que falta.',
      win:'Hizo falta bajar más que nunca, hasta donde cada hora a bordo son meses en Querencia. Allí, por fin, llegó el patrón completo. No era otra órbita ni otra fecha: eran números que bajaban, uno por pulso. Una cuenta atrás. Al volver, la tripulación comparó relojes. El de a bordo había perdido once minutos que no explica ninguna tabla de desfases, y desde entonces pierde uno cada noche.'},
   ],
