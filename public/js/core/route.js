@@ -118,8 +118,10 @@ export function chanceOf(ch){
 }
 // Las opciones del evento pendiente: {i, label, role, ok, why, p}. `ok` falso si hace falta un rol
 // que no hay a bordo trabajando; `p`, la probabilidad si es de suerte.
-export function eventOpts(c=state.ship.contract){
-  const e=evOf(c?.route); if(!e) return [];
+export const eventOpts=(c=state.ship.contract)=>optsOf(evOf(c?.route));
+// Las opciones de un evento cualquiera (también las señales de los capítulos, core/beats.js).
+export function optsOf(e){
+  if(!e) return [];
   return e.opts.map((o,i)=>{
     const ok=!o.role||!!roleLead(o.role);
     return {i,label:o.label,role:o.role||null,ok,why:ok?null:`Hace falta ${ROLES[o.role].name}`,p:o.chance?chanceOf(o.chance):null};
@@ -128,18 +130,27 @@ export function eventOpts(c=state.ship.contract){
 const sgn=(n)=>(n>0?'+':'−')+Math.abs(n);
 const fmtPts=(n)=>`${fmtEf(n)} ${n===1?'punto':'puntos'}`;
 // Aplica los efectos de una opción. Devuelve las líneas para la bitácora.
+// Sin ruta (las señales de los capítulos, core/beats.js) no hay tramo que alargar: `dist` cambia
+// tu avance, que en grupo es lo que aportas a la barra de todos. Lo que alarga, lo resta.
 function applyFx(c,fx){
   const r=c.route, lines=[];
+  if(fx.dist&&!r){
+    if(fx.dist<0){ gainProgress(c,-fx.dist); lines.push(`+${fmtPts(-fx.dist)} de avance${c.group?' para la alianza':''}.`); }
+    else{
+      const n=Math.min(+c.progress||0,fx.dist);
+      if(n>0){ c.progress=r2(c.progress-n); lines.push(`−${fmtPts(n)} de avance: más por hacer.`); }
+    }
+  }
   // dist > 0 alarga el tramo. dist < 0 suma al avance lo que antes acortaba el tramo
   // (nunca más que su largo menos 1 punto).
-  if(fx.dist>0){
+  if(fx.dist>0&&r){
     // Se suma a lo que ya mide, sin recalcularlo: un tramo elegido con otras reglas (o con otros
     // multiplicadores) conserva su largo. `adj` queda para cuando aún no se ha elegido carta.
     const l=r.legs[r.at], before=l.len; l.adj=(+l.adj||0)+fx.dist; l.len=half(l.len+fx.dist); c.quota=routeTotal(r);
     const d=h2(l.len-before);
     if(d) lines.push(`El tramo se alarga ${fmtPts(d)}: más por hacer.`);
   }
-  if(fx.dist<0){
+  if(fx.dist<0&&r){
     const l=r.legs[r.at], g=h2(l.len-half(l.len+fx.dist));
     if(g){ gainProgress(c,g); lines.push(`+${fmtPts(g)} de avance.`); }
   }
@@ -172,13 +183,19 @@ export function resolveEvent(i){
   const c=state.ship.contract, r=c?.route, e=evOf(r), o=e?.opts[i];
   if(!o||!eventOpts(c)[i].ok) return null;
   r.event=null;
+  const res=playOpt(c,e,o);
+  checkLegs(c);
+  return res;
+}
+// Juega la opción `o` del evento `e` en la misión `c`: la suerte, si la hay, sus efectos y la
+// bitácora. Devuelve {title, text, good}. No mira si se puede elegir: eso lo hace quien llama.
+export function playOpt(c,e,o){
   let fx=o.fx||{}, txt=o.txt||'', good=null;
   if(o.chance){ good=Math.random()<chanceOf(o.chance); fx=good?o.chance.ok:o.chance.ko; txt=(good?o.chance.okTxt:o.chance.koTxt)||''; }
   const m=o.role?roleLead(o.role):null;
   const lines=[...(txt?[txt]:[]),...applyFx(c,fx)];
   if(!lines.length) lines.push('Sin consecuencias.');
   logShip({kind:'mission',tone:good===false?'warn':'info',title:`${e.title}: ${o.label}${m?` (${m.name})`:''}`,lines});
-  checkLegs(c);
   return {title:e.title,text:lines.join(' '),good};
 }
 

@@ -10,6 +10,7 @@ import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod, portPrep } from '../core/ship.js';
 import { pickLeg, resolveEvent } from '../core/route.js';
+import { resolveBeat } from '../core/beats.js';
 import { REFIT_WHY, refitBlock } from '../core/hulls.js';
 import { cancelRefit, startRefit } from '../core/refit.js';
 import { buyPrice, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
@@ -117,6 +118,12 @@ export function chooseLeg(kind){
 // Contestar el evento del punto de ruta (fase D2). Un atajo puede dejar la misión ya cumplida.
 export function chooseEvent(i){
   const r=resolveEvent(i); if(!r) return;
+  const done=finishIfDone();
+  save(); render(); if(!done) toast(`${r.title}: ${r.text}`);
+}
+// Contestar la señal del capítulo (core/beats.js). Un capítulo en grupo no se termina aquí (lo termina el servidor).
+export function chooseBeat(i){
+  const r=resolveBeat(i); if(!r) return;
   const done=finishIfDone();
   save(); render(); if(!done) toast(`${r.title}: ${r.text}`);
 }

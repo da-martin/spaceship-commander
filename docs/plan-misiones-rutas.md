@@ -34,7 +34,7 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 - El primer tramo siempre es directo. Al terminar cada tramo menos el último, llegas a un **punto de ruta** y eliges el siguiente entre **3 cartas** sorteadas.
 - La distancia total (`quota`) es la suma de los tramos. Si eliges un tramo más largo, la misión crece. Lo que acorta no encoge el tramo: **suma esos puntos a tu avance** al elegirlo (`gain` en el tramo). Para acabar la misión es lo mismo, pero así lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». Restar avance por alargar no se hace: al elegir estás justo al principio del tramo y te devolvería al anterior, y perder trabajo hecho se siente como un castigo.
 - La bonificación de rapidez sigue contando desde la aceptación con los mismos días. Una maniobra arriesgada ayuda a conseguirla, y un yacimiento o una parada técnica la ponen más difícil: es parte de la decisión.
-- Los capítulos de historia no tienen ruta. Son un solo tramo, como ahora.
+- Los capítulos de historia no tienen ruta. Son un solo tramo, como ahora. Desde diciembre de 2026 pueden traer sus propias señales, con el formato de estos eventos, en puntos fijos de la barra (docs/plan-viajes.md, «Capítulos jugables»).
 
 ### Tipos de tramo
 

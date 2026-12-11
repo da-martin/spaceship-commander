@@ -1,4 +1,4 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, WINDOW_MULT } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
@@ -11,6 +11,7 @@ import { hullSays } from './voice.js';
 import { finishRefit, isRefit } from './refit.js';
 import { arrive, isJump, tellJump } from './travel.js';
 import { newRoute } from './route.js';
+import { perHead } from './chapters.js';
 import { MISSIONS } from '../missions.js';
 import { state } from '../store.js';
 import { addDays, dayParse, fDate, fmtEf, pick, todayStr, uid } from '../util.js';
@@ -97,7 +98,11 @@ export function rollTraits(diff){
   }
   return out;
 }
-export const hasTrait=(c,k)=>!!c?.traits?.includes(k);
+// Las reglas de historia (`kind: 'story'`) hacen lo de otro rasgo (`as`) con su propio nombre:
+// `traitKey` da el rasgo de la misión que hace lo de `k` (el suyo o una regla), para nombrarlo.
+export const traitIs=(t,k)=>t===k||TRAITS[t]?.as===k;
+export const traitKey=(c,k)=>c?.traits?.find(t=>traitIs(t,k))||null;
+export const hasTrait=(c,k)=>!!traitKey(c,k);
 // Moral alta (fase E): un rasgo adverso deja de contar hasta que tu avance llega a `suppress.until`
 // (un tramo más desde que se usa; docs/plan-impactos-tramos.md).
 export const suppressed=(c,k)=>c?.suppress?.trait===k&&(+c.progress||0)<c.suppress.until;
@@ -107,8 +112,10 @@ const r2=(v)=>Math.round(v*100)/100;
 export function traitMult(c,src={},day=todayStr()){
   const kind=src.kind==='habit'?'habit':'task', diff=src.diff||'normal';
   let m=1;
-  for(const t of c?.traits||[]){
-    if(t==='solar'&&(diff==='hard'||diff==='epic')) m*=1.5;
+  for(const k of c?.traits||[]){
+    const t=TRAITS[k]?.as||k;
+    if(t==='horizon') m*=HORIZON_MULT;
+    else if(t==='solar'&&(diff==='hard'||diff==='epic')) m*=1.5;
     else if(t==='window'&&!(c.daily?.[day]>0)) m*=WINDOW_MULT;
     else if(t==='habits') m*=kind==='habit'?1.5:0.5;
     else if(t==='errands') m*=kind==='task'?1.5:0.5;
@@ -237,8 +244,9 @@ export function missionNight(day){
   const c=state.ship.contract;
   if(!c||!hasQuota(c)||hasDeadline(c)||!c.daily||day<=c.acceptedOn) return;
   if(traitOn(c,'regen')&&!(c.daily[day]>0)&&c.progress>0){
-    const n=Math.min(c.progress,r2(c.quota*REGEN)); c.progress=r2(c.progress-n);
-    logShip({kind:'mission',tone:'warn',title:`Regenerativo: la misión retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:['Un día entero sin avanzar.']});
+    // en grupo, el 10 % de lo que te toca a ti (la cuota es la de todos) y lo pierde tu avance
+    const n=Math.min(c.progress,r2((c.group?perHead(c):c.quota)*REGEN)); c.progress=r2(c.progress-n);
+    logShip({kind:'mission',tone:'warn',title:`${TRAITS[traitKey(c,'regen')].name}: ${c.group?'tu avance':'la misión'} retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:['Un día entero sin avanzar.']});
   }
   for(const d of Object.keys(c.daily)) if(d<addDays(day,-7)) delete c.daily[d];   // solo hacen falta los últimos días
 }

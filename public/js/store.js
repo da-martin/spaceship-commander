@@ -69,7 +69,7 @@ export function normShip(s){
   };
   // su amenaza (fase B): sin una amenaza conocida, sin impactos ni escudo; y sus rasgos (fase C)
   const sized=(o)=>{
-    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,...r}=o;
+    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,beats,beat,...r}=o;
     if(!SIZES[size]||hasDeadline(o)) return r;
     // `bonusAt` (la bonificación de rapidez) se descarta: ya no existe. `window` sigue: es el tope de la experiencia de la tripulación.
     const x={...r,size,window:clampInt(w,1,60,SIZES[size].days)};
@@ -81,6 +81,12 @@ export function normShip(s){
     const rt=typeof o.acceptedOn==='string'&&normRoute(route);
     if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*2)/2; }
     if(typeof o.acceptedOn==='string') Object.assign(x,normAbilities({cd,used,boost,suppress,advance},tr,+o.progress||0));
+    // las señales de un capítulo (core/beats.js): cuántas han llegado y la pendiente, una de las llegadas
+    const evs=o.story&&MISSION_BY_ID[o.mid]?.events;
+    if(typeof o.acceptedOn==='string'&&evs?.length&&Number.isInteger(beats)&&beats>=0&&beats<=evs.length){
+      x.beats=beats;
+      if(Number.isInteger(beat)&&beat>=0&&beat<beats) x.beat=beat;
+    }
     if(!THREATS[threat]) return x;
     x.threat=threat;
     if(typeof o.acceptedOn!=='string') return x;   // oferta: solo la amenaza
@@ -91,7 +97,7 @@ export function normShip(s){
     return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,SHIELD_GAP,0)},
       heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0),
       ...(Number.isInteger(struck)&&struck>=0&&struck<=99?{struck}:{}),
-      ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=12?{strikes}:{})};
+      ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=18?{strikes}:{})};   // hasta 18: margen para las reglas de historia que suben los impactos
   };
   // habilidades de la tripulación (fase E): recargas, las de 1 por misión gastadas, el Doble turno
   // y el rasgo anulado por Moral alta. Las recargas y Moral alta acaban al llegar tu avance

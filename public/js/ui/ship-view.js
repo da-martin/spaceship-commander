@@ -10,13 +10,14 @@ import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
 import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
+import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, buildMod, buyMat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, buildMod, buyMat, chooseBeat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
@@ -397,11 +398,11 @@ function threatBox(c){
 }
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
 // lanzamiento avisa si lo próximo de hoy aún cuenta doble.
-const TRAIT_CHIP={good:'border-emerald-600 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-red-600 text-red-300'};
+const TRAIT_CHIP={good:'border-emerald-600 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-red-600 text-red-300',story:'border-violet-600 text-violet-300'};
 function traitList(o,live=false){
   const ts=(o.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
   return `<div class="flex flex-col gap-1 mt-2">${ts.map(k=>{ const T=TRAITS[k];
-    const now=live&&k==='window'?(o.daily?.[todayStr()]>0?' · ya usada hoy':' · <span class="text-emerald-300">lo próximo de hoy cuenta ×${WINDOW_MULT}</span>'):'';
+    const now=live&&(T.as||k)==='window'?(o.daily?.[todayStr()]>0?' · ya usada hoy':' · <span class="text-emerald-300">lo próximo de hoy cuenta ×${WINDOW_MULT}</span>'):'';
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(o.suppress.until)} puntos</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
@@ -443,15 +444,17 @@ function routeBox(c){
 }
 // Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
 // una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
-function eventBox(c){
-  const e=pendingEvent(c); if(!e) return '';
-  const opts=eventOpts(c);
+const eventBox=(c)=>choiceBox(pendingEvent(c),eventOpts(c),'event','Señal en el punto de ruta','Si el tramo termina sin respuesta, la señal se pierde.');
+// Señal del capítulo (core/beats.js): igual, pero sin tramos.
+const beatBox=(c)=>choiceBox(pendingBeat(c),beatOpts(c),'beat','Señal en el capítulo',`Cada uno elige para su nave. Si el capítulo termina sin respuesta, la señal se pierde.`);
+function choiceBox(e,opts,kind,label,note){
+  if(!e) return '';
   return `<div class="rounded-lg border border-violet-600 p-3 mt-3">
-    <div class="sys-label">Señal en el punto de ruta</div>
+    <div class="sys-label">${label}</div>
     <div class="font-semibold text-sm mt-1">${e.title}</div>
     <div class="text-sm text-slate-300 mt-1">${e.text}</div>
-    <div class="mono text-[11px] text-slate-400 mt-1">Si el tramo termina sin respuesta, la señal se pierde.</div>
-    <div class="flex flex-col gap-2 mt-2">${opts.map(o=>`<button data-event="${o.i}" class="text-left rounded-lg border ${o.ok?'border-slate-700 hover:border-violet-400 text-slate-100':'border-slate-800 text-slate-500 cursor-not-allowed'} bg-slate-900 p-2" ${o.ok?'':'disabled'}>
+    <div class="mono text-[11px] text-slate-400 mt-1">${note}</div>
+    <div class="flex flex-col gap-2 mt-2">${opts.map(o=>`<button data-${kind}="${o.i}" class="text-left rounded-lg border ${o.ok?'border-slate-700 hover:border-violet-400 text-slate-100':'border-slate-800 text-slate-500 cursor-not-allowed'} bg-slate-900 p-2" ${o.ok?'':'disabled'}>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-sm">${o.label}</span>${o.role?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-300">${ROLES[o.role].code}</span>`:''}${o.p!=null?`<span class="mono text-[11px] text-slate-400">${Math.round(o.p*100)} %</span>`:''}</div>
       ${o.why?`<div class="mono text-[11px] text-slate-500 mt-0.5">${o.why}</div>`:''}</button>`).join('')}</div>
   </div>`;
@@ -539,6 +542,7 @@ export function renderMission(c){
     ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-1">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${c.advance.due} ¢</div>`:''}
     ${routeBox(c)}
+    ${beatBox(c)}
     ${traitList(c,true)}
     <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2 · de 10 en 10 al día valen un 20 % menos',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''}${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
@@ -549,6 +553,7 @@ export function renderMission(c){
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
+  el.querySelectorAll('[data-beat]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseBeat(+bt.dataset.beat),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   const adv=c.advance?` · devuelves ${c.advance.due} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
   wireAbandon(el.querySelector('[data-act="abandon"]'),(isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago')+adv);

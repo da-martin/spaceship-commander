@@ -16,15 +16,19 @@
  * tarde (`status: 'lost'`): cobra la parte hecha y lee su propio texto. Toda la
  * alianza lee después el final que ganó (`a.endings`, que pasa a ser el tuyo).
  *
+ * Cada capítulo puede traer una regla de historia (`traits`, rasgos de `kind: 'story'`) y sus
+ * propias señales (`events`, core/beats.js) (docs/plan-viajes.md, «Capítulos jugables»).
+ *
  * `c.progress` es solo lo tuyo (así deshacer, Motores y demás funcionan como en
  * cualquier misión) y `c.crew` lo de los demás, de la última foto. Nada de esto
  * guarda: lo hace quien lo llama. */
-import { DIFFS, hasQuota, MISSION_BY_ID, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, XP_CONTRACT } from '../config.js';
+import { DIFFS, hasQuota, HORIZON_STRIKES, MISSION_BY_ID, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, TRAITS, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
+import { beatLost, checkBeats } from './beats.js';
 import { returnHome } from './crew.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
-import { contractFrom, finishContract, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
+import { contractFrom, finishContract, hasTrait, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
 import { legCount } from './route.js';
 import { checkStrikes } from './strikes.js';
 import { addXP } from './rewards.js';
@@ -63,12 +67,17 @@ export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,
   const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
     threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(chapterWindow(sys,n),D)},
     postedOn:todayStr(now),expiresOn:todayStr(now)};
+  // la regla de historia del capítulo, fija y la misma para todos (docs/plan-viajes.md, «Capítulos jugables»)
+  if(ch.traits?.length) o.traits=[...ch.traits];
   const c=contractFrom(o,now);
   delete c.postedOn; delete c.expiresOn;
   c.crew=[];
   // Los impactos van por la barra compartida, pero se cuentan por la cuota de una persona: cada uno
   // recibe los mismos, seáis los que seáis (core/strikes.js, docs/plan-impactos-tramos.md).
-  if(c.shield) c.strikes=legCount(pts);
+  // Cerca del horizonte, un 50 % más (9 en vez de 6).
+  if(c.shield) c.strikes=Math.round(legCount(pts)*(hasTrait(c,'horizon')?HORIZON_STRIKES:1));
+  // sus señales (core/beats.js): ninguna ha llegado todavía
+  if(ch.events?.length) c.beats=0;
   return c;
 }
 
@@ -97,9 +106,13 @@ function depart(ch,me){
   const m=MISSION_BY_ID[k.mid];
   chronicle({k:'go',sys:ch.system,n:ch.chapter,at:when(ch.departedAt),crew:ch.crew.filter(x=>x.id!==me).map(x=>String(x.name||'')),...(ch.ending?{e:ch.ending}:{})});
   logShip({kind:'mission',big:true,tone:'info',title:`Capítulo ${ch.chapter}: ${m.title}`,story:m.brief||null,rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,
-    lines:[...lines,`La alianza sale en grupo: ${ch.crew.map(x=>x.name).join(', ')}. Reunís ${ch.quota} puntos entre todos.`]});
+    lines:[...lines,`La alianza sale en grupo: ${ch.crew.map(x=>x.name).join(', ')}. Reunís ${ch.quota} puntos entre todos.`,...ruleLines(k)]});
   return k;
 }
+
+// La regla de historia del capítulo, para la bitácora al salir.
+export const chapterRules=(c)=>(c?.traits||[]).filter(k=>TRAITS[k]?.kind==='story');
+const ruleLines=(c)=>chapterRules(c).map(k=>`Regla del capítulo: ${TRAITS[k].name}. ${TRAITS[k].desc}.`);
 
 // Terminado: cada participante cobra la paga entera y la historia avanza.
 function finish(c,ch){
@@ -110,7 +123,7 @@ function finish(c,ch){
   const end=isFinale(ch.system,ch.chapter);
   chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when(ch.doneAt),...(ch.ending?{e:ch.ending}:{})});
   logShip({kind:'mission',big:true,tone:'win',title:end?`Historia completada: ${m.title}`:`Capítulo ${ch.chapter} completado: ${m.title}`,rew:p,story:missionStory(c,'win'),
-    lines:['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
+    lines:[beatLost(c),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
   logBoardNews();
 }
 
@@ -122,7 +135,7 @@ function lose(c,ch){
   const m=MISSION_BY_ID[c.mid], per=perHead(c), done=Math.min(c.progress,per);
   const rew=finishContract(per>0?Math.min(1,c.progress/per):0);
   logShip({kind:'mission',big:true,tone:'warn',title:`Otro grupo ha llegado antes: ${m?.title||c.topic}`,story:m?.lost||null,rew,
-    lines:[`Cobras la parte hecha: ${fmtEf(done)}/${per}, sin daño a la reputación.`,'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
+    lines:[`Cobras la parte hecha: ${fmtEf(done)}/${per}, sin daño a la reputación.`,beatLost(c),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
 }
 
 // El final de cada historia con varias versiones, de la foto (`a.endings`): pasa a
@@ -187,7 +200,8 @@ function follow(a,me){
   if(ch.status==='lost'){ lose(c,ch); return 'lost'; }
   const crew=crewOf(ch,me);
   if(c.quota!==ch.quota||JSON.stringify(crew)!==JSON.stringify(c.crew)){ c.quota=ch.quota; c.crew=crew; out=out||'quota'; }
-  // lo que han avanzado los demás también acerca la amenaza; al terminar llegan los que falten
+  // lo que han avanzado los demás también trae las señales del capítulo y acerca la amenaza; al terminar llegan los impactos que falten
+  if(ch.status!=='done') checkBeats(c);   // la que llegaría al terminar ya no da tiempo a contestarla
   checkStrikes(c);
   if(ch.status==='done'){ finish(c,ch); return 'done'; }
   return out;
