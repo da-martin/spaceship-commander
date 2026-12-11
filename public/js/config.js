@@ -237,6 +237,9 @@ export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5;
 // Navegación (docs/plan-navegacion.md): con un navegante de este nivel trabajando salen todas las cartas.
 // `nav` en LEG_KINDS: el rodeo que la pasiva de Navegación acorta (solo el Yacimiento).
 export const NAV_ALL_CARDS_LV = 4;
+// Fase 3: lo que acorta el salto de la alianza cada nave que zarpa, según su mejor navegante
+// (Aprendiz a Élite), y el tope de la suma. Los mismos que src/alliance.js (un test lo comprueba).
+export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
 // ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo. EVENT_RARE_W: el peso
 // al sortear de los que deja un final (`after`; los demás pesan 1).
@@ -555,6 +558,7 @@ export const UPDATES = [
     'Navegación ya no sube los ¢ al cobrar misiones. Ahora acorta el rodeo del Yacimiento: un tramo de 10 puntos mide 11,5, 11 o 10,5 según el nivel, en vez de 12. Con un Élite, además, salen las cuatro cartas en cada punto de ruta.',
     'Su habilidad pasa a ser Recalcular rumbo: cambia el tramo en curso por cualquier otro tipo, aunque no saliera en las cartas. Por ejemplo, a Parada técnica si el próximo impacto te va a pillar con la nave dañada. Se recarga con tu avance, como Ingeniería o Pilotaje.',
     'En los capítulos de historia no hay tramos, así que no hay habilidad de Navegación.',
+    'Los navegantes también acortan los saltos: cada nave que zarpa con la alianza resta un 2, 3, 4 o 5 % al salto de todos, según su mejor navegante, hasta un 15 %. Por ejemplo, un salto a Zeta (3 días) con un Élite y un Veterano llega 5,8 h antes. Si saltas por tu cuenta, cuenta solo el tuyo.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

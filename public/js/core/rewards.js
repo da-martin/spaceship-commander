@@ -27,6 +27,8 @@ export const subXP=(n)=>{ if(n) state.cmd.xp=Math.max(0,state.cmd.xp-n); };
 export const crewActive=()=>{ const t=todayStr(); return state.ship.crew.filter(m=>!m.idle&&!m.owed&&m.until>=t); };   // sin contrato o sin cobrar no da bono
 // ventaja de una especialidad: la del mejor tripulante a bordo con ese rol (0 si no hay)
 export const perk=(role)=>crewActive().reduce((a,m)=>m.role===role?Math.max(a,ROLES[role].eff[m.lv-1]):a,0);
+// el nivel del mejor tripulante a bordo con ese rol (0 si no hay)
+export const bestLv=(role)=>crewActive().reduce((a,m)=>m.role===role?Math.max(a,m.lv):a,0);
 // Salón: el sueldo se guarda en bruto y se rebaja al cobrarlo, así subir el
 // módulo abarata también a quien ya está a bordo.
 export const wageOf=(base)=>Math.max(1,Math.round(base*(1-WAGE_CUT*eff('social'))));

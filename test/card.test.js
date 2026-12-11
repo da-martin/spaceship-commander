@@ -61,6 +61,16 @@ test('la de otro miembro se limpia antes de dibujarla', () => {
 });
 
 // La salud que ve la alianza (docs/plan-impactos-tramos.md, fase 4).
+test('lleva el nivel del mejor navegante trabajando, para acortar los saltos de la alianza', () => {
+  const s = fresh();
+  const nav = (lv, over = {}) => ({ id: 'n' + lv, name: 'Ana', role: 'navigator', lv, xp: 0, wage: 45, until: '2026-11-20', cancel: false, idle: false, owed: false, ...over });
+  assert.equal(shipCard().nav, undefined);
+  s.ship.crew = [nav(2), nav(3), nav(4, { owed: true })];   // quien no cobra no cuenta
+  assert.equal(shipCard().nav, 3);
+  assert.equal(cleanCard(shipCard()).nav, 3);
+  for (const bad of [0, 5, 2.5, '3']) assert.equal(cleanCard({ ...shipCard(), nav: bad }).nav, undefined, String(bad));
+});
+
 test('la salud: solo el estado medio de los módulos construidos, sin el de cada uno', () => {
   fresh({ modules: { comms: { lv: 2, cond: 50 }, engines: { lv: 1, cond: 81 }, health: { lv: 1, cond: 100 }, cargo: { lv: 0, cond: 10 } } });
   const h = cardHealth(shipCard());
