@@ -163,6 +163,8 @@ export function normShip(s){
     },
     // capítulos de historia hechos en cada sistema
     story:Object.fromEntries(Object.entries(s?.story&&typeof s.story==='object'?s.story:{}).filter(([k])=>Object.hasOwn(SYSTEMS,k)).map(([k,n])=>[k,clampInt(n,0,999,0)]).filter(([,n])=>n>0)),
+    // las rutas que conoce tu alianza (las copia la foto, core/chapters.js): al fundar otra, te las llevas
+    routes:[...new Set(Array.isArray(s?.routes)?s.routes.filter(k=>typeof k==='string'&&k!==HOME&&Object.hasOwn(SYSTEMS,k)):[])],
     // pistas de Aquerón ya anunciadas en la bitácora (core/aqueron.js)
     clues:clampInt(s?.clues,0,99,0),
     // el final de cada historia con varias versiones (Aquerón), el de tu alianza: {aqueron:'sellar'}

@@ -585,6 +585,7 @@ export const UPDATES = [
     'Por ruta conocida, la bitácora cuenta el viaje en dos entradas, al zarpar y al llegar. El relato entero sigue en la Crónica.',
     'Navegación sigue acortando el salto con su porcentaje.',
     'Si tu alianza ya había ido y vuelto a un sistema, esa ruta ya es conocida.',
+    'Si fundas una alianza, te llevas las rutas que conocías.',
     'Los saltos de menos de 12 h no dan experiencia a la tripulación.',
     'El tope de compra del mercado cuenta lo comprado hoy en cada sistema, aunque te vayas y vuelvas el mismo día.',
   ]},

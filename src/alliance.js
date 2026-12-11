@@ -227,10 +227,24 @@ async function knownReady(env) {
   knownCol.add(env.DB);
   return true;
 }
-// Las rutas que conoce la alianza ahora mismo (sus viajes terminados).
-const routesOf = async (env, allianceId) =>
-  knownRoutes((await env.DB.prepare(`SELECT DISTINCT from_system AS "from", to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'done'`)
-    .bind(allianceId).all()).results);
+// Las rutas que trae una partida al fundar (`body.routes`): sistemas que existen, sin el
+// Sistema Madre ni repetidos. La misma confianza que con su historia.
+export const routesIn = (v) => (Array.isArray(v) ? knownRoutes([], v.filter((k) => typeof k === 'string')) : []);
+const parseRoutes = (v) => {
+  try {
+    return routesIn(JSON.parse(v || '[]'));
+  } catch {
+    return [];
+  }
+};
+// Las rutas que conoce la alianza ahora mismo: sus viajes terminados y las que trajo quien la fundó.
+const routesOf = async (env, allianceId) => {
+  const [trips, row] = await env.DB.batch([
+    env.DB.prepare(`SELECT DISTINCT from_system AS "from", to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'done'`).bind(allianceId),
+    env.DB.prepare('SELECT routes FROM alliances WHERE id = ?').bind(allianceId),
+  ]);
+  return knownRoutes(trips.results, parseRoutes(row.results[0]?.routes));
+};
 
 const LIMITS = {
   // La búsqueda da nombres de cuenta: con tope, no sirve para listarlos todos.
@@ -419,6 +433,8 @@ async function create(request, env, user) {
   // y su final, solo de las historias que ha terminado
   const done = storyOf(body?.story), story = JSON.stringify(done);
   const endings = JSON.stringify(Object.fromEntries(Object.entries(endingsOut(body?.endings)).filter(([k]) => done[k] >= SYSTEM_CHAPTERS[k])));
+  // y las rutas que conocía
+  const routes = routesIn(body?.routes);
 
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -431,6 +447,8 @@ async function create(request, env, user) {
           ? env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story, endings) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story, endings)
           : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story) VALUES (?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story)
         : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at) VALUES (?, ?, ?, ?)').bind(id, name, user.id, now),
+      // y las rutas que conocía (migración 0015)
+      ...(routes.length && (await knownReady(env)) ? [env.DB.prepare('UPDATE alliances SET routes = ? WHERE id = ?').bind(JSON.stringify(routes), id)] : []),
       env.DB.prepare('INSERT INTO alliance_members (user_id, alliance_id, joined_at) VALUES (?, ?, ?)').bind(user.id, id, now),
       env.DB.prepare('DELETE FROM alliance_invites WHERE user_id = ?').bind(user.id),
     ]);

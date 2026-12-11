@@ -5,7 +5,8 @@ import { CREW_XP_DAY } from '../public/js/config.js';
 import { checkContractEnd, contractFrom, docked, onAccepted, slotsUsed, tickBoard } from '../public/js/core/missions.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { allianceTarget, arrive, followJump, joinAlliance, jumping, proposedByMe, startJump } from '../public/js/core/travel.js';
-import { normShip } from '../public/js/store.js';
+import { normShip, normState } from '../public/js/store.js';
+import { followChapter } from '../public/js/core/chapters.js';
 import { HOME, SYSTEMS, canJump, jumpDays, jumpRoute, routeText } from '../public/js/systems.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
@@ -415,4 +416,24 @@ test('rutas conocidas: la partida conserva `known` solo si es true', () => {
   assert.equal(normShip({ contract: { ...j, known: true } }).contract.known, true);
   assert.equal('known' in normShip({ contract: { ...j, known: 'sí' } }).contract, false);
   assert.equal('known' in normShip({ contract: j }).contract, false);
+});
+
+test('rutas conocidas: la partida guarda las de su alianza, que copia de la foto', () => {
+  // al cargar: solo sistemas que existen, sin el Sistema Madre ni repetidos; las partidas de antes, ninguna
+  assert.deepEqual(normState({ ship: { routes: ['umbral', 'madre', 'narnia', 'umbral', 3, 'aqueron'] } }).ship.routes, ['umbral', 'aqueron']);
+  assert.deepEqual(normState({ ship: {} }).ship.routes, []);
+  assert.deepEqual(normState({ ship: { routes: 'umbral' } }).ship.routes, []);
+  const s = fresh();
+  assert.deepEqual(s.ship.routes, []);
+  followChapter({ story: {}, routes: ['zeta', 'madre', 'zeta'], mine: null }, 'me');
+  assert.deepEqual(s.ship.routes, ['zeta']);
+  // una foto sin rutas (el servidor sin la migración 0015) no borra las que tenías
+  followChapter({ story: {}, mine: null }, 'me');
+  assert.deepEqual(s.ship.routes, ['zeta']);
+  // y la de la alianza manda: si conoce otras, son esas
+  const before = s.ship.routes;
+  followChapter({ story: {}, routes: ['zeta'], mine: null }, 'me');
+  assert.equal(s.ship.routes, before);   // sin cambios, la misma lista (no se guarda de más)
+  followChapter({ story: {}, routes: [], mine: null }, 'me');
+  assert.deepEqual(s.ship.routes, []);
 });

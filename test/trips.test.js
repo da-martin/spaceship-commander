@@ -379,3 +379,29 @@ test('rutas conocidas: sin la migración 0015, los saltos duran lo de siempre y 
   assert.equal(r.alliance.jump.known, undefined);
   assert.equal(r.alliance.routes, undefined);
 });
+
+test('rutas conocidas: quien funda una alianza se lleva las rutas que conocía', async () => {
+  const ana = player('Ana');
+  // lo que no existe, el Sistema Madre y los repetidos no cuentan
+  const { alliance } = await ana.post('', { name: 'Los Valientes', routes: ['umbral', 'madre', 'narnia', 'umbral', 7] });
+  assert.deepEqual(alliance.routes, ['umbral']);
+  assert.equal(lenOf(await go(ana, 'umbral')), 2.4 * H);   // la primera ida ya es corta
+  assert.equal(lenOf(await go(ana, 'madre')), 2.4 * H);
+  assert.equal(lenOf((await ana.post('/trip', { to: 'zeta' })).alliance.jump), 3 * DAY);   // las demás, no
+  // y se suman a las que recorra la alianza
+  later(3 * DAY); await go(ana, 'madre');
+  assert.deepEqual((await ana.get()).alliance.routes.sort(), ['umbral', 'zeta']);
+  // sin rutas, o con algo que no es una lista: ninguna
+  for (const routes of [undefined, 'umbral', { umbral: 1 }]) {
+    const p = player('P' + routes);
+    assert.deepEqual((await p.post('', { name: 'Otra alianza', routes })).alliance.routes, []);
+  }
+});
+
+test('rutas conocidas: sin la migración 0015, fundar con rutas funciona y no las guarda', async () => {
+  ({ player, allianceOf, env } = server({ TRAVEL_ON: '1' }, ['0015']));
+  const ana = player('Ana');
+  const r = await ana.post('', { name: 'Los Valientes', routes: ['umbral'] });
+  assert.equal(r.alliance.name, 'Los Valientes');
+  assert.equal(lenOf(await go(ana, 'umbral')), DAY);
+});

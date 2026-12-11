@@ -490,12 +490,12 @@ function followAlliance(){
   const a=ally.data&&ally.data.alliance;
   if(!a){ if(leftAlliance()){ save(); render(); toast(CHAPTER_TOAST.gone); } return; }
   const me=a.members.find(m=>m.id===cloud.user.id); if(!me) return;
-  const had=state.ship.trip, hadCh=state.ship.chapter;
+  const had=state.ship.trip, hadCh=state.ship.chapter, hadR=state.ship.routes;
   const jumped=followJump(a.jump,me.joinedAt);
   if(jumped) checkContractEnd();   // con la app cerrada puede que ya hayáis llegado
   const ev=followChapter(a,cloud.user.id);
   if(jumped||ev){ save(); render(); }
-  else if(state.ship.trip!==had||state.ship.chapter!==hadCh) save();
+  else if(state.ship.trip!==had||state.ship.chapter!==hadCh||state.ship.routes!==hadR) save();
   if(jumped) toast('La alianza zarpa '+sysPrep(sysOf(a.jump.to),'a'));
   if(CHAPTER_TOAST[ev]) toast(CHAPTER_TOAST[ev],ev==='done'?'win':undefined);
 }
@@ -704,6 +704,6 @@ export function init(){
     if(name.length<3){ toast(ERR.bad_name); return; }
     // Nace donde estás (o adonde vas, si estás saltando).
     const c=state.ship.contract;
-    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story,endings:state.ship.endings},'Alianza fundada ✓');
+    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story,endings:state.ship.endings,routes:state.ship.routes},'Alianza fundada ✓');
   });
 }

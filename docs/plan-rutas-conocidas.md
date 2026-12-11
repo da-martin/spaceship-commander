@@ -204,7 +204,7 @@ Aplicar la migración `0015_known_routes.sql` (`npm run db:remote`). Gracias a `
 
 1. **Textos.** `known.go` y `known.arrive` en cada ficha y en los finales de Aquerón, con su test. Solo contenido: no cambia nada en el juego. Hecha.
 2. **Rutas conocidas.** Migración, servidor, cliente, experiencia, tope del mercado por sistema, interfaz, novedad y tests. Hecha. Además, las invitaciones traen las rutas de su alianza (`invites[].routes`), para que el aviso de «Unirme y zarpar» diga lo que durará el salto.
-3. **Fundar con tus rutas.** `state.ship.routes`, `alliances.routes` y `create()`.
+3. **Fundar con tus rutas.** `state.ship.routes`, `alliances.routes` y `create()`. Hecha. La partida copia las rutas de cada foto y las guarda; una foto sin rutas (servidor sin la migración 0015) no borra las que tenías. Sin la migración, fundar con rutas funciona y no las guarda.
 
 ## Decidido
 
