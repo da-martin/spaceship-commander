@@ -14,7 +14,7 @@ import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
-import { buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
+import { buyLeft, buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, buildMod, buyMat, chooseBeat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
@@ -784,7 +784,7 @@ export function renderShip(){
   paintMarketRange();
   for(const k of MATS){
     if(!onSale(k)){ mk.appendChild(offSale(k,w)); continue; }
-    const r=RES[k], p0=priceOf(k), p=buyPrice(k), py=priceOf(k,y), sp=sellOf(k);
+    const r=RES[k], p0=priceOf(k), p=buyPrice(k), py=priceOf(k,y), sp=sellOf(k), left=buyLeft(k), can=(n)=>left>=n&&w.mc>=p*n;
     const h=priceHistory(k,mRange+1), st=priceStats(h), [tagTxt,tagCls]=PRICE_TAG[st.tag];
     const el=document.createElement('div');
     el.className='rounded-xl border border-slate-700 bg-slate-900/70 p-3';
@@ -794,15 +794,15 @@ export function renderShip(){
         <span class="mono text-[11px] text-slate-400 ml-auto">tienes ${w[k]}</span>
       </div>
       <div class="flex items-baseline gap-1.5 mt-1.5"><span class="text-xl font-bold">${p} ¢</span>${p<p0?`<span class="mono text-xs text-slate-400 line-through">${p0} ¢</span>`:''}<span class="mono text-xs ${p0>py?'text-red-300':p0<py?'text-emerald-300':'text-slate-400'}">${p0>py?'▲':p0<py?'▼':'='}</span><span class="mono text-[11px] ml-auto px-1.5 py-0.5 rounded-full ${tagCls}">${tagTxt}</span></div>
-      <div class="mono text-[11px] text-slate-400">ayer ${py} ¢ · venta ${sp} ¢</div>
+      <div class="mono text-[11px] text-slate-400">ayer ${py} ¢ · venta ${sp} ¢ · <span class="${left?'':'text-amber-300'}">${left?`quedan ${left} hoy`:'agotado hoy'}</span></div>
       <figure class="mt-2.5 rounded-lg border border-slate-800 bg-[#0a0f1a] px-2 pt-2 pb-1.5" role="img" aria-label="${r.name}: ${p0} ¢ hoy; en los últimos ${mRange} días, entre ${st.min} y ${st.max} ¢, media ${st.avg} ¢">
         ${sparkline(h,r.hex)}
         <figcaption class="mono text-[11px] text-slate-400 flex justify-between mt-1" aria-hidden="true"><span>hace ${mRange} días</span><span>hoy</span></figcaption>
       </figure>
       <div class="mono text-[11px] text-slate-300 flex justify-between mt-1.5"><span>mín ${st.min} ¢</span><span>media ${st.avg} ¢</span><span>máx ${st.max} ¢</span></div>
       <div class="grid grid-cols-3 gap-1.5 mt-2">
-        <button data-act="b1" class="${btnCls(w.mc>=p)} px-1" ${w.mc>=p?'':'disabled'}>+1</button>
-        <button data-act="b5" class="${btnCls(w.mc>=p*5)} px-1" ${w.mc>=p*5?'':'disabled'}>+5</button>
+        <button data-act="b1" class="${btnCls(can(1))} px-1" ${can(1)?'':'disabled'}>+1</button>
+        <button data-act="b5" class="${btnCls(can(5))} px-1" ${can(5)?'':'disabled'}>+5</button>
         <button data-act="s1" class="px-1 py-2 rounded-lg text-sm font-semibold ${w[k]>=1?'bg-slate-800 border border-slate-600 hover:border-amber-500':'bg-slate-800 text-slate-400 cursor-not-allowed'}" ${w[k]>=1?'':'disabled'}>Vender</button>
       </div>`;
     el.querySelector('[data-act="b1"]').onclick=()=>buyMat(k,1);

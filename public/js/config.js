@@ -300,6 +300,9 @@ export const payRound = (v,ef) => ef<1 ? Math.floor(v+1e-9) : Math.round(v);
 // Lo que se paga al vender material en el Mercado, sobre el precio del día. Era 0,6:
 // con la barra de material, lo difícil y lo épico dan más material (docs/plan-tramos-material.md).
 export const SELL_RATE = 0.5;
+// Tope de compra: unidades de cada material por sistema y día (vender no tiene tope).
+// Sin él, comprar en un sistema y vender en otro daba dinero sin fin (docs/plan-urgentes.md).
+export const MARKET_BUY_DAY = 10;
 export const TIER_PTS = 10, TIER_STEP = 0.2, TIER_MIN = 0.2, MARKED_DAYS = 7;
 
 /* ---------- libro de cuentas: ¢ que entran y salen cada día (state.ship.books) ---------- */
@@ -561,6 +564,11 @@ export const UPDATES = [
     'Su habilidad pasa a ser Recalcular rumbo: cambia el tramo en curso por cualquier otro tipo, aunque no saliera en las cartas. Por ejemplo, a Parada técnica si el próximo impacto te va a pillar con la nave dañada. Se recarga con tu avance, como Ingeniería o Pilotaje.',
     'En los capítulos de historia no hay tramos, así que no hay habilidad de Navegación.',
     'Los navegantes también acortan los saltos: cada nave que zarpa con la alianza resta un 2, 3, 4 o 5 % al salto de todos, según su mejor navegante, hasta un 15 %. Por ejemplo, un salto a Zeta (3 días) con un Élite y un Veterano llega 5,8 h antes. Si saltas por tu cuenta, cuenta solo el tuyo.',
+  ]},
+  {id:'market-cap-2026-12', kind:'market', title:'Cambio en el mercado: compras por día', lines:[
+    'En cada sistema puedes comprar como mucho 10 unidades de cada material al día. Cada tarjeta del mercado dice cuántas quedan hoy.',
+    'Vender sigue sin tope.',
+    'Antes, comprar barato en un sistema y vender caro en otro daba dinero sin fin, y crecía con todo lo que tuvieras.',
   ]},
   {id:'reactor-rush-2026-12', kind:'settings', title:'Cambio en el reactor: Contra reloj', lines:[
     'Con Contra reloj (y Puerto en llamas, El reactor cuenta los minutos, Antes del polvo y Antes de que calle), lo que liberas del reactor cuenta según el día en que lo marcaste, no el día en que lo liberas.',

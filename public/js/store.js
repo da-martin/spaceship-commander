@@ -171,6 +171,8 @@ export function normShip(s){
     fill:normFill(s?.fill),
     // lo marcado y aún sin liberar (core/reactor.js)
     reactor:normReactor(s?.reactor),
+    // lo comprado hoy en el mercado de este sistema (core/shipyard.js); en las partidas de antes, nada
+    market:normMarket(s?.market),
     lastTick:typeof s?.lastTick==='string'?s.lastTick:null,
     rot:clampInt(s?.rot,0,1e9,0),
     crew:(Array.isArray(s?.crew)?s.crew:[]).filter(m=>m&&ROLES[m.role]&&typeof m.name==='string'&&typeof m.until==='string')
@@ -328,6 +330,12 @@ export function normReactor(a){
     return {id:e.id,ref:e.ref,kind:e.kind,key:e.key,at:Number.isFinite(+e.at)&&+e.at>0?+e.at:Date.now(),ef,v,
       diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
   }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
+}
+// Compras del mercado: el día, el sistema y cuántas unidades de cada material.
+export function normMarket(m){
+  if(!m||!DAY_RE.test(m.day)||!Object.hasOwn(SYSTEMS,m.sys??'')) return null;
+  const bought={}; for(const k of Object.keys(RES)){ const n=clampInt(m.bought?.[k],0,1e6,0); if(n&&k!=='mc') bought[k]=n; }
+  return {day:m.day,sys:m.sys,bought};
 }
 // Barra de cada material: [0, 1) con dos decimales.
 export function normFill(x){
