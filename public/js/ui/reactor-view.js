@@ -1,7 +1,7 @@
 /* Tarjeta del reactor en la pestaña Nave (docs/plan-reactor.md): el nombre del
  * reactor del casco, su estado, «Liberar todo» y la lista de lo pendiente. */
 import { AREA_DOT, EFFORT_NAME, hasQuota, HULLS } from '../config.js';
-import { entryEf, entryPts, reactorOn, reactorPts, reactorState } from '../core/reactor.js';
+import { entryNote, entryPts, reactorOn, reactorPts, reactorState } from '../core/reactor.js';
 import { areaName, state } from '../store.js';
 import { releaseReactor, releaseReactorAll } from './actions.js';
 import { addDays, escapeHtml, fmtDate, todayStr } from '../util.js';
@@ -14,13 +14,13 @@ const dayTxt=(k,t)=>k===t?'hoy':k===addDays(t,-1)?'ayer':fmtDate(k);
 export const reactorName=()=>HULLS[state.ship.hull]?.reactor||'Reactor';
 
 function row(e,t){
-  const pts=entryPts(e), ef=entryEf(e), area=e.areas[0];
+  const pts=entryPts(e), note=entryNote(e), area=e.areas[0];
   const meta=[dayTxt(e.key,t),KIND_TXT[e.kind]+(e.kind==='free'?` ×${e.n}`:''),EFFORT_NAME[e.diff],
     ...e.areas.map(a=>`<span style="color:${AREA_DOT[a]}">${escapeHtml(areaName(a))}</span>`)].filter(Boolean).join(' · ');
   return `<div class="rx-row">
     <span class="w-2 h-2 rounded-full shrink-0" style="background:${area?AREA_DOT[area]:'#475569'}" aria-hidden="true"></span>
     <div class="flex-1 min-w-0"><div class="text-sm text-slate-100 truncate">${escapeHtml(e.title||'Sin título')}</div><div class="mono text-[11px] text-slate-400 truncate">${meta}</div></div>
-    <div class="text-right shrink-0"><div class="mono text-sm text-cyan-200">${ptsTxt(pts)}</div>${pts<ef-1e-9?`<div class="mono text-[11px] text-amber-300">de ${num(ef)} · al ${Math.round(pts/ef*100)} %</div>`:''}</div>
+    <div class="text-right shrink-0"><div class="mono text-sm text-cyan-200">${ptsTxt(pts)}</div>${note?`<div class="mono text-[11px] text-amber-300">${note}</div>`:''}</div>
     <button type="button" class="rx-btn" data-rx="${escapeHtml(e.id)}" aria-label="Liberar ${escapeHtml(e.title||'')}">Liberar</button>
   </div>`;
 }

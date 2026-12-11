@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { REACTOR_DAYS, REACTOR_MAX, HULLS } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, gainText } from '../public/js/core/rewards.js';
-import { releaseEntry, releaseAll, expireReactor, reactorBadge, reactorPts, reactorState } from '../public/js/core/reactor.js';
+import { releaseEntry, releaseAll, expireReactor, entryNote, reactorBadge, reactorPts, reactorState } from '../public/js/core/reactor.js';
 import { markedOn } from '../public/js/core/tiers.js';
 import { decayDay } from '../public/js/core/day.js';
 import { on } from '../public/js/core/events.js';
@@ -256,6 +256,13 @@ test('contador del botón de Spaceship: se puede apagar en Ajustes', () => {
   assert.equal(reactorBadge(), 0);
   s.settings.reactorCount = true; s.settings.reactor = false;
   assert.equal(reactorBadge(), 0);
+});
+
+test('fila del reactor: lo que valía sin rebajar, sin porcentaje', () => {
+  const s = withReactor();
+  for (let i = 0; i < 11; i++) { const x = task('t' + i); s.tasks.push(x); grantTask(x); }
+  assert.equal(entryNote(s.ship.reactor[0]), '');          // al 100 %: nada debajo
+  assert.equal(entryNote(s.ship.reactor.at(-1)), 'de 1');  // rebajada por el tramo, sin «al 80 %»
 });
 
 test('cada casco tiene su reactor', () => {
