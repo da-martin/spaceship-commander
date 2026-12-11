@@ -152,7 +152,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 
 ### Capítulos jugables
 
-> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. De momento, los del Umbral, los de Canopo y los de Zeta Reticuli. El servidor no cambia: cada uno sigue enviando su total de puntos.
+> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. De momento, los del Umbral, Canopo, Zeta Reticuli y Betelgeuse. El servidor no cambia: cada uno sigue enviando su total de puntos.
 
 **La regla de historia.** Cada capítulo lleva en su ficha `traits: ['clave']`, una regla fija y la misma para todos los que van. Son rasgos de `TRAITS` con `kind: 'story'`: nunca salen al azar en el tablón y Moral alta no las anula. Casi todas hacen lo mismo que un rasgo que ya existe (`as`), con su propio nombre (`traitKey`, `traitIs` en `core/missions.js`). `chapterContract()` la copia al contrato y la cuenta en la bitácora al salir. Se ve al proponer el capítulo, al votarlo, en curso y en el panel de la misión, en violeta.
 
@@ -190,13 +190,28 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 
 Zeta Reticuli no trae rasgos nuevos: sus reglas reparten los que ya había, y es la primera historia que usa la Tormenta iónica. Con Tormentas de Brumal, la caída resta de tu avance (lo que envías) y el aviso dice el nombre de la regla (`negText()` en `core/rewards.js`).
 
+| Cap. de Betelgeuse | Regla | Efecto | Hace lo de |
+|---|---|---|---|
+| 1. Un carguero sin transpondedor | Sin perder el rastro | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 2. Abordaje en órbita | Abordaje sin atajos | Lo Micro y lo Fácil cuenta ×0,5 | Blindado |
+| 3. La estación del fabricante | Protocolo de inspección | Las tareas cuentan ×1,5 y los hábitos ×0,5 | Ruta de encargos |
+| 4. El mercado de la nube | La canción de cada noche | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
+| 5. La llamarada | La llamarada | Cada impacto hace un 50 % más de daño | Impactos duros |
+| 6. El caso cerrado | Lo que queda en Trigal | +1 material a la recompensa cada 15 puntos de tu avance | Veta rica |
+| 7. Archivos borrados | Baliza a baliza | Los hábitos cuentan ×1,5 y las tareas ×0,5 | Ruta de hábitos |
+| 8. La colonia bajo el polvo | Antes del polvo | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |
+| 9. Lo que nadie debía saber (final) | Patrullas de Aldane + El resplandor | Los impactos fuertes salen la mitad de las veces · tras bloquear, el escudo deja pasar 6 impactos en vez de 3 | Artillería pesada + Escudos restringidos |
+| 10. La lista | Un fotograma cada vez | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
+
+Betelgeuse tampoco trae rasgos nuevos, y es la primera historia con la Veta rica (Lo que queda en Trigal): en grupo cuenta tu avance, no la barra de todos.
+
 Canopo trajo cinco rasgos nuevos, que también salen al azar en el tablón (docs/plan-misiones.md, fase C): Contra reloj y Ruta diaria (neutros), Veta rica (favorable), Escudos restringidos e Impactos duros (adversos). En Canopo van como reglas de historia: Moral alta no los anula. En Contra reloj, el primer día de un capítulo es el de la salida, igual para todos.
 
 En grupo, el Regenerativo (y El hielo se cierra) resta el 10 % de lo que pide a cada uno, no de la cuota de todos, y lo pierde tu avance, que es lo que envías.
 
 **Las señales.** Cada capítulo lleva en su ficha `events: [{at, title, text, opts}]`, eventos escritos para su relato, con el formato de los de los puntos de ruta (`route-events.js`): opciones con rol, de suerte o para todos, y los mismos efectos. Viven en `core/beats.js`.
 
-- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios), también en Canopo y en Zeta Reticuli. Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
+- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios), también en Canopo, Zeta Reticuli y Betelgeuse. Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
 - **Cada uno elige para su nave.** La elección y sus efectos son solo tuyos; nadie vota.
 - **Sin tramos:** lo que acorta (`dist` negativo) suma a tu avance y lo que alarga (`dist` positivo) lo resta, nunca por debajo de cero. Tu avance es lo que aportas a la barra.
 - **Una a la vez:** si se cruzan dos de golpe, la segunda espera a que contestes la primera. La que queda sin respuesta al terminar el capítulo se pierde, y lo dice la bitácora. La que tocaría justo al terminar ya no llega.

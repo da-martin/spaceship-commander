@@ -2,11 +2,11 @@
 // capítulo y sus señales, que llegan por la barra de la alianza.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { MISSION_BY_ID, ROLES, TRAIT_ROLL, TRAITS } from '../public/js/config.js';
+import { HEAVY_P_ART, MISSION_BY_ID, ROLES, TRAIT_ROLL, TRAITS } from '../public/js/config.js';
 import { badTraits } from '../public/js/core/abilities.js';
 import { beatOpts, checkBeats, pendingBeat, resolveBeat } from '../public/js/core/beats.js';
 import { followChapter, pointsToSend } from '../public/js/core/chapters.js';
-import { hitOf, missionNight, rollTraits, shieldGap, traitMult } from '../public/js/core/missions.js';
+import { heavyP, hitOf, missionNight, rollTraits, shieldGap, traitMult } from '../public/js/core/missions.js';
 import { negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { strikeCount } from '../public/js/core/strikes.js';
@@ -34,14 +34,14 @@ const member = (role) => ({ id: role, name: 'Ana ' + role, role, lv: 1, xp: 0, w
 const rnd = (v) => Math.random.mock.mockImplementation(() => v);
 
 // Los sistemas cuyos capítulos ya tienen reglas y señales.
-const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo, SYSTEMS.zeta];
+const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo, SYSTEMS.zeta, SYSTEMS.betelgeuse];
 // Los finales con dos reglas a la vez.
-const TWO_RULES = ['canopo', 'zeta'];
+const TWO_RULES = ['canopo', 'zeta', 'betelgeuse'];
 const fin = (sys, ch) => ch.chapter === sys.finale;
 
-test('cada capítulo del Umbral, de Canopo y de Zeta Reticuli trae su regla de historia y sus señales, bien formadas', () => {
+test('cada capítulo del Umbral, Canopo, Zeta Reticuli y Betelgeuse trae su regla de historia y sus señales, bien formadas', () => {
   for (const sys of PLAYABLE) for (const ch of sys.story) {
-    // una regla, y dos en el final de Canopo y de Zeta Reticuli; nunca repetidas dentro del capítulo
+    // una regla, y dos en el final de Canopo, Zeta Reticuli y Betelgeuse; nunca repetidas dentro del capítulo
     assert.equal(ch.traits.length, TWO_RULES.includes(sys.id) && fin(sys, ch) ? 2 : 1, ch.id);
     assert.equal(new Set(ch.traits).size, ch.traits.length, ch.id);
     assert.ok(ch.traits.every((k) => TRAITS[k]?.kind === 'story'), ch.id);
@@ -288,4 +288,35 @@ test('Zeta Reticuli: Tormentas de Brumal resta las caídas de tu parte, lo dice 
   assert.match(negText(null, h.g['2026-11-14'].storm.at(-1)), /−2 a la misión por la regla «Tormentas de Brumal»/);
   untapNeg(h, '2026-11-14');
   assert.equal(c.progress, 10);
+});
+
+// Betelgeuse: la misma foto, en su sistema.
+const betel = () => { const s = ready(); s.ship.system = 'betelgeuse'; return s; };
+const bsnap = (o = {}) => { const x = snap(o); x.mine.system = 'betelgeuse'; x.story = o.story || {}; return x; };
+
+test('Betelgeuse: el final sale con sus dos reglas, Patrullas de Aldane y El resplandor', () => {
+  const s = betel(), n = SYSTEMS.betelgeuse.finale;
+  followChapter(bsnap({ n, quota: 180, story: { betelgeuse: n - 1 } }), 'me');
+  const c = s.ship.contract;
+  assert.deepEqual(c.traits, ['patrols', 'glare']);
+  assert.equal(heavyP(c), HEAVY_P_ART);
+  assert.equal(shieldGap(c), 6);
+  const lines = s.ship.log.at(-1).lines;
+  assert.ok(lines.some((l) => /^Regla del capítulo: Patrullas de Aldane\./.test(l)));
+  assert.ok(lines.some((l) => /^Regla del capítulo: El resplandor\./.test(l)));
+  assert.deepEqual(badTraits(c), []);
+});
+
+test('Betelgeuse: Lo que queda en Trigal da +1 material cada 15 puntos de tu avance, y deshacer no lo repite', () => {
+  const s = betel();
+  followChapter(bsnap({ n: 6, story: { betelgeuse: 5 } }), 'me');
+  const c = s.ship.contract;
+  assert.deepEqual(c.traits, ['salvage']);
+  const mats = () => Object.values(c.reward.mats).reduce((a, b) => a + b, 0), before = mats();
+  addEffort(14, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(mats(), before);
+  addEffort(2, '2026-11-14', {}, { kind: 'task', diff: 'normal' });   // 16: cruza 15
+  assert.equal(mats(), before + 1);
+  assert.equal(c.vein, 1);
+  assert.match(s.ship.log.at(-1).title, /^Lo que queda en Trigal: \+1 /);
 });
