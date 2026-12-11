@@ -9,7 +9,7 @@ import { disablePush, enablePush, onPush, push, PUSH_RESULT } from '../sync/push
 import { escapeHtml } from '../util.js';
 import { render } from './commander.js';
 import { paintBooksTab, renderBooks } from './books-view.js';
-import { paintVRTab, setMode, uiMode } from './mode.js';
+import { paintReactorCount, paintVRTab, setMode, uiMode } from './mode.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
 
@@ -24,6 +24,10 @@ export function paintSettings(){
   document.getElementById('setVR').setAttribute('aria-checked',String(state.settings.showVR));
   document.getElementById('setReactor').setAttribute('aria-checked',String(state.settings.reactor));
   paintReactorWarn();
+  // El contador solo tiene sentido con el reactor encendido.
+  const cRow=document.getElementById('reactorCountRow');
+  cRow.classList.toggle('hidden',!state.settings.reactor); cRow.classList.toggle('flex',!!state.settings.reactor);
+  document.getElementById('setReactorCount').setAttribute('aria-checked',String(state.settings.reactorCount));
   document.getElementById('setBooks').setAttribute('aria-checked',String(state.settings.showLedger));
   document.getElementById('setAreasSub').textContent=AREAS.map(areaName).join(' · ');
   paintPush();
@@ -119,6 +123,7 @@ export function init(){
   onPush(()=>{ if(!document.getElementById('settingsModal').classList.contains('hidden')) paintPush(); });
   document.getElementById('setAllyEvents').onclick=()=>{ state.settings.allyEvents=!state.settings.allyEvents; save(); paintSettings(); };
   document.getElementById('setReactor').onclick=toggleReactor;
+  document.getElementById('setReactorCount').onclick=()=>{ state.settings.reactorCount=!state.settings.reactorCount; save(); paintSettings(); paintReactorCount(); };
   // VR Training: al apagarlo desaparece la pestaña; lo jugado se queda guardado.
   document.getElementById('setVR').onclick=()=>{
     state.settings.showVR=!state.settings.showVR; save(); paintSettings(); paintVRTab();

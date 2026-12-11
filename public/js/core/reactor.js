@@ -14,6 +14,8 @@ import { addDays, efRound, plural, todayStr, uid } from '../util.js';
 const r2=(v)=>Math.round(v*100)/100;
 const list=()=>state.ship.reactor||(state.ship.reactor=[]);
 export const reactorOn=()=>!!state.settings?.reactor;
+// El número del botón de Spaceship: 0 (oculto) con el reactor o el contador apagados.
+export const reactorBadge=()=>reactorOn()&&state.settings.reactorCount!==false?list().length:0;
 // Lo que vale una entrada: la suma de sus toques en un hábito libre.
 export const entryPts=(e)=>Array.isArray(e.v)?r2(e.v.reduce((a,b)=>a+b,0)):e.v;
 export const entryEf=(e)=>r2(e.ef*(e.n||1));

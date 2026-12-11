@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_MAX, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -267,7 +267,7 @@ export function startMode(saved, settings){ return !settings?.startCommander && 
 // se toca (salir de él pasa por su aviso) y una visita corta, tampoco.
 export const RESUME_MS = 60e3;
 export function resumeMode(mode, settings, awayMs){ return settings?.startCommander && awayMs>=RESUME_MS && START_VIEWS.includes(mode) && mode!=='focus' ? 'commander' : null; }
-export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,showVR:false,showLedger:false,startCommander:false,reactor:true}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
+export function normSettings(x){ const d={showStreaks:true,showEvents:true,showProjects:true,badgeEvents:false,allyEvents:true,showVR:false,showLedger:false,startCommander:false,reactor:true,reactorCount:true}; if(x) for(const k of Object.keys(d)) if(typeof x[k]===typeof d[k]) d[k]=x[k]; return d; }
 // Nombres propios de las áreas: la clave interna (Spirit…) no cambia nunca; vacío = el de siempre.
 export const AREA_NAME_MAX = 24;
 export function normAreaNames(x){ const d={}; for(const a of AREAS){ const v=typeof x?.[a]==='string'?x[a].trim().slice(0,AREA_NAME_MAX):''; if(v&&v!==a) d[a]=v; } return d; }
@@ -316,7 +316,8 @@ export function normMarked(x){
   const o={}; if(x&&typeof x==='object') for(const [d,v] of Object.entries(x)) if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+v)&&+v>0) o[d]=r2(+v);
   return o;
 }
-// Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_MAX.
+// Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_KEEP.
+// No se recorta a REACTOR_MAX: lo que pasa de ahí se libera (y se paga) en el cambio de día.
 // En un hábito libre, `v` es la lista de lo que vale cada toque y `n` cuántos son.
 const REACTOR_KINDS=['task','acc','habit','free'];
 export function normReactor(a){
@@ -326,7 +327,7 @@ export function normReactor(a){
     const v=free?(Array.isArray(e.v)?e.v:[]).map(num).filter(x=>x!=null):(num(e.v)??ef);
     return {id:e.id,ref:e.ref,kind:e.kind,key:e.key,at:Number.isFinite(+e.at)&&+e.at>0?+e.at:Date.now(),ef,v,
       diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
-  }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_MAX);
+  }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
 }
 // Barra de cada material: [0, 1) con dos decimales.
 export function normFill(x){
