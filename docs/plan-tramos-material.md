@@ -115,7 +115,7 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 
 ## Interfaz
 
-- **Commander**, junto al progreso de «Hoy»: «12 pts hoy · lo siguiente cuenta al 80 %». Por debajo de 10 puntos, solo «6 pts hoy». Se muestra cuando la nave está desbloqueada, como el resto del juego.
+- **Commander**, junto al progreso de «Hoy»: solo los puntos del día, «12 pts hoy», sin tramos ni porcentajes, para no mezclar el juego con la productividad (`todayPtsText()` en `core/tiers.js`).
 - **Toast al marcar:** el valor rebajado cuando no es el 100 %, y el material si sale.
   - «+5 ¢ · +1 ◈ Ecos» (como ahora, si se completa un material).
   - «+4 ¢ · 0,8 pts al 80 % · Ecos 0,6/1» (si no se completa).
@@ -134,7 +134,7 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 | `core/rewards.js` | `grantTask`, `checkHabit` y `tapFree` calculan `v` con `valueOf` y pagan con `v` en lugar de `ef`. El material, con `fillMaterial` en lugar de `pickAreaRes`. `gainText` con el valor rebajado y la barra. Deshacer con `v`, `unmarkDay` y `unfillMaterial`. |
 | `core/ship.js` | `onComplete()` y `addEffort()` reciben `v`. Fuera el material extra de Prospección (pasa a `core/material.js`). |
 | `core/history.js` o `core/day.js` | Podar `cmd.marked` a 7 días. |
-| `ui/commander.js` | La línea de puntos y tramo junto a «Hoy». |
+| `ui/commander.js` | La línea de puntos junto a «Hoy». |
 | `ui/ship-view.js` | Las barras en el monedero y la línea de ayuda de la misión. |
 | `ui/crew-view.js` | Nada, si la descripción sale de `ROLES.prospector.desc`. |
 | `store.js` | `cmd.marked` y `ship.fill`. |
@@ -198,7 +198,4 @@ Este va antes del reactor porque los dos tocan cómo se paga lo marcado (`core/r
 3. **Material por barra de área**, con el valor rebajado.
 4. **Prospección llena más la barra**, sin azar.
 5. **El material se vende al 50 % del precio** (`SELL_RATE`, antes al 60 %), porque las tareas difíciles y épicas dan más material.
-
-## Por decidir
-
-- **La línea de «Hoy» en Commander:** si a quien no usa la nave le molesta, se puede mostrar solo a partir de 10 puntos.
+6. **La línea de «Hoy» en Commander solo dice los puntos del día.** Antes decía también «lo siguiente cuenta al 80 %»: se quitó para no mezclar el juego con la productividad.

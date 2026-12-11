@@ -1,7 +1,7 @@
 // Tramos de esfuerzo diario (docs/plan-tramos-material.md).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { tierOf, valueOf, markedOn, trimMarked } from '../public/js/core/tiers.js';
+import { tierOf, valueOf, markedOn, todayPtsText, trimMarked } from '../public/js/core/tiers.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, gainText } from '../public/js/core/rewards.js';
 import { pastIn } from '../public/js/core/books.js';
 import { on } from '../public/js/core/events.js';
@@ -25,6 +25,13 @@ test('tierOf: 100 % hasta 10 puntos y un 20 % menos cada 10, sin bajar del 20 %'
   assert.equal(tierOf(30), 0.4);
   assert.equal(tierOf(40), 0.2);
   assert.equal(tierOf(200), 0.2);
+});
+
+test('la línea de «Hoy» en Commander solo dice los puntos del día, sin porcentajes', () => {
+  assert.equal(todayPtsText(0), '');
+  assert.equal(todayPtsText(6), '6 pts hoy');
+  assert.equal(todayPtsText(12.5), '12,5 pts hoy');
+  assert.equal(todayPtsText(45), '45 pts hoy');
 });
 
 test('valueOf: lo que cruza un tramo se reparte entre los dos', () => {
