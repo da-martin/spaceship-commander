@@ -61,14 +61,14 @@ test('las reglas de historia nunca salen al azar en el tablón ni se pueden anul
   assert.deepEqual(badTraits({ traits: ['ice', 'tonnage', 'sima'] }), []);
 });
 
-test('al salir, el contrato trae la regla del capítulo y ninguna señal todavía; Cerca del horizonte, el doble de impactos', () => {
+test('al salir, el contrato trae la regla del capítulo y ninguna señal todavía; Cerca del horizonte, un 50 % más de impactos', () => {
   const s = ready();
   assert.equal(followChapter(snap(), 'me'), 'go');
   const c = s.ship.contract;
   assert.deepEqual(c.traits, ['horizon']);
   assert.equal(c.beats, 0);
   assert.equal(pendingBeat(), null);
-  assert.equal(strikeCount(c), 12);   // 6 de una persona, por dos
+  assert.equal(strikeCount(c), 9);   // 6 de una persona, un 50 % más
   assert.ok(s.ship.log.at(-1).lines.some((l) => /^Regla del capítulo: Cerca del horizonte\./.test(l)));
   // el capítulo 2, los impactos de siempre
   const t = ready();
@@ -194,7 +194,7 @@ test('la partida guarda las señales; lo inválido se descarta, y un capítulo d
   assert.equal(sh.contract.beats, 1);
   assert.equal(sh.contract.beat, 0);
   assert.deepEqual(sh.contract.traits, ['horizon']);
-  assert.equal(sh.contract.strikes, 12);
+  assert.equal(sh.contract.strikes, 9);
   sh = normShip(JSON.parse(JSON.stringify({ ...s.ship, contract: { ...s.ship.contract, beats: 5, beat: 3 } })));
   assert.equal(sh.contract.beats, undefined);
   assert.equal(sh.contract.beat, undefined);

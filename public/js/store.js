@@ -97,7 +97,7 @@ export function normShip(s){
     return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,SHIELD_GAP,0)},
       heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0),
       ...(Number.isInteger(struck)&&struck>=0&&struck<=99?{struck}:{}),
-      ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=18?{strikes}:{})};   // 18: el capítulo final Cerca del horizonte
+      ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=18?{strikes}:{})};   // hasta 18: margen para las reglas de historia que suben los impactos
   };
   // habilidades de la tripulación (fase E): recargas, las de 1 por misión gastadas, el Doble turno
   // y el rasgo anulado por Moral alta. Las recargas y Moral alta acaban al llegar tu avance

@@ -158,7 +158,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 
 | Cap. del Umbral | Regla | Efecto | Hace lo de |
 |---|---|---|---|
-| 1. El mundo de agua | Cerca del horizonte | Todo cuenta ×1,5, pero hay el doble de impactos (`HORIZON_MULT`, `HORIZON_STRIKES`) | propia |
+| 1. El mundo de agua | Cerca del horizonte | Todo cuenta ×1,5, pero hay un 50 % más de impactos: 9 en vez de 6 (`HORIZON_MULT`, `HORIZON_STRIKES`) | propia |
 | 2. El mundo helado | El hielo se cierra | Una noche sin avance, pierdes un 10 % de tu parte del capítulo | Regenerativo |
 | 3. Rozar el horizonte | Cada tonelada cuenta | Cada impacto sin bloquear quita 1 material de la recompensa | Saqueadores |
 | 4. Mensajes desde dentro | Escucha paciente | Hábitos ×1,5 y tareas ×0,5 | Ruta de hábitos |

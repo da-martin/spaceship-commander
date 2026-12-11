@@ -74,8 +74,8 @@ export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,
   c.crew=[];
   // Los impactos van por la barra compartida, pero se cuentan por la cuota de una persona: cada uno
   // recibe los mismos, seáis los que seáis (core/strikes.js, docs/plan-impactos-tramos.md).
-  // Cerca del horizonte, el doble.
-  if(c.shield) c.strikes=legCount(pts)*(hasTrait(c,'horizon')?HORIZON_STRIKES:1);
+  // Cerca del horizonte, un 50 % más (9 en vez de 6).
+  if(c.shield) c.strikes=Math.round(legCount(pts)*(hasTrait(c,'horizon')?HORIZON_STRIKES:1));
   // sus señales (core/beats.js): ninguna ha llegado todavía
   if(ch.events?.length) c.beats=0;
   return c;
