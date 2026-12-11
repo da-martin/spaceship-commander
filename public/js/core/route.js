@@ -68,6 +68,15 @@ function legDone(c,l,i){
   logShip({kind:'mission',tone:'info',title:`Tramo ${i+1} de ${n} completado`,lines:[...lines,...(i+1<n?['Elige el siguiente tramo en el panel de la misión.']:[])]});
 }
 
+// El último tramo no acaba en un punto de ruta, así que checkLegs no lo completa: lo completa
+// finishIfDone (core/ship.js) al cumplir la misión, antes de cobrar, para que su material entre en
+// la recompensa y su reparación llegue antes del informe. Solo al completarla, no al cancelarla.
+export function finishLeg(c){
+  const r=c?.route, i=r?r.legs.length-1:-1, l=r?.legs[i];
+  if(!l||l.done||r.at!==i) return;
+  l.done=true; legDone(c,l,i);
+}
+
 // Después de sumar a la misión: marca los tramos terminados y prepara las cartas del
 // punto de ruta, y después hace llegar los impactos de la amenaza que toquen (core/strikes.js),
 // también en las misiones sin ruta. Si se termina un tramo sin elegir, cuenta como Directo. Si se termina con

@@ -110,7 +110,7 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 
 ## Fases
 
-1. **El último tramo** da lo suyo. Es un error de ahora y se puede publicar solo.
+1. **El último tramo** da lo suyo. Es un error de ahora y se puede publicar solo. Hecha: `finishLeg()` en core/route.js, llamada desde `finishIfDone()`, y sus pruebas en test/route.test.js.
 2. **La pasiva y Recalcular rumbo**, juntas y con la novedad. Juntas para que nadie vea solo que el navegante ha dejado de dar ¢.
 3. **Los saltos** (se planifica aparte): Navegación acorta el salto. El salto es de toda la alianza y su llegada la fija el servidor (`arrives_at`), así que habría que decidir de quién cuenta el navegante (por ejemplo, el mejor de los que viajan) y tocar el Worker.
 

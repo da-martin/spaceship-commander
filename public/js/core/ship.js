@@ -6,7 +6,7 @@ import { emit } from './events.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { finishContract, logBoardNews, missionStory, traitMult } from './missions.js';
-import { checkLegs } from './route.js';
+import { checkLegs, finishLeg } from './route.js';
 import { checkBeats } from './beats.js';
 import { SPEC_PCT } from './hulls.js';
 import { hullPrep } from './refit.js';
@@ -100,6 +100,7 @@ export function finishIfDone(day=todayStr()){
   if(!hasQuota(c)||c.group||!(c.quota>0)||c.progress<c.quota) return false;
   // cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
   const when=day===todayStr()?Date.now():dayParse(day).getTime();
+  finishLeg(c);   // el último tramo da lo suyo (material, reparación) antes de cobrar
   const p=finishContract(1); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
   if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when}); }
