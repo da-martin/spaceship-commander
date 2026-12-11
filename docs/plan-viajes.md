@@ -152,7 +152,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 
 ### Capítulos jugables
 
-> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. De momento, los del Umbral, Canopo, Zeta Reticuli y Betelgeuse. El servidor no cambia: cada uno sigue enviando su total de puntos.
+> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. Desde diciembre de 2026, todos: Umbral, Canopo, Zeta Reticuli, Betelgeuse y Aquerón. El servidor no cambia: cada uno sigue enviando su total de puntos.
 
 **La regla de historia.** Cada capítulo lleva en su ficha `traits: ['clave']`, una regla fija y la misma para todos los que van. Son rasgos de `TRAITS` con `kind: 'story'`: nunca salen al azar en el tablón y Moral alta no las anula. Casi todas hacen lo mismo que un rasgo que ya existe (`as`), con su propio nombre (`traitKey`, `traitIs` en `core/missions.js`). `chapterContract()` la copia al contrato y la cuenta en la bitácora al salir. Se ve al proponer el capítulo, al votarlo, en curso y en el panel de la misión, en violeta.
 
@@ -205,13 +205,27 @@ Zeta Reticuli no trae rasgos nuevos: sus reglas reparten los que ya había, y es
 
 Betelgeuse tampoco trae rasgos nuevos, y es la primera historia con la Veta rica (Lo que queda en Trigal): en grupo cuenta tu avance, no la barra de todos.
 
+| Cap. de Aquerón | Regla | Efecto | Hace lo de |
+|---|---|---|---|
+| 1. La otra orilla | Una baliza cada día | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
+| 2. Las naves quietas | Casco a casco | Lo Micro y lo Fácil cuenta ×0,5 | Blindado |
+| 3. La voz | Turnos en la radio | Los hábitos cuentan ×1,5 y las tareas ×0,5 | Ruta de hábitos |
+| 4. El óbolo | Guardias día y noche | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 5. Lo que falta | Horas que faltan | Cada caída de un hábito negativo resta sus puntos a tu parte | Tormenta iónica |
+| 6. El Barquero | Polvo espeso | Cada impacto hace un 50 % más de daño | Impactos duros |
+| 7. Una voz conocida | Antes de que calle | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |
+| 8. Sellar la orilla (final) | La voz aprendida + Hasta la última moneda | Los impactos fuertes salen la mitad de las veces · tras bloquear, el escudo deja pasar 6 impactos en vez de 3 | Artillería pesada + Escudos restringidos |
+| 8. Abrir el paso (final) | Hacia la otra orilla + Vuestros nombres | Lo mismo | Artillería pesada + Escudos restringidos |
+
+El final de Aquerón es una carrera entre las dos versiones (docs/plan-aqueron.md), así que las dos juegan igual: las mismas reglas con otro nombre, y señales con las mismas opciones (rol, efectos y suerte), cada una con su texto. Las reglas no cambian lo que cuenta cada punto, solo los impactos, que allí pesan más porque no hay muelles. Un test compara las dos. Al proponer y al elegir el final se ve la regla de cada versión.
+
 Canopo trajo cinco rasgos nuevos, que también salen al azar en el tablón (docs/plan-misiones.md, fase C): Contra reloj y Ruta diaria (neutros), Veta rica (favorable), Escudos restringidos e Impactos duros (adversos). En Canopo van como reglas de historia: Moral alta no los anula. En Contra reloj, el primer día de un capítulo es el de la salida, igual para todos.
 
 En grupo, el Regenerativo (y El hielo se cierra) resta el 10 % de lo que pide a cada uno, no de la cuota de todos, y lo pierde tu avance, que es lo que envías.
 
 **Las señales.** Cada capítulo lleva en su ficha `events: [{at, title, text, opts}]`, eventos escritos para su relato, con el formato de los de los puntos de ruta (`route-events.js`): opciones con rol, de suerte o para todos, y los mismos efectos. Viven en `core/beats.js`.
 
-- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios), también en Canopo, Zeta Reticuli y Betelgeuse. Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
+- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios), también en Canopo, Zeta Reticuli, Betelgeuse y en cada versión del final de Aquerón. Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
 - **Cada uno elige para su nave.** La elección y sus efectos son solo tuyos; nadie vota.
 - **Sin tramos:** lo que acorta (`dist` negativo) suma a tu avance y lo que alarga (`dist` positivo) lo resta, nunca por debajo de cero. Tu avance es lo que aportas a la barra.
 - **Una a la vez:** si se cruzan dos de golpe, la segunda espera a que contestes la primera. La que queda sin respuesta al terminar el capítulo se pierde, y lo dice la bitácora. La que tocaría justo al terminar ya no llega.

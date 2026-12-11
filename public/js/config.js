@@ -194,6 +194,18 @@ export const TRAITS = {
   patrols:  {name:'Patrullas de Aldane',    kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
   glare:    {name:'El resplandor',          kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   frames:   {name:'Un fotograma cada vez',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
+  // Aquerón. Las dos versiones del final traen las mismas reglas con otro nombre: es una carrera.
+  breadcrumbs:{name:'Una baliza cada día',  kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
+  hulls:    {name:'Casco a casco',          kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
+  radio:    {name:'Turnos en la radio',     kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
+  obolus:   {name:'Guardias día y noche',   kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  hours:    {name:'Horas que faltan',       kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
+  thickdust:{name:'Polvo espeso',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
+  beckon:   {name:'Antes de que calle',     kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  mimicry:  {name:'La voz aprendida',       kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  lastcoin: {name:'Hasta la última moneda', kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
+  farshore: {name:'Hacia la otra orilla',   kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  names:    {name:'Vuestros nombres',       kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
 };
 // Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
 export const HORIZON_MULT = 1.5, HORIZON_STRIKES = 1.5;
@@ -532,6 +544,11 @@ export const UPDATES = [
   {id:'betelgeuse-play-2026-12', kind:'travel', title:'Novedad: capítulos de Betelgeuse con reglas y señales', lines:[
     'Los diez capítulos de Betelgeuse traen ahora su regla y sus señales. Por ejemplo, Lo que queda en Trigal: +1 material a la recompensa cada 15 puntos de tu avance.',
     'El final, Lo que nadie debía saber, trae dos reglas a la vez: Patrullas de Aldane (los impactos fuertes salen la mitad de las veces) y El resplandor (tras bloquear, el escudo deja pasar 6 impactos en vez de 3).',
+    'Los capítulos que ya estaban en marcha siguen como estaban.',
+  ]},
+  {id:'aqueron-play-2026-12', kind:'travel', title:'Novedad: capítulos de Aquerón con reglas y señales', lines:[
+    'Los capítulos de Aquerón traen ahora su regla y sus señales, como los de los demás sistemas. Por ejemplo, Horas que faltan: cada caída de un hábito negativo resta sus puntos a tu parte del capítulo.',
+    'Las dos versiones del final traen dos reglas cada una, con otro nombre pero el mismo efecto, para que la carrera sea justa: los impactos fuertes salen la mitad de las veces y, tras bloquear, el escudo deja pasar 6 impactos en vez de 3. Allí no hay muelles: lo que se rompe, se queda roto hasta volver.',
     'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
 ];

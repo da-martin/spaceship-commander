@@ -34,14 +34,16 @@ const member = (role) => ({ id: role, name: 'Ana ' + role, role, lv: 1, xp: 0, w
 const rnd = (v) => Math.random.mock.mockImplementation(() => v);
 
 // Los sistemas cuyos capítulos ya tienen reglas y señales.
-const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo, SYSTEMS.zeta, SYSTEMS.betelgeuse];
+const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo, SYSTEMS.zeta, SYSTEMS.betelgeuse, SYSTEMS.aqueron];
+// Sus capítulos, con las versiones del final (Aquerón).
+const chaptersOf = (sys) => [...sys.story, ...(sys.endings || [])];
 // Los finales con dos reglas a la vez.
-const TWO_RULES = ['canopo', 'zeta', 'betelgeuse'];
+const TWO_RULES = ['canopo', 'zeta', 'betelgeuse', 'aqueron'];
 const fin = (sys, ch) => ch.chapter === sys.finale;
 
-test('cada capítulo del Umbral, Canopo, Zeta Reticuli y Betelgeuse trae su regla de historia y sus señales, bien formadas', () => {
-  for (const sys of PLAYABLE) for (const ch of sys.story) {
-    // una regla, y dos en el final de Canopo, Zeta Reticuli y Betelgeuse; nunca repetidas dentro del capítulo
+test('cada capítulo de cada historia trae su regla de historia y sus señales, bien formadas', () => {
+  for (const sys of PLAYABLE) for (const ch of chaptersOf(sys)) {
+    // una regla, y dos en el final de Canopo, Zeta Reticuli, Betelgeuse y Aquerón; nunca repetidas dentro del capítulo
     assert.equal(ch.traits.length, TWO_RULES.includes(sys.id) && fin(sys, ch) ? 2 : 1, ch.id);
     assert.equal(new Set(ch.traits).size, ch.traits.length, ch.id);
     assert.ok(ch.traits.every((k) => TRAITS[k]?.kind === 'story'), ch.id);
@@ -220,7 +222,7 @@ test('la partida guarda las señales; lo inválido se descarta, y un capítulo d
 });
 
 test('las señales están en el catálogo de misiones, para encontrarlas desde el contrato', () => {
-  for (const sys of PLAYABLE) for (const ch of sys.story) assert.equal(MISSION_BY_ID[ch.id].events, ch.events);
+  for (const sys of PLAYABLE) for (const ch of chaptersOf(sys)) assert.equal(MISSION_BY_ID[ch.id].events, ch.events);
 });
 
 // Canopo: la misma foto, en su sistema.
@@ -319,4 +321,31 @@ test('Betelgeuse: Lo que queda en Trigal da +1 material cada 15 puntos de tu ava
   assert.equal(mats(), before + 1);
   assert.equal(c.vein, 1);
   assert.match(s.ship.log.at(-1).title, /^Lo que queda en Trigal: \+1 /);
+});
+
+// Aquerón: el final es una carrera entre dos versiones, así que las dos juegan igual.
+const aqueron = () => { const s = ready(); s.ship.system = 'aqueron'; return s; };
+const race = (ending) => { const x = snap({ n: 8, quota: 180 }); Object.assign(x.mine, { system: 'aqueron', ending }); x.story = { aqueron: 7 }; return x; };
+const asOf = (k) => TRAITS[k].as || k;
+const shape = (ch) => ch.events.map((e) => [e.at, e.opts.map((o) => JSON.stringify([o.role || null, o.fx || null, o.chance && { ...o.chance, okTxt: 0, koTxt: 0 }]))]);
+
+test('Aquerón: las dos versiones del final traen las mismas reglas con otro nombre, y señales que pesan lo mismo', () => {
+  const [a, b] = SYSTEMS.aqueron.endings;
+  assert.notDeepEqual(a.traits, b.traits);
+  assert.deepEqual(a.traits.map(asOf), b.traits.map(asOf));
+  assert.deepEqual(shape(a), shape(b));
+});
+
+test('Aquerón: cada grupo del final sale con las reglas de su versión', () => {
+  for (const [ending, traits] of [['sellar', ['mimicry', 'lastcoin']], ['abrir', ['farshore', 'names']]]) {
+    const s = aqueron();
+    assert.equal(followChapter(race(ending), 'me'), 'go');
+    const c = s.ship.contract;
+    assert.equal(c.mid, 'aq-h08-' + ending);
+    assert.deepEqual(c.traits, traits);
+    assert.equal(heavyP(c), HEAVY_P_ART);
+    assert.equal(shieldGap(c), 6);
+    assert.equal(c.beats, 0);
+    assert.deepEqual(badTraits(c), []);
+  }
 });
