@@ -8,6 +8,8 @@
  * `after`: lo que cambia cada final (el que ganó la alianza): `intro`, la llegada al
  * sistema (core/travel.js), y en la tarjeta de la señal, `senal` y `desc`; con
  * `drift`, las cifras de las coordenadas cambian cada día (core/aqueron.js).
+ * Cada capítulo y cada versión del final traen su regla de historia (`traits`) y sus
+ * señales (`events`, core/beats.js); las dos versiones, con el mismo efecto: es una carrera.
  * `port: false`: allí no hay muelles. Rigen las reglas de estar en misión (sin
  * mercado, astillero ni tripulantes nuevos; ver `inPort` en core/missions.js).
  * Solo se salta con las cuatro pistas (core/aqueron.js y canJump en src/alliance.js).
@@ -140,33 +142,112 @@ export default {
   ],
   story:[
     {id:'aq-h01', chapter:1, title:'La otra orilla', topic:'Transporte', flavor:'Sembrar balizas propias para encontrar el camino de vuelta', open:true,
+     traits:['breadcrumbs'],
+     events:[{at:0.5, title:'La baliza nueve', text:'A mitad de la cadena, la baliza nueve contesta a la llamada con un número de serie que no es el vuestro. Las demás siguen en orden.', opts:[
+       {label:'Volver a por ella', fx:{dist:2}, txt:'La nave retrocede y la cambia por otra. La vieja se queda en la bodega, apagada, y nadie quiere tocarla.'},
+       {label:'Reprogramar la cadena entera', role:'navigator', fx:{dist:-2, crewXp:20}, txt:'Navegación da a cada baliza una clave nueva. La nueve vuelve a contestar con vuestro número.'},
+       {label:'Seguir soltando balizas', chance:{p:0.5, ok:{dist:-3}, ko:{damage:10},
+         okTxt:'A la mañana siguiente, la baliza nueve contesta con vuestro número, como si nada.', koTxt:'Sin la nueve, la nave se desvía en la oscuridad y roza algo que no sale en los sensores.'}},
+     ]}],
      brief:'Aquí no hay balizas ni cartas, y la tripulación no piensa adentrarse sin saber volver. La nave lleva en la bodega una cadena de balizas de navegación. El plan es sencillo: soltarlas una a una desde el punto de salto hasta la orilla del río, sin perder de vista ninguna.',
      win:'Las balizas quedaron en fila, parpadeando en la oscuridad como migas de pan. La última se soltó junto a la orilla, y todas respondieron a la primera llamada. Esa noche, al repasar el diario de a bordo, la tripulación encontró una entrada de tres horas antes, con la firma de la nave: «Hemos llegado. Ya nos han visto». Nadie la había escrito.'},
     {id:'aq-h02', chapter:2, title:'Las naves quietas', topic:'Exploración', flavor:'Recorrer la fila de naves varadas en la orilla', open:true,
+     traits:['hulls'],
+     events:[{at:0.5, title:'Una esclusa abierta', text:'En toda la fila, una sola nave tiene la esclusa abierta. Dentro hay luz, y nadie a la vista.', opts:[
+       {label:'Mirar desde fuera con una cámara', role:'engineer', fx:{dist:-2, crewXp:20}, txt:'Ingeniería mete una cámara por la esclusa. Dentro, todo está en orden. Demasiado en orden.'},
+       {label:'Entrar a mirar', chance:{p:0.4, ok:{mats:2}, ko:{damage:10},
+         okTxt:'La nave está vacía, y en su bodega hay piezas que todavía sirven. Nadie las va a echar de menos.', koTxt:'La esclusa se cierra sola detrás del equipo. Abrirla desde dentro cuesta horas, y la nave sufre al forzarla.'}},
+       {label:'Esperar a ver si alguien sale', fx:{dist:2}, txt:'La nave espera un día entero frente a la esclusa abierta. Nadie sale y nadie entra.'},
+     ]}],
      brief:'Lo que brillaba en la orilla son naves: decenas, quizá cientos, quietas en fila sobre el polvo del río, como barcas amarradas. Ninguna responde. La nave se acerca despacio para registrar cada casco antes de que nadie se atreva a abordar ninguno.',
      win:'La nave recorrió la fila entera, casco a casco. Había cargueros, lanzaderas y naves que ningún astillero conocido fabricó jamás. Todas tenían las luces de emergencia encendidas y las esclusas cerradas desde dentro. En una de ellas, la comida seguía servida en la mesa, sin una mota de polvo. Su nombre estaba en la lista que la emisión pirata repetía entre los anuncios de Betelgeuse.'},
     {id:'aq-h03', chapter:3, title:'La voz', topic:'Reconocimiento', flavor:'Escuchar la señal que llega del otro lado del río', open:true,
+     traits:['radio'],
+     events:[{at:0.5, title:'Un nombre conocido', text:'Entre las voces de la radio, una dice el nombre de alguien de vuestra tripulación. Lo repite despacio, como quien llama a la puerta.', opts:[
+       {label:'Apagar la radio un día', fx:{dist:2}, txt:'Un día entero de silencio. Esa noche, la tripulación duerme mejor.'},
+       {label:'Aislar esa voz y analizarla', role:'engineer', fx:{dist:-2, crewXp:20}, txt:'Ingeniería separa esa voz de las demás. Es la del tripulante, pero dice cosas que él nunca ha dicho.'},
+       {label:'Contestar', chance:{p:0.3, ok:{dist:-3}, ko:{heavy:true},
+         okTxt:'La voz se calla, y las demás se ordenan como si os hubieran oído.', koTxt:'La radio se queda en silencio. En el radar, algo se mueve en la otra orilla.'}},
+     ]}],
      brief:'Desde que la nave llegó a la orilla, la señal es más fuerte. Ya no se apaga al rastrearla: llega del otro lado del río, siempre del mismo punto. La tripulación se turna en la radio para escucharla entera.',
      win:'Al tercer día, la señal dejó de ser ruido. Eran voces, muchas, hablando a la vez y muy bajo, como en una sala de espera. Poco a poco se pudieron separar: daban nombres, fechas, el nombre de su nave. Eran las tripulaciones de la orilla. Todas decían lo mismo con palabras distintas: que estaban bien, que al otro lado se estaba mejor, y que bajarais a verlo.'},
     {id:'aq-h04', chapter:4, title:'El óbolo', topic:'Patrulla', flavor:'Hacer guardia en cada cubierta de vuestra propia nave', open:true,
+     traits:['obolus'],
+     events:[{at:0.5, title:'Pasos en la cubierta tres', text:'Los sensores registran pasos en la cubierta tres, sellada desde ayer. Las cámaras no ven a nadie.', opts:[
+       {label:'Ir a mirar en grupo', chance:{p:0.5, ok:{dist:-2, crewXp:20}, ko:{damage:10},
+         okTxt:'La cubierta está vacía. La tripulación sale de ella más unida que entró.', koTxt:'No hay nadie, pero alguien ha abierto un panel de mantenimiento y ha arrancado los cables.'}},
+       {label:'Dejarla sellada y vigilar por cámara', fx:{dist:2}, txt:'Los pasos siguen toda la noche, de una pared a otra, y paran al amanecer.'},
+       {label:'Hacer las guardias por parejas', role:'instructor', fx:{crewXp:40}, txt:'Instrucción reorganiza los turnos. Nadie vuelve a quedarse solo en un pasillo.'},
+     ]}],
      brief:'Esta mañana había una moneda en el puente, sobre la consola del piloto. Es antigua, de un metal que nadie sabe nombrar, igual que la que el guía zahorí sacó de la arena de Tamesh. Nadie a bordo la ha dejado ahí. La tripulación organiza guardias día y noche, en cada cubierta.',
      win:'Semanas de guardias, con las puertas selladas y las cámaras grabando cada pasillo. Nadie entró y nadie salió. Aun así, la última noche apareció una segunda moneda, esta vez en la cocina, sobre un papel doblado. Dentro había dos palabras escritas a mano, con una letra que nadie reconoció: «No contestéis».'},
     {id:'aq-h05', chapter:5, title:'Lo que falta', topic:'Reconocimiento', flavor:'Reconstruir las horas que faltan en los turnos de guardia', open:true,
+     traits:['hours'],
+     events:[{at:0.5, title:'Ahora mismo', text:'Mientras repasáis las grabaciones, una cámara de la esclusa muestra al tripulante de pie, con el traje puesto, hablando hacia la puerta. No es una grabación: está pasando ahora.', opts:[
+       {label:'Despertarlo con cuidado', role:'medic', fx:{crewXp:30}, txt:'Mantenimiento lo lleva a la enfermería sin despertarlo del todo. Por la mañana no recuerda nada.'},
+       {label:'Escuchar lo que dice', chance:{p:0.5, ok:{dist:-3}, ko:{heavy:true},
+         okTxt:'Por el micrófono de la esclusa se oye una sola frase: un día y una hora. Coinciden con una de las horas que faltan.', koTxt:'Él se gira hacia la cámara y sonríe. Después, algo golpea la esclusa desde fuera.'}},
+       {label:'Bloquear la esclusa desde el puente', fx:{dist:2}, txt:'La esclusa se bloquea. Él se queda quieto un rato y luego vuelve a su litera, dormido.'},
+     ]}],
      brief:'Los relojes no cuadran. Al comparar los turnos de guardia, a la tripulación le faltan horas que nadie recuerda haber vivido. El ordenador de a bordo dice que no ha perdido ningún dato. La nave repasa sus registros minuto a minuto.',
      win:'Faltaban cuarenta y una horas, repartidas en noches distintas. Las cámaras sí las tenían. En todas aparecía el mismo tripulante, de pie en la esclusa con el traje puesto, hablando en voz baja hacia la puerta exterior, como quien contesta a alguien. A veces asentía. Él no recuerda nada. En su taquilla había un puñado de monedas, iguales a la del puente, y una libreta con dos palabras escritas una y otra vez, cada vez con peor letra: «No contestéis». Dice que no sabe de dónde han salido. Desde entonces duerme en la enfermería, con la puerta abierta y alguien de guardia.'},
     {id:'aq-h06', chapter:6, title:'El Barquero', topic:'Exploración', flavor:'Remontar el río hasta quien deja las monedas', open:true,
+     traits:['thickdust'],
+     events:[{at:0.5, title:'Una baliza en el camino', text:'En medio del polvo, una de vuestras balizas parpadea delante de la nave, río arriba, donde nadie la soltó.', opts:[
+       {label:'Seguirla', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+         okTxt:'La baliza lleva a la nave por un canal limpio entre el polvo.', koTxt:'La baliza se apaga de golpe y la nave choca con lo que hubiera detrás.'}},
+       {label:'Guiarse por las balizas que no se mueven', role:'navigator', fx:{dist:-2, crewXp:20}, txt:'Navegación traza el rumbo con las balizas que siguen donde las dejasteis. Llegan más despacio, pero llegan.'},
+       {label:'Parar hasta que el polvo baje', fx:{dist:2, repair:10}, txt:'Un día quietos en el polvo, con las herramientas fuera. Aquí no hay muelles, y lo que se arregla ahora no habrá que arreglarlo después.'},
+     ]}],
      brief:'Las monedas tienen que venir de algún sitio, y el tripulante de la esclusa no sabe explicar cómo llegaron a su taquilla. Mientras tanto, cada noche, alguien mueve un poco las balizas de la nave, siempre río arriba. La tripulación sigue ese rastro hacia una zona donde el polvo se espesa y los sensores fallan. Allí hay algo que no estaba en ningún registro.',
      win:'Era una estación vieja, más vieja que cualquier astillero conocido, con un muelle para una sola barca. Dentro había alguien. Nunca se dejó ver del todo: hablaba desde la penumbra, con una voz cansada que no sonaba ni joven ni vieja. Dijo que llevaba mucho tiempo cuidando la orilla. Que lo que llama desde el otro lado aprende la voz de quien lo escucha. Que todas las tripulaciones de la orilla contestaron, y que por eso están quietas. Al despedirse, puso una moneda en la mano de cada uno. Tenía las manos frías.'},
     {id:'aq-h07', chapter:7, title:'Una voz conocida', topic:'Rescate', flavor:'Cruzar el río hacia la voz de Iria', open:true,
+     traits:['beckon'],
+     events:[{at:0.5, title:'Dos voces de Iria', text:'A mitad del río, la radio trae dos voces de Iria a la vez. Dicen cosas distintas, y las dos piden que os deis prisa.', opts:[
+       {label:'Pedirle la canción de cuna de Velaria', fx:{crewXp:30}, txt:'Una de las dos voces la canta entera. La otra se calla.'},
+       {label:'Localizar las dos señales', role:'navigator', fx:{dist:-2, crewXp:20}, txt:'Navegación separa las dos señales. Una sale del otro lado del río. La otra, de dentro de la nave.'},
+       {label:'Apagar la radio y cruzar a ciegas', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+         okTxt:'La nave cruza en silencio, con el rumbo que ya llevaba.', koTxt:'Sin la voz, la nave se desvía y roza el fondo del río.'}},
+     ]}],
      brief:'Esa noche, la radio volvió a hablar, pero con una sola voz, y la tripulación la reconoció enseguida: era Iria, la capitana de la Marea Lenta. Dice que no se perdieron en la luz de Betelgeuse, que están al otro lado del río, vivos, y que el Barquero no es un guardián, sino un carcelero. Pide que vayáis a buscarlos. Dice que tiene pruebas.',
      win:'La nave cruzó el río a ciegas, guiada solo por la voz. Al otro lado no había nada que los sensores pudieran medir, pero sí una baliza: la de la Marea Lenta, con su número de serie y sus registros. Las últimas entradas eran de años después de la llamarada, con el estilo de Iria. Hablaban del Barquero, de cómo borra los registros de todos los sistemas y de cómo nadie le ha visto nunca la cara. La última entrada era de esa misma mañana. Decía: «Ya estáis cerca».'},
   ],
   endings:[
     {id:'aq-h08-sellar', chapter:8, ending:'sellar', verb:'Sellar', did:'sellado', title:'Sellar la orilla', topic:'Escolta', flavor:'Escoltar la barca del Barquero mientras sella el río', open:true,
+     traits:['mimicry','lastcoin'],
+     events:[
+       {at:1/3, title:'Vuestros nombres', text:'La radio empieza a decir vuestros nombres, uno a uno, con vuestras propias voces. Delante, la barca no se detiene.', opts:[
+         {label:'Tapar la radio con vuestras voces', role:'instructor', fx:{dist:-2, crewXp:20}, txt:'Instrucción pone a todos a contar en voz alta por turnos, para no oír la radio. Funciona.'},
+         {label:'Adelantar a la barca para abrirle paso', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+           okTxt:'La nave abre paso en el polvo y la barca la sigue, más deprisa.', koTxt:'La nave se adelanta demasiado, y algo en el polvo la golpea.'}},
+         {label:'Pararse hasta que calle', fx:{dist:2}, txt:'La barca y la nave se quedan quietas hasta que la radio se calla. Tarda.'},
+       ]},
+       {at:2/3, title:'Una nave que despierta', text:'Al pasar la barca, una de las naves quietas enciende las luces y empieza a moverse hacia vosotros.', opts:[
+         {label:'Dejar el escudo listo', role:'medic', fx:{shield:true}, txt:'Mantenimiento deja el escudo listo. La nave quieta se detiene a un palmo de la barca.'},
+         {label:'Ponerse en medio', chance:{p:0.5, ok:{dist:-3}, ko:{heavy:true},
+           okTxt:'La nave quieta se detiene ante vuestro casco y apaga las luces. El Barquero deja su moneda y sigue.', koTxt:'La nave quieta no se detiene. El siguiente golpe va a ser fuerte.'}},
+         {label:'Dejar que el Barquero la calme', fx:{dist:2}, txt:'El Barquero deja una moneda en su casco y espera. Las luces se apagan, despacio.'},
+       ]},
+     ],
      brief:'El Barquero sabe que habéis cruzado. Os espera en su muelle con la barca cargada de monedas y una sola petición: que lo escoltéis río arriba mientras deja una en la orilla por cada nave quieta. Dice que así se cierra el paso, para siempre. Dice también que la voz intentará impedirlo con todo lo que ha aprendido de vosotros.',
      win:'La barca avanzó despacio, y la nave detrás, con los focos sobre el polvo. Durante todo el trayecto, la radio habló con vuestras propias voces: pedían ayuda, decían vuestros nombres, os llamaban desde la otra orilla. Nadie contestó. Cuando cayó la última moneda, el río dejó de moverse y la señal se apagó de golpe. El Barquero no se despidió. Ya en el salto de vuelta, la tripulación repasó el diario de a bordo. Había una entrada nueva, con la misma firma que la primera noche: «Hemos salido».',
      lost:'Quedaban monedas en la barca cuando las naves de la orilla encendieron sus luces, una tras otra. El Barquero dejó de remar y no dijo nada. Cuando volvisteis a mirar, la barca estaba vacía.'},
     {id:'aq-h08-abrir', chapter:8, ending:'abrir', verb:'Abrir', did:'abierto', title:'Abrir el paso', topic:'Rescate', flavor:'Contestar a la voz desde el otro lado del río', open:true,
+     traits:['farshore','names'],
+     events:[
+       {at:1/3, title:'El Barquero en su muelle', text:'Al pasar ante su muelle, el Barquero abre un canal. Solo dice: «Pensadlo dos veces».', opts:[
+         {label:'Reunir a todos en el puente', role:'instructor', fx:{dist:-2, crewXp:20}, txt:'Instrucción junta a toda la tripulación en el puente. Nadie mira hacia el muelle.'},
+         {label:'Pasar sin mirar atrás', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+           okTxt:'La nave pasa ante el muelle a toda potencia. El Barquero no se mueve.', koTxt:'La nave pasa demasiado cerca del muelle y se lleva un trozo de amarre.'}},
+         {label:'Parar a escucharlo', fx:{dist:2}, txt:'El Barquero habla un buen rato, sin levantar la voz. No os dice nada que no supierais.'},
+       ]},
+       {at:2/3, title:'Una voz se adelanta', text:'A mitad del río, alguien contesta antes que vosotros: dice el nombre de vuestra nave, con la voz de vuestro piloto.', opts:[
+         {label:'Dejar el escudo listo', role:'medic', fx:{shield:true}, txt:'Mantenimiento deja el escudo listo, por si lo que viene no es lo que esperáis.'},
+         {label:'Decir vuestros nombres ya', chance:{p:0.5, ok:{dist:-3}, ko:{heavy:true},
+           okTxt:'Las voces del otro lado se callan un instante, y la nave avanza más deprisa.', koTxt:'Vuestros nombres vuelven por la radio, con otras voces. El siguiente golpe va a ser fuerte.'}},
+         {label:'Esperar a estar al otro lado', fx:{dist:2}, txt:'La nave sigue en silencio hasta la otra orilla. La voz repite el nombre de la nave todo el camino.'},
+       ]},
+     ],
      brief:'Iria dice que el paso se abre desde fuera: basta con que una nave cruce el río y conteste en voz alta, con su nombre. El Barquero lo sabe. Esta noche ha dejado de mover las balizas y os espera en su muelle, quieto, mirando hacia vosotros. No intentará deteneros. Solo os ha pedido que lo penséis dos veces.',
      win:'La nave cruzó el río por última vez y la tripulación dijo su nombre en voz alta por la radio, uno a uno. Al otro lado, las voces se callaron todas a la vez. Luego, en la orilla, las naves quietas encendieron sus luces de posición una tras otra, como una ciudad que despierta, y empezaron a moverse. Del Barquero solo quedó la barca, vacía, a la deriva. Durante el salto de vuelta, la radio se encendió una última vez. Era la voz de Iria, o algo que sonaba exactamente como ella. Dijo: «Gracias».',
      lost:'Estabais a mitad del río cuando las voces se apagaron de golpe, todas a la vez. La radio se quedó en silencio y el polvo dejó de moverse bajo la nave. Alguien había llegado antes.'},

@@ -36,8 +36,8 @@ test('fácil trae un rasgo favorable; normal, uno neutro o adverso; difícil, do
 test('las ofertas sin plazo traen rasgos; los capítulos de historia, no', () => {
   const s = fresh();
   for (let i = 0; i < 20; i++) assert.ok(genOpenOffer('2026-11-14').traits.length >= 1);
-  assert.equal(chapterContract('aqueron', 1, 't1', 50).traits, undefined);   // sin regla de historia todavía
   assert.deepEqual(chapterContract('zeta', 1, 't1', 50).traits, ['watch']);       // solo la suya, fija
+  assert.deepEqual(chapterContract('aqueron', 8, 't1', 90, new Date(), 90, 'abrir').traits, ['farshore', 'names']);
 });
 
 test('al aceptar una con rasgos, empieza a contar los puntos de cada día', () => {

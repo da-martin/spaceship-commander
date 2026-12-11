@@ -376,6 +376,7 @@ function finalePanel(a,sys,n,total,solo,away,dock){
   const opts=sys.endings.map(m=>`<li class="rounded-lg border border-violet-900 bg-violet-950/20 p-3">
         <div class="text-sm font-semibold text-violet-100">${escapeHtml(m.title)}</div>
         <p class="text-sm text-slate-300 mt-0.5">${escapeHtml(m.flavor)}</p>
+        ${ruleTxt(m)}
         ${away||dock?'':`<div class="flex mt-2">${confirmBtns('chapter:'+m.ending,'Proponer y elegir «'+escapeHtml(m.verb)+'»',solo?'Vas solo: sales al momento. ¿Seguro?':'¿Proponer el final y elegir este?',true)}</div>`}
       </li>`).join('');
   return `<section class="panel p-4 sm:p-5 border-violet-900">
@@ -423,7 +424,7 @@ function raceVote(a,t){
       <div class="sys-label">El final de la historia ${escapeHtml(sysPrep(sys,'de'))}</div>
       <div class="flex flex-wrap items-center gap-2 mt-1.5"><h3 class="text-lg font-bold">Capítulo ${t.chapter}: cada uno elige</h3>${finaleTag(t.to,t.chapter)}</div>
       <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · se cierra en ${hoursLeft(t.closesAt)}</p>
-      <ul class="mt-3 space-y-2">${sys.endings.map(m=>`<li class="text-sm"><span class="font-semibold text-violet-100">${escapeHtml(m.title)}</span><span class="text-slate-300"> · ${escapeHtml(m.flavor)}</span></li>`).join('')}</ul>
+      <ul class="mt-3 space-y-2">${sys.endings.map(m=>`<li class="text-sm"><span class="font-semibold text-violet-100">${escapeHtml(m.title)}</span><span class="text-slate-300"> · ${escapeHtml(m.flavor)}</span>${ruleTxt(m)}</li>`).join('')}</ul>
       <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${choice(m.id)}</li>`).join('')}</ul>
       <div class="flex flex-wrap items-center gap-2 mt-4">${sys.endings.map(m=>b('yes',m.ending,m.verb)).join('')}${mineBy?'':b('no',null,'No voy')}
         ${mineBy?`<span class="ml-auto">${confirmBtns('withdraw','Retirar propuesta','¿Retirar la propuesta?')}</span>`:''}</div>
