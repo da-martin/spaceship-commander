@@ -25,7 +25,7 @@ function crewXp(m){
   if(!xpReady(m)) return bar;
   const why=promoteBlock(m), cost=wageOf(L.wage), R=ROLES[m.role];
   return bar+`<div class="rounded-lg border border-amber-600 p-2.5 mt-2">
-      <div class="text-sm text-amber-200">Listo para ascender a ${L.name}: ${R.desc(R.eff[m.lv])}</div>
+      <div class="text-sm text-amber-200">Listo para ascender a ${L.name}: ${R.desc(R.eff[m.lv],m.lv+1)}</div>
       <button data-crew="promote" data-id="${m.id}" class="${btnCls(!why)} w-full mt-2" ${why?'disabled':''}>${why||`Ascender · ${cost} ¢ · sueldo ${cost} ¢/sem`}</button>
     </div>`;
 }
@@ -76,7 +76,7 @@ function owedCard(m,fire){
           <div class="flex flex-wrap items-center gap-1.5 mt-1"><span class="mono text-[11px] text-slate-300">${R.name}</span><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${CREW_LV_CHIP[m.lv-1]}">${CREW_LV[m.lv-1].name}</span></div>
         </div>
       </div>
-      <div class="text-sm mt-2 text-slate-400 line-through">${R.desc(R.eff[m.lv-1])}</div>
+      <div class="text-sm mt-2 text-slate-400 line-through">${R.desc(R.eff[m.lv-1],m.lv)}</div>
       <div class="mono text-[11px] mt-1">${status}</div>
       <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
         <button data-crew="debt" data-id="${m.id}" class="${btnCls(ok)} flex-1" ${ok?'':'disabled'}>Pagar deuda y salario · ${total} ¢</button>${leave}
@@ -143,7 +143,7 @@ export function renderCrew(){
           <div class="flex flex-wrap items-center gap-1.5 mt-1"><span class="mono text-[11px] text-slate-300">${R.name}</span><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${CREW_LV_CHIP[m.lv-1]}">${CREW_LV[m.lv-1].name}</span></div>
         </div>
       </div>
-      <div class="text-sm mt-2 ${m.idle?'text-slate-400 line-through':'text-cyan-200'}">${R.desc(R.eff[m.lv-1])}</div>
+      <div class="text-sm mt-2 ${m.idle?'text-slate-400 line-through':'text-cyan-200'}">${R.desc(R.eff[m.lv-1],m.lv)}</div>
       ${abilityLine(m)}
       <div class="mono text-[11px] mt-1">${status}</div>
       ${working(m)?crewXp(m):''}
@@ -168,7 +168,7 @@ export function renderCrew(){
         </div>
         <span class="mono text-[11px] text-amber-300 shrink-0">${wageOf(L.wage)} ¢/sem</span>
       </div>
-      <div class="text-sm text-cyan-200 mt-2">${R.desc(R.eff[x.lv-1])}</div>
+      <div class="text-sm text-cyan-200 mt-2">${R.desc(R.eff[x.lv-1],x.lv)}</div>
       ${abilityLine(x)}
       <button data-crew="hire" data-id="${x.id}" class="${btnCls(!why)} w-full mt-2.5" ${why?'disabled':''}>${why||`Contratar · ${wageOf(L.wage)} ¢`}</button>
     </div>`;

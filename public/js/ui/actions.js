@@ -128,7 +128,7 @@ export function chooseBeat(i){
   save(); render(); if(!done) toast(`${r.title}: ${r.text}`);
 }
 // Habilidad de la tripulación en misión (fase E). `opt`: el rasgo que anula Moral alta.
-// Rumbo alternativo puede dejar la misión ya cumplida.
+// Recalcular rumbo puede dejar la misión ya cumplida.
 export function useCrewAbility(role,opt){
   const r=useAbility(role,opt||null); if(!r) return;
   const done=finishIfDone();

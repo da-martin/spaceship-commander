@@ -9,7 +9,7 @@ import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked
 import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
-import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent } from '../core/route.js';
+import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
 import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
@@ -26,7 +26,7 @@ import { sceneOf, shipCard } from '../core/card.js';
 import { refitArt } from './dock-art.js';
 import { renderReactor } from './reactor-view.js';
 import { setMode, uiMode } from './mode.js';
-import { addDays, dayParse, escapeHtml, fDate, fmtEf, pctTxt, todayStr } from '../util.js';
+import { addDays, dayParse, escapeHtml, fDate, fmtEf, todayStr } from '../util.js';
 
 /* ---------- render: nave ---------- */
 export const condColor=(c)=>c>=70?'#10b981':c>=35?'#f59e0b':'#ef4444';
@@ -467,6 +467,13 @@ function choiceBox(e,opts,kind,label,note){
       ${o.why?`<div class="mono text-[11px] text-slate-500 mt-0.5">${o.why}</div>`:''}</button>`).join('')}</div>
   </div>`;
 }
+// Recalcular rumbo: el tramo en curso y un botón por cada tipo al que puede pasar, con lo que deja.
+const relegTxt=(c)=>{ const r=c.route, l=r.legs[r.at]; return `Tramo ${r.at+1}: ${legName(l.kind)}, ${fmtEf(l.len)} puntos. Cámbialo por:`; };
+function relegBtn(c,o){
+  const l=c.route.legs[c.route.at];
+  const what=o.gain?`+${fmtEf(o.gain)} de avance${c.shield?' · el próximo impacto será fuerte':''}`:`el tramo pasa de ${fmtEf(l.len)} a ${fmtEf(o.len)} puntos`;
+  return `<button data-ability="navigator" data-opt="${o.kind}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 px-2 py-1.5 text-sm">${LEG_KINDS[o.kind].name} <span class="mono text-[11px] text-slate-400">· ${what}</span></button>`;
+}
 // Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
 const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${q.mc} ¢ · al cobrar se descuentan ${q.due} ¢`; };
 // Habilidades de la tripulación (fase E): una tarjeta por rol a bordo. Las apagadas y las ya
@@ -476,14 +483,15 @@ function abilityBox(c){
   const cards=list.map(a=>{
     const A=ABILITIES[a.role], ready=a.state==='ready';
     const st=ready?'<span class="text-emerald-300">Lista</span>':a.state==='cooldown'?`Recargando · faltan ${fmtEf(a.left)} ${a.left===1?'punto':'puntos'} de avance`:a.state==='used'?'Usada en esta misión':escapeHtml(a.why);
-    const bad=ready&&a.role==='instructor'?badTraits(c):[];
-    const btns=!ready?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
+    const bad=ready&&a.role==='instructor'?badTraits(c):[], rel=ready&&a.role==='navigator'?relegOpts(c):[];
+    const btns=!ready?'':rel.length?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
       :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
     return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'?' opacity-60':''}">
       <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownPts(a.m)} puntos`}</span></div>
       <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
-      <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):A.desc}</div>
+      <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):rel.length?relegTxt(c):A.desc}</div>
       <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400">${st}</span><span class="ml-auto flex flex-wrap gap-1.5">${btns}</span></div>
+      ${rel.length?`<div class="flex flex-col gap-1.5 mt-2">${rel.map(o=>relegBtn(c,o)).join('')}</div>`:''}
     </div>`; }).join('');
   return `<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>
     <div class="grid sm:grid-cols-2 gap-2">${cards}</div>
@@ -552,7 +560,7 @@ export function renderMission(c){
     ${routeBox(c)}
     ${beatBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2 · de 10 en 10 al día valen un 20 % menos',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${perk('navigator')?` <span class="text-cyan-300">+${pctTxt(perk('navigator'))} ¢ por Navegación</span>`:''}${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2 · de 10 en 10 al día valen un 20 % menos',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.
