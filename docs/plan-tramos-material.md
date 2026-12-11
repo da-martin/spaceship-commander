@@ -198,4 +198,4 @@ Este va antes del reactor porque los dos tocan cómo se paga lo marcado (`core/r
 3. **Material por barra de área**, con el valor rebajado.
 4. **Prospección llena más la barra**, sin azar.
 5. **El material se vende al 50 % del precio** (`SELL_RATE`, antes al 60 %), porque las tareas difíciles y épicas dan más material.
-6. **Commander no habla de tramos ni porcentajes.** La línea de «Hoy» solo dice los puntos del día (antes, también «lo siguiente cuenta al 80 %»), y el toast de marcar ya no dice «0,8 pts al 80 %». Tampoco las filas del reactor en la pestaña Nave, que dicen «de 2» sin «al 80 %». Se quitó para no mezclar el juego con la productividad.
+6. **Commander no habla de tramos ni porcentajes.** La línea de «Hoy» solo dice los puntos del día (antes, también «lo siguiente cuenta al 80 %»), y el toast de marcar ya no dice «0,8 pts al 80 %». Tampoco las filas del reactor en la pestaña Nave: solo los puntos que se pagarán, sin «de 2 · al 80 %». Se quitó para no mezclar el juego con la productividad.

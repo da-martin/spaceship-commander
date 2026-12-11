@@ -18,10 +18,6 @@ export const reactorOn=()=>!!state.settings?.reactor;
 export const reactorBadge=()=>reactorOn()&&state.settings.reactorCount!==false?list().length:0;
 // Lo que vale una entrada: la suma de sus toques en un hábito libre.
 export const entryPts=(e)=>Array.isArray(e.v)?r2(e.v.reduce((a,b)=>a+b,0)):e.v;
-export const entryEf=(e)=>r2(e.ef*(e.n||1));
-// Debajo de los puntos de una entrada que el tramo rebajó: lo que valía sin rebajar,
-// «de 2», sin el porcentaje (docs/plan-tramos-material.md). Vacío si no se rebajó.
-export const entryNote=(e)=>{ const pts=entryPts(e), ef=entryEf(e); return pts<ef-1e-9?`de ${ef.toLocaleString('es-ES',{maximumFractionDigits:2})}`:''; };
 export const reactorPts=()=>r2(list().reduce((a,e)=>a+entryPts(e),0));
 // Estado y color según los puntos acumulados: solo decoración.
 export const reactorState=(pts=reactorPts())=>REACTOR_STATES.find(s=>pts<=s.max)||REACTOR_STATES[REACTOR_STATES.length-1];
