@@ -169,7 +169,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 |---|---|---|---|
 | 1. El relevo | Corte exigente | Lo Micro y lo Fácil cuenta ×0,5 | Blindado |
 | 2. Izar la cosechadora | Cables al límite | Lo Difícil y lo Épico cuenta ×1,5 | Viento solar |
-| 3. La noche del asalto | Puerto en llamas | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |
+| 3. La noche del asalto | Puerto en llamas | El primer día todo cuenta ×1,5; el segundo, ×1, y desde el tercero, ×0,75 | Contra reloj |
 | 4. Agua para el desierto | Agua racionada | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
 | 5. Lo que se mueve debajo | Los hondos borran el rastro | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
 | 6. El frente de arena (final) | Escudos restringidos + Arena en los motores | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 · cada impacto hace un 50 % más de daño | Escudos restringidos + Impactos duros |

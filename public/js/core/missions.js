@@ -1,4 +1,4 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_DAYS, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
@@ -111,7 +111,7 @@ const r2=(v)=>Math.round(v*100)/100;
 // Contra reloj: lo que cuenta el día `day` de la misión `c` (el día en que sale es el primero).
 export function rushMult(c,day=todayStr()){
   const d=c?.acceptedOn?Math.max(0,Math.round((dayParse(day)-dayParse(c.acceptedOn))/864e5)):0;
-  return Math.max(RUSH_MIN,RUSH_START-RUSH_STEP*d);
+  return RUSH_DAYS[Math.min(d,RUSH_DAYS.length-1)];
 }
 // Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff, type}) el día `day`.
 // `type`: el de un hábito ('daily', 'weekly'…), para la Ruta diaria.

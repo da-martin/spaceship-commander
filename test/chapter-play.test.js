@@ -247,5 +247,7 @@ test('Canopo: Puerto en llamas cuenta los días desde la salida del capítulo', 
   addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
   assert.equal(c.progress, 15);
   addEffort(10, '2026-11-15', {}, { kind: 'task', diff: 'normal' });
-  assert.equal(c.progress, 27.5);
+  assert.equal(c.progress, 25);
+  addEffort(10, '2026-11-16', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(c.progress, 32.5);
 });

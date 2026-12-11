@@ -147,7 +147,7 @@ export const TRAITS = {
   looters:  {name:'Saqueadores',            kind:'bad',  desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen la mitad de las veces'},
   // Diciembre de 2026, con la historia de Canopo (docs/plan-viajes.md, «Capítulos jugables»)
-  rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5; el segundo, ×1, y desde el tercero, ×0,75'},
   routine:  {name:'Ruta diaria',            kind:'mid',  desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   vein:     {name:'Veta rica',              kind:'good', desc:'+1 material a la recompensa cada 15 puntos de avance'},
   shieldlock:{name:'Escudos restringidos',  kind:'bad',  desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
@@ -164,7 +164,7 @@ export const TRAITS = {
   // Canopo
   court:    {name:'Corte exigente',         kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
   cables:   {name:'Cables al límite',       kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
-  port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5; el segundo, ×1, y desde el tercero, ×0,75'},
   water:    {name:'Agua racionada',         kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   hondos:   {name:'Los hondos borran el rastro', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
   restricted:{name:'Escudos restringidos',  kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
@@ -173,8 +173,8 @@ export const TRAITS = {
 };
 // Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
 export const HORIZON_MULT = 1.5, HORIZON_STRIKES = 1.5;
-// Contra reloj: el primer día cuenta RUSH_START y cada día después RUSH_STEP menos, hasta RUSH_MIN.
-export const RUSH_START = 1.5, RUSH_STEP = 0.25, RUSH_MIN = 0.5;
+// Contra reloj: lo que cuenta cada día de la misión, desde el primero; el último sigue para siempre.
+export const RUSH_DAYS = [1.5, 1, 0.75];
 // Ruta diaria: los hábitos diarios cuentan ROUTINE_MULT y todo lo demás ROUTINE_REST.
 export const ROUTINE_MULT = 2, ROUTINE_REST = 0.5;
 // Veta rica: +1 material cada VEIN_PTS puntos de avance. Escudos restringidos: lo que deja pasar el
@@ -496,7 +496,7 @@ export const UPDATES = [
     'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
   {id:'canopo-play-2026-12', kind:'mission', title:'Novedades: rasgos nuevos y capítulos de Canopo', lines:[
-    'Cinco rasgos nuevos en las misiones del tablón. Contra reloj: el primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos, hasta ×0,5. Ruta diaria: los hábitos diarios cuentan ×2 y todo lo demás, la mitad. Veta rica: +1 material cada 15 puntos de avance.',
+    'Cinco rasgos nuevos en las misiones del tablón. Contra reloj: el primer día todo cuenta ×1,5; el segundo, ×1, y desde el tercero, ×0,75. Conviene hacerla deprisa. Ruta diaria: los hábitos diarios cuentan ×2 y todo lo demás, la mitad. Veta rica: +1 material cada 15 puntos de avance.',
     'Y dos adversos, que Moral alta puede anular: Escudos restringidos (tras bloquear, el escudo deja pasar 6 impactos en vez de 3) e Impactos duros (cada impacto hace un 50 % más de daño).',
     'Los capítulos de Canopo traen ahora su regla y sus señales, como los del Umbral. El final trae dos reglas a la vez: Escudos restringidos y Arena en los motores.',
   ]},

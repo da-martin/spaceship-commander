@@ -158,11 +158,11 @@ test('los rasgos nuevos salen en el tablón, cada uno con su dificultad', () => 
   assert.deepEqual(['rush', 'routine', 'vein', 'shieldlock', 'hardhits'].map((k) => TRAITS[k].kind), ['mid', 'mid', 'good', 'bad', 'bad']);
 });
 
-test('Contra reloj: el primer día ×1,5 y cada día 0,25 menos, hasta ×0,5', () => {
+test('Contra reloj: el primer día ×1,5, el segundo ×1 y desde el tercero ×0,75', () => {
   fresh();
   const c = mission(['rush']);   // aceptada el 12
-  assert.deepEqual(['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-30'].map((d) => rushMult(c, d)), [1.5, 1.25, 1, 0.75, 0.5, 0.5]);
-  assert.equal(traitMult(c, task(), '2026-11-13'), 1.25);
+  assert.deepEqual(['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-30'].map((d) => rushMult(c, d)), [1.5, 1, 0.75, 0.75, 0.75]);
+  assert.equal(traitMult(c, task(), '2026-11-13'), 1);
   assert.equal(traitMult(c, habit(), '2026-11-15'), 0.75);
 });
 
