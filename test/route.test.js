@@ -239,3 +239,15 @@ test('las partidas guardan la ruta y su cuota; una ruta rota se descarta', () =>
   const picked = normShip({ contract: { ...accept(), route: { ...accept().route, at: 0, pick: ['direct', 'mine'] } } }).contract;
   assert.equal(picked.route.pick, null);   // el tramo 1 ya tiene tipo: no hay nada que elegir
 });
+
+test('una misión larga (9 tramos) conserva su ruta al guardar; con más tramos de la cuenta, se descarta', () => {
+  fresh();
+  const long = accept({ size: 'long', quota: 90 });
+  assert.equal(long.route.legs.length, 9);
+  const sh = normShip({ contract: long });
+  assert.equal(sh.contract.route.legs.length, 9);
+  assert.equal(sh.contract.quota, 90);
+  const extra = { ...long.route.legs[1] };
+  const tooMany = normShip({ contract: { ...long, route: { ...long.route, legs: [...long.route.legs, extra] } } }).contract;
+  assert.equal(tooMany.route, undefined);
+});

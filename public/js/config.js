@@ -224,6 +224,8 @@ export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de la
 // y Directo sale siempre. `mult`: distancia del tramo sobre la base. Por debajo de 1 el tramo
 // mide como Directo y la diferencia se suma al avance al elegirlo (core/route.js, legPlan).
 export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (30 → 3, 60 → 6, 90 → 9); mínimo 2
+// Los tramos de la misión más larga (9): una partida guardada con más se descarta (store.js).
+export const LEG_MAX = Math.max(...Object.values(SIZES).map(S=>Math.max(2,Math.round(S.pts/LEG_PTS))));
 export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},

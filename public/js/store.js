@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_MAX, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_MAX, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -57,7 +57,7 @@ export function normShip(s){
   // la ruta por etapas (fase D): tramos válidos o nada; `quota` pasa a ser su suma.
   // Fase D2: `adj` (puntos de los eventos) y `gain` (lo que sumó al avance una carta que acorta) en cada tramo, el evento pendiente del tramo en curso y los ya salidos.
   const normRoute=(rt)=>{
-    if(!rt||!Array.isArray(rt.legs)||rt.legs.length<2||rt.legs.length>8) return null;
+    if(!rt||!Array.isArray(rt.legs)||rt.legs.length<2||rt.legs.length>LEG_MAX) return null;
     const legs=rt.legs.map(l=>({kind:Object.hasOwn(LEG_KINDS,l?.kind??'')?l.kind:null,base:+l?.base>0?+l.base:0,len:+l?.len>0?+l.len:0,done:!!l?.done,
       ...(Number.isFinite(+l?.adj)&&+l.adj?{adj:Math.max(-60,Math.min(60,+l.adj))}:{}),
       ...(l?.gain!=null&&Number.isFinite(+l.gain)?{gain:Math.max(0,Math.min(60,+l.gain))}:{})}));
