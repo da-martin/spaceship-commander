@@ -8,7 +8,7 @@ Revisa la pasiva y la habilidad de Navegación (docs/pendientes.md). Sustituye l
 - **La habilidad** (Rumbo alternativo): +3 puntos de avance, 1 por misión. No pide ninguna decisión: siempre conviene y da casi igual cuándo usarla.
 - **Lo que no usa:** las rutas por etapas (tramos, cartas y puntos de ruta), que es justo lo que un navegante debería tocar.
 
-La idea: Navegación deja de dar dinero y pasa a hacer mejores **rutas**. La pasiva abarata los rodeos que dan algo y la habilidad permite cambiar de rumbo a mitad de tramo.
+La idea: Navegación deja de dar dinero y pasa a hacer mejores **rutas**. La pasiva abarata los rodeos que dan algo y la habilidad permite cambiar de rumbo a mitad de tramo. Además, los navegantes de la alianza acortan un poco los saltos (fase 3).
 
 ## La pasiva: rodeos más cortos
 
@@ -64,8 +64,8 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 
 ## Qué se pierde
 
-- **Los ¢ de Navegación:** quien tenga un navegante cobra un 15–55 % menos por misión. En una misión media de 360 ¢ base, sin contar la Bodega, son 54, 90, 144 o 198 ¢ según el nivel.
-- **Rumbo alternativo en los capítulos en grupo:** hoy suma 3 puntos a lo que aportas. Los capítulos no tienen tramos, así que Recalcular rumbo no se puede usar en ellos. Navegación sigue teniendo opciones propias en los eventos y señales de cada sistema (`role:'navigator'`, sobre todo con `dist`).
+- **Los ¢ de Navegación:** quien tenga un navegante cobra un 15–55 % menos por misión. En una misión media de 360 ¢ base, sin contar la Bodega, son 54, 90, 144 o 198 ¢ según el nivel. **Decidido: no se compensa.** Lo que se pierde en ¢ se gana en tiempo: tramos más cortos y saltos más cortos.
+- **Rumbo alternativo en los capítulos en grupo:** hoy suma 3 puntos a lo que aportas. Los capítulos no tienen tramos, así que Recalcular rumbo no se puede usar en ellos. **Decidido: los capítulos se quedan sin habilidad de Navegación.** Navegación sigue teniendo opciones propias en los eventos y señales de cada sistema (`role:'navigator'`, sobre todo con `dist`).
 
 ## Datos
 
@@ -112,10 +112,67 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 
 1. **El último tramo** da lo suyo. Es un error de ahora y se puede publicar solo. Hecha: `finishLeg()` en core/route.js, llamada desde `finishIfDone()`, y sus pruebas en test/route.test.js.
 2. **La pasiva y Recalcular rumbo**, juntas y con la novedad. Juntas para que nadie vea solo que el navegante ha dejado de dar ¢.
-3. **Los saltos** (se planifica aparte): Navegación acorta el salto. El salto es de toda la alianza y su llegada la fija el servidor (`arrives_at`), así que habría que decidir de quién cuenta el navegante (por ejemplo, el mejor de los que viajan) y tocar el Worker.
+3. **Los saltos**: el mejor navegante de cada nave acorta un poco el salto de toda la alianza (abajo). Toca el cliente y el Worker; se puede publicar antes o después de la fase 2.
+
+## Fase 3: los navegantes acortan el salto
+
+### Cómo está ahora
+
+- Un salto dura los días del sistema (`SYSTEM_DAYS`): Umbral 1, Betelgeuse 2, Zeta 3, Canopo 4 y Aquerón 5. Volver al Sistema Madre dura los del sistema que se deja.
+- **El salto de la alianza:** la llegada la fija el servidor al zarpar (`sail()` en src/alliance.js: `arrives_at = salida + días`). Todos los que van la siguen con `followJump()`, así que llegan a la vez.
+- **El salto por tu cuenta** (al entrar en una alianza que está en otro sistema, `joinAlliance()`): lo calcula la partida con sus propios días (`startJump()`).
+- El servidor no sabe nada de la tripulación: solo ve la tarjeta de la nave que cada uno publica tras guardar (core/card.js).
+
+### La regla
+
+- **Cada nave que zarpa** aporta según su **mejor navegante trabajando** (con contrato y el sueldo al día, `crewActive`): un **2, 3, 4 o 5 %** del salto, de Aprendiz a Élite (`NAV_JUMP`).
+- **Se suma** lo de todas las naves que zarpan, con un **tope del 15 %** (`NAV_JUMP_MAX`). Una alianza tiene como mucho 5 naves (`ALLIANCE_MAX`): tres Élites ya llegan al tope.
+- **El salto se acorta igual para todos:** todos siguen llegando juntos.
+- **Solo cuentan los que zarpan** (los que dijeron que sí). Los demás se quedan fuera de la alianza al zarpar.
+- **Se fija al zarpar.** Contratar o ascender a un navegante con el salto en marcha no lo acorta.
+- **Por qué el tope:** «un poco», y el recorte nunca llega a un día entero (un 15 % de 5 días son 18 h). Así no se pierde ningún fragmento de la bitácora, que llega uno cada 24 h (`tellJump`), y el salto sigue durando «3 días» en los textos.
+
+| Salto | 1 Aprendiz (2 %) | Élite + Veterano (8 %) | Tope (15 %) |
+|---|---|---|---|
+| Umbral (1 día) | −29 min | −1,9 h | −3,6 h |
+| Zeta (3 días) | −1,4 h | −5,8 h | −10,8 h |
+| Aquerón (5 días) | −2,4 h | −9,6 h | −18 h |
+
+- **El salto por tu cuenta:** solo cuenta tu navegante, con el mismo porcentaje. Todo en el cliente.
+
+### Cómo se hace
+
+1. **La tarjeta lleva `nav`:** `shipCard()` (core/card.js) añade `nav`, el nivel del mejor navegante trabajando (1 a 4); sin navegante, no va. La tarjeta ya se publica tras cada guardado (features/alliance-share.js), así que contratar o ascender a un navegante lo actualiza solo.
+2. **El servidor lo guarda:** `cleanShip()` acepta `nav` si es un entero de 1 a 4. La tarjeta va como JSON en `alliance_members.ship`: **no hace falta migración**. Las versiones antiguas del juego no lo envían y cuentan como nave sin navegante.
+3. **Al zarpar:** `depart()` pasa a `sail()` quiénes van. `sail()` lee sus tarjetas, suma `NAV_JUMP[nav − 1]` de cada una, aplica el tope y fija `arrives_at = salida + días × DAY × (1 − recorte)`, redondeado al minuto.
+4. **Las mismas cifras en los dos lados:** `NAV_JUMP = [.02, .03, .04, .05]` y `NAV_JUMP_MAX = .15` en config.js y en src/alliance.js. Un test comprueba que coinciden, como ya se hace con `SYSTEM_DAYS` (test/trips.test.js). La suma va en una función pura, `navCut(navs)`, igual en los dos lados.
+5. **Llegar antes no pide cambios en el cliente:** `followJump()` ya usa la llegada del servidor (`arrivesAt`). `tellJump()` y `arrive()` funcionan con cualquier `endsAt`.
+6. **El salto por tu cuenta:** `startJump()` acorta `endsAt` con `navCut([tu nivel])` cuando no trae la hora del servidor (`ends`).
+
+### Interfaz
+
+- **Propuesta de viaje** (ui/alliance-view.js), antes de votar, con las tarjetas de los miembros: «Si zarpáis todos, llegaréis 5,8 h antes: Ana Ruiz (Élite) y Bea Sanz (Veterano)». Sin navegantes, no sale nada.
+- **Informe al zarpar** (`tellJump`): «Llegada en 3 días, 5,8 h antes por Navegación». Las horas salen de comparar `endsAt` con los días del salto: no se guarda nada más.
+- **Aviso del chat** (`trip_sail`): sin cambios. Para poner los nombres, el aviso tendría que guardarlos en el servidor.
+- **Novedad del juego:** una línea en la de la fase 2, o una propia si sale antes.
+
+### Riesgos
+
+- `nav` lo manda el cliente, como los puntos de los capítulos: la misma confianza que hoy.
+- La tarjeta puede ir un poco retrasada: si despides al navegante justo antes de zarpar, puede contar en ese salto.
+
+### Pruebas
+
+- **`test/card.test.js`:** `nav` con el mejor navegante trabajando; sin él (o sin cobrar), no va. `cleanShip()` acepta de 1 a 4 y descarta lo demás.
+- **`test/trips.test.js`:** `navCut()` suma y aplica el tope; las cifras de config.js y de src/alliance.js coinciden. Un viaje que zarpa con dos navegantes llega antes; uno sin navegantes, como siempre; quien no zarpa no cuenta; una tarjeta sin `nav` cuenta como 0.
+- **`test/jump.test.js`:** el salto por tu cuenta se acorta con tu navegante; con la hora del servidor (`ends`), no se toca. Un salto acortado cuenta todos sus fragmentos.
 
 ## Por decidir
 
-- **¿Compensar la pérdida de ¢?** Por ejemplo, bajando el sueldo de Navegación. Sin compensar, el navegante pasa a pagarse por lo que ahorra en tramos y no por lo que cobra.
-- **Los capítulos en grupo:** con este plan, Navegación no tiene habilidad en ellos. Se podría dejar Rumbo alternativo (+3) solo en los capítulos, pero serían dos habilidades distintas para un rol.
-- **Los números:** 25/50/75/75 % de rodeo y las cuatro cartas del Élite son una propuesta.
+- **Los números:** 25/50/75/75 % de rodeo y las cuatro cartas del Élite son una propuesta. También el 2–5 % por nave y el tope del 15 % del salto.
+
+## Decidido
+
+- **No se compensa la pérdida de ¢:** se gana en tiempo.
+- **Los capítulos en grupo** se quedan sin habilidad de Navegación.
+- **El salto:** el mejor navegante de cada nave que zarpa acorta un poco el salto de toda la alianza (fase 3).
