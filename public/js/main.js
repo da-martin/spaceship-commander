@@ -112,22 +112,26 @@ document.addEventListener('visibilitychange',()=>{
 });
 // El panel de semanas se anima a partir de aquí, no al pintar el estado guardado.
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('weeks-anim')));
-addEventListener('focus',()=>{
+addEventListener('focus',async()=>{
+  // Al volver, primero la nube y después el cambio de día: si otro dispositivo
+  // escribió y aquí no hay nada tuyo sin subir, se adopta sin preguntar; si lo
+  // hay, sube o pregunta (lib/sync.js). Antes el cambio de día guardaba primero
+  // y la subida chocaba con la nube: salía el selector en cada cambio de dispositivo.
+  if(cloud.user&&!cloud.hold) await hydrate();
   dailyTick(); render();
-  // Al volver: reintenta lo pendiente, o comprueba si otro dispositivo escribió.
-  if(cloud.user){ if(cloud.pending) pushState(); else hydrate(); loadCalEvents(); thFlush(true); refreshAlliance(); }
+  if(cloud.user){ loadCalEvents(); thFlush(true); refreshAlliance(); }
 });
 // La alianza se pide al saber quién eres: pinta la vista si estás en ella y el aviso de invitaciones.
 initCloud().then(allianceBoot);
 // cada minuto avanza la señal: si llega o caduca algo se guarda y se avisa; si no, solo se repinta la barra
 setInterval(()=>{
   // la misión vence a su hora (salvo con el repaso de ayer pendiente: lo marcado allí aún cuenta)
-  if(state.ship.contract&&!needsReview()&&checkContractEnd()){ if(docked()) logBoardNews(); save(); render(); return; }
+  if(state.ship.contract&&!needsReview()&&checkContractEnd()){ if(docked()) logBoardNews(); save({auto:true}); render(); return; }
   paintMissionLeft();
   const b=state.ship.board, before=b.offers.map(o=>o.id).join();
   tickBoard();
   if(b.offers.map(o=>o.id).join()!==before){
     if(docked()) logBoardNews();
-    save(); renderShip();
+    save({auto:true}); renderShip();
   } else if(uiMode==='ship'&&docked()) paintSignal();
 },60000);

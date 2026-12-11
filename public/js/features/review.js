@@ -42,7 +42,7 @@ export function dailyTick(){
   if(needsReview()){ openReview(); return; }
   if(rv.open) closeReview();   // otro dispositivo ya lo repasó (llega con la nube)
   processDays();
-  save();
+  save({auto:true});   // se vuelve a calcular sobre la partida que llegue de la nube
 }
 export function needsReview(){
   const sh=state.ship, t=todayStr();

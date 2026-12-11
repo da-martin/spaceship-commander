@@ -21,7 +21,8 @@ El aviso de «hay cambios sin subir» vivía solo en memoria, y al volver a la a
 | tiene una versión nueva | adoptarla sin preguntar | preguntar (selector) |
 
 - Si una subida choca (409) sin cambios tuyos, se adopta la nube en vez de sacar el selector.
-- Al volver a la app, primero se mira la nube y después el cambio de día. Al abrir, el cambio de día y el repaso de ayer esperan a la nube unos segundos como mucho.
+- Al volver a la app, primero se mira la nube y después el cambio de día.
+- Al abrir no se espera a la nube: el cambio de día se guarda como automático, y si respondes al repaso de ayer antes de que llegue la nube, eso cuenta como cambio tuyo y sale el selector en vez de perderse.
 - Lo guardado durante una subida se sube al acabar, y solo se pone «guardado en la nube» si no queda nada pendiente.
 
 Queda fuera el caso de dos pestañas abiertas a la vez.

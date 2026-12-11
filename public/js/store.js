@@ -348,7 +348,9 @@ export function load(){ try{ const raw=localStorage.getItem(KEY); if(!raw) retur
 // para cambiarla entera se sustituye su contenido con setState().
 export const state = {};
 export function setState(s){ for(const k of Object.keys(state)) delete state[k]; Object.assign(state,s); }
-export function save(){ localStorage.setItem(KEY, JSON.stringify(state)); emit('saved'); }
+// `auto`: un guardado automático (cambio de día, señal del tablón), que la nube no
+// cuenta como cambio tuyo (lib/sync.js).
+export function save({auto=false}={}){ localStorage.setItem(KEY, JSON.stringify(state)); emit('saved',{auto}); }
 
 // Nombre visible de un área.
 export const areaName=(a)=>state.settings?.areaNames?.[a]||a;
