@@ -182,6 +182,18 @@ export const TRAITS = {
   countdown:{name:'El reactor cuenta los minutos', kind:'story', as:'rush', desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
   gear:     {name:'Algo en el tren de aterrizaje', kind:'story', as:'hardhits', desc:'Cada impacto hace un 50 % más de daño'},
   drawings: {name:'Un dibujo cada mañana',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
+  // Betelgeuse
+  trail:    {name:'Sin perder el rastro',   kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  boarding: {name:'Abordaje sin atajos',    kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
+  inspection:{name:'Protocolo de inspección', kind:'story', as:'errands', desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
+  lullaby:  {name:'La canción de cada noche', kind:'story', as:'routine', desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
+  flare:    {name:'La llamarada',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
+  salvage:  {name:'Lo que queda en Trigal', kind:'story', as:'vein',      desc:'+1 material a la recompensa cada 15 puntos de tu avance'},
+  beacons:  {name:'Baliza a baliza',        kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
+  dust:     {name:'Antes del polvo',        kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  patrols:  {name:'Patrullas de Aldane',    kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  glare:    {name:'El resplandor',          kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
+  frames:   {name:'Un fotograma cada vez',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
 };
 // Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
 export const HORIZON_MULT = 1.5, HORIZON_STRIKES = 1.5;
@@ -515,6 +527,11 @@ export const UPDATES = [
   {id:'zeta-play-2026-12', kind:'travel', title:'Novedad: capítulos de Zeta Reticuli con reglas y señales', lines:[
     'Los diez capítulos de Zeta Reticuli traen ahora su regla y sus señales, como los del Umbral y Canopo. Por ejemplo, Tormentas de Brumal: cada caída de un hábito negativo resta sus puntos a tu parte del capítulo.',
     'El final, La última esclusa, trae dos reglas a la vez: El reactor cuenta los minutos (el primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos) y Algo en el tren de aterrizaje (cada impacto hace un 50 % más de daño).',
+    'Los capítulos que ya estaban en marcha siguen como estaban.',
+  ]},
+  {id:'betelgeuse-play-2026-12', kind:'travel', title:'Novedad: capítulos de Betelgeuse con reglas y señales', lines:[
+    'Los diez capítulos de Betelgeuse traen ahora su regla y sus señales. Por ejemplo, Lo que queda en Trigal: +1 material a la recompensa cada 15 puntos de tu avance.',
+    'El final, Lo que nadie debía saber, trae dos reglas a la vez: Patrullas de Aldane (los impactos fuertes salen la mitad de las veces) y El resplandor (tras bloquear, el escudo deja pasar 6 impactos en vez de 3).',
     'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
 ];
