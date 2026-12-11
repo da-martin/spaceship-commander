@@ -306,6 +306,8 @@ test('nave: cada uno publica su tarjeta y la ven los demás; solo las claves que
   assert.deepEqual(seen.Luis.refit, { from: 'faro', to: 'sombra', back: false, p: 0.6, was: 0 });
   await ana.post('/ship', { ship: card({ scene: 'jump', to: 'canopo' }) });
   assert.equal((await shipOf(luis)).Ana.to, 'canopo');
+  await ana.post('/ship', { ship: card({ nav: 3 }) });   // el mejor navegante (docs/plan-navegacion.md, fase 3)
+  assert.equal((await shipOf(luis)).Ana.nav, 3);
   await ana.post('/ship', { ship: null });
   assert.equal((await shipOf(luis)).Ana, null);
 });
@@ -315,7 +317,8 @@ test('nave: datos inválidos o sin alianza', async () => {
   await allianceOf(ana);
   for (const bad of [undefined, 'x', [], card({ scene: 'x' }), card({ hull: 'Faro!' }), card({ name: 'x'.repeat(21) }), card({ berths: 1.5 }),
     card({ mods: { bridge: [6, 100] } }), card({ mods: { bridge: [1] } }), card({ mods: [] }), card({ scene: 'jump' }),
-    card({ scene: 'refit', refit: { from: 'faro', to: 'halo', back: false, p: 2, was: 0 } }), card({ scene: 'refit' })])
+    card({ scene: 'refit', refit: { from: 'faro', to: 'halo', back: false, p: 2, was: 0 } }), card({ scene: 'refit' }),
+    card({ nav: 0 }), card({ nav: 5 }), card({ nav: 1.5 }), card({ nav: '4' })])
     assert.equal((await ana.post('/ship', { ship: bad })).error, 'bad_request', JSON.stringify(bad));
   assert.equal((await luis.post('/ship', { ship: card() })).error, 'no_alliance');
 });

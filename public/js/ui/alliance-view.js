@@ -1,7 +1,7 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
+import { CREW_LV, HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
 import { cardHealth, cleanCard, shipCard } from '../core/card.js';
@@ -9,7 +9,7 @@ import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, 
 import { hasChronicle } from '../core/chronicle.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
-import { allianceTarget, followJump, joinAlliance, jumping, proposedByMe } from '../core/travel.js';
+import { allianceTarget, followJump, joinAlliance, jumpSaved, jumping, navCut, navSaved, proposedByMe, savedTxt } from '../core/travel.js';
 import { save, state } from '../store.js';
 import { destinations, jumpDays, marketMult, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
@@ -245,11 +245,22 @@ const hoursLeft=(t)=>{ const h=Math.max(0,Math.ceil((t-Date.now())/36e5)); retur
 const dayOf=(t)=>fDate(todayStr(new Date(t)));
 const voteTag={yes:tag('SÍ','border-emerald-700 text-emerald-300'),no:tag('NO','border-red-800 text-red-300')};
 
+// Navegación (docs/plan-navegacion.md, fase 3): lo que acortarían el salto los navegantes de la
+// alianza si zarpan todos, con quién lo aporta. Vacío si no hay ninguno.
+function navLine(a,t){
+  const me=cloud.user.id, navs=a.members.map(m=>({m,nav:(m.id===me?shipCard():cleanCard(m.ship))?.nav||0})).filter(x=>x.nav);
+  const saved=navSaved(jumpDays(t.from,t.to),navCut(navs.map(x=>x.nav)));
+  if(!saved) return '';
+  const list=navs.map(x=>`${escapeHtml(x.m.name)} (${CREW_LV[x.nav-1].name})`), who=list.length>1?list.slice(0,-1).join(', ')+' y '+list.at(-1):list[0];
+  return `<p class="text-[12px] text-cyan-300 mt-2">Navegación: si zarpáis todos, llegaréis ${savedTxt(saved)} antes, con los navegantes de ${who}. Solo cuentan las naves que zarpan.</p>`;
+}
+
 function tripPanel(a){
   const me=cloud.user.id, j=sailing(a), t=a.trip;
+  const saved=j?jumpSaved(jumpDays(j.from,j.to),j.departedAt,j.arrivesAt):0;
   if(j) return `<section class="panel p-4 sm:p-5 border-violet-800">
       <div class="sys-label">Viaje</div>
-      <p class="text-sm text-violet-200 mt-2">La alianza salta ${escapeHtml(sysPrep(sysOf(j.to),'a'))}. Llegada el ${dayOf(j.arrivesAt)}.</p>
+      <p class="text-sm text-violet-200 mt-2">La alianza salta ${escapeHtml(sysPrep(sysOf(j.to),'a'))}. Llegada el ${dayOf(j.arrivesAt)}${saved>=6e4?`, ${savedTxt(saved)} antes por Navegación`:''}.</p>
       <p class="text-slate-400 text-xs mt-1">Podréis proponer otro viaje al llegar.</p>
     </section>`;
   if(t&&t.kind==='chapter') return chapterVote(a,t);
@@ -260,6 +271,7 @@ function tripPanel(a){
       <h3 class="text-lg font-bold mt-1.5">Viaje ${escapeHtml(sysPrep(sysOf(t.to),'a'))}</h3>
       <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · salto de ${plural(sysOf(t.to).days||sysOf(t.from).days||1,'día','días')} · se cierra en ${hoursLeft(t.closesAt)}</p>
       ${sysOf(t.to).desc?`<p class="text-sm text-slate-300 mt-2">${escapeHtml(sysOf(t.to).desc)}</p>`:''}
+      ${navLine(a,t)}
       <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${t.votes[m.id]?voteTag[t.votes[m.id]]:'<span class="mono text-[11px] text-slate-500">sin votar</span>'}</li>`).join('')}</ul>
       ${voteRow(t,me,'Sí, viajo','viajas')}
       ${mine==='yes'&&c?`<p class="text-[12px] text-amber-200 mt-3">Tu misión ${escapeHtml(c.topic)} se cancelará al zarpar: cobras la parte hecha.</p>`:''}

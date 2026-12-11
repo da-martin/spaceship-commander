@@ -7,7 +7,7 @@
 import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, NAV_ALL_CARDS_LV, RES, ROLES, SIZES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
-import { crewActive, perk } from './rewards.js';
+import { bestLv, crewActive, perk } from './rewards.js';
 import { repairWorst, wear } from './ship.js';
 import { checkStrikes } from './strikes.js';
 import { checkVein } from './missions.js';
@@ -54,10 +54,9 @@ export const legEnd=(r,i)=>r.legs.slice(0,i+1).reduce((a,l)=>a+l.len,0);
 
 // Cartas de un punto de ruta: Directo siempre, y el resto sorteado sin repetir. Con un navegante
 // Élite trabajando (NAV_ALL_CARDS_LV), todas.
-const navLv=()=>crewActive().reduce((a,m)=>m.role==='navigator'?Math.max(a,m.lv):a,0);
 export function legCards(){
   const rest=Object.keys(LEG_KINDS).filter(k=>k!=='direct'), out=['direct'];
-  const n=navLv()>=NAV_ALL_CARDS_LV?rest.length+1:LEG_CARDS;
+  const n=bestLv('navigator')>=NAV_ALL_CARDS_LV?rest.length+1:LEG_CARDS;
   while(out.length<n&&rest.length) out.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
   return out;
 }

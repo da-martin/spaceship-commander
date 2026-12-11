@@ -64,6 +64,13 @@ const HOME = 'madre';
 export const SYSTEM_DAYS = { madre: 0, zeta: 3, umbral: 1, canopo: 4, betelgeuse: 2, aqueron: 5 };
 const known = (id) => Object.hasOwn(SYSTEM_DAYS, id);
 export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS[from] || 1);
+// Navegación (docs/plan-navegacion.md, fase 3): cada nave que zarpa acorta el salto de todos
+// según su mejor navegante (`nav` de su tarjeta, de 1 a 4), con un tope. Los mismos números y
+// la misma suma que public/js/config.js y core/travel.js (un test lo comprueba).
+export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
+export const navCut = (navs) => Math.min(NAV_JUMP_MAX, navs.reduce((a, n) => a + (NAV_JUMP[n - 1] || 0), 0));
+// Lo que dura un salto de `days` días con el recorte `cut`, redondeado al minuto.
+export const jumpMs = (days, cut = 0) => Math.round((days * DAY * (1 - cut)) / 6e4) * 6e4;
 const canJump = (from, to) => known(to) && to !== from && (from === HOME || to === HOME);
 // Aquerón, el sistema oculto (docs/plan-aqueron.md): solo se salta con las cuatro
 // pistas, los epílogos de la historia de la alianza en estos sistemas (los de
@@ -606,7 +613,7 @@ async function settle(env, allianceId, now = Date.now()) {
 function depart(env, allianceId, trip, results, at) {
   const go = results.filter((r) => r.vote === 'yes');
   if (trip.kind === 'chapter') return startChapter(env, allianceId, trip, go, at);
-  return sail(env, allianceId, trip, results.filter((r) => r.vote !== 'yes').map((r) => r.id), at);
+  return sail(env, allianceId, trip, results.filter((r) => r.vote !== 'yes').map((r) => r.id), at, go.map((r) => r.id));
 }
 
 // `by`: el fundador, si se cancela porque votó que no.
@@ -709,9 +716,14 @@ async function chapterTickOne(env, allianceId, ch, now) {
 
 // Zarpa: la alianza pasa a estar en el destino y quien no dijo que sí (`stay`)
 // se queda en el sistema de origen, fuera de la alianza. El fundador nunca está
-// entre ellos (sin su sí no se zarpa); `heir` queda por si acaso.
-async function sail(env, allianceId, trip, stay, at) {
-  const arrives = at + jumpDays(trip.from, trip.to) * DAY;
+// entre ellos (sin su sí no se zarpa); `heir` queda por si acaso. Los navegantes de
+// las naves que van (`go`, según su última tarjeta) acortan el salto de todos.
+async function sail(env, allianceId, trip, stay, at, go = []) {
+  const ships = go.length
+    ? (await env.DB.prepare(`SELECT ship FROM alliance_members WHERE alliance_id = ? AND user_id IN (${go.map(() => '?').join(', ')})`).bind(allianceId, ...go).all()).results
+    : [];
+  const cut = navCut(ships.map((r) => parseShip(r.ship)?.nav).filter((n) => Number.isInteger(n)));
+  const arrives = at + jumpMs(jumpDays(trip.from, trip.to), cut);
   const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, arrives_at = ? WHERE id = ? AND status = 'open'`)
     .bind(at, arrives, trip.id).run();
   if (!res.meta.changes) return false;
@@ -999,6 +1011,7 @@ export function cleanShip(b) {
   if (!mods || mods.length > 12 || !mods.every(([k, m]) => SLUG.test(k) && Array.isArray(m) && m.length === 2 && int(m[0], 0, 5) && int(m[1], 0, 100))) return null;
   const out = { name: b.name, hull: b.hull, system: b.system, scene: b.scene, berths: b.berths, mods: Object.fromEntries(mods) };
   if (b.scene === 'jump') { if (!SLUG.test(str(b.to))) return null; out.to = b.to; }
+  if (b.nav !== undefined) { if (!int(b.nav, 1, 4)) return null; out.nav = b.nav; }   // el mejor navegante trabajando
   if (b.scene === 'refit') {
     const r = b.refit;
     if (!r || !SLUG.test(str(r.from)) || !SLUG.test(str(r.to)) || typeof r.back !== 'boolean' || !frac(r.p) || !frac(r.was)) return null;

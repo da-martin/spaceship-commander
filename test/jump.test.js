@@ -41,6 +41,29 @@ test('el salto dura los días del destino; para volver al Sistema Madre, los del
   assert.equal(docked(), false);
 });
 
+test('Navegación: por tu cuenta, tu navegante acorta el salto, que cuenta todos sus fragmentos', () => {
+  const s = ready();
+  s.ship.crew.push({ id: 'n', name: 'Ana', role: 'navigator', lv: 4, xp: 0, wage: 225, until: '2026-12-31', cancel: false, idle: false, owed: false });
+  const j = startJump('zeta');
+  assert.equal(j.endsAt - j.acceptedAt, 3 * 24 * H - 3.6 * H);   // 5 % de 3 días
+  assert.ok(travelLog(s)[0].lines.includes('Navegación acorta el salto: llegada 3,6 h antes.'));
+  mock.timers.tick(3 * 24 * H - 3.6 * H); checkContractEnd();
+  assert.equal(s.ship.system, 'zeta');
+  assert.deepEqual(travelLog(s).filter((e) => e.title.startsWith('Salto')).map((e) => e.story), ZETA.travel);
+});
+
+test('Navegación: con la hora del servidor no se acorta otra vez, y dice lo que ya viene acortado', () => {
+  const s = ready();
+  s.ship.crew.push({ id: 'n', name: 'Ana', role: 'navigator', lv: 4, xp: 0, wage: 225, until: '2026-12-31', cancel: false, idle: false, owed: false });
+  const ends = Date.now() + 3 * 24 * H - 20736e3;   // Élite y Veterano: 8 %
+  const j = startJump('zeta', new Date(), { invite: true, ends });
+  assert.equal(j.endsAt, ends);
+  assert.ok(travelLog(s)[0].lines.includes('Navegación acorta el salto: llegada 5,8 h antes.'));
+  s.ship.contract = null; s.ship.crew = s.ship.crew.filter((m) => m.role !== 'navigator');
+  startJump('zeta');
+  assert.ok(!travelLog(s).at(-1).lines.some((l) => /Navegación/.test(l)));   // sin navegante, nada
+});
+
 test('el Sistema Madre es el centro: desde él a cualquiera, y desde los demás solo de vuelta', () => {
   assert.ok(canJump(HOME, 'zeta'));
   assert.ok(canJump('zeta', HOME));

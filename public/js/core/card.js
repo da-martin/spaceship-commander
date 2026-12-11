@@ -10,6 +10,7 @@
  * El dibujo de tu propia nave sale de esta misma tarjeta (ui/ship-view.js, shipArt). */
 import { HULL_START, HULLS, MODS } from '../config.js';
 import { isRefit, refitProgress } from './refit.js';
+import { bestLv } from './rewards.js';
 import { berths } from './ship.js';
 import { normShipName, state } from '../store.js';
 import { HOME, SYSTEMS } from '../systems.js';
@@ -26,6 +27,7 @@ export function shipCard(now=Date.now(),step=0.05){
   const card={name:sh.name||'',hull:sh.hull,system:sh.system,scene,berths:berths(),
     mods:Object.fromEntries(Object.keys(MODS).map(k=>[k,[sh.modules[k].lv,sh.modules[k].cond]]))};
   if(scene==='jump') card.to=c.to;
+  const nav=bestLv('navigator'); if(nav) card.nav=nav;   // acorta los saltos de la alianza (docs/plan-navegacion.md, fase 3)
   if(scene==='refit'){ const {p,was}=refitProgress(c,now,step); card.refit={from:c.from,to:c.to,back:!!c.back,p,was}; }
   return card;
 }
@@ -49,6 +51,7 @@ export function cleanCard(x){
   const mods=Object.fromEntries(Object.keys(MODS).map(k=>{ const m=Array.isArray(x.mods?.[k])?x.mods[k]:[]; return [k,[int(m[0],0,5,0),int(m[1],0,100,100)]]; }));
   const card={name:normShipName(x.name),hull,system:Object.hasOwn(SYSTEMS,x.system??'')?x.system:HOME,scene:x.scene,berths:int(x.berths,0,20,2),mods};
   if(x.scene==='jump') card.to=Object.hasOwn(SYSTEMS,x.to??'')?x.to:HOME;
+  if(int(x.nav,1,4,0)) card.nav=x.nav;
   if(x.scene==='refit'){
     const r=x.refit||{}, ok=(id)=>Object.hasOwn(HULLS,id??'');
     if(!ok(r.from)||!ok(r.to)) return {...card,scene:'home'};

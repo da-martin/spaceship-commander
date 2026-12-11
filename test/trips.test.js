@@ -2,7 +2,10 @@
 // propuesta, votos, salida perezosa e hitos en el chat.
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as serverNav from '../src/alliance.js';
 import { SYSTEM_DAYS, jumpDays as serverDays } from '../src/alliance.js';
+import { NAV_JUMP, NAV_JUMP_MAX } from '../public/js/config.js';
+import { navCut } from '../public/js/core/travel.js';
 import { SYSTEMS, jumpDays } from '../public/js/systems.js';
 import { server } from './server.js';
 
@@ -21,6 +24,47 @@ const chat = async (p) => (await p.get('/messages')).messages.filter((m) => m.ki
 test('los días de salto del servidor son los del juego', () => {
   assert.deepEqual(Object.keys(SYSTEM_DAYS).sort(), Object.keys(SYSTEMS).sort());
   for (const a of Object.keys(SYSTEMS)) for (const b of Object.keys(SYSTEMS)) if (a !== b) assert.equal(serverDays(a, b), jumpDays(a, b), `${a} → ${b}`);
+});
+
+// Navegación (docs/plan-navegacion.md, fase 3): los navegantes de las naves que zarpan acortan el salto.
+const shipCard = (nav) => ({ name: 'Nave', hull: 'faro', system: 'madre', scene: 'home', berths: 3, mods: { bridge: [1, 100] }, ...(nav ? { nav } : {}) });
+
+test('Navegación: las mismas cifras y la misma suma en el servidor y en el juego', () => {
+  assert.deepEqual([serverNav.NAV_JUMP, serverNav.NAV_JUMP_MAX], [NAV_JUMP, NAV_JUMP_MAX]);
+  for (const navs of [[], [1], [4, 2], [4, 4, 4], [4, 4, 4, 4, 4], [1, 1, 1, 1, 1], [0, 7]]) assert.equal(serverNav.navCut(navs), navCut(navs), JSON.stringify(navs));
+  assert.equal(serverNav.navCut([4, 4, 4, 4]), 0.15);   // tope
+});
+
+test('Navegación: los navegantes de las naves que zarpan acortan el salto de todos', async () => {
+  const ana = player('Ana'), bea = player('Bea'), cai = player('Cai');
+  await allianceOf(ana, bea, cai);
+  await ana.post('/ship', { ship: shipCard(4) });   // Élite: 5 %
+  await bea.post('/ship', { ship: shipCard(2) });   // Veterano: 3 %
+  await cai.post('/ship', { ship: shipCard() });    // sin navegante
+  const { alliance: { trip } } = await ana.post('/trip', { to: 'zeta' });
+  await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
+  const r = await cai.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
+  assert.equal(r.alliance.jump.arrivesAt - r.alliance.jump.departedAt, Math.round(3 * DAY * 0.92 / 6e4) * 6e4);   // 5,8 h antes
+  assert.equal(serverNav.jumpMs(3, 0.08), 3 * DAY - 20760e3);   // 5 h 45,6 min, redondeado al minuto
+});
+
+test('Navegación: quien no zarpa no cuenta, y la suma tiene tope', async () => {
+  const [ana, bea, cai, dan] = ['Ana', 'Bea', 'Cai', 'Dan'].map(player);
+  await allianceOf(ana, bea, cai, dan);
+  for (const p of [ana, bea, cai, dan]) await p.post('/ship', { ship: shipCard(4) });
+  const { alliance: { trip } } = await ana.post('/trip', { to: 'canopo' });
+  await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
+  await cai.post('/trip/vote', { tripId: trip.id, vote: 'no' });   // Dan no vota
+  later(3 * DAY);
+  const r = await ana.get();
+  assert.equal(r.alliance.jump.arrivesAt - r.alliance.jump.departedAt, 4 * DAY * 0.9);   // Ana y Bea: 10 %
+  const [eve, fay, gus, hal] = ['Eve', 'Fay', 'Gus', 'Hal'].map(player);
+  await allianceOf(eve, fay, gus, hal);
+  for (const p of [eve, fay, gus, hal]) await p.post('/ship', { ship: shipCard(4) });
+  const { alliance: { trip: t2 } } = await eve.post('/trip', { to: 'canopo' });
+  for (const p of [fay, gus]) await p.post('/trip/vote', { tripId: t2.id, vote: 'yes' });
+  const r2 = await hal.post('/trip/vote', { tripId: t2.id, vote: 'yes' });
+  assert.equal(r2.alliance.jump.arrivesAt - r2.alliance.jump.departedAt, 4 * DAY * 0.85);   // 4 × 5 % = 20 %: tope del 15 %
 });
 
 test('cerrados: sin TRAVEL_ON las rutas de viaje no existen', async () => {

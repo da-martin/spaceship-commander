@@ -10,17 +10,29 @@
  * Nadie llega aquí mientras TRAVEL_ON sea false. Lo lanza la alianza (fase 4):
  * followJump aplica el salto que votó, y joinAlliance lleva al que entra hasta
  * donde está ella. */
-import { hasQuota } from '../config.js';
+import { hasQuota, NAV_JUMP, NAV_JUMP_MAX } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { emit } from './events.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { finishContract } from './missions.js';
+import { bestLv } from './rewards.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS, jumpRoute, routeText, sysOf, sysPrep } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
 
 export const isJump=(c)=>c?.kind==='jump';
+// Navegación (docs/plan-navegacion.md, fase 3): lo que acortan el salto los navegantes de las
+// naves que zarpan (`navs`, el nivel del mejor de cada una), con tope. La misma suma que
+// navCut en src/alliance.js, que fija la llegada de la alianza.
+export const navCut=(navs)=>Math.min(NAV_JUMP_MAX,navs.reduce((a,n)=>a+(NAV_JUMP[n-1]||0),0));
+const DAY=864e5, MIN=6e4;
+// Lo que se ahorra en un salto de `days` días con el recorte `cut`, redondeado al minuto.
+export const navSaved=(days,cut)=>Math.round(days*DAY*cut/MIN)*MIN;
+// Lo que se ha ahorrado en un salto de la alianza: los días que tocaban menos lo que dura.
+export const jumpSaved=(days,from,to)=>Math.max(0,Math.round((days*DAY-(to-from))/MIN)*MIN);
+// «29 min», «5,8 h»
+export const savedTxt=(ms)=>ms<36e5?`${Math.round(ms/MIN)} min`:`${fmtEf(Math.round(ms/36e5*10)/10)} h`;
 export const jumping=()=>isJump(state.ship.contract);
 // Fragmento del día `i` (desde 0): el del destino o, si no tiene, el del regreso
 // al Sistema Madre. Un salto con rodeo cuenta primero el tramo hasta el Sistema Madre.
@@ -50,8 +62,12 @@ export function startJump(to,now=new Date(),{invite=false,ends=null}={}){
   const b=sh.board;
   b.offers=[]; b.signal=0; b.sigAt=null; b.news={got:0,lost:0};
   const days=route.days, end=new Date(now); end.setDate(end.getDate()+days);
-  if(ends) end.setTime(ends);
+  // Con la hora del servidor (el salto de la alianza), ya viene acortado por los navegantes de
+  // todos; por tu cuenta, lo acorta el tuyo.
+  const saved=ends?(route.via?0:jumpSaved(days,now.getTime(),ends)):navSaved(days,navCut([bestLv('navigator')].filter(Boolean)));
+  if(ends) end.setTime(ends); else end.setTime(end.getTime()-saved);
   if(route.via) lines.push(routeText(sh.system,to));
+  if(saved>=MIN) lines.push(`Navegación acorta el salto: llegada ${savedTxt(saved)} antes.`);
   const j={id:uid(),kind:'jump',from:sh.system,to,topic:'Salto',flavor:jumpTitle({to}),days,quota:0,progress:0,
     reward:{mc:0},diff:'normal',acceptedOn:todayStr(now),acceptedAt:now.getTime(),endsOn:todayStr(end),endsAt:end.getTime(),told:0,
     ...(route.via?{via:route.via,leg:route.legs[0]}:{})};
