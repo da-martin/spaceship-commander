@@ -13,7 +13,7 @@
 
 import { alliance } from './alliance.js';
 import { cleanName, json, readBody, str } from './lib/http.js';
-import { bump, clientIp, MIN, throttled, tooMany } from './lib/throttle.js';
+import { clientIp, MIN, refund, take, tooMany } from './lib/throttle.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { dropOrphans, push, pushReady } from './push.js';
 import { open, seal } from './lib/secrets.js';
@@ -37,7 +37,10 @@ const TH_BODY_MAX = 4_000;           // complete y tracker-points llevan unos po
 // Intentos por ventana. Los registros cuentan aunque el nombre esté cogido: así
 // tampoco se puede usar el registro para sondear qué nombres existen.
 const LIMITS = {
-  loginUser: { max: 10, window: 15 * MIN },
+  // Por usuario y IP: quien prueba contraseñas desde su IP no bloquea al dueño
+  // en la suya. Por usuario a secas, un tope mucho más alto, contra muchas IP.
+  loginUserIp: { max: 10, window: 15 * MIN },
+  loginUser: { max: 100, window: 15 * MIN },
   loginIp: { max: 30, window: 15 * MIN },
   signupIp: { max: 10, window: 60 * MIN },
   // Que nadie use el Worker como descargador de URLs ajenas.
@@ -126,11 +129,23 @@ async function createSession(env, userId) {
 
 /* ---------- router ---------- */
 
+// Lo que escribe solo se acepta desde la propia app. Sin esto, un formulario de
+// otra web (text/plain, que no pide permiso al navegador) podía iniciar sesión a
+// la víctima en la cuenta de otro, o escribir con su sesión. El navegador manda
+// Origin en todo POST, PUT y DELETE; sin él no es un navegador y se deja pasar.
+// La app de Android carga la web del propio Worker, así que el origen es el mismo.
+function crossSite(request, url) {
+  if (request.method === 'GET' || request.method === 'HEAD') return false;
+  const origin = request.headers.get('origin');
+  return origin != null && origin !== url.origin;
+}
+
 async function handleApi(request, env, url, ctx) {
   const path = url.pathname;
   const secure = url.protocol === 'https:';
 
   if (path === '/api/health') return json({ ok: true });
+  if (crossSite(request, url)) return json({ error: 'origin' }, 403);
 
   // La versión desplegada: cambia con cada despliegue. La app la compara con la
   // del código que cargó para recargarse si hay una nueva (public/js/sync/version.js).
@@ -223,8 +238,7 @@ async function signup(request, env, secure) {
   if (!goodPassword(password)) return json({ error: 'bad_password' }, 400);
 
   const ipKey = `signup:ip:${clientIp(request)}`;
-  if (await throttled(env, [[ipKey, LIMITS.signupIp]])) return tooMany();
-  await bump(env, ipKey, LIMITS.signupIp).run();
+  if (await take(env, [[ipKey, LIMITS.signupIp]])) return tooMany();
 
   // Antes de hashear: un nombre cogido no debe costar CPU.
   const taken = () => json({ error: 'name_taken' }, 409);
@@ -245,6 +259,12 @@ async function signup(request, env, secure) {
   return withSession(env, user, secure, {}, 201);
 }
 
+// Los contadores del login y del cambio de contraseña (que comparten).
+const loginKeys = (request, name) => {
+  const user = `login:user:${name.toLowerCase()}`, ip = clientIp(request);
+  return { user, userIp: `${user}:ip:${ip}`, ip: `login:ip:${ip}` };
+};
+
 async function login(request, env, secure) {
   const body = await readBody(request);
   const name = cleanName(body?.name);
@@ -254,9 +274,10 @@ async function login(request, env, secure) {
   const reject = () => json({ error: 'invalid_login' }, 401);
   if (!name || name.length > LEGACY_NAME_MAX || !password || password.length > PASSWORD_MAX) return reject();
 
-  const userKey = `login:user:${name.toLowerCase()}`;
-  const ipKey = `login:ip:${clientIp(request)}`;
-  if (await throttled(env, [[userKey, LIMITS.loginUser], [ipKey, LIMITS.loginIp]])) return tooMany();
+  // Solo cuentan los fallos: el intento se suma antes de comprobar (take) y se
+  // devuelve si acierta.
+  const keys = loginKeys(request, name);
+  if (await take(env, [[keys.userIp, LIMITS.loginUserIp], [keys.user, LIMITS.loginUser], [keys.ip, LIMITS.loginIp]])) return tooMany();
 
   const row = await env.DB.prepare('SELECT id, name, key_hash, pass_hash FROM users WHERE name = ? COLLATE NOCASE')
     .bind(name)
@@ -268,12 +289,10 @@ async function login(request, env, secure) {
   // una. La clave tiene 256 bits de entropía, así que un SHA-256 basta.
   else if (row) ok = legacy = (await sha256(password)) === row.key_hash;
 
-  if (!ok) {
-    await env.DB.batch([bump(env, userKey, LIMITS.loginUser), bump(env, ipKey, LIMITS.loginIp)]);
-    return reject();
-  }
+  if (!ok) return reject();
 
-  const writes = [env.DB.prepare('DELETE FROM auth_throttle WHERE k = ?').bind(userKey)];
+  // Al acertar, los fallos de esta IP con esta cuenta se olvidan.
+  const writes = [env.DB.prepare('DELETE FROM auth_throttle WHERE k = ?').bind(keys.userIp), ...refund(env, [keys.user, keys.ip])];
   if (stale) writes.push(env.DB.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').bind(await hashPassword(password), row.id));
   await env.DB.batch(writes);
 
@@ -288,14 +307,14 @@ async function changePassword(request, env, user) {
   if (!goodPassword(password)) return json({ error: 'bad_password' }, 400);
 
   if (user.hasPassword) {
-    const userKey = `login:user:${user.name.toLowerCase()}`;
-    if (await throttled(env, [[userKey, LIMITS.loginUser]])) return tooMany();
+    const keys = loginKeys(request, user.name);
+    if (await take(env, [[keys.userIp, LIMITS.loginUserIp], [keys.user, LIMITS.loginUser]])) return tooMany();
     const row = await env.DB.prepare('SELECT pass_hash FROM users WHERE id = ?').bind(user.id).first();
     const current = str(body?.current);
     if (!current || current.length > PASSWORD_MAX || !(await verifyPassword(current, row.pass_hash)).ok) {
-      await bump(env, userKey, LIMITS.loginUser).run();
       return json({ error: 'wrong_password' }, 401);
     }
+    await env.DB.batch(refund(env, [keys.userIp, keys.user]));
   }
 
   const sessionId = await sha256(readCookie(request, SESSION_COOKIE));
@@ -427,8 +446,7 @@ async function addCalendar(request, env, user) {
   if (!url) return json({ error: 'bad_url' }, 400);
 
   const key = `cal:add:${user.id}`;
-  if (await throttled(env, [[key, LIMITS.calAdd]])) return tooMany();
-  await bump(env, key, LIMITS.calAdd).run();
+  if (await take(env, [[key, LIMITS.calAdd]])) return tooMany();
 
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM calendars WHERE user_id = ?').bind(user.id).first();
   if (n >= CAL_MAX) return json({ error: 'too_many' }, 409);
@@ -459,8 +477,7 @@ async function proxyCalendar(env, user, id) {
   if (!row) return json({ error: 'not_found' }, 404);
 
   const key = `cal:fetch:${user.id}`;
-  if (await throttled(env, [[key, LIMITS.calFetch]])) return tooMany();
-  await bump(env, key, LIMITS.calFetch).run();
+  if (await take(env, [[key, LIMITS.calFetch]])) return tooMany();
 
   const { value: icsUrl, stale } = await open(env, row.url);
   if (stale) await env.DB.prepare('UPDATE calendars SET url = ? WHERE id = ?').bind(await seal(env, icsUrl), id).run();
@@ -561,8 +578,7 @@ async function taskheroRoutes(request, env, user, url) {
     if (!auth) return json({ error: 'bad_key' }, 400);
 
     const key = `th:fetch:${user.id}`;
-    if (await throttled(env, [[key, LIMITS.thFetch]])) return tooMany();
-    await bump(env, key, LIMITS.thFetch).run();
+    if (await take(env, [[key, LIMITS.thFetch]])) return tooMany();
 
     const q = new URLSearchParams();
     for (const k of TH_PARAMS) if (url.searchParams.has(k)) q.set(k, url.searchParams.get(k).slice(0, 500));
@@ -582,8 +598,7 @@ async function taskheroRoutes(request, env, user, url) {
   if (!auth) return json({ error: 'not_linked' }, 409);
 
   const key = `th:send:${user.id}`;
-  if (await throttled(env, [[key, LIMITS.thSend]])) return tooMany();
-  await bump(env, key, LIMITS.thSend).run();
+  if (await take(env, [[key, LIMITS.thSend]])) return tooMany();
 
   const target = points ? 'tracker-points' : `tasks/${done[1]}/${done[2]}`;
   // uncomplete no lleva cuerpo; los otros dos, JSON tal cual lo manda el cliente
@@ -604,8 +619,7 @@ async function linkTaskhero(request, env, user) {
   if (!TH_AUTH.test(auth)) return json({ error: 'bad_key' }, 400);
 
   const key = `th:link:${user.id}`;
-  if (await throttled(env, [[key, LIMITS.thLink]])) return tooMany();
-  await bump(env, key, LIMITS.thLink).run();
+  if (await take(env, [[key, LIMITS.thLink]])) return tooMany();
 
   let r;
   try {
