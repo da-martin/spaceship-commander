@@ -113,6 +113,46 @@ test('la parada técnica alarga el tramo, repara el módulo más dañado y recar
   assert.equal(s.ship.contract.shield.wait, 0);
 });
 
+// El último tramo no acaba en un punto de ruta: lo completa finishIfDone al cumplir la misión
+// (addEffort la cobra en cuanto llega a la cuota).
+const lastLeg = (s, kind) => {
+  go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg('direct');
+  go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg(kind);   // tercer tramo: 12, acaba en 32
+  go(12);
+};
+const won = (s) => s.ship.log.find((e) => e.tone === 'win' && e.big);
+
+test('el yacimiento del último tramo da sus materiales al completar la misión', () => {
+  const s = fresh();
+  s.ship.contract = accept();
+  lastLeg(s, 'mine');
+  assert.equal(s.ship.contract, null);
+  assert.ok(s.ship.log.some((e) => e.title === 'Tramo 3 de 3 completado'));
+  assert.equal(Object.values(won(s).rew.mats).reduce((a, n) => a + n, 0), LEG_MATS);
+});
+
+test('la parada técnica del último tramo repara al completar la misión, antes del informe', () => {
+  const s = fresh({ modules: { comms: { lv: 1, cond: 50 }, bridge: { lv: 1, cond: 80 } } });
+  s.ship.contract = { ...accept(), struck: 3 };   // sin impactos: solo cuenta la reparación
+  lastLeg(s, 'station');
+  assert.equal(s.ship.contract, null);
+  assert.equal(s.ship.modules.comms.cond, 55);
+  const i = (t) => s.ship.log.findIndex((e) => e === t);
+  const leg = s.ship.log.find((e) => e.title === 'Tramo 3 de 3 completado');
+  assert.ok(leg && Math.abs(i(leg) - i(won(s))) === 1);   // una entrada justo junto a la otra
+});
+
+test('el último tramo no da lo suyo si la misión no se cumple', () => {
+  const s = fresh({ modules: { comms: { lv: 1, cond: 50 } } });
+  s.ship.contract = { ...accept(), struck: 3 };
+  go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg('direct');
+  go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg('station');
+  go(11.5);   // 31,5 de 32
+  assert.equal(finishIfDone(), false);
+  assert.equal(s.ship.contract.route.legs[2].done, false);
+  assert.equal(s.ship.modules.comms.cond, 50);
+});
+
 test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos puntos de ruta', () => {
   const s = fresh();
   s.ship.contract = accept({ size: 'long', quota: 60 });   // seis tramos de 10
