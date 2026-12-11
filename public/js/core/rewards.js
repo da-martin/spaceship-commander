@@ -40,11 +40,11 @@ const num=(v)=>(+v||0).toLocaleString('es-ES',{maximumFractionDigits:2});
 // La recompensa se anuncia donde ocurrió, también fuera de la nave: era lo que
 // más se jugaba y lo único que no se veía desde donde se juega.
 // Con el valor rebajado si no es el 100 %, y el material: el que sale o cómo va su barra.
+// Sin tramos ni porcentajes: el aviso de marcar no habla de lo que se rebajó
+// (docs/plan-tramos-material.md), para no mezclar el juego con la productividad.
 export function gainText(g){
-  const pct=g.v!=null&&g.ef>0&&g.v<g.ef-1e-9?` al ${Math.round(g.v/g.ef*100)} %`:'';
-  if(g.stowed) return `Al reactor · ${num(g.v)} ${g.v===1?'pt':'pts'}${pct}`;
+  if(g.stowed) return `Al reactor · ${num(g.v)} ${g.v===1?'pt':'pts'}`;
   const out=[`+${g.mc} ¢`];
-  if(pct) out.push(`${num(g.v)} pts${pct}`);
   const mats=Object.entries(g.mats||{}).filter(([,n])=>n>0);
   if(mats.length) for(const [k,n] of mats) out.push(`+${n} ${RES[k].sym} ${RES[k].name}`);
   else for(const k of Object.keys(g.fill||{})) out.push(`${RES[k].name} ${num(state.ship.fill?.[k])}/1`);
