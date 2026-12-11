@@ -551,11 +551,6 @@ export const UPDATES = [
     'El final, Lo que nadie debía saber, trae dos reglas a la vez: Patrullas de Aldane (los impactos fuertes salen la mitad de las veces) y El resplandor (tras bloquear, el escudo deja pasar 6 impactos en vez de 3).',
     'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
-  {id:'aqueron-play-2026-12', kind:'travel', title:'Novedad: capítulos de Aquerón con reglas y señales', lines:[
-    'Los capítulos de Aquerón traen ahora su regla y sus señales, como los de los demás sistemas. Por ejemplo, Horas que faltan: cada caída de un hábito negativo resta sus puntos a tu parte del capítulo.',
-    'Las dos versiones del final traen dos reglas cada una, con otro nombre pero el mismo efecto, para que la carrera sea justa: los impactos fuertes salen la mitad de las veces y, tras bloquear, el escudo deja pasar 6 impactos en vez de 3. Allí no hay muelles: lo que se rompe, se queda roto hasta volver.',
-    'Los capítulos que ya estaban en marcha siguen como estaban.',
-  ]},
   {id:'navigation-2026-12', kind:'mission', title:'Cambio en la tripulación: Navegación', lines:[
     'Navegación ya no sube los ¢ al cobrar misiones. Ahora acorta el rodeo del Yacimiento: un tramo de 10 puntos mide 11,5, 11 o 10,5 según el nivel, en vez de 12. Con un Élite, además, salen las cuatro cartas en cada punto de ruta.',
     'Su habilidad pasa a ser Recalcular rumbo: cambia el tramo en curso por cualquier otro tipo, aunque no saliera en las cartas. Por ejemplo, a Parada técnica si el próximo impacto te va a pillar con la nave dañada. Se recarga con tu avance, como Ingeniería o Pilotaje.',

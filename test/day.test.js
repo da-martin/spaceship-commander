@@ -108,3 +108,11 @@ test('las novedades del juego abren su ventana y no se dan por leídas solas', a
   assert.equal(back.filter((e) => e.upd).length, UPDATES.length);
   assert.equal(normLog([{ kind: 'crew', title: 'Sueldos', at: 1 }])[0].upd, undefined);
 });
+
+test('ninguna novedad del juego habla de Aquerón, y la que se retiró se borra de las bitácoras', async () => {
+  const { UPDATES } = await import('../public/js/config.js');
+  const { normLog, WITHDRAWN_UPDATES } = await import('../public/js/store.js');
+  for (const u of UPDATES) assert.doesNotMatch([u.title, ...u.lines].join(' '), /aquer[oó]n/i, u.id);
+  const old = { kind: 'travel', title: WITHDRAWN_UPDATES[0], lines: ['• …'], big: true, upd: true, at: 1 };
+  assert.deepEqual(normLog([old, { kind: 'crew', title: 'Sueldos', at: 2 }]).map((e) => e.title), ['Sueldos']);
+});

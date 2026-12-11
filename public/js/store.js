@@ -230,9 +230,11 @@ export function seedChronicle(sh){
 // no mirabas sobreviva a recargar. `seen`: ya se avisó al entrar en la nave;
 // `read`: ya se abrió en la bitácora (o se aceptó, si es un informe).
 export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor'], LOG_TONES=['win','warn','bad','info'];
+// Novedades retiradas: si ya llegaron a una partida, se borran de su bitácora.
+export const WITHDRAWN_UPDATES=['Novedad: capítulos de Aquerón con reglas y señales'];
 export function normLog(a){
   const num=(v)=>Number.isFinite(+v)?+v:0;
-  return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)).map(e=>({
+  return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)&&!(e.upd&&WITHDRAWN_UPDATES.includes(e.title))).map(e=>({
     id:String(e.id||uid()), at:num(e.at), day:typeof e.day==='string'?e.day:todayStr(), kind:e.kind,
     big:!!e.big, tone:LOG_TONES.includes(e.tone)?e.tone:'info', title:e.title,
     // «Simulacro de abordaje» pasó a llamarse «Peligro biológico»: la novedad ya entregada también
