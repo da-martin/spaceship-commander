@@ -37,7 +37,7 @@ Varios toques del mismo hábito el mismo día forman **una sola entrada** con un
 
 ### Caducidad
 
-Para que la partida no crezca sin fin (`core/history.js`), las entradas de hace más de `REACTOR_DAYS` días (14) se liberan solas en el cambio de día, y si hay más de `REACTOR_MAX` (200) se liberan solas las más antiguas. Una entrada de la bitácora lo cuenta: «El reactor liberó solo 6 cosas de hace más de 14 días».
+Para que la partida no crezca sin fin (`core/history.js`), las entradas de hace más de `REACTOR_DAYS` días (7) se liberan solas en el cambio de día, y si hay más de `REACTOR_MAX` (99) se liberan solas las más antiguas. Durante el día se puede pasar de 99 sin perder nada: lo que sobra espera al cambio de día. Una entrada de la bitácora lo cuenta: «El reactor liberó solo 6 cosas de hace más de 7 días».
 
 ### Apagar el ajuste
 
@@ -48,7 +48,7 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
 - **Commander:** al marcar, el toast dice «Al reactor · 1,5 pts» en lugar de «+18 ¢ …». La fila queda hecha como siempre. Lo recién marcado sigue a la vista el mismo tiempo que ahora (`rows.js` mira `x.grant.at`: con la entrada pendiente, mira su `at`).
 - **Focus:** igual, «Al reactor · 1 pt».
 - **Repaso de ayer:** «4 cosas al reactor · 5,5 pts».
-- **Navegación:** un contador en el botón de Spaceship con el número de entradas pendientes, solo con el ajuste encendido y si hay alguna.
+- **Navegación:** un contador en el botón de Spaceship con el número de entradas pendientes, solo con el reactor y el contador encendidos y si hay alguna.
 - **Pestaña Nave, tarjeta «Reactor»**, encima de la misión:
   - Cabecera: la etiqueta pequeña «REACTOR», debajo el **nombre del reactor de tu casco** («Llama Piloto») con «7 cosas · 9,5 pts», y el botón «Liberar todo».
   - **Cada casco tiene su reactor** (`HULLS[k].reactor` en `config.js`). Solo cambia el nombre de la tarjeta: los botones y avisos siguen diciendo «Liberar» y «Al reactor», y lo acumulado se queda al cambiar de casco.
@@ -80,7 +80,7 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
   - Con una misión en curso, una línea: «Liberar todo: +9,5 pts a la misión» (antes de Motores y rasgos).
 - **Al liberar:** el toast de siempre (`gainText`). Con «Liberar todo», uno con la suma: «+84 ¢ · +3 material · +9,5 pts a la misión». La misión completada, el ascenso de rango y el resto de avisos salen como siempre.
 - **Bitácora:** liberar no escribe nada, para no llenarla. Sí escribe la caducidad.
-- **Ajustes:** interruptor «Reactor» con la explicación «Lo que marques se guarda en la nave y lo liberas cuando quieras. Cuenta el día en que lo liberas.»
+- **Ajustes:** interruptor «Reactor» con la explicación «Lo que marques se guarda en la nave y lo liberas cuando quieras. Cuenta el día en que lo liberas.» Debajo, solo con el reactor encendido, el interruptor «Contador en el botón de Spaceship» («Cuántas cosas esperan en el reactor»), encendido por defecto.
 
 ## Datos
 
@@ -99,13 +99,13 @@ ship.reactor: [
 - `ef`, `diff`, `areas` y `title` son una copia al marcar. Si la tarea se borra o se poda del historial antes de liberarla, la entrada se sigue pudiendo liberar: se paga con la copia y, sin nada donde guardar lo pagado, ya no se puede deshacer.
 - `n`: toques de un hábito libre (1 en lo demás).
 - Al liberar se guarda lo pagado donde se guarda hoy (`x.grant`, `h.g[key]`), con `g.day` = el día en que se libera.
-- `store.js` normaliza la lista: entradas bien formadas, `ef` finito ≥ 0, `n` entero ≥ 1, sin ids repetidos, como mucho `REACTOR_MAX`. Y `settings.reactor` (booleano, `false` por defecto).
+- `store.js` normaliza la lista: entradas bien formadas, `ef` finito ≥ 0, `n` entero ≥ 1, sin ids repetidos, como mucho `REACTOR_KEEP` (500), un tope de seguridad. No recorta a `REACTOR_MAX`, para no tirar sin pagar lo que pasa de 99 durante el día: eso se libera en el cambio de día. Y `settings.reactor` y `settings.reactorCount` (booleanos, `true` por defecto, también en las partidas de antes).
 
 ## Cambios en el código
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `REACTOR_DAYS = 14`, `REACTOR_MAX = 200`. `REACTOR_STATES`: los umbrales, nombres y colores del estado. `reactor` en cada casco de `HULLS`. Novedad del juego `reactor-2026-12`. |
+| `config.js` | `REACTOR_DAYS = 7`, `REACTOR_MAX = 99`, `REACTOR_KEEP = 500`. `REACTOR_STATES`: los umbrales, nombres y colores del estado. `reactor` en cada casco de `HULLS`. Novedad del juego `reactor-2026-12`. |
 | `core/rewards.js` | Separar en cada función lo que es **marcar** (fecha, `emit('track')`) de lo que es **pagar** (`addW`, `earn`, `onComplete`). `grantTask`, `checkHabit` y `tapFree` llaman a las dos con el reactor apagado, y solo a marcar con él encendido. `uncheckHabit` y `untapFree` pasan a usar `g.day` en `unearn` (hoy usan el día marcado `k`, que ya no tiene por qué coincidir). |
 | `core/reactor.js` (nuevo) | `stow(x, kind, key)`, `unstow(ref, key)`, `releaseEntry(id)`, `releaseAll()` y `expireReactor(t)`. Sin DOM ni imports de `ui/`, como el resto de `core/`. |
 | `core/day.js` | `processDays()` llama a `expireReactor(t)`. |
@@ -113,8 +113,8 @@ ship.reactor: [
 | `ui/rows.js` | `taskFolded()` y el tiempo a la vista miran también el `at` de la entrada pendiente. |
 | `features/focus.js`, `features/review.js` | El toast cuando va al reactor. |
 | `ui/ship-view.js` | La tarjeta «Reactor», con el nombre del reactor del casco y su estado. |
-| `ui/settings.js`, `index.html` | El interruptor, con el aviso al apagarlo. |
-| `ui/mode.js`, `index.html` | El contador en el botón de Spaceship. |
+| `ui/settings.js`, `index.html` | El interruptor, con el aviso al apagarlo, y el del contador. |
+| `ui/mode.js`, `index.html` | El contador en el botón de Spaceship (`reactorBadge()` en `core/reactor.js`). |
 | `store.js` | `ship.reactor` y `settings.reactor`. |
 
 ## Novedad del juego
@@ -137,7 +137,8 @@ ship.reactor: [
 - **Rasgos:** «Ruta de hábitos» y «Ruta de encargos» usan el tipo de la entrada; la Ventana de lanzamiento, lo primero que se libera ese día.
 - **Liberar todo:** en orden de marcado. Si la misión se completa a mitad, lo que queda sigue pagando ¢, material y méritos sin avance.
 - **Elemento borrado:** la entrada se libera con la copia.
-- **Caducidad:** las de más de `REACTOR_DAYS` y las que pasan de `REACTOR_MAX` se liberan solas en el cambio de día, con su entrada en la bitácora.
+- **Caducidad:** las de más de `REACTOR_DAYS` y las que pasan de `REACTOR_MAX` se liberan solas en el cambio de día, con su entrada en la bitácora. Al cargar la partida no se recorta a `REACTOR_MAX`.
+- **Contador:** `reactorBadge()` da 0 con el reactor o el contador apagados.
 - **Nombre del reactor:** la tarjeta muestra el del casco montado; al cambiar de casco cambia el nombre y las entradas siguen ahí. Un casco sin `reactor` muestra «Reactor».
 - **Estado del reactor:** «En reposo» con 0 pts, «Estable» hasta 10, «Cargado» hasta 30 y «A plena potencia» desde ahí, con su color.
 - **Apagar el ajuste:** libera todo.
@@ -161,8 +162,5 @@ ship.reactor: [
 2. **De uno en uno**, con «Liberar todo» como opción.
 3. **Sin tope por equilibrio:** no hace falta sin urgentes ni rapidez (docs/plan-sin-urgentes.md). El tope y la caducidad son solo para el tamaño de la partida.
 4. **Marcar sigue siendo marcar:** rachas, desgaste, TaskHero y la pareja no esperan al reactor.
-
-## Por decidir
-
-- **`REACTOR_DAYS` y `REACTOR_MAX`:** 14 días y 200 entradas son una propuesta.
-- **Contador en Spaceship:** si molesta a quien no quiere liberar a menudo, se puede quitar o llevar a Ajustes.
+5. **Se guardan 7 días y como mucho 99 entradas** (`REACTOR_DAYS`, `REACTOR_MAX`; antes eran 14 y 200). Lo que pasa de ahí se libera en el cambio de día.
+6. **El contador del botón de Spaceship** se puede apagar en Ajustes; viene encendido.

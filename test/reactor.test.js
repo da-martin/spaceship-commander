@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { REACTOR_DAYS, REACTOR_MAX, HULLS } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, gainText } from '../public/js/core/rewards.js';
-import { releaseEntry, releaseAll, expireReactor, reactorPts, reactorState } from '../public/js/core/reactor.js';
+import { releaseEntry, releaseAll, expireReactor, reactorBadge, reactorPts, reactorState } from '../public/js/core/reactor.js';
 import { markedOn } from '../public/js/core/tiers.js';
 import { decayDay } from '../public/js/core/day.js';
 import { on } from '../public/js/core/events.js';
@@ -223,6 +223,39 @@ test(`caducidad: lo que pasa de ${REACTOR_MAX} entradas se libera solo, lo más 
   expireReactor(D);
   assert.equal(s.ship.reactor.length, REACTOR_MAX);
   assert.equal(s.ship.reactor[0].ref, 't3');
+});
+
+test('caducidad: se guardan 7 días y como mucho 99 entradas', () => {
+  assert.equal(REACTOR_DAYS, 7);
+  assert.equal(REACTOR_MAX, 99);
+  const s = withReactor();
+  const a = task('a'), b = task('b'); s.tasks.push(a, b);
+  grantTask(a, '2026-11-06'); grantTask(b, '2026-11-07');   // hace 8 y 7 días
+  assert.equal(expireReactor(D).n, 1);
+  assert.deepEqual(s.ship.reactor.map((e) => e.ref), ['b']);
+});
+
+test(`al cargar la partida no se pierde lo que pasa de ${REACTOR_MAX} entradas: espera al cambio de día`, () => {
+  const ok = (i) => ({ id: 'e' + i, ref: 'r' + i, kind: 'task', key: D, at: 1000 + i, ef: 1, v: 1, title: 'x' + i, n: 1 });
+  const L = normReactor(Array.from({ length: REACTOR_MAX + 5 }, (_, i) => ok(i)));
+  assert.equal(L.length, REACTOR_MAX + 5);
+  const s = withReactor(); s.ship.reactor = L;
+  assert.equal(expireReactor(D).n, 5);
+  assert.equal(s.ship.reactor.length, REACTOR_MAX);
+  assert.equal(s.ship.reactor[0].id, 'e5');
+});
+
+test('contador del botón de Spaceship: se puede apagar en Ajustes', () => {
+  assert.equal(normSettings({}).reactorCount, true);   // encendido por defecto, también en las partidas de antes
+  assert.equal(normSettings({ reactorCount: false }).reactorCount, false);
+  const s = withReactor();
+  assert.equal(reactorBadge(), 0);
+  s.tasks.push(task('a'), task('b')); grantTask(s.tasks[0]); grantTask(s.tasks[1]);
+  assert.equal(reactorBadge(), 2);
+  s.settings.reactorCount = false;
+  assert.equal(reactorBadge(), 0);
+  s.settings.reactorCount = true; s.settings.reactor = false;
+  assert.equal(reactorBadge(), 0);
 });
 
 test('cada casco tiene su reactor', () => {

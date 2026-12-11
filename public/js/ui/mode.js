@@ -4,6 +4,7 @@
  * activadas en Ajustes).
  * uiMode sigue siendo la vista concreta. */
 import { on } from '../core/events.js';
+import { reactorBadge } from '../core/reactor.js';
 import { paintFocusClock, requestFocusExit } from '../features/focus.js';
 import { shipArrive } from '../features/log.js';
 import { enterAlliance, renderAlliance } from './alliance-view.js';
@@ -23,9 +24,10 @@ let shipTab = 'ship';
 try{ const t=localStorage.getItem(STABKEY); if(t==='alliance'||t==='vr'||t==='books') shipTab=t; }catch{}
 export const SHIP_TABS = ['ship','alliance','vr','books'];
 const navMode = (m) => SHIP_TABS.includes(m) ? 'ship' : 'commander';
-// Cuántas cosas esperan en el reactor, en el botón de Spaceship: solo con el ajuste y si hay alguna.
+// Cuántas cosas esperan en el reactor, en el botón de Spaceship: solo con el reactor
+// y su contador encendidos (Ajustes), y si hay alguna.
 export function paintReactorCount(){
-  const n=state.settings.reactor?state.ship.reactor.length:0;
+  const n=reactorBadge();
   document.querySelectorAll('[data-reactor-count]').forEach(b=>{ b.classList.toggle('hidden',!n); b.textContent=n>99?'99+':String(n); });
 }
 // La pestaña de VR Training solo existe con el ajuste activado.

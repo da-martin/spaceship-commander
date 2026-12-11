@@ -333,8 +333,10 @@ export const HULLS = {
 };
 export const HULL_SPEC = 0.08;
 // Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
-// de REACTOR_MAX entradas se libera solo en el cambio de día.
-export const REACTOR_DAYS = 14, REACTOR_MAX = 200;
+// de REACTOR_MAX entradas se libera solo en el cambio de día. REACTOR_KEEP es solo
+// un tope de seguridad al cargar la partida: durante el día se puede pasar de
+// REACTOR_MAX sin perder nada, y lo que sobra se libera en el cambio de día.
+export const REACTOR_DAYS = 7, REACTOR_MAX = 99, REACTOR_KEEP = 500;
 // Estado según los puntos acumulados (hasta `max`). Solo decoración.
 export const REACTOR_STATES = [
   {max:0,        name:'En reposo',        color:'#94a3b8', border:'#334155'},
