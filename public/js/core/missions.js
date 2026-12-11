@@ -113,15 +113,19 @@ export function rushMult(c,day=todayStr()){
   const d=c?.acceptedOn?Math.max(0,Math.round((dayParse(day)-dayParse(c.acceptedOn))/864e5)):0;
   return Math.max(RUSH_MIN,RUSH_START-RUSH_STEP*d);
 }
-// Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff, type}) el día `day`.
-// `type`: el de un hábito ('daily', 'weekly'…), para la Ruta diaria.
+// Contra reloj con el reactor: cuenta el día en que se marcó (`mk`), no el de liberar. Lo
+// marcado antes de aceptar la misión cuenta lo mínimo, como lo que llega tarde: sin eso,
+// guardar una semana y soltarla el primer día completaba la misión de golpe.
+const rushAt=(c,mk)=>mk<(c?.acceptedOn||'')?RUSH_MIN:rushMult(c,mk);
+// Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff, type, mk}) el día `day`.
+// `type`: el de un hábito ('daily', 'weekly'…), para la Ruta diaria. `mk`: el día en que se marcó, si es otro.
 export function traitMult(c,src={},day=todayStr()){
   const kind=src.kind==='habit'?'habit':'task', diff=src.diff||'normal';
   let m=1;
   for(const k of c?.traits||[]){
     const t=TRAITS[k]?.as||k;
     if(t==='horizon') m*=HORIZON_MULT;
-    else if(t==='rush') m*=rushMult(c,day);
+    else if(t==='rush') m*=rushAt(c,src.mk||day);
     else if(t==='routine') m*=kind==='habit'&&src.type==='daily'?ROUTINE_MULT:ROUTINE_REST;
     else if(t==='solar'&&(diff==='hard'||diff==='epic')) m*=1.5;
     else if(t==='window'&&!(c.daily?.[day]>0)) m*=WINDOW_MULT;

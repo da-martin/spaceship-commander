@@ -171,6 +171,8 @@ export function normShip(s){
     fill:normFill(s?.fill),
     // lo marcado y aún sin liberar (core/reactor.js)
     reactor:normReactor(s?.reactor),
+    // lo comprado hoy en el mercado de este sistema (core/shipyard.js); en las partidas de antes, nada
+    market:normMarket(s?.market),
     lastTick:typeof s?.lastTick==='string'?s.lastTick:null,
     rot:clampInt(s?.rot,0,1e9,0),
     crew:(Array.isArray(s?.crew)?s.crew:[]).filter(m=>m&&ROLES[m.role]&&typeof m.name==='string'&&typeof m.until==='string')
@@ -329,6 +331,12 @@ export function normReactor(a){
       diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
   }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
 }
+// Compras del mercado: el día, el sistema y cuántas unidades de cada material.
+export function normMarket(m){
+  if(!m||!DAY_RE.test(m.day)||!Object.hasOwn(SYSTEMS,m.sys??'')) return null;
+  const bought={}; for(const k of Object.keys(RES)){ const n=clampInt(m.bought?.[k],0,1e6,0); if(n&&k!=='mc') bought[k]=n; }
+  return {day:m.day,sys:m.sys,bought};
+}
 // Barra de cada material: [0, 1) con dos decimales.
 export function normFill(x){
   const o={}; for(const k of Object.keys(RES)){ const v=+x?.[k]; if(Number.isFinite(v)&&v>0) o[k]=Math.min(0.99,r2(v)); }
@@ -348,7 +356,9 @@ export function load(){ try{ const raw=localStorage.getItem(KEY); if(!raw) retur
 // para cambiarla entera se sustituye su contenido con setState().
 export const state = {};
 export function setState(s){ for(const k of Object.keys(state)) delete state[k]; Object.assign(state,s); }
-export function save(){ localStorage.setItem(KEY, JSON.stringify(state)); emit('saved'); }
+// `auto`: un guardado automático (cambio de día, señal del tablón), que la nube no
+// cuenta como cambio tuyo (lib/sync.js).
+export function save({auto=false}={}){ localStorage.setItem(KEY, JSON.stringify(state)); emit('saved',{auto}); }
 
 // Nombre visible de un área.
 export const areaName=(a)=>state.settings?.areaNames?.[a]||a;

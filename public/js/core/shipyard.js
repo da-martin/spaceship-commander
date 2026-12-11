@@ -1,6 +1,7 @@
 /* Astillero y mercado: mejorar y reparar módulos, comprar y vender materiales. */
-import { MOD_MAT, MOD_MC, MODS, REPAIR_MC, RES, SELL_RATE, YARD_CUT } from '../config.js';
-import { perk } from './rewards.js';
+import { MARKET_BUY_DAY, MOD_MAT, MOD_MC, MODS, REPAIR_MC, RES, SELL_RATE, YARD_CUT } from '../config.js';
+import { spend } from './books.js';
+import { addW, perk, subW } from './rewards.js';
 import { eff, here, mod } from './ship.js';
 import { marketMult } from '../systems.js';
 import { state } from '../store.js';
@@ -49,3 +50,18 @@ export function priceStats(h){
 }
 export const sellOf=(k)=>Math.floor(priceOf(k)*SELL_RATE);
 export const buyPrice=(k)=>Math.max(1,Math.round(priceOf(k)*(1-perk('trader'))));
+
+// Lo comprado hoy en este sistema (ship.market); de otro día o de otro sistema, nada.
+const boughtToday=()=>{ const m=state.ship.market; return m&&m.day===todayStr()&&m.sys===state.ship.system?m.bought:{}; };
+// Cuántas unidades de `k` se pueden comprar todavía hoy aquí.
+export const buyLeft=(k)=>Math.max(0,MARKET_BUY_DAY-(boughtToday()[k]||0));
+// Compra `n` de `k` a precio de hoy. Devuelve {mc} con lo pagado, o {why:'sale'|'left'|'mc'}.
+export function buyMat(k,n){
+  if(!onSale(k)) return {why:'sale'};
+  if(!(n>0)||n>buyLeft(k)) return {why:'left'};
+  const mc=buyPrice(k)*n; if(state.wallet.mc<mc) return {why:'mc'};
+  const b={...boughtToday()}; b[k]=(b[k]||0)+n;
+  state.ship.market={day:todayStr(),sys:state.ship.system,bought:b};
+  subW('mc',mc); spend(mc,'buy'); addW(k,n);
+  return {mc};
+}

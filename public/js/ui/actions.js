@@ -13,7 +13,7 @@ import { pickLeg, resolveEvent } from '../core/route.js';
 import { resolveBeat } from '../core/beats.js';
 import { REFIT_WHY, refitBlock } from '../core/hulls.js';
 import { cancelRefit, startRefit } from '../core/refit.js';
-import { buyPrice, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
+import { buyLeft, buyMat as buyCore, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { dropFocusRef } from '../features/focus.js';
 import { allyAct } from '../sync/alliance.js';
 import { emit } from '../core/events.js';
@@ -223,9 +223,12 @@ export function repairMod(k){
   subW('mc',q.mc); spend(q.mc,'repair'); m.cond+=q.pts; save(); render(); toast(`${MODS[k].name} reparado +${q.pts}%`);
 }
 export function buyMat(k,n){
-  if(!inPort()||!onSale(k)) return;
-  const c=buyPrice(k)*n; if(state.wallet.mc<c){ toast('Recursos insuficientes'); return; }
-  subW('mc',c); spend(c,'buy'); addW(k,n); save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${c} ¢`);
+  if(!inPort()) return;
+  const r=buyCore(k,n);
+  if(r.why==='mc'){ toast('Recursos insuficientes'); return; }
+  if(r.why==='left'){ toast(`Hoy solo quedan ${buyLeft(k)} de ${RES[k].name} a la venta aquí`); return; }
+  if(r.why) return;
+  save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${r.mc} ¢`);
 }
 export function sellMat(k){
   if(state.wallet[k]<1||!inPort()||!onSale(k)) return;

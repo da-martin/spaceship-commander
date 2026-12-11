@@ -40,7 +40,7 @@
  */
 
 import { cleanName, json, readBody, str } from './lib/http.js';
-import { bump, MIN, throttled, tooMany } from './lib/throttle.js';
+import { MIN, take, tooMany } from './lib/throttle.js';
 import { chatSeen, clip, notifyAlliance } from './push.js';
 
 export const ALLIANCE_MAX = 5;
@@ -445,8 +445,7 @@ async function search(env, user, url) {
   if (q.length < SEARCH_MIN || q.length > 60) return json({ results: [] });
 
   const key = `ally:search:${user.id}`;
-  if (await throttled(env, [[key, LIMITS.search]])) return tooMany();
-  await bump(env, key, LIMITS.search).run();
+  if (await take(env, [[key, LIMITS.search]])) return tooMany();
 
   const mine = await membership(env, user.id);
   // `status`: 'free' se puede invitar · 'member' ya está en la tuya ·
@@ -476,7 +475,7 @@ async function invite(request, env, user) {
   if (!target || target === user.id) return fail('bad_request');
 
   const key = `ally:invite:${user.id}`;
-  if (await throttled(env, [[key, LIMITS.invite]])) return tooMany();
+  if (await take(env, [[key, LIMITS.invite]])) return tooMany();
 
   const row = await env.DB.prepare(
     `SELECT (SELECT COUNT(*) FROM alliance_members WHERE alliance_id = ?1) AS members,
@@ -492,7 +491,6 @@ async function invite(request, env, user) {
   if (row.pending >= INVITES_MAX) return fail('too_many_invites', 409);
 
   await env.DB.batch([
-    bump(env, key, LIMITS.invite),
     // Invitar dos veces a la misma persona no es un error: ya está invitada.
     env.DB.prepare(
       `INSERT INTO alliance_invites (alliance_id, user_id, invited_by, created_at) VALUES (?, ?, ?, ?)

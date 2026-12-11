@@ -68,12 +68,15 @@ export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 // de su plazo, si lo tiene). Devuelve el id de la misión si contó, para poder restarlo.
 // En las misiones con tamaño (las sin plazo de ahora) los Motores y los rasgos cambian el avance;
 // lo que contó se guarda en `g.cef` para que deshacer reste exactamente eso.
-// `src`: de dónde llega ({kind:'task'|'habit', diff}), para los rasgos.
+// `src`: de dónde llega ({kind:'task'|'habit', diff, mk}), para los rasgos. `mk`: el día en
+// que se marcó, si se paga otro (lo liberado del reactor).
 export function addEffort(ef,day=todayStr(),g=null,src={}){
   const sh=state.ship;
   sh.activity[day]=r2((sh.activity[day]||0)+ef);
   return addMissionEffort(ef,day,g,src);
 }
+// El capítulo final en grupo de un sistema con varios finales (la carrera de Aquerón).
+const isRace=(c)=>!!(c.group&&MISSION_BY_ID[c.mid]?.ending);
 // Solo el avance de la misión en curso, sin la actividad del día: lo usan los
 // toques repetidos de un hábito libre, que cuentan para la misión y nada más.
 export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
@@ -81,6 +84,8 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   // lo de hoy cuenta hasta la hora del plazo; lo de días pasados (repaso de ayer) si ese día empezó antes del plazo
   if(!hasQuota(c)||(c.acceptedOn||'')>day) return null;   // el salto y el muelle orbital no tienen cuota
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
+  // la carrera del final de Aquerón: lo guardado en el reactor antes de salir no mueve la barra (sí paga)
+  if(isRace(c)&&(src.mk||day)<c.acceptedOn) return null;
   let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
   // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
   if(c.size&&c.boost&&g){ cef=r2(cef*2); c.boost=false; g.boost=true; }
@@ -118,7 +123,7 @@ export const valOf=(g)=>g.v??g.ef??1;
 export function onComplete(x,g,day=todayStr(),kind='task'){
   const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
   const h=healFor(x,v); if(h) g.heal=h;
-  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
+  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),mk:g.mk||day,...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
   g.xp=addXP(payRound(EF_XP*v,ef));
 }
 export function onUndo(g){

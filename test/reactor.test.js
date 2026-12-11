@@ -297,3 +297,36 @@ test('store: descarta entradas mal formadas y normaliza el ajuste', () => {
   assert.equal(normSettings({ reactor: false }).reactor, false);
   assert.deepEqual(normState({}).ship.reactor, []);
 });
+
+// Contra reloj y la carrera de Aquerón (docs/plan-urgentes.md, punto 3): cuenta el día en que se marcó.
+const stowDays = (s, days) => days.forEach((k, i) => { const x = task('r' + i); s.tasks.push(x); x.done = true; grantTask(x, k); });
+
+test('Contra reloj: lo guardado antes de aceptar la misión cuenta ×0,5 al soltarlo el primer día', () => {
+  const s = withReactor(); s.ship.contract = contract({ traits: ['rush'], acceptedOn: D, quota: 90 });
+  stowDays(s, ['2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']);
+  releaseAll();
+  assert.equal(s.ship.contract.progress, 3);   // 6 × 1 × 0,5, no 6 × 1,5
+  assert.equal(s.wallet.mc, 30);              // la paga no cambia
+});
+
+test('Contra reloj: lo marcado el primer día cuenta ×1,5 aunque se libere dos días después', () => {
+  const s = withReactor(); s.ship.contract = contract({ traits: ['port'], acceptedOn: '2026-11-12' });
+  stowDays(s, ['2026-11-12', '2026-11-13']);
+  releaseAll();
+  assert.equal(s.ship.contract.progress, 2.75);   // 1,5 (día 1) + 1,25 (día 2), no 1 + 1
+});
+
+test('la carrera del final de Aquerón: lo marcado antes de salir paga pero no mueve la barra', () => {
+  const s = withReactor(); s.ship.contract = contract({ mid: 'aq-h08-sellar', group: 'ch1', story: true, chapter: 8, crew: [], acceptedOn: D });
+  stowDays(s, [Y, D]);
+  releaseAll();
+  assert.equal(s.ship.contract.progress, 1);   // solo lo de hoy
+  assert.equal(s.wallet.mc, 10);              // los dos pagan
+});
+
+test('otro capítulo en grupo: lo guardado antes de salir sí mueve la barra', () => {
+  const s = withReactor(); s.ship.contract = contract({ mid: 'um-h01', group: 'ch1', story: true, chapter: 1, crew: [], acceptedOn: D });
+  stowDays(s, [Y, D]);
+  releaseAll();
+  assert.equal(s.ship.contract.progress, 2);
+});
