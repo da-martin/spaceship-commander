@@ -74,7 +74,7 @@ Si hay entradas, el interruptor avisa: «Se liberará lo que hay en el reactor»
     | Más de 30 | «A plena potencia» | naranja, con un brillo suave en el borde |
 
     Es solo decoración: no premia ni castiga nada. Por eso no hay palabras como «sobrecarga», que sugerirían que hay que liberar por obligación. Los umbrales van en `config.js` (`REACTOR_STATES`).
-  - **Una sola lista**, sin separar por días, de la más antigua a la más reciente. Cada fila: título, tipo (tarea, hábito, acción rápida), dificultad, área, «hoy», «ayer» o la fecha, «×N» en los hábitos libres, los puntos (con «de 2 · al 80 %» si el tramo los rebajó) y el botón «Liberar».
+  - **Una sola lista**, sin separar por días, de la más antigua a la más reciente. Cada fila: título, tipo (tarea, hábito, acción rápida), dificultad, área, «hoy», «ayer» o la fecha, «×N» en los hábitos libres, los puntos que se pagarán (sin hablar del tramo: ni «de 2» ni porcentaje) y el botón «Liberar».
   - **Altura fija**: se ven tres filas enteras y asoma la cuarta, con un degradado abajo que indica que hay más. El resto se ve con scroll dentro de la tarjeta. Con tres entradas o menos, la lista ocupa solo lo que necesita.
   - Sin entradas: «Reactor vacío. Lo que marques en Commander se guarda aquí hasta que lo liberes.»
   - Con una misión en curso, una línea: «Liberar todo: +9,5 pts a la misión» (antes de Motores y rasgos).

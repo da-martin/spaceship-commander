@@ -1,7 +1,7 @@
 // Tramos de esfuerzo diario (docs/plan-tramos-material.md).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { tierOf, valueOf, markedOn, trimMarked } from '../public/js/core/tiers.js';
+import { tierOf, valueOf, markedOn, todayPtsText, trimMarked } from '../public/js/core/tiers.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, gainText } from '../public/js/core/rewards.js';
 import { pastIn } from '../public/js/core/books.js';
 import { on } from '../public/js/core/events.js';
@@ -25,6 +25,13 @@ test('tierOf: 100 % hasta 10 puntos y un 20 % menos cada 10, sin bajar del 20 %'
   assert.equal(tierOf(30), 0.4);
   assert.equal(tierOf(40), 0.2);
   assert.equal(tierOf(200), 0.2);
+});
+
+test('la línea de «Hoy» en Commander solo dice los puntos del día, sin porcentajes', () => {
+  assert.equal(todayPtsText(0), '');
+  assert.equal(todayPtsText(6), '6 pts hoy');
+  assert.equal(todayPtsText(12.5), '12,5 pts hoy');
+  assert.equal(todayPtsText(45), '45 pts hoy');
 });
 
 test('valueOf: lo que cruza un tramo se reparte entre los dos', () => {
@@ -54,10 +61,15 @@ test('la misión avanza con el valor rebajado', () => {
   assert.equal(s.ship.contract.progress, 11.6);   // 10 al 100 % y 2 al 80 %
 });
 
-test('el toast dice lo que vale cuando no es el 100 %', () => {
+test('el toast de marcar no habla de tramos ni porcentajes, aunque el tramo rebaje lo que vale', () => {
   fresh();
   for (let i = 0; i < 10; i++) grantTask(task('t' + i));
-  assert.equal(gainText(grantTask(task('x', 'normal'))), '+4 ¢ · 0,8 pts al 80 %');
+  const g = grantTask(task('x', 'normal'));
+  assert.equal(g.v, 0.8);
+  assert.equal(gainText(g), '+4 ¢');
+  fresh({ reactor: true });
+  for (let i = 0; i < 10; i++) grantTask(task('r' + i));
+  assert.equal(gainText(grantTask(task('y', 'normal'))), 'Al reactor · 0,8 pts');
 });
 
 test('desmarcar devuelve lo que se dio y resta del día; lo marcado después no cambia', () => {

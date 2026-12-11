@@ -5,7 +5,7 @@ import { todayProgress } from '../core/day.js';
 import { isDoneToday, isScheduledToday } from '../core/habits.js';
 import { projById } from '../core/projects.js';
 import { rankIdx } from '../core/rewards.js';
-import { markedOn, tierOf } from '../core/tiers.js';
+import { markedOn, todayPtsText } from '../core/tiers.js';
 import { renderFocus } from '../features/focus.js';
 import { paintLog } from '../features/log.js';
 import { state } from '../store.js';
@@ -105,10 +105,10 @@ export function render(){
   document.getElementById('todayDone').textContent = done;
   document.getElementById('todayTotal').textContent = '/ '+total;
   document.getElementById('todayProgressBar').style.width = total? (done/total*100)+'%' : '0%';
-  // Tramos: de 10 en 10 puntos al día, lo siguiente vale un 20 % menos (docs/plan-tramos-material.md).
+  // Los puntos marcados hoy, sin hablar de tramos (docs/plan-tramos-material.md).
   const pts=markedOn(t), tier=document.getElementById('todayTier');
   tier.classList.toggle('hidden',!(pts>0));
-  tier.textContent=`${pts.toLocaleString('es-ES',{maximumFractionDigits:1})} pts hoy${tierOf(pts)<1?` · lo siguiente cuenta al ${Math.round(tierOf(pts)*100)} %`:''}`;
+  tier.textContent=todayPtsText(pts);
   paintAreaFilters();
   // En frío, Commander es solo la bienvenida: ni filtros, ni cajas vacías, ni
   // pestañas que repartan la nada entre dos mitades.
