@@ -1,11 +1,11 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
  * del sistema en el que está la nave. */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, SHIELD_GAP, THREATS, TRAITS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
-import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
+import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
@@ -393,16 +393,24 @@ function threatBox(c){
       <div class="flex flex-wrap items-center gap-2 mt-2">
         <span class="text-sm text-slate-400">${stTxt}</span>${btn}
       </div>
-      <div class="mono text-[11px] text-slate-500 mt-1.5">Un impacto a mitad de cada tramo${c.group?', con lo que avancéis entre todos':''}. El escudo bloquea uno y después deja pasar ${SHIELD_GAP} antes de poder usarlo otra vez.</div>
+      <div class="mono text-[11px] text-slate-500 mt-1.5">Un impacto a mitad de cada tramo${c.group?', con lo que avancéis entre todos':''}. El escudo bloquea uno y después deja pasar ${shieldGap(c)} antes de poder usarlo otra vez.</div>
     </div>`;
 }
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
 // lanzamiento avisa si lo próximo de hoy aún cuenta doble.
 const TRAIT_CHIP={good:'border-emerald-600 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-red-600 text-red-300',story:'border-violet-600 text-violet-300'};
+// Lo que dice un rasgo en la misión en curso: Ventana de lanzamiento, si lo próximo de hoy aún
+// cuenta doble; Contra reloj, cuánto cuenta hoy y mañana; Veta rica, cuánto falta para el próximo material.
+function liveTrait(c,t){
+  if(t==='window') return c.daily?.[todayStr()]>0?' · ya usada hoy':` · <span class="text-emerald-300">lo próximo de hoy cuenta ×${WINDOW_MULT}</span>`;
+  if(t==='rush'){ const a=rushMult(c), b=rushMult(c,addDays(todayStr(),1)), x=(v)=>String(v).replace('.',','); return ` · <span class="${a>=1?'text-emerald-300':'text-amber-300'}">hoy cuenta ×${x(a)}</span>${b<a?` · mañana ×${x(b)}`:''}`; }
+  if(t==='vein'){ const left=Math.round((((c.vein||0)+1)*VEIN_PTS-(+c.progress||0))*100)/100; return ` · próximo material en ${fmtEf(Math.max(0,left))} ${left===1?'punto':'puntos'}`; }
+  return '';
+}
 function traitList(o,live=false){
   const ts=(o.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
   return `<div class="flex flex-col gap-1 mt-2">${ts.map(k=>{ const T=TRAITS[k];
-    const now=live&&(T.as||k)==='window'?(o.daily?.[todayStr()]>0?' · ya usada hoy':' · <span class="text-emerald-300">lo próximo de hoy cuenta ×${WINDOW_MULT}</span>'):'';
+    const now=live?liveTrait(o,T.as||k):'';
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(o.suppress.until)} puntos</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }

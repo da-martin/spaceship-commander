@@ -137,13 +137,18 @@ Cada misión sin plazo trae rasgos que cambian cómo cuenta el esfuerzo **para l
 | Tormenta iónica | adverso | Cada caída de un hábito negativo resta sus puntos a la misión |
 | Saqueadores | adverso | Cada impacto que no se bloquea quita 1 material de la recompensa |
 | Artillería pesada | adverso | Los impactos fuertes salen el 50 % de las veces, no el 30 % |
+| Contra reloj | neutro | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos, hasta ×0,5 (diciembre de 2026) |
+| Ruta diaria | neutro | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 (diciembre de 2026) |
+| Veta rica | favorable | +1 material a la recompensa cada 15 puntos de avance (diciembre de 2026) |
+| Escudos restringidos | adverso | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 (diciembre de 2026) |
+| Impactos duros | adverso | Cada impacto hace un 50 % más de daño (diciembre de 2026) |
 
 Reparto por dificultad (sin repetir rasgo):
 
 - **Fácil**: 1 favorable.
 - **Normal**: 1 neutro o adverso.
 - **Difícil**: 2 adversos.
-- **Capítulos de historia**: sin rasgos.
+- **Capítulos de historia**: sin rasgos al azar. Desde diciembre de 2026 traen su regla de historia, fija (docs/plan-viajes.md, «Capítulos jugables»).
 
 Los rasgos van en la tarjeta de oferta, antes de aceptar, con una línea que explica cada uno. «Difícil» ya no significa hacer más: significa jugar con peores condiciones.
 
@@ -154,6 +159,10 @@ Los rasgos van en la tarjeta de oferta, antes de aceptar, con una línea que exp
 - El contrato guarda `daily[día]`, los puntos que contaron para la misión cada día. Ventana de lanzamiento mira si `daily[hoy]` está vacío y Regenerativo mira `daily[ayer]` en `missionNight()`. Deshacer también resta de `daily`.
 - Tormenta iónica: en `core/rewards.js`, `tapNeg()` resta `effOf(h)` del progreso (sin bajar de 0) y lo guarda en `h.g[día].storm`, en paralelo a `hits`, para que `untapNeg()` lo devuelva. El aviso de la caída lo dice.
 - Saqueadores: en `missionNight()`, si el impacto no se bloquea, quitar 1 unidad de un material sorteado de `c.reward.mats`.
+- Contra reloj (`rushMult()`): cuenta los días desde `acceptedOn`; en un capítulo, desde la salida, igual para todos.
+- Ruta diaria: `src` lleva también `type`, el tipo del hábito (`onComplete()` y `payFreeExtra()`).
+- Veta rica (`checkVein()`, al principio de `checkLegs()`): `c.vein` cuenta los materiales ya dados, para que deshacer y volver a hacer no los repita.
+- Escudos restringidos (`shieldGap()`) e Impactos duros (`hitOf()`): usan `traitOn()`, así que Moral alta los anula durante un tramo.
 
 ### Cambios en el código
 

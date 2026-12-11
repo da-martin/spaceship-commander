@@ -1,6 +1,7 @@
 /* Canopo: sistema desértico del planeta Tamesh (docs/plan-viajes.md).
  * Solo datos: systems.js lo convierte en ficha y missions.js junta sus misiones
- * con las demás. Los capítulos de `story` son misiones sin plazo con `chapter`. */
+ * con las demás. Los capítulos de `story` son misiones sin plazo con `chapter`, cada uno
+ * con su regla de historia (`traits`) y sus señales (`events`, core/beats.js). */
 export default {
   id:'canopo', name:'Canopo', art:'',
   quote:'No conoceré el miedo. El miedo mata la mente.',
@@ -92,24 +93,80 @@ export default {
   ],
   story:[
     {id:'ca-h01', chapter:1, title:'El relevo', topic:'Chárter', flavor:'Llevar a la Casa Vedran a su nuevo feudo', open:true,
+     traits:['court'],
+     events:[{at:0.5, title:'Los archivos olvidados', text:'A mitad del viaje, un consejero de la Casa Vedran descubre que un cofre de archivos se ha quedado en la estación de salida. Exige volver a por él, y la corte entera le da la razón.', opts:[
+       {label:'Volver a por el cofre', fx:{dist:2, mc:40}, txt:'El consejero recupera su cofre y la Casa Vedran paga el rodeo sin discutir.'},
+       {label:'Que lo traiga otra nave', role:'trader', fx:{mc:20}, txt:'Comercio cierra el flete con un carguero que va hacia Tamesh. La Casa Vedran agradece el arreglo con una propina.'},
+       {label:'Seguir el rumbo', fx:{}, txt:'El cofre se queda atrás. El consejero no os vuelve a dirigir la palabra en todo el viaje.'},
+     ]}],
      brief:'La Casa Vedran ha recibido el gobierno de Tamesh y necesita naves para llegar con su corte y su flota de cosechadoras de ocrita. La vuestra lleva a la familia, a sus consejeros y sus archivos. El viaje es largo y la corte, exigente.',
      win:'La Casa Vedran tomó tierra en Puerto Ceniza con sus cosechadoras detrás, en formación. Ilara Vedran, la nueva señora de Tamesh, bajó la primera y despidió a la tripulación por su nombre, uno a uno. Desde la torre de control, un oficial de la Casa Morcai lo observaba todo sin aplaudir.'},
     {id:'ca-h02', chapter:2, title:'Izar la cosechadora', topic:'Rescate', flavor:'Sacar una cosechadora gigante de la arena con los cables', open:true,
+     traits:['cables'],
+     events:[{at:0.5, title:'La duna se mueve', text:'Los sismógrafos se disparan: algo enorme se acerca bajo la arena, cada vez más deprisa. La cosechadora todavía está medio enterrada.', opts:[
+       {label:'Tirar a fondo ya', chance:{p:0.6, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+         okTxt:'Los motores rugen y la cosechadora sale de golpe, con un buen trozo de duna detrás.', koTxt:'Un cable se suelta con un latigazo y golpea el casco.'}},
+       {label:'Asegurar primero a la tripulación de la cosechadora', fx:{dist:2, crewXp:20}, txt:'La nave sube a los operarios uno a uno antes de seguir tirando. Lo de debajo pasa de largo.'},
+       {label:'Reforzar los anclajes', role:'engineer', fx:{dist:-2}, txt:'Ingeniería dobla los anclajes y reparte la tensión entre los cables. La cosechadora empieza a moverse.'},
+     ]}],
      brief:'Una de las grandes cosechadoras de la Casa Vedran se hunde en una duna blanda, con su tripulación dentro. Los sismógrafos marcan algo enorme que se acerca bajo la arena. La nave enganchará los cables de remolque y tirará con todo lo que tenga.',
      win:'Los cables se tensaron hasta cantar y los motores trabajaron al límite. La cosechadora salió de la arena centímetro a centímetro, y luego de golpe. Un instante después, la duna entera se hundió en un remolino donde ella había estado. Toda su tripulación está a salvo, y nadie quiere hablar de lo que se movía debajo.'},
     {id:'ca-h03', chapter:3, title:'La noche del asalto', topic:'Rescate', flavor:'Evacuar a la gente de Puerto Ceniza en llamas', open:true,
+     traits:['port'],
+     events:[{at:0.5, title:'Una lanzadera en la pista', text:'Entre las llamas, una lanzadera de la Casa Morcai bloquea la única pista libre. Dentro hay heridos de los dos bandos.', opts:[
+       {label:'Subirlos a todos', fx:{dist:2, crewXp:30}, txt:'La bodega se llena de gente que hace una hora se disparaba. Nadie dice nada en todo el vuelo.'},
+       {label:'Organizar la evacuación en cadena', role:'instructor', fx:{crewXp:40}, txt:'Instrucción pone a cada uno en su sitio. Los heridos suben en orden y la nave despega a tiempo.'},
+       {label:'Apartarla con el morro y despegar', chance:{p:0.5, ok:{dist:-2}, ko:{damage:10},
+         okTxt:'La lanzadera rueda fuera de la pista y la nave despega por el hueco.', koTxt:'La lanzadera se mueve, pero el morro de la nave se lleva la peor parte.'}},
+     ]}],
      brief:'La Casa Morcai ha atacado la capital por sorpresa y Puerto Ceniza arde. Las naves de la Casa Vedran no despegan: alguien ha saboteado sus motores. La vuestra es una de las pocas que pueden volar. Hay que sacar a toda la gente posible.',
      win:'La nave entró y salió del puerto en llamas una y otra vez, con las bodegas llenas de gente y las alarmas sonando. En el último viaje subió Ilara Vedran, cubierta de hollín, sin corte y sin flota. Puerto Ceniza es ahora de la Casa Morcai. Los que lograron salir están vivos gracias a vosotros.'},
     {id:'ca-h04', chapter:4, title:'Agua para el desierto', topic:'Transporte', flavor:'Volar agua a ras de suelo hasta los refugios de la sierra', open:true,
+     traits:['water'],
+     events:[{at:0.5, title:'Un radar en el cañón', text:'La Casa Morcai ha instalado un radar en la boca del cañón por el que pasa la ruta del agua. Si la nave entra ahora, la verán.', opts:[
+       {label:'Esperar al cambio de turno', fx:{dist:2}, txt:'Una noche entera escondidos entre las rocas, hasta que el radar se apaga un momento.'},
+       {label:'Pasar a ras de roca', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+         okTxt:'La nave pasa tan pegada a la pared que el radar no la distingue de la roca.', koTxt:'La nave pasa sin que la vean, pero deja media chapa en la pared del cañón.'}},
+       {label:'Seguir al guía por una grieta que no sale en el mapa', role:'navigator', fx:{dist:-2, crewXp:20}, txt:'El guía zahorí señala una grieta. Navegación la sigue al milímetro y la nave sale al otro lado del radar.'},
+     ]}],
      brief:'Los supervivientes del asalto se han refugiado con los zahoríes en la Sierra Quebrada, donde el agua escasea más que en ningún otro sitio. Un guía zahorí sube a bordo para enseñar a la nave rutas que no salen en ningún mapa, por debajo de los radares de la Casa Morcai.',
      win:'Noche tras noche, la nave voló cargada de agua entre cañones tan estrechos que las luces de posición casi rozaban la roca. El guía zahorí nunca levantó la voz: le bastaba con señalar. Los refugios de la sierra tienen agua para toda la estación, y los zahoríes ya llaman a la nave por un nombre que no os quieren traducir.'},
     {id:'ca-h05', chapter:5, title:'Lo que se mueve debajo', topic:'Reconocimiento', flavor:'Seguir desde el aire a los que viven bajo las dunas', open:true,
+     traits:['hondos'],
+     events:[{at:0.5, title:'Un hondo bajo la nave', text:'Los sismógrafos marcan uno de los hondos justo debajo de la nave, más cerca de la superficie de lo que lo habéis visto nunca.', opts:[
+       {label:'Subir y dejarle sitio', fx:{dist:2}, txt:'La nave gana altura y espera. Abajo, la arena se abre y se cierra durante horas.'},
+       {label:'Seguirlo de cerca', chance:{p:0.5, ok:{dist:-3}, ko:{damage:10},
+         okTxt:'La nave sigue la onda durante kilómetros y el mapa se llena de datos.', koTxt:'La arena estalla bajo la nave. Algo roza el casco y vuelve a hundirse.'}},
+       {label:'Recoger la arena que levanta', role:'prospector', fx:{mats:1}, txt:'Prospección analiza la arena que deja el hondo a su paso. Está llena de ocrita.'},
+     ]}],
      brief:'Para cruzar el desierto lejos de la Casa Morcai hacen falta rutas seguras, y para trazarlas hay que saber por dónde pasan los hondos, como llaman los zahoríes a lo que vive bajo la arena. La nave carga sismógrafos y se prepara para semanas de vuelo sobre las dunas.',
      win:'Durante semanas, la nave dibujó sobre el mapa las ondas de los hondos: por dónde pasan, cuándo descansan y qué zonas no pisan nunca. No vio a ninguno entero, solo la arena que se abría y se cerraba a su paso. Con esos datos, la tripulación trazó las primeras rutas seguras por el desierto profundo. Los zahoríes las revisaron y solo corrigieron una.'},
     {id:'ca-h06', chapter:6, title:'El frente de arena', topic:'Escolta', flavor:'Escoltar la flota del desierto a través de la Gran Calima', open:true,
+     traits:['restricted','sand'],
+     events:[
+       {at:1/3, title:'La flota se dispersa', text:'En plena Gran Calima, dos naves zahoríes pierden la fila y se apartan de la ruta segura.', opts:[
+         {label:'Volver a por ellas', fx:{dist:2, crewXp:30}, txt:'La nave da media vuelta en la tormenta y las encuentra por sus luces. Vuelven a la fila.'},
+         {label:'Guiarlas por radio', role:'navigator', fx:{crewXp:20}, txt:'Navegación les dicta la ruta punto por punto hasta que vuelven a la fila.'},
+         {label:'Confiar en que vuelvan solas', chance:{p:0.5, ok:{}, ko:{mc:-30},
+           okTxt:'Al cabo de una hora, las dos naves vuelven a la fila por su cuenta.', koTxt:'Una de las naves no vuelve. La Casa Vedran descuenta su carga de vuestra paga.'}},
+       ]},
+       {at:2/3, title:'La batería despierta', text:'A la salida de la Calima, una batería de la Casa Morcai detecta la flota y empieza a girar hacia vosotros.', opts:[
+         {label:'Escudos al máximo', role:'medic', fx:{shield:true}, txt:'Mantenimiento desvía toda la energía al escudo. Está listo.'},
+         {label:'Ir delante y atraer el fuego', chance:{p:0.5, ok:{dist:-3}, ko:{heavy:true},
+           okTxt:'La batería dispara a la nave y falla. Cuando vuelve a apuntar, la flota ya ha pasado.', koTxt:'La batería os toma como blanco. El siguiente golpe va a ser fuerte.'}},
+         {label:'Posarse y esperar a la flota', fx:{dist:2}, txt:'La nave se posa tras una duna hasta que la flota la alcanza. Luego, todos juntos.'},
+       ]},
+     ],
      brief:'La Gran Calima, una tormenta del tamaño de un continente, avanza hacia Puerto Ceniza. Los zahoríes y la Casa Vedran quieren cruzarla con todo lo que vuela, las naves de los zahoríes y lo que queda de la flota de Vedran, para llegar a la capital cuando nadie los espere. Las rutas seguras son las que trazó vuestra nave, así que irá delante.',
      win:'La flota del desierto cruzó la Gran Calima detrás de vuestra nave, en fila, con la arena golpeando los cascos como granizo. Nadie se perdió. Al otro lado, la guarnición de la Casa Morcai encontró la flota posada ante sus puertas y se rindió sin disparar. Ilara Vedran ha vuelto a Puerto Ceniza, y en los muelles el agua se reparte gratis por primera vez.'},
     {id:'ca-h07', chapter:7, epilogue:true, title:'Lo que dice la arena', topic:'Exploración', flavor:'Volar a la zona en blanco que los zahoríes nunca cruzan', open:true,
+     traits:['dawn'],
+     events:[{at:0.5, title:'La condición', text:'Sobre la zona en blanco, los sensores marcan algo bajo la arena. El guía zahorí repite su condición sin levantar la voz: aquí no se baja.', opts:[
+       {label:'Medir desde el aire, sin bajar', fx:{dist:1, crewXp:20}, txt:'La nave da vueltas a la zona durante horas. El guía no aparta la vista de la ventanilla.'},
+       {label:'Bajar una sonda con cable', chance:{p:0.5, role:'prospector', ok:{mats:2}, ko:{damage:5},
+         okTxt:'La sonda vuelve con muestras que nadie a bordo sabe clasificar.', koTxt:'Algo tira de la sonda desde abajo. El cable se parte y golpea el casco al recogerse.'}},
+       {label:'Preguntarle qué hay ahí abajo', fx:{}, txt:'El guía tarda en contestar. Al final solo dice: «Aún no».'},
+     ]}],
      brief:'Con la paz, la Casa Vedran quiere completar las cartas de Tamesh, esas que dejan zonas enteras en blanco con una sola palabra encima, «arena». El guía zahorí que os enseñó las rutas de la sierra acepta volar con vosotros, pero hacia una sola de esas zonas, una de las que los hondos no pisan nunca, y pone una condición: allí no se baja de la nave.',
      win:'Desde el aire, la zona en blanco era desierto como cualquier otro. Los sensores de la nave no opinaban lo mismo: bajo la arena había una ruta trazada a escala de continente, cuidadosamente borrada, y en su centro un objeto pequeño y frío. Él mismo, que había puesto la condición, bajó solo a buscarlo y volvió con una moneda antigua de un metal que nadie a bordo supo nombrar. Entonces, por fin, os tradujo el nombre que los zahoríes dan a la nave. Significa «los que ya fueron llamados». Lo dijo sin mirar a nadie, y no volvió a hablar en todo el viaje de vuelta.'},
   ],

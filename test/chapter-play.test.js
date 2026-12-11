@@ -6,7 +6,7 @@ import { MISSION_BY_ID, ROLES, TRAIT_ROLL, TRAITS } from '../public/js/config.js
 import { badTraits } from '../public/js/core/abilities.js';
 import { beatOpts, checkBeats, pendingBeat, resolveBeat } from '../public/js/core/beats.js';
 import { followChapter, pointsToSend } from '../public/js/core/chapters.js';
-import { missionNight, rollTraits, traitMult } from '../public/js/core/missions.js';
+import { hitOf, missionNight, rollTraits, shieldGap, traitMult } from '../public/js/core/missions.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { strikeCount } from '../public/js/core/strikes.js';
 import { EVENT_FX } from '../public/js/route-events.js';
@@ -32,11 +32,17 @@ const snap = ({ n = 1, status = 'sailing', quota = 120, story = {}, crew = [['me
 const member = (role) => ({ id: role, name: 'Ana ' + role, role, lv: 1, xp: 0, wage: 45, until: '2026-11-20', cancel: false, idle: false, owed: false });
 const rnd = (v) => Math.random.mock.mockImplementation(() => v);
 
-test('cada capítulo del Umbral trae una regla de historia y sus señales, bien formadas', () => {
-  for (const ch of UMBRAL.story) {
-    assert.equal(ch.traits.length, 1, ch.id);
-    assert.equal(TRAITS[ch.traits[0]].kind, 'story', ch.id);
-    assert.equal(ch.events.length, ch.chapter === UMBRAL.finale ? 2 : 1, ch.id);
+// Los sistemas cuyos capítulos ya tienen reglas y señales.
+const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo];
+const fin = (sys, ch) => ch.chapter === sys.finale;
+
+test('cada capítulo del Umbral y de Canopo trae su regla de historia y sus señales, bien formadas', () => {
+  for (const sys of PLAYABLE) for (const ch of sys.story) {
+    // una regla, y dos en el final de Canopo; nunca repetidas dentro del capítulo
+    assert.equal(ch.traits.length, sys.id === 'canopo' && fin(sys, ch) ? 2 : 1, ch.id);
+    assert.equal(new Set(ch.traits).size, ch.traits.length, ch.id);
+    assert.ok(ch.traits.every((k) => TRAITS[k]?.kind === 'story'), ch.id);
+    assert.equal(ch.events.length, fin(sys, ch) ? 2 : 1, ch.id);
     let last = 0;
     for (const e of ch.events) {
       assert.ok(e.title && e.text, ch.id);
@@ -210,6 +216,36 @@ test('la partida guarda las señales; lo inválido se descarta, y un capítulo d
   assert.ok(!t.ship.log.some((x) => /^Señal en el capítulo/.test(x.title)));
 });
 
-test('las señales del Umbral están en el catálogo de misiones, para encontrarlas desde el contrato', () => {
-  for (const ch of UMBRAL.story) assert.equal(MISSION_BY_ID[ch.id].events, ch.events);
+test('las señales están en el catálogo de misiones, para encontrarlas desde el contrato', () => {
+  for (const sys of PLAYABLE) for (const ch of sys.story) assert.equal(MISSION_BY_ID[ch.id].events, ch.events);
+});
+
+// Canopo: la misma foto, en su sistema.
+const canopo = () => { const s = ready(); s.ship.system = 'canopo'; return s; };
+const csnap = (o = {}) => { const x = snap(o); x.mine.system = 'canopo'; x.story = o.story || {}; return x; };
+
+test('Canopo: el final sale con sus dos reglas, Escudos restringidos y Arena en los motores', () => {
+  const s = canopo(), n = SYSTEMS.canopo.finale;
+  followChapter(csnap({ n, quota: 180, story: { canopo: n - 1 } }), 'me');
+  const c = s.ship.contract;
+  assert.deepEqual(c.traits, ['restricted', 'sand']);
+  assert.equal(shieldGap(c), 6);
+  c.heavy = false;
+  assert.equal(hitOf(c), 14);   // 9 × 1,5, redondeado
+  const lines = s.ship.log.at(-1).lines;
+  assert.ok(lines.includes('Regla del capítulo: Escudos restringidos. Tras bloquear, el escudo deja pasar 6 impactos en vez de 3.'));
+  assert.ok(lines.some((l) => /^Regla del capítulo: Arena en los motores\./.test(l)));
+  // ni Moral alta las anula
+  assert.deepEqual(badTraits(c), []);
+});
+
+test('Canopo: Puerto en llamas cuenta los días desde la salida del capítulo', () => {
+  const s = canopo();
+  followChapter(csnap({ n: 3, story: { canopo: 2 } }), 'me');
+  const c = s.ship.contract;
+  assert.deepEqual(c.traits, ['port']);
+  addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(c.progress, 15);
+  addEffort(10, '2026-11-15', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(c.progress, 27.5);
 });

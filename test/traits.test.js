@@ -2,10 +2,10 @@
 // cuenta el esfuerzo para la misión, no lo que se gana al completar.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { HEAVY_P, HEAVY_P_ART, TRAITS } from '../public/js/config.js';
-import { armShield, contractFrom, genOpenOffer, heavyP, missionNight, rollTraits, traitMult } from '../public/js/core/missions.js';
+import { HEAVY_P, HEAVY_P_ART, HIT, SHIELD_GAP, TRAITS } from '../public/js/config.js';
+import { armShield, contractFrom, genOpenOffer, heavyP, hitOf, missionNight, rollTraits, rushMult, shieldGap, traitMult } from '../public/js/core/missions.js';
 import { chapterContract } from '../public/js/core/chapters.js';
-import { negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
+import { checkHabit, negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -147,4 +147,75 @@ test('las partidas guardan los rasgos conocidos y los puntos de cada día', () =
   assert.deepEqual(sh.contract.daily, { '2026-11-13': 2 });
   const [o] = normShip({ board: { offers: [{ ...mission(['solar']), acceptedOn: undefined, daily: undefined, expiresOn: '2026-11-16' }] } }).board.offers;
   assert.deepEqual([o.traits, o.daily], [['solar'], undefined]);
+});
+
+// Rasgos de diciembre de 2026 (con la historia de Canopo): también salen al azar en el tablón.
+test('los rasgos nuevos salen en el tablón, cada uno con su dificultad', () => {
+  fresh();
+  const got = new Set();
+  for (let i = 0; i < 400; i++) for (const d of ['easy', 'normal', 'hard']) rollTraits(d).forEach((k) => got.add(k));
+  for (const k of ['rush', 'routine', 'vein', 'shieldlock', 'hardhits']) assert.ok(got.has(k), k);
+  assert.deepEqual(['rush', 'routine', 'vein', 'shieldlock', 'hardhits'].map((k) => TRAITS[k].kind), ['mid', 'mid', 'good', 'bad', 'bad']);
+});
+
+test('Contra reloj: el primer día ×1,5 y cada día 0,25 menos, hasta ×0,5', () => {
+  fresh();
+  const c = mission(['rush']);   // aceptada el 12
+  assert.deepEqual(['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-30'].map((d) => rushMult(c, d)), [1.5, 1.25, 1, 0.75, 0.5, 0.5]);
+  assert.equal(traitMult(c, task(), '2026-11-13'), 1.25);
+  assert.equal(traitMult(c, habit(), '2026-11-15'), 0.75);
+});
+
+test('Ruta diaria: los hábitos diarios cuentan ×2 y todo lo demás ×0,5', () => {
+  const s = withComms();
+  const m = (src) => traitMult({ traits: ['routine'] }, src, '2026-11-14');
+  assert.equal(m({ kind: 'habit', type: 'daily' }), 2);
+  assert.equal(m({ kind: 'habit', type: 'weekly' }), 0.5);
+  assert.equal(m(task()), 0.5);
+  // el tipo del hábito llega al marcarlo
+  s.ship.contract = mission(['routine'], { traits: ['routine'], threat: undefined, shield: undefined });
+  checkHabit({ id: 'h1', type: 'daily', diff: 'normal', areas: [], log: {} }, '2026-11-14');
+  assert.equal(s.ship.contract.progress, 12);
+});
+
+test('Veta rica: +1 material cada 15 puntos de avance, sin repetirlo al deshacer y volver a hacer', () => {
+  const s = withComms();
+  s.ship.contract = mission(['vein'], { quota: 90, threat: undefined, shield: undefined });
+  const c = s.ship.contract, mats = () => Object.values(c.reward.mats).reduce((a, n) => a + n, 0);
+  addEffort(4);   // 14
+  assert.equal(mats(), 2);
+  addEffort(1);   // 15
+  assert.equal(mats(), 3);
+  assert.equal(c.vein, 1);
+  assert.match(s.ship.log.at(-1).title, /^Veta rica: \+1 /);
+  const g = {};
+  addEffort(15, undefined, g);   // 30
+  assert.equal(mats(), 4);
+  onUndo({ ...g, c: c.id });
+  assert.equal(c.progress, 15);
+  addEffort(15);   // 30 otra vez: nada nuevo
+  assert.equal(mats(), 4);
+  assert.equal(normShip({ contract: c }).contract.vein, 2);
+});
+
+test('Escudos restringidos: tras bloquear deja pasar 6 impactos; con Moral alta, los de siempre', () => {
+  const s = withComms();
+  s.ship.contract = mission(['shieldlock']);
+  armShield(); addEffort(5);   // cruza 15: bloqueado
+  assert.equal(s.ship.contract.shield.wait, 6);
+  assert.ok(s.ship.log.at(-1).lines.some((l) => /Deja pasar 6 impactos/.test(l)));
+  assert.equal(normShip({ contract: s.ship.contract }).contract.shield.wait, 6);
+  assert.equal(normShip({ contract: { ...s.ship.contract, traits: [] } }).contract.shield.wait, SHIELD_GAP);
+  assert.equal(shieldGap(mission([])), SHIELD_GAP);
+  assert.equal(shieldGap(mission(['shieldlock'], { suppress: { trait: 'shieldlock', until: 20 } })), SHIELD_GAP);
+});
+
+test('Impactos duros: cada impacto hace un 50 % más de daño; con Moral alta, el de siempre', () => {
+  const s = withComms();
+  assert.equal(hitOf(mission(['hardhits'])), Math.round(HIT.normal * 1.5));
+  assert.equal(hitOf(mission(['hardhits']), true), HIT.normal * 3);
+  assert.equal(hitOf(mission(['hardhits'], { suppress: { trait: 'hardhits', until: 20 } })), HIT.normal);
+  s.ship.contract = mission(['hardhits']);
+  addEffort(5);   // cruza 15
+  assert.equal(s.ship.modules.comms.cond, 100 - 14);
 });

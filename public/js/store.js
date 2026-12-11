@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SHIELD_GAP, SIZES, THREATS, TRAITS, REACTOR_MAX, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_MAX, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -69,7 +69,7 @@ export function normShip(s){
   };
   // su amenaza (fase B): sin una amenaza conocida, sin impactos ni escudo; y sus rasgos (fase C)
   const sized=(o)=>{
-    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,beats,beat,...r}=o;
+    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,beats,beat,vein,...r}=o;
     if(!SIZES[size]||hasDeadline(o)) return r;
     // `bonusAt` (la bonificación de rapidez) se descarta: ya no existe. `window` sigue: es el tope de la experiencia de la tripulación.
     const x={...r,size,window:clampInt(w,1,60,SIZES[size].days)};
@@ -81,6 +81,8 @@ export function normShip(s){
     const rt=typeof o.acceptedOn==='string'&&normRoute(route);
     if(rt){ x.route=rt; x.quota=Math.round(rt.legs.reduce((a,l)=>a+l.len,0)*2)/2; }
     if(typeof o.acceptedOn==='string') Object.assign(x,normAbilities({cd,used,boost,suppress,advance},tr,+o.progress||0));
+    // Veta rica: cuántos materiales ha dado ya
+    if(typeof o.acceptedOn==='string'&&tr.some(k=>(TRAITS[k].as||k)==='vein')&&Number.isInteger(vein)&&vein>0&&vein<=99) x.vein=vein;
     // las señales de un capítulo (core/beats.js): cuántas han llegado y la pendiente, una de las llegadas
     const evs=o.story&&MISSION_BY_ID[o.mid]?.events;
     if(typeof o.acceptedOn==='string'&&evs?.length&&Number.isInteger(beats)&&beats>=0&&beats<=evs.length){
@@ -94,7 +96,7 @@ export function normShip(s){
     // pasar; el escudo de antes (`readyOn`, una fecha) queda listo. `struck`, los impactos ya llegados:
     // sin él (misión de antes del cambio) se cuentan al subir la barra los que ya quedaron atrás.
     // `strikes`, cuántos tiene una misión sin ruta.
-    return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,SHIELD_GAP,0)},
+    return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,tr.some(k=>(TRAITS[k].as||k)==='shieldlock')?SHIELD_GAP_LOCK:SHIELD_GAP,0)},
       heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0),
       ...(Number.isInteger(struck)&&struck>=0&&struck<=99?{struck}:{}),
       ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=18?{strikes}:{})};   // hasta 18: margen para las reglas de historia que suben los impactos
