@@ -51,8 +51,11 @@ export function priceStats(h){
 export const sellOf=(k)=>Math.floor(priceOf(k)*SELL_RATE);
 export const buyPrice=(k)=>Math.max(1,Math.round(priceOf(k)*(1-perk('trader'))));
 
-// Lo comprado hoy en este sistema (ship.market); de otro día o de otro sistema, nada.
-const boughtToday=()=>{ const m=state.ship.market; return m&&m.day===todayStr()&&m.sys===state.ship.system?m.bought:{}; };
+// Lo comprado hoy en cada sistema (ship.market.bought, por sistema): de otro día, nada.
+// Se guarda por sistema para que ir y volver el mismo día por una ruta conocida no
+// devuelva el tope (docs/plan-rutas-conocidas.md, «El tope del mercado»).
+const marketToday=()=>{ const m=state.ship.market; return m&&m.day===todayStr()?m.bought:{}; };
+const boughtToday=()=>marketToday()[state.ship.system]||{};
 // Cuántas unidades de `k` se pueden comprar todavía hoy aquí.
 export const buyLeft=(k)=>Math.max(0,MARKET_BUY_DAY-(boughtToday()[k]||0));
 // Compra `n` de `k` a precio de hoy. Devuelve {mc} con lo pagado, o {why:'sale'|'left'|'mc'}.
@@ -61,7 +64,7 @@ export function buyMat(k,n){
   if(!(n>0)||n>buyLeft(k)) return {why:'left'};
   const mc=buyPrice(k)*n; if(state.wallet.mc<mc) return {why:'mc'};
   const b={...boughtToday()}; b[k]=(b[k]||0)+n;
-  state.ship.market={day:todayStr(),sys:state.ship.system,bought:b};
+  state.ship.market={day:todayStr(),bought:{...marketToday(),[state.ship.system]:b}};
   subW('mc',mc); spend(mc,'buy'); addW(k,n);
   return {mc};
 }

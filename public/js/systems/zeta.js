@@ -13,6 +13,9 @@ export default {
     'Dos soles pálidos aparecen en la pantalla. Entre ellos, las luces de posición de las refinerías parpadean como un faro en la niebla.',
   ],
   intro:'Zeta Reticuli huele a metal frío. Los cargueros del Consorcio Varga remolcan refinerías durante meses con tripulaciones que viajan dormidas, y en los muelles nadie hace preguntas. Más allá de las refinerías, la luna Brumal gira envuelta en tormentas que no se han detenido desde que hay registros. Los mapas del Consorcio la marcan en gris. Nadie explica por qué.',
+  // Por ruta conocida (docs/plan-rutas-conocidas.md): el resumen del viaje al zarpar y la llegada corta.
+  known:{go:'Salto a Zeta Reticuli por la ruta del Consorcio. La tripulación duerme el viaje entero y esta vez ninguna alarma la despierta antes de tiempo. O eso dice el registro.',
+    arrive:'Los dos soles pálidos y, entre ellos, las luces de las refinerías, como un faro en la niebla. Más allá, Brumal sigue girando entre sus tormentas.'},
   market:{ale:0.6, bio:0, nexos:1.5},
   yard:{mult:0.8, closed:['health']},
   roles:['quarter','engineer','medic','navigator','prospector','pilot'],

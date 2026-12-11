@@ -14,6 +14,9 @@ export default {
     'Canopo aparece en la pantalla, blanco y enorme. Debajo, Tamesh brilla del color del pan tostado, sin una nube y sin una sola mancha azul.',
   ],
   intro:'Tamesh es arena de polo a polo. El agua se mide por gotas y se paga más cara que el metal, y bajo las dunas duerme la ocrita, el mineral que todas las grandes casas quieren arrancar. La Casa Vedran acaba de recibir el derecho a extraerla; la Casa Morcai, que lo tuvo durante décadas, no lo ha aceptado. En el desierto profundo viven los zahoríes, que conocen rutas que no salen en ningún mapa. Y algo enorme se mueve bajo la arena. Los pilotos de Canopo controlan las rutas, y no venden motores a forasteros.',
+  // Por ruta conocida (docs/plan-rutas-conocidas.md): el resumen del viaje al zarpar y la llegada corta.
+  known:{go:'La nave salta hacia Canopo con las cartas de Tamesh ya cargadas. Siguen teniendo las mismas zonas en blanco, y la nota sigue pegada sobre el grifo de la cocina.',
+    arrive:'Tamesh brilla del color del pan tostado, sin una nube. Los pilotos de Canopo repiten sus normas de entrada, y la tripulación ya se las sabe de memoria.'},
   market:{bio:3, ecos:0.4, ale:1.4},
   yard:{mult:1.2, closed:['engines']},
   roles:['quarter','instructor','engineer','medic','navigator','prospector','trader','pilot'],

@@ -36,7 +36,7 @@ import { herePrep } from './ship.js';
 import { sysPrep } from '../systems.js';
 import { hullSays } from './voice.js';
 import { state } from '../store.js';
-import { SYSTEMS } from '../systems.js';
+import { HOME, SYSTEMS } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
 
 export const isGroup=(c)=>!!c?.group;
@@ -185,6 +185,11 @@ function follow(a,me){
   if(a.story&&typeof a.story==='object'){
     const st=Object.fromEntries(Object.entries(a.story).filter(([k,n])=>Object.hasOwn(SYSTEMS,k)&&Number.isInteger(n)&&n>0));
     if(JSON.stringify(st)!==JSON.stringify(sh.story)){ sh.story=st; out='story'; }
+  }
+  // las rutas conocidas de la alianza (sin la migración 0015 la foto no las trae: se quedan las tuyas)
+  if(Array.isArray(a.routes)){
+    const r=[...new Set(a.routes.filter(k=>k!==HOME&&Object.hasOwn(SYSTEMS,k)))];
+    if(JSON.stringify(r)!==JSON.stringify(sh.routes||[])) sh.routes=r;
   }
   const ch=a.mine, mine=ch&&ch.crew.find(m=>m.id===me);
   // La salida, una vez (sh.chapter guarda el último aplicado). Si con la app

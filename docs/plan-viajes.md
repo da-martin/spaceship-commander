@@ -1,5 +1,7 @@
 # Viajes a otros sistemas
 
+> **Rutas conocidas (diciembre de 2026):** la primera ida y la primera vuelta de cada ruta duran el salto entero; cuando la alianza ya ha ido y ha vuelto, el salto por esa ruta dura un 10 % (Aquerón, 24 h) y la bitácora lo cuenta en dos entradas. Ver docs/plan-rutas-conocidas.md.
+
 > **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
 
 > **Capítulos más largos (diciembre de 2026):** con las misiones a 30 / 60 / 90 puntos (docs/plan-misiones.md), un capítulo pide **60 puntos por participante** (una misión media) y el final **90** (una larga), con 6 y 9 días de tope de experiencia. Donde este plan dice 50 y 75, ahora son 60 y 90. El material del capítulo sale de esos días. El servidor guarda lo que pide por persona al salir (`alliance_trips.per`, migración 0013): los capítulos que ya estaban en marcha siguen con 50 / 75, y su paga en el juego sale de la cuota del servidor entre los que siguen. Sin la migración, el servidor usa los valores nuevos.

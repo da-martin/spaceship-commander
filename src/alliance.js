@@ -29,6 +29,11 @@
  * dos grupos a la vez. El primero que reúne su cuota decide el final; el otro
  * queda en 'lost'. El final que ganó queda en `alliances.endings` (migración 0014).
  *
+ * Rutas conocidas (docs/plan-rutas-conocidas.md): cuando la alianza ya ha ido y ha
+ * vuelto a un sistema (dos viajes terminados, uno en cada sentido), el salto por esa
+ * ruta dura un 10 % (Aquerón, 24 h). `sail()` lo fija al zarpar y lo apunta en
+ * `alliance_trips.known` (migración 0015); la foto trae las rutas (`routes`).
+ *
  * Reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5): quien
  * repara paga en su partida y aquí queda la reparación (`alliance_repairs`)
  * hasta que la partida del otro la aplica y la confirma. La foto trae siempre
@@ -71,6 +76,22 @@ export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
 export const navCut = (navs) => Math.min(NAV_JUMP_MAX, navs.reduce((a, n) => a + (NAV_JUMP[n - 1] || 0), 0));
 // Lo que dura un salto de `days` días con el recorte `cut`, redondeado al minuto.
 export const jumpMs = (days, cut = 0) => Math.round((days * DAY * (1 - cut)) / 6e4) * 6e4;
+// Rutas conocidas (docs/plan-rutas-conocidas.md): una ruta une el Sistema Madre con otro
+// sistema (`routeOf`). Por ruta conocida, el salto dura KNOWN_ROUTE de sus días, salvo los
+// de KNOWN_DAYS. Los mismos que public/js/config.js y los `knownDays` de las fichas (un test
+// lo comprueba). Después recorta Navegación.
+export const KNOWN_ROUTE = 0.1;
+export const KNOWN_DAYS = { aqueron: 1 };
+export const routeOf = (from, to) => (from === HOME ? to : from);
+export const knownDays = (id) => KNOWN_DAYS[id] ?? SYSTEM_DAYS[id] * KNOWN_ROUTE;
+// Las rutas que conoce una alianza: las de los sistemas con un viaje terminado en cada
+// sentido (`trips`: [{from, to}], en cualquier orden), más las que trajo quien la fundó (`seeded`).
+export function knownRoutes(trips, seeded = []) {
+  const done = new Set(trips.map((t) => `${t.from}>${t.to}`));
+  const out = new Set(seeded.filter((id) => known(id) && id !== HOME));
+  for (const id of Object.keys(SYSTEM_DAYS)) if (id !== HOME && done.has(`${HOME}>${id}`) && done.has(`${id}>${HOME}`)) out.add(id);
+  return [...out];
+}
 const canJump = (from, to) => known(to) && to !== from && (from === HOME || to === HOME);
 // Aquerón, el sistema oculto (docs/plan-aqueron.md): solo se salta con las cuatro
 // pistas, los epílogos de la historia de la alianza en estos sistemas (los de
@@ -193,6 +214,38 @@ async function endingReady(env) {
   return true;
 }
 
+// Las columnas de la migración 0015 (rutas conocidas): sin ellas, los saltos duran lo de
+// siempre y la foto no trae rutas. Da igual desplegar antes o después de migrar.
+const knownCol = new WeakSet();
+async function knownReady(env) {
+  if (knownCol.has(env.DB)) return true;
+  try { await env.DB.batch([env.DB.prepare('SELECT known FROM alliance_trips LIMIT 0'), env.DB.prepare('SELECT routes FROM alliances LIMIT 0')]); }
+  catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  knownCol.add(env.DB);
+  return true;
+}
+// Las rutas que trae una partida al fundar (`body.routes`): sistemas que existen, sin el
+// Sistema Madre ni repetidos. La misma confianza que con su historia.
+export const routesIn = (v) => (Array.isArray(v) ? knownRoutes([], v.filter((k) => typeof k === 'string')) : []);
+const parseRoutes = (v) => {
+  try {
+    return routesIn(JSON.parse(v || '[]'));
+  } catch {
+    return [];
+  }
+};
+// Las rutas que conoce la alianza ahora mismo: sus viajes terminados y las que trajo quien la fundó.
+const routesOf = async (env, allianceId) => {
+  const [trips, row] = await env.DB.batch([
+    env.DB.prepare(`SELECT DISTINCT from_system AS "from", to_system AS "to" FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'done'`).bind(allianceId),
+    env.DB.prepare('SELECT routes FROM alliances WHERE id = ?').bind(allianceId),
+  ]);
+  return knownRoutes(trips.results, parseRoutes(row.results[0]?.routes));
+};
+
 const LIMITS = {
   // La búsqueda da nombres de cuenta: con tope, no sirve para listarlos todos.
   search: { max: 120, window: 10 * MIN },
@@ -231,9 +284,14 @@ async function overview(env, user) {
     )
       .bind(...(trips ? [user.id, Date.now()] : [user.id]))
       .all();
-    return { alliance: null, invites: results, repairs: await myRepairs(env, user.id) };
+    // Con las rutas que conoce cada alianza, para avisar de lo que durará el salto hasta ella.
+    const invites = trips && results.length && (await knownReady(env))
+      ? await Promise.all(results.map(async (i) => ({ ...i, routes: await routesOf(env, i.allianceId) })))
+      : results;
+    return { alliance: null, invites, repairs: await myRepairs(env, user.id) };
   }
   const withEnding = trips && (await endingReady(env));
+  const withKnown = trips && (await knownReady(env));
   const [members, invites, unread, open = { results: [] }, jump = { results: [] }, current = { results: [] }, last = { results: [] }, won = { results: [] }] = await env.DB.batch([
     env.DB.prepare(
       `SELECT u.id, u.name, m.joined_at AS joinedAt, m.progress_day AS progressDay, m.progress_pct AS progressPct, m.ship
@@ -254,8 +312,9 @@ async function overview(env, user) {
       `SELECT COUNT(*) AS n FROM alliance_messages
         WHERE alliance_id = ? AND id > ? AND (user_id IS NULL OR user_id != ?)`
     ).bind(mine.id, mine.lastRead, user.id),
-    ...(trips ? tripQueries(env, mine.id, user.id, withEnding) : []),
+    ...(trips ? tripQueries(env, mine.id, user.id, withEnding, withKnown) : []),
   ]);
+  const j = jump.results[0] ?? null;
   const o = open.results[0];
   const trip = o ? { ...o, votes: JSON.parse(o.votes || '{}'), ...(withEnding ? { endings: JSON.parse(o.endings || '{}') } : {}) } : null;
   // Los capítulos en curso: uno, o los dos grupos del final de Aquerón. `chapter` es
@@ -265,7 +324,10 @@ async function overview(env, user) {
   return {
     alliance: {
       ...mine, story: storyOf(mine.story), max: ALLIANCE_MAX, unread: unread.results[0].n, members: members.results.map(memberOut), invites: invites.results,
-      trip, jump: jump.results[0] ?? null,
+      // `jump.known`: si el último salto fue por ruta conocida; `routes`: las que conoce la alianza
+      // (sin la migración 0015, ni lo uno ni lo otro)
+      trip, jump: j && withKnown ? { ...j, known: !!j.known } : j,
+      ...(withKnown ? { routes: await routesOf(env, mine.id) } : {}),
       // `chapter`: el capítulo en curso de la alianza (`chapters`: todos, si son los dos grupos del
       // final); `mine`: el último en el que vas o fuiste; `endings`: el final de cada historia que
       // lo tiene en dos versiones, {"aqueron": "sellar"}
@@ -278,7 +340,7 @@ async function overview(env, user) {
   };
 }
 
-const tripQueries = (env, allianceId, userId, withEnding) => [
+const tripQueries = (env, allianceId, userId, withEnding, withKnown) => [
   // La votación abierta (de un viaje o de un capítulo), con los votos de quien sigue dentro
   // y, en el final con dos versiones, la que eligió cada uno (`endings`).
   env.DB.prepare(
@@ -294,7 +356,7 @@ const tripQueries = (env, allianceId, userId, withEnding) => [
   // El último salto, aunque ya haya llegado: quien tenía la app cerrada al
   // zarpar lo aplica al volver.
   env.DB.prepare(
-    `SELECT id, from_system AS "from", to_system AS "to", departed_at AS departedAt, arrives_at AS arrivesAt
+    `SELECT id, from_system AS "from", to_system AS "to", departed_at AS departedAt, arrives_at AS arrivesAt${withKnown ? ', known' : ''}
        FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status IN ('sailing', 'done')
       ORDER BY departed_at DESC LIMIT 1`
   ).bind(allianceId),
@@ -371,6 +433,8 @@ async function create(request, env, user) {
   // y su final, solo de las historias que ha terminado
   const done = storyOf(body?.story), story = JSON.stringify(done);
   const endings = JSON.stringify(Object.fromEntries(Object.entries(endingsOut(body?.endings)).filter(([k]) => done[k] >= SYSTEM_CHAPTERS[k])));
+  // y las rutas que conocía
+  const routes = routesIn(body?.routes);
 
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -383,6 +447,8 @@ async function create(request, env, user) {
           ? env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story, endings) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story, endings)
           : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at, system, story) VALUES (?, ?, ?, ?, ?, ?)').bind(id, name, user.id, now, system, story)
         : env.DB.prepare('INSERT INTO alliances (id, name, founder_id, created_at) VALUES (?, ?, ?, ?)').bind(id, name, user.id, now),
+      // y las rutas que conocía (migración 0015)
+      ...(routes.length && (await knownReady(env)) ? [env.DB.prepare('UPDATE alliances SET routes = ? WHERE id = ?').bind(JSON.stringify(routes), id)] : []),
       env.DB.prepare('INSERT INTO alliance_members (user_id, alliance_id, joined_at) VALUES (?, ?, ?)').bind(user.id, id, now),
       env.DB.prepare('DELETE FROM alliance_invites WHERE user_id = ?').bind(user.id),
     ]);
@@ -715,15 +781,18 @@ async function chapterTickOne(env, allianceId, ch, now) {
 // Zarpa: la alianza pasa a estar en el destino y quien no dijo que sí (`stay`)
 // se queda en el sistema de origen, fuera de la alianza. El fundador nunca está
 // entre ellos (sin su sí no se zarpa); `heir` queda por si acaso. Los navegantes de
-// las naves que van (`go`, según su última tarjeta) acortan el salto de todos.
+// las naves que van (`go`, según su última tarjeta) acortan el salto de todos. Por una ruta
+// que la alianza ya conoce (ida y vuelta hechas), el salto dura knownDays.
 async function sail(env, allianceId, trip, stay, at, go = []) {
   const ships = go.length
     ? (await env.DB.prepare(`SELECT ship FROM alliance_members WHERE alliance_id = ? AND user_id IN (${go.map(() => '?').join(', ')})`).bind(allianceId, ...go).all()).results
     : [];
   const cut = navCut(ships.map((r) => parseShip(r.ship)?.nav).filter((n) => Number.isInteger(n)));
-  const arrives = at + jumpMs(jumpDays(trip.from, trip.to), cut);
-  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, arrives_at = ? WHERE id = ? AND status = 'open'`)
-    .bind(at, arrives, trip.id).run();
+  const withKnown = await knownReady(env), route = routeOf(trip.from, trip.to);
+  const isKnown = withKnown && (await routesOf(env, allianceId)).includes(route);
+  const arrives = at + jumpMs(isKnown ? knownDays(route) : jumpDays(trip.from, trip.to), cut);
+  const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'sailing', departed_at = ?, arrives_at = ?${withKnown ? ', known = ?' : ''} WHERE id = ? AND status = 'open'`)
+    .bind(at, arrives, ...(withKnown ? [isKnown ? 1 : null] : []), trip.id).run();
   if (!res.meta.changes) return false;
   await env.DB.batch([
     env.DB.prepare('UPDATE alliances SET system = ? WHERE id = ?').bind(trip.to, allianceId),

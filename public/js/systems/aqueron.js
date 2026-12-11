@@ -29,6 +29,7 @@ export default {
   quote:'Abandonad toda esperanza, los que entráis.',
   desc:'Un sistema sin estrella al otro lado de todos los mapas: un hueco negro, un río de polvo que lo rodea y naves quietas en la orilla. Allí no hay muelles, ni mercado, ni nadie más. Quien va, va con lo que lleva a bordo.',
   days:5, port:false,
+  knownDays:1,   // por ruta conocida, 24 h y no un 10 % (docs/plan-rutas-conocidas.md): es un sistema especial
   travel:[
     'La nave salta hacia unas coordenadas que no tienen nombre en ninguna carta. El ordenador de a bordo pide confirmar el rumbo tres veces. A la tercera, alguien tarda en pulsar el botón.',
     'Las estrellas de popa se apagan una a una, como si alguien fuera cerrando ventanas. Nadie lo comenta. En la cocina, las conversaciones bajan de volumen sin que nadie lo haya pedido.',
@@ -37,14 +38,19 @@ export default {
     'Delante ya no hay estrellas, solo un círculo más negro que el negro y, a su alrededor, una banda de polvo que se mueve despacio, como un río. Los sensores dicen que no hay nadie. Por la ventanilla se ven luces.',
   ],
   intro:'Al salir del salto, ningún sol enciende las pantallas. En el centro del sistema hay un hueco, una ausencia redonda donde debería haber una estrella, y a su alrededor gira despacio una banda de polvo gris que la tripulación ya llama el río. Es la única luz, y no calienta. Ninguna baliza saluda, ninguna frecuencia responde, y el ordenador de a bordo tarda en encontrar algo que medir. En la orilla del río, todavía lejos, algo refleja la luz como el casco de una nave.',
+  // Por ruta conocida (docs/plan-rutas-conocidas.md): el resumen del viaje al zarpar y la llegada corta.
+  known:{go:'La nave salta hacia Aquerón. El rumbo ya está guardado, pero el ordenador de a bordo vuelve a pedir confirmación tres veces. Nadie pregunta por qué.',
+    arrive:'Ninguna baliza saluda. El hueco sigue en el centro y el río gira despacio a su alrededor. Las luces del pasillo se quedan encendidas.'},
   coords:'417 293 801 066',
   after:{
     sellar:{senal:'apagada',
       desc:'La señal se apagó. Nadie en el puerto la ha vuelto a oír.',
-      intro:'Al salir del salto, todo está donde lo dejasteis: el hueco en el centro, el río alrededor y las naves de la orilla, a oscuras. Pero el río ya no gira. El polvo cuelga quieto bajo la nave, como si alguien hubiera parado el tiempo a medio paso, y la radio no capta ni siquiera el ruido de fondo. En el muelle del Barquero no hay nadie. En la orilla, delante de cada nave, sigue habiendo una moneda.'},
+      intro:'Al salir del salto, todo está donde lo dejasteis: el hueco en el centro, el río alrededor y las naves de la orilla, a oscuras. Pero el río ya no gira. El polvo cuelga quieto bajo la nave, como si alguien hubiera parado el tiempo a medio paso, y la radio no capta ni siquiera el ruido de fondo. En el muelle del Barquero no hay nadie. En la orilla, delante de cada nave, sigue habiendo una moneda.',
+      known:{arrive:'El río sigue quieto y la radio, muda. En la orilla, delante de cada nave, sigue habiendo una moneda.'}},
     abrir:{senal:'llama', drift:true,
       desc:'La señal ya no susurra: llama.',
-      intro:'Al salir del salto, la orilla del río está llena de luces. Las naves que estaban quietas tienen encendidas las luces de posición, todas, y algunas ya no están donde estaban. La radio no calla: decenas de voces se cruzan en la frecuencia de la nave, y de vez en cuando alguna dice vuestro nombre. En el muelle del Barquero, la barca sigue amarrada, vacía.'},
+      intro:'Al salir del salto, la orilla del río está llena de luces. Las naves que estaban quietas tienen encendidas las luces de posición, todas, y algunas ya no están donde estaban. La radio no calla: decenas de voces se cruzan en la frecuencia de la nave, y de vez en cuando alguna dice vuestro nombre. En el muelle del Barquero, la barca sigue amarrada, vacía.',
+      known:{arrive:'La orilla sigue llena de luces y la radio no calla. Alguna voz vuelve a decir vuestro nombre.'}},
   },
   signal:[
     {name:'Señal sin identificar', code:'???', salto:'sin calcular', senal:'sin origen', groups:0,

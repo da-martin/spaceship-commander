@@ -240,6 +240,10 @@ export const NAV_ALL_CARDS_LV = 4;
 // Fase 3: lo que acorta el salto de la alianza cada nave que zarpa, según su mejor navegante
 // (Aprendiz a Élite), y el tope de la suma. Los mismos que src/alliance.js (un test lo comprueba).
 export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
+// Rutas conocidas (docs/plan-rutas-conocidas.md): cuando la alianza ya ha ido y ha vuelto, el salto
+// dura esta parte de sus días (los sistemas con `knownDays`, lo suyo: Aquerón, 1). Navegación recorta
+// después. El mismo que src/alliance.js (un test lo comprueba).
+export const KNOWN_ROUTE = 0.1;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
 // ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo. EVENT_RARE_W: el peso
 // al sortear de los que deja un final (`after`; los demás pesan 1).
@@ -575,6 +579,10 @@ export const UPDATES = [
     'Lo marcado antes de aceptar la misión cuenta ×0,5, como lo que llega tarde. Antes, guardar una semana y soltarla el primer día completaba la misión de golpe.',
     'En una carrera en grupo de la historia, lo marcado antes del día de salida no mueve la barra. Sigue dando ¢, material y méritos.',
     'En las demás misiones no cambia nada: guardar en el reactor para cerrar una misión sigue funcionando.',
+  ]},
+  {id:'known-routes-2026-12', kind:'travel', title:'Novedad: rutas conocidas', lines:[
+    'Cuando tu alianza ha ido y vuelto a un sistema, la ruta queda conocida y desde entonces el salto es mucho más corto. Si fundas una alianza, te llevas las rutas que conocías.',
+    `En el Mercado puedes comprar hasta ${MARKET_BUY_DAY} unidades de cada material por sistema y día. Vender no tiene tope.`,
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

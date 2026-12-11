@@ -11,6 +11,9 @@ export default {
     'Junto a los anillos del gigante gaseoso, el Paso parece una esfera de cristal que refleja estrellas que no son las vuestras. La nave entra despacio. Las luces del puente se estiran, el casco cruje sin moverse y durante un instante el espacio se dobla sobre sí mismo como una hoja. Cuando vuelve a desplegarse, el Sistema Madre ha desaparecido de las pantallas.',
   ],
   intro:'Al salir del Paso, el cielo es otro. En el centro de todo gira la Sima, un agujero negro tan grande que su anillo de luz ocupa media pantalla, y a su alrededor orbitan unos pocos mundos que casi nadie ha pisado todavía. Mucho más lejos, una estrella pequeña da algo de calor a los mundos exteriores. La estación Raíz flota en una órbita prudente, lejos del horizonte. Sus pioneros cruzaron hace años con semillas, embriones de ganado y una promesa: encontrar un sitio donde quedarse. Cultivan lo que pueden en invernaderos de chapa, y pagan una fortuna por cada saco de biomasa que llega del otro lado. Aquí el tiempo no corre igual para todos, y aprenderéis a contarlo con cuidado.',
+  // Por ruta conocida (docs/plan-rutas-conocidas.md): el resumen del viaje al zarpar y la llegada corta.
+  known:{go:'La nave cruza el Paso por la ruta de siempre. Esta vez nadie se agarra a la consola cuando el espacio se dobla.',
+    arrive:'La Sima sigue girando en el centro de todo, con su anillo de luz ocupando media pantalla. En la estación Raíz ya os conocen, y lo primero que preguntan es si traéis biomasa.'},
   market:{bio:2.5, ale:1.3, ecos:0.5},
   yard:{mult:1.5, closed:[]},
   roles:['instructor','engineer','medic','navigator','prospector','pilot'],
