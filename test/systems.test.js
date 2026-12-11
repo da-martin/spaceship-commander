@@ -138,6 +138,27 @@ test('cada ficha es válida', () => {
   }
 });
 
+// Rutas conocidas (docs/plan-rutas-conocidas.md, fase 1): por ruta conocida la bitácora
+// cuenta el viaje en dos entradas, un resumen al zarpar y una llegada corta. El del
+// Sistema Madre es el de la vuelta; Aquerón, con un final, llega con la de ese final.
+test('rutas conocidas: cada sistema tiene su resumen al zarpar y su llegada corta', () => {
+  for (const s of Object.values(SYSTEMS).filter((x) => x.id !== 'prueba')) {   // la de prueba la pone beforeEach
+    for (const k of ['go', 'arrive']) {
+      const t = s.known[k];
+      assert.ok(typeof t === 'string' && t.length > 20, `${s.id}: known.${k}`);
+      assert.ok(t.length < 200, `${s.id}: known.${k} es corto`);
+      assert.ok(t.length < s.intro.length, `${s.id}: known.${k} más corto que la llegada entera`);
+      assert.ok(!s.travel.includes(t) && t !== s.intro, `${s.id}: known.${k} es un texto propio`);
+    }
+  }
+  const aq = SYSTEMS.aqueron;
+  for (const e of ['sellar', 'abrir']) {
+    const t = aq.after[e]?.known?.arrive;
+    assert.ok(typeof t === 'string' && t.length > 20 && t.length < aq.after[e].intro.length, `aqueron/${e}: known.arrive`);
+    assert.notEqual(t, aq.known.arrive, `aqueron/${e}: su propia llegada corta`);
+  }
+});
+
 test('la historia: capítulos del 1 al N, sin plazo y fuera del catálogo', () => {
   const lens = Object.fromEntries(OTHERS.map((s) => [s.id, s.story.length]));
   assert.deepEqual(lens, { zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 });

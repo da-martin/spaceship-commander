@@ -12,6 +12,9 @@ export default {
     'Los sensores captan la publicidad en bucle en cien idiomas, sin nadie que la mire. A bordo nadie cena: alguien comenta que la estrella de enfrente podría apagarse mañana o dentro de cien mil años. Entonces Hollín asoma bajo un manto de nubes, con torres iluminadas tan altas que parecen sostener el cielo. Abajo llueve, como siempre.',
   ],
   intro:'Betelgeuse se muere, y todos lo saben. Bajo su luz roja, el planeta Hollín levanta ciudades verticales donde la lluvia no para y los anuncios brillan más que el sol. La Corporación Aldane fabrica a los sintéticos que mueven las fundiciones: obreros que comen, duermen y se cansan como cualquiera. Para distinguirlos de una persona hace falta un escáner. En Altamar, mucha gente prefiere no usarlo.',
+  // Por ruta conocida (docs/plan-rutas-conocidas.md): el resumen del viaje al zarpar y la llegada corta.
+  known:{go:'Rumbo a Betelgeuse por la ruta conocida. El resplandor rojo vuelve a llenar la pantalla delantera, y alguien baja el brillo sin que nadie se lo pida.',
+    arrive:'Hollín asoma bajo sus nubes, con las torres encendidas y la lluvia de siempre. La estrella sigue ahí. Por ahora.'},
   market:{nexos:2, bio:1.5, ecos:0.7},
   yard:{mult:1, closed:[]},
   roles:['quarter','instructor','engineer','medic','navigator','prospector','trader','pilot'],

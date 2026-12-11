@@ -7,6 +7,9 @@
  *   desc       — texto de la tarjeta de destino
  *   days       — días de salto para llegar; `travel` trae un fragmento por día
  *   intro      — relato de llegada
+ *   known      — por ruta conocida (docs/plan-rutas-conocidas.md): `go`, el resumen
+ *                del viaje al zarpar, y `arrive`, la llegada corta. El del Sistema
+ *                Madre es el de la vuelta.
  *   market     — multiplicador de precio por material; 0 es que allí no se
  *                compra ni se vende. Un material que no aparece vale ×1.
  *   yard       — `mult` multiplica lo que cuesta el astillero (mejoras y
@@ -27,7 +30,8 @@
  *   hidden     — se descubre con pistas (los que traen `signal`, Aquerón): no
  *                sale en `destinations()`, sino como su señal.
  *   after      — lo que cambia según el final que ganó la alianza ({sellar: {intro…}}):
- *                `intro` sustituye a la de siempre al llegar.
+ *                `intro` sustituye a la de siempre al llegar, y `known.arrive`, a
+ *                la llegada corta.
  *   roles      — roles que salen en el tablón de tripulación. Por defecto, todos.
  *
  * Los demás sistemas viven en systems/<id>.js. Mientras TRAVEL_ON sea false no
@@ -44,6 +48,7 @@ export function makeSystem(d){
   return {
     id:d.id, name:d.name, art:d.art||'',
     quote:d.quote||'', desc:d.desc||'', days:d.days||0, intro:d.intro||'', travel:d.travel||[],
+    known:{go:d.known?.go||'', arrive:d.known?.arrive||''},
     market:{...(d.market||{})},
     yard:{mult:1, closed:[], ...(d.yard||{})},
     missions:d.missions||mine.filter(m=>!m.chapter),
@@ -58,6 +63,8 @@ export function makeSystem(d){
 const MADRE = {id:HOME, name:'Sistema Madre', art:'el ',
   desc:'Los muelles de siempre, el astillero que conoce tu nave y un tablón lleno de encargos de casa. Sus precios son la referencia con la que se comparan los de los demás sistemas.',
   intro:'Las balizas del Sistema Madre os reciben con su parpadeo de siempre. En los muelles nadie os esperaba, pero alguien sale a saludar igualmente. Los mercados, el astillero y el tablón de siempre siguen donde los dejasteis. Es raro sentirse en casa en un sitio del que uno se marchó.',
+  known:{go:'La nave salta de vuelta al Sistema Madre por una ruta que ya se sabe de memoria. Alguien pone en el puente la canción de los muelles antes de que nadie la pida.',
+    arrive:'Las balizas del Sistema Madre os reciben con su parpadeo de siempre. Los muelles, el astillero y el tablón siguen donde los dejasteis.'},
   travel:[
     'La nave salta de vuelta hacia el Sistema Madre. La tripulación guarda los recuerdos del viaje en la bitácora antes de que se mezclen.',
     'Alguien pone en el puente una canción que sonaba en los muelles del Sistema Madre. Nadie la quita.',
