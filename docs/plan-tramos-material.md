@@ -116,10 +116,10 @@ Si el material ya se gastó, el monedero se queda en 0, como pasa ahora al desma
 ## Interfaz
 
 - **Commander**, junto al progreso de «Hoy»: solo los puntos del día, «12 pts hoy», sin tramos ni porcentajes, para no mezclar el juego con la productividad (`todayPtsText()` en `core/tiers.js`).
-- **Toast al marcar:** el valor rebajado cuando no es el 100 %, y el material si sale.
-  - «+5 ¢ · +1 ◈ Ecos» (como ahora, si se completa un material).
-  - «+4 ¢ · 0,8 pts al 80 % · Ecos 0,6/1» (si no se completa).
-  - Con el reactor: «Al reactor · 0,8 pts al 80 %».
+- **Toast al marcar:** los ¢ y el material, sin tramos ni porcentajes, como la línea de «Hoy».
+  - «+5 ¢ · +1 ◈ Ecos» (si se completa un material).
+  - «+4 ¢ · Ecos 0,6/1» (si no se completa).
+  - Con el reactor: «Al reactor · 0,8 pts» (el valor ya rebajado, sin el porcentaje).
 - **Pestaña Nave, monedero:** cada material con su barra: «◈ Ecos 3 ▰▰▰▱▱».
 - **Tripulación:** la descripción nueva de Prospección.
 - **Ayuda de los puntos de esfuerzo** (la línea «Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2» de la misión): añadir «· de 10 en 10 al día valen un 20 % menos».
@@ -198,4 +198,4 @@ Este va antes del reactor porque los dos tocan cómo se paga lo marcado (`core/r
 3. **Material por barra de área**, con el valor rebajado.
 4. **Prospección llena más la barra**, sin azar.
 5. **El material se vende al 50 % del precio** (`SELL_RATE`, antes al 60 %), porque las tareas difíciles y épicas dan más material.
-6. **La línea de «Hoy» en Commander solo dice los puntos del día.** Antes decía también «lo siguiente cuenta al 80 %»: se quitó para no mezclar el juego con la productividad.
+6. **Commander no habla de tramos ni porcentajes.** La línea de «Hoy» solo dice los puntos del día (antes, también «lo siguiente cuenta al 80 %»), y el toast de marcar ya no dice «0,8 pts al 80 %». Se quitó para no mezclar el juego con la productividad.

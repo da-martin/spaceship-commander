@@ -61,10 +61,15 @@ test('la misión avanza con el valor rebajado', () => {
   assert.equal(s.ship.contract.progress, 11.6);   // 10 al 100 % y 2 al 80 %
 });
 
-test('el toast dice lo que vale cuando no es el 100 %', () => {
+test('el toast de marcar no habla de tramos ni porcentajes, aunque el tramo rebaje lo que vale', () => {
   fresh();
   for (let i = 0; i < 10; i++) grantTask(task('t' + i));
-  assert.equal(gainText(grantTask(task('x', 'normal'))), '+4 ¢ · 0,8 pts al 80 %');
+  const g = grantTask(task('x', 'normal'));
+  assert.equal(g.v, 0.8);
+  assert.equal(gainText(g), '+4 ¢');
+  fresh({ reactor: true });
+  for (let i = 0; i < 10; i++) grantTask(task('r' + i));
+  assert.equal(gainText(grantTask(task('y', 'normal'))), 'Al reactor · 0,8 pts');
 });
 
 test('desmarcar devuelve lo que se dio y resta del día; lo marcado después no cambia', () => {
