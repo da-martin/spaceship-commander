@@ -581,13 +581,8 @@ export const UPDATES = [
     'En las demás misiones no cambia nada: guardar en el reactor para cerrar una misión sigue funcionando.',
   ]},
   {id:'known-routes-2026-12', kind:'travel', title:'Novedad: rutas conocidas', lines:[
-    'La primera ida y la primera vuelta de cada ruta duran el salto entero. Cuando la alianza ya ha ido y ha vuelto, la ruta es conocida y el salto dura una décima parte: el Umbral, 2 h 24 min; Canopo, 9 h 36 min.',
-    'Por ruta conocida, la bitácora cuenta el viaje en dos entradas, al zarpar y al llegar. El relato entero sigue en la Crónica.',
-    'Navegación sigue acortando el salto con su porcentaje.',
-    'Si tu alianza ya había ido y vuelto a un sistema, esa ruta ya es conocida.',
-    'Si fundas una alianza, te llevas las rutas que conocías.',
-    'Los saltos de menos de 12 h no dan experiencia a la tripulación.',
-    'El tope de compra del mercado cuenta lo comprado hoy en cada sistema, aunque te vayas y vuelvas el mismo día.',
+    'Cuando tu alianza ha ido y vuelto a un sistema, la ruta queda conocida y desde entonces el salto es mucho más corto. Si fundas una alianza, te llevas las rutas que conocías.',
+    `En el Mercado puedes comprar hasta ${MARKET_BUY_DAY} unidades de cada material por sistema y día. Vender no tiene tope.`,
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

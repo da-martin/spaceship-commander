@@ -110,13 +110,10 @@ En la vista de alianza (`ui/alliance-view.js`):
 En la nave (`ui/ship-view.js`), lo que queda del salto ya sale de `endsAt` (`missionLeftTxt`): no cambia.
 
 **Novedad** en la bitácora (`UPDATES`, `kind: 'travel'`), «Novedad: rutas conocidas»:
-- La primera ida y la primera vuelta de cada ruta duran el salto entero. Cuando la alianza ya ha ido y ha vuelto, la ruta es conocida y el salto dura una décima parte: el Umbral, 2 h 24 min; Canopo, 9 h 36 min. (Sin nombrar Aquerón: las novedades no lo destripan, lo comprueba un test.)
-- Por ruta conocida, la bitácora cuenta el viaje en dos entradas, al zarpar y al llegar. El relato entero sigue en la Crónica.
-- Navegación sigue acortando el salto con su porcentaje.
-- Si tu alianza ya había ido y vuelto a un sistema, esa ruta ya es conocida.
-- Los saltos de menos de 12 h no dan experiencia a la tripulación.
-- El tope de compra del mercado cuenta lo comprado hoy en cada sistema, aunque te vayas y vuelvas el mismo día.
-- (Fase 3) Si fundas una alianza, te llevas las rutas que conocías.
+- Cuando tu alianza ha ido y vuelto a un sistema, la ruta queda conocida y desde entonces el salto es mucho más corto. Si fundas una alianza, te llevas las rutas que conocías.
+- En el Mercado puedes comprar hasta 10 (`MARKET_BUY_DAY`) unidades de cada material por sistema y día. Vender no tiene tope.
+
+Corta a propósito: las duraciones se ven en las tarjetas de destino y lo demás, al viajar. Sin nombrar Aquerón: las novedades no lo destripan (lo comprueba un test).
 
 ## Datos
 
