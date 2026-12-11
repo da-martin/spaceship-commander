@@ -2,4 +2,80 @@
 
 Tareas anotadas para más adelante. Al hacer una, se borra de aquí (el detalle va a su plan).
 
-No hay nada anotado ahora.
+## Repaso de la aplicación (diciembre de 2026)
+
+Repaso entero de programación, equilibrio, economía e historia. Los cinco puntos más urgentes ya están hechos (PR #185, `docs/plan-urgentes.md`): la nube (P1–P3), el mercado (E1), el reactor con Contra reloj (E2), el inicio de sesión (S1, S2) y cinco contradicciones de la historia (H1).
+
+Lo que queda está abajo. «Comprobado» quiere decir que se reprodujo con un script o se confirmó leyendo el código. Los números de línea son de cuando se hizo el repaso, antes de los PR #184 y #186: hay que volver a comprobar cada punto antes de arreglarlo.
+
+### Siguientes pasos recomendados
+
+1. **Un bloque de arreglos acotados:** P8, E3, P6, P5 y P7, cada uno con su test.
+2. **Un commit con los textos** (apartado «Historia y textos»), que es rápido y sin riesgo.
+3. **El equilibrio aparte** (E4, E5 y los detalles), porque son decisiones de diseño: primero un plan con opciones.
+4. Lo demás (servidor, limpieza) cuando haya hueco.
+
+### Programación: cliente
+
+- **P8. Una partida que no se puede leer se pierde.** Si `normState` falla, `load()` abre una partida vacía (`store.js:346`) y el siguiente guardado borra la buena. Es el riesgo más grave que queda. Arreglo: guardar aparte la copia que falló y avisar, en vez de pisarla.
+- **P7. Código inyectado al importar una partida preparada.** `normState` no valida los id, y algunas vistas los meten en atributos sin escapar (`crew-view.js:29`, `review.js:65`). El chat, los nombres y los calendarios sí están bien escapados.
+- **P6. Con la app abierta no cambia el día.** `dailyTick` solo corre al abrir y al recuperar el foco, así que una ventana abierta a medianoche sigue en el día anterior.
+- **P5. Cambiar un hábito de libre a diario, o al revés, deja ¢ sin devolver** si ese día ya tiene marcas. `ui/modal.js:127` solo bloquea el paso de negativo a positivo.
+- **P4. Dos pestañas abiertas se pisan.** El oyente de `storage` (`main.js:86`) solo copia la versión de la nube de la otra pestaña, y eso desactiva justo el conflicto que lo detectaría. Quedó fuera del arreglo de la nube.
+
+### Programación: servidor
+
+- **S3. Guardar con `rev > 0` cuando no hay partida en la base da un error 500** (comprobado; `src/index.js:346`).
+- «Ángel» y «ángel» son cuentas distintas.
+- Dos reparaciones a la misma nave a la vez se aceptan las dos (`src/alliance.js:1073`).
+- Las suscripciones push aceptan cualquier URL https.
+- Se puede crear una alianza ya en Aquerón, sin las pistas (`src/alliance.js:370`).
+- Sin `SECRETS_KEY`, los secretos se guardan en claro sin avisar.
+
+Está bien y no hace falta tocarlo: las consultas SQL, las sesiones, el cifrado, el web push y la autorización. Las dos migraciones `0013` funcionan; no hay que renombrarlas, porque se volverían a aplicar.
+
+### Equilibrio y economía
+
+Cuentas a 10 puntos de esfuerzo al día, en el momento del repaso:
+
+| Fuente | ¢ al día |
+|---|---|
+| Tareas y hábitos | 50 |
+| Material vendido (unos 10 al día, a unos 13 ¢) | unos 130 |
+| Misiones | 120 (hasta 234 con Bodega y Motores al máximo) |
+
+Una vez construidos los módulos de área, el material es la mayor fuente de ¢.
+
+- **E3. El Anticipo daña la reputación cuando dice que no** (comprobado). Al zarpar, al salir a un capítulo o al perder la carrera, `finishContract` devuelve el anticipo como si abandonaras (`missions.js:40`). Con el monedero vacío, la bitácora dice «sin daño a la reputación» y justo después «Reputación dañada».
+- **E4. Solo un rol de tripulante se paga solo.** Cuánto devuelve cada uno de lo que cobra:
+
+| Rol | De Aprendiz a Élite |
+|---|---|
+| Prospección | 300 % → 180 % |
+| Instrucción | 78 % → 62 % |
+| Intendencia | 58 % → 43 % |
+| Comercio | casi 0 (rebaja al comprar, y casi nadie compra) |
+
+  Con el tope de 10 compras al día, Comercio vale todavía menos. Idea: que suba el precio de venta en vez de abaratar la compra.
+- **E5. A partir de unos tres meses no hay en qué gastar.** Los módulos suman unos 17.000 ¢ y los cascos, 10.000. La especialidad de un casco (+8 %) da unos 10 ¢ al día, así que el Halcón tarda unos 100 días en pagarse.
+- En los capítulos en grupo cobra la paga entera también quien no aporta.
+- Cada tarea atrasada desgasta la nave todos los días, sin tope (`day.js:35`).
+- Instrucción dice «diarios o semanales», pero también paga en los hábitos mensuales.
+- Contra reloj compara por días, no por horas: lo marcado con el reactor el mismo día, antes de aceptar la misión, cuenta ×1,5. Como mucho gana un día. Se decidió dejarlo así; si se quiere cerrar, comparar la hora de marcado con `acceptedAt`.
+
+### Historia y textos
+
+- En Aquerón «no hay nadie», pero salen piratas, saboteadores y eventos con gente: patrulla aduanera, mercader, colonos.
+- Las frases de los cascos al volver hablan de atracar y de café también en Aquerón, que no tiene puerto.
+- Salen «junto a el Puente» y «de el Puente» (`strikes.js:81`).
+- «Los impactos fuertes salen la mitad de las veces» se entiende al revés: en realidad pasan del 30 % al 50 %.
+- Dos reglas distintas se llaman «Escudos restringidos» (`config.js:153` y `:170`): una se puede anular con Moral alta y la otra no.
+- Una partida antigua lee seguido en las novedades «corta (20)», luego «corta 20 (antes 15)» y luego «2, 4 y 6 tramos»; hoy son 3, 6 y 9.
+- `docs/plan-aqueron.md:75` cita una bonificación que ya no existe.
+- Erratas: `canopo.js:171` («Él mismo…»: no queda claro quién) y `zeta.js:151` («archivó vuestro informe» dos veces).
+
+### Limpieza
+
+- `render()` repinta Commander aunque estés en Spaceship.
+- La alianza se consulta cada 30 s aunque no tengas alianza.
+- Queda código de las antiguas misiones urgentes (`agedMc`, `AGE_BONUS`).
