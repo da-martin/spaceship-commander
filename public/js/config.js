@@ -228,10 +228,13 @@ export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
   short:  {name:'Maniobra arriesgada', mult:0.8, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
-  mine:   {name:'Yacimiento',          mult:1.2, desc:'Al completarlo, +1 material a la recompensa'},
+  mine:   {name:'Yacimiento',          mult:1.2, nav:true, desc:'Al completarlo, +1 material a la recompensa'},
   station:{name:'Parada técnica',      mult:1.2, desc:'Al completarla, repara un 5 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 5 % el módulo más dañado'},
 };
 export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5;
+// Navegación (docs/plan-navegacion.md): con un navegante de este nivel trabajando salen todas las cartas.
+// `nav` en LEG_KINDS: el rodeo que la pasiva de Navegación acorta (solo el Yacimiento).
+export const NAV_ALL_CARDS_LV = 4;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
 // ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo. EVENT_RARE_W: el peso
 // al sortear de los que deja un final (`after`; los demás pesan 1).
@@ -244,14 +247,14 @@ export const ABILITIES = {
   engineer:  {name:'Reparación de emergencia', desc:'+15 % de estado al módulo más dañado'},
   medic:     {name:'Refuerzo del escudo',      desc:'El escudo vuelve a estar listo ya', once:true},
   pilot:     {name:'Maniobra evasiva',         desc:'El próximo impacto fuerte pasa a normal'},
-  navigator: {name:'Rumbo alternativo',        desc:'+3 puntos de avance en la misión', once:true},
+  navigator: {name:'Recalcular rumbo',         desc:'Cambia el tipo del tramo en curso por cualquier otro'},
   quarter:   {name:'Doble turno',              desc:'Lo próximo que completes cuenta ×2 para la misión'},
   instructor:{name:'Moral alta',               desc:'Un rasgo adverso deja de contar durante un tramo (10 puntos de avance)'},
   prospector:{name:'Sondeo',                   desc:'+1 material a la recompensa', once:true},
   trader:    {name:'Anticipo',                 desc:'Cobras ya el 30 % de los ¢; al terminar se descuenta con un 20 % más', once:true},
 };
 export const ABILITY_CD = [30,25,20,15], ABILITY_XP = 5;
-export const EMERGENCY_REPAIR = 15, ALT_ROUTE_PTS = 3, MORALE_PTS = 10;
+export const EMERGENCY_REPAIR = 15, MORALE_PTS = 10;
 // Anticipo (Comercio, docs/plan-anticipo.md): la parte de los ¢ de la recompensa base que se
 // adelanta y la comisión sobre lo adelantado que se descuenta al cobrar (en total, un 6 % menos).
 export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
@@ -357,7 +360,7 @@ export const ROLES = {
   instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${v} ¢ por punto de esfuerzo en hábitos diarios o semanales`},
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
   medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v}% de reparación extra al completar`},
-  navigator: {code:'NAV', name:'Navegación',    eff:[.15,.25,.4,.55], desc:(v)=>`+${pctTxt(v)} ¢ al cobrar misiones`},
+  navigator: {code:'NAV', name:'Navegación',    eff:[.25,.5,.75,.75], desc:(v,lv)=>`Yacimiento: ${pctTxt(v)} menos de rodeo${lv>=NAV_ALL_CARDS_LV?' y ves las cuatro cartas':''}`},
   prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`+${pctTxt(v)} de material`},
   trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25],  desc:(v)=>`−${pctTxt(v)} al comprar en el mercado`},
   pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${v} ¢ por Progreso en el Protocolo Forster`}
@@ -550,6 +553,11 @@ export const UPDATES = [
     'Los capítulos de Aquerón traen ahora su regla y sus señales, como los de los demás sistemas. Por ejemplo, Horas que faltan: cada caída de un hábito negativo resta sus puntos a tu parte del capítulo.',
     'Las dos versiones del final traen dos reglas cada una, con otro nombre pero el mismo efecto, para que la carrera sea justa: los impactos fuertes salen la mitad de las veces y, tras bloquear, el escudo deja pasar 6 impactos en vez de 3. Allí no hay muelles: lo que se rompe, se queda roto hasta volver.',
     'Los capítulos que ya estaban en marcha siguen como estaban.',
+  ]},
+  {id:'navigation-2026-12', kind:'mission', title:'Cambio en la tripulación: Navegación', lines:[
+    'Navegación ya no sube los ¢ al cobrar misiones. Ahora acorta el rodeo del Yacimiento: un tramo de 10 puntos mide 11,5, 11 o 10,5 según el nivel, en vez de 12. Con un Élite, además, salen las cuatro cartas en cada punto de ruta.',
+    'Su habilidad pasa a ser Recalcular rumbo: cambia el tramo en curso por cualquier otro tipo, aunque no saliera en las cartas. Por ejemplo, a Parada técnica si el próximo impacto te va a pillar con la nave dañada. Se recarga con tu avance, como Ingeniería o Pilotaje.',
+    'En los capítulos de historia no hay tramos, así que no hay habilidad de Navegación.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

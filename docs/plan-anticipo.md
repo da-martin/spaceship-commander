@@ -12,7 +12,7 @@ Sustituye la habilidad de Comercio en misión (docs/plan-misiones-rutas.md, fase
 
 - **Al usarla:** cobras ya el **30 %** de los ¢ de la recompensa (`ADVANCE = 0.3`). Se calcula sobre la recompensa base, `c.reward.mc`, sin Bodega, Navegación ni rapidez.
 - **Al cobrar:** se descuenta el anticipo **más un 20 %** de comisión (`ADVANCE_FEE = 0.2`). Lo que se descuenta se fija al usarla: `due = ceil(anticipo × 1,2)`.
-- **En total:** cobras un 6 % de la recompensa base menos (0,3 × 0,2). Bodega, Navegación y la bonificación de rapidez se siguen aplicando a la recompensa entera, como siempre.
+- **En total:** cobras un 6 % de la recompensa base menos (0,3 × 0,2). La Bodega y la especialidad del casco se siguen aplicando a la recompensa entera, como siempre. (Navegación ya no sube los ¢ y la bonificación de rapidez ya no existe: docs/plan-navegacion.md y docs/plan-sin-urgentes.md.)
 - 1 por misión, como Buen contrato. El efecto es el mismo con cualquier nivel.
 
 | Misión | Recompensa base | Anticipo | Al cobrar se descuenta | Coste |
@@ -95,7 +95,7 @@ advance: {mc: 108, due: 130}   // lo adelantado y lo que se descuenta al cobrar
 ## Pruebas (`test/abilities.test.js`)
 
 - **Al usarla:** suma el 30 % de la recompensa base al monedero y al libro (Misiones), guarda `advance` y la gasta (1 por misión). La recompensa base no cambia.
-- **Al completar:** se cobra lo de siempre (con Bodega, Navegación y rapidez) menos `due`. En total, un 6 % de la base menos que sin anticipo.
+- **Al completar:** se cobra lo de siempre (con Bodega) menos `due`. En total, un 6 % de la base menos que sin anticipo.
 - **Capítulo en grupo:** al terminar, se descuenta igual.
 - **Cancelada con poca parte hecha** (salto): la diferencia sale del monedero.
 - **Abandonar con monedero suficiente:** paga `due` y la reputación no cambia.

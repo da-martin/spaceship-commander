@@ -30,6 +30,13 @@ test('cobrar una parte del contrato redondea hacia abajo y lo cierra', () => {
   assert.equal(s.ship.contract, null);
 });
 
+test('Navegación ya no sube lo que se cobra (docs/plan-navegacion.md)', () => {
+  const s = fresh();
+  s.ship.contract = contract();
+  s.ship.crew = [{ id: 'n', name: 'Ana', role: 'navigator', lv: 4, xp: 0, wage: 225, until: '2026-11-20', cancel: false, idle: false, owed: false }];
+  assert.deepEqual(finishContract(1), { mc: 100, mats: { ale: 3 } });
+});
+
 test('la Bodega sube lo que se cobra', () => {
   const s = fresh({ modules: { cargo: { lv: 2, cond: 100 } } });
   s.ship.contract = contract();

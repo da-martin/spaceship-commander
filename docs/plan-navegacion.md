@@ -113,7 +113,7 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 ## Fases
 
 1. **El último tramo** da lo suyo. Es un error de ahora y se puede publicar solo. Hecha: `finishLeg()` en core/route.js, llamada desde `finishIfDone()`, y sus pruebas en test/route.test.js.
-2. **La pasiva y Recalcular rumbo**, juntas y con la novedad. Juntas para que nadie vea solo que el navegante ha dejado de dar ¢.
+2. **La pasiva y Recalcular rumbo**, juntas y con la novedad. Juntas para que nadie vea solo que el navegante ha dejado de dar ¢. Hecha: el rodeo va en `legLen()` con `nav: true` en el Yacimiento (`LEG_KINDS`); las cuatro cartas en `legCards()` (`NAV_ALL_CARDS_LV`); el cambio de tramo en `relegLeg()`, `relegWhy()` y `relegOpts()` (core/route.js), con `setLeg()` compartido con `pickLeg()`. El texto del rol recibe el nivel (`desc(v, lv)`). Novedad `navigation-2026-12`. Pruebas en test/route.test.js, test/abilities.test.js y test/missions.test.js.
 3. **Los saltos**: el mejor navegante de cada nave acorta un poco el salto de toda la alianza (abajo). Toca el cliente y el Worker; se puede publicar antes o después de la fase 2.
 
 ## Fase 3: los navegantes acortan el salto

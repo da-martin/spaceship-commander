@@ -3,17 +3,16 @@
  * el de más nivel de ese rol. Se recarga con tu avance en la misión (el nivel acorta la recarga;
  * docs/plan-impactos-tramos.md) o una vez por misión. Todo se guarda en el contrato (`cd`, `used`, `boost`, `suppress`): la misión siguiente
  * empieza con todo listo. */
-import { ABILITIES, ABILITY_CD, ABILITY_XP, ALT_ROUTE_PTS, EMERGENCY_REPAIR, hasDeadline, hasQuota, MATS, MODS, MORALE_PTS, RES, TRAITS } from '../config.js';
+import { ABILITIES, ABILITY_CD, ABILITY_XP, EMERGENCY_REPAIR, hasDeadline, hasQuota, MATS, MODS, MORALE_PTS, RES, TRAITS } from '../config.js';
 import { earn } from './books.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { advanceQuote, shieldReady, suppressed } from './missions.js';
 import { addW, crewActive } from './rewards.js';
-import { checkLegs } from './route.js';
-import { checkBeats } from './beats.js';
+import { legName, relegLeg, relegWhy } from './route.js';
 import { repairWorst } from './ship.js';
 import { state } from '../store.js';
-import { pick } from '../util.js';
+import { fmtEf, pick } from '../util.js';
 
 // Solo las misiones sin plazo en curso: ni las urgentes de antes ni el salto.
 export const hasAbilities=(c)=>hasQuota(c)&&!!c.size&&!hasDeadline(c)&&typeof c.acceptedOn==='string';
@@ -31,6 +30,7 @@ function why(role,c){
     case 'engineer': return Object.keys(MODS).some(k=>mods[k].lv>0&&mods[k].cond<100)?null:'Todos los módulos al 100 %';
     case 'medic': return !c.shield?'Esta misión no tiene escudo':c.shield.armed||shieldReady(c)?'El escudo ya está listo':null;
     case 'pilot': return !c.shield?'Esta misión no tiene amenaza':c.heavy?null:'El próximo impacto ya es normal';
+    case 'navigator': return relegWhy(c);
     case 'quarter': return c.boost?'Ya hay un Doble turno esperando':null;
     case 'instructor': {
       const b=badTraits(c);
@@ -65,9 +65,11 @@ const EFFECTS={
   engineer(){ const h=repairWorst(EMERGENCY_REPAIR); return h?`${MODS[h.k].name} +${h.n} %.`:null; },
   medic(c){ c.shield.wait=0; return 'El escudo vuelve a estar listo.'; },
   pilot(c){ c.heavy=false; return 'El próximo impacto será normal.'; },
-  // Suma a tu avance, no acorta la cuota: así vale también en un capítulo en grupo, donde tu
-  // avance es lo que envías. No cuenta como avance del día (`daily`): no evita el Regenerativo.
-  navigator(c){ c.progress=Math.round((c.progress+ALT_ROUTE_PTS)*100)/100; checkLegs(c); checkBeats(c); return `+${ALT_ROUTE_PTS} puntos de avance${c.group?' para la alianza':''}.`; },
+  // Recalcular rumbo (docs/plan-navegacion.md): el tramo en curso pasa al tipo `opt`.
+  navigator(c,opt){
+    const r=relegLeg(c,opt); if(!r) return null;
+    return `El tramo ${r.i+1} pasa de ${legName(r.from)} a ${legName(r.to)}: ${r.gain?`+${fmtEf(r.gain)} de avance`:`${fmtEf(r.len)} puntos`}.`;
+  },
   quarter(c){ c.boost=true; return 'Lo próximo que completes contará ×2 para la misión.'; },
   instructor(c,opt){
     const b=badTraits(c), k=b.includes(opt)?opt:b.length===1?b[0]:null; if(!k) return null;
@@ -83,10 +85,11 @@ const EFFECTS={
   },
 };
 
-// Usar la habilidad de un rol. `opt`: el rasgo que anula Moral alta si hay más de uno.
+// Usar la habilidad de un rol. `opt`: el rasgo que anula Moral alta si hay más de uno, o el tipo
+// de tramo de Recalcular rumbo.
 // Pone la recarga (o la marca como gastada), da la experiencia y lo apunta en la bitácora.
 // Devuelve {role, m, text} o null si no se puede usar ahora. No cobra la misión: si
-// Rumbo alternativo la deja cumplida, quien llama usa finishIfDone().
+// Recalcular rumbo la deja cumplida, quien llama usa finishIfDone().
 export function useAbility(role,opt=null){
   const c=state.ship.contract, a=abilitiesFor(c).find(x=>x.role===role);
   if(!a||a.state!=='ready') return null;

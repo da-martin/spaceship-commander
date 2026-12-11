@@ -133,7 +133,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 | Ingeniería | Reparación de emergencia | +15 % de estado al módulo construido más dañado | Enfriamiento | Hay algún módulo por debajo del 100 % |
 | Mantenimiento | Refuerzo del escudo | El escudo vuelve a estar listo ya | 1 por misión | La misión tiene escudo y está recargando |
 | Pilotaje | Maniobra evasiva | El próximo impacto, que es fuerte, pasa a normal | Enfriamiento | El próximo impacto es fuerte |
-| Navegación | Rumbo alternativo | +3 puntos de avance en la misión | 1 por misión | Siempre |
+| Navegación | Recalcular rumbo (antes Rumbo alternativo, ver docs/plan-navegacion.md) | Cambia el tipo del tramo en curso por cualquier otro | Enfriamiento | La misión tiene tramos, no hay cartas por elegir y el tramo no es una Maniobra arriesgada |
 | Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento | No hay otro Doble turno esperando |
 | Instrucción | Moral alta | Un rasgo adverso deja de contar durante 24 h | Enfriamiento | La misión tiene algún rasgo adverso |
 | Prospección | Sondeo | +1 material a la recompensa | 1 por misión | Siempre |
@@ -144,6 +144,8 @@ Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos
 **Cambio respecto al esbozo:** Rumbo alternativo iba a sacar 2 cartas nuevas en un punto de ruta. Con 4 tipos de tramo y 3 cartas, de las que una siempre es Directo, solo queda una carta por enseñar. Por eso pasa a sumar avance, con ruta o sin ella, y la fase E deja de depender de la D.
 
 **Cambio después de publicarla:** Rumbo alternativo quitaba el 10 % de lo que quedaba (mínimo 0,5) acortando la cuota, y por eso no valía en los capítulos en grupo. Ahora suma 3 puntos fijos a tu avance: se entiende mejor, vale lo mismo en cualquier momento de la misión y funciona en grupo.
+
+**Cambio en diciembre de 2026:** Rumbo alternativo se sustituye por **Recalcular rumbo**, y la pasiva de Navegación deja de sumar ¢ (docs/plan-navegacion.md). El detalle de Rumbo alternativo de abajo queda como historia.
 
 ### Detalle de cada efecto
 

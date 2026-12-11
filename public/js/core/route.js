@@ -4,10 +4,10 @@
  * Lo que acorta (Maniobra arriesgada, los atajos de los eventos) no encoge el tramo: suma esos
  * puntos al avance. Lo que alarga sí alarga el tramo. Para acabar la misión es lo mismo, pero así
  * lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». */
-import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, RES, ROLES, SIZES } from '../config.js';
+import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, NAV_ALL_CARDS_LV, RES, ROLES, SIZES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
-import { crewActive } from './rewards.js';
+import { crewActive, perk } from './rewards.js';
 import { repairWorst, wear } from './ship.js';
 import { checkStrikes } from './strikes.js';
 import { checkVein } from './missions.js';
@@ -18,7 +18,12 @@ import { fmtEf, pick } from '../util.js';
 const half=(v)=>Math.max(1,Math.round(v*2)/2);   // medio punto, mínimo 1
 const h2=(v)=>Math.round(v*2)/2;
 const r2=(v)=>Math.round(v*100)/100;
-export const legLen=(base,kind)=>half(base*(LEG_KINDS[kind]?.mult??1));
+// Lo que mide un tramo de tipo `kind`. Navegación acorta parte del rodeo de los tipos con `nav`
+// (el Yacimiento, docs/plan-navegacion.md): cuenta al elegirlo, y la medida queda en el tramo.
+export function legLen(base,kind){
+  const K=LEG_KINDS[kind], m=K?.mult??1;
+  return half(base*(K?.nav&&m>1?1+(m-1)*(1-perk('navigator')):m));
+}
 // Lo que mide un tramo de tipo `kind` con los puntos que le han sumado o restado los eventos
 // (`adj`). Sin elegir, como Directo. También lo que enseña cada carta.
 export const legLenOf=(l,kind=l.kind||'direct')=>half(legLen(l.base,kind)+(+l.adj||0));
@@ -47,10 +52,13 @@ export const routeTotal=(r)=>Math.round(r.legs.reduce((a,l)=>a+l.len,0)*2)/2;
 // Dónde acaba el tramo i, en puntos de la misión
 export const legEnd=(r,i)=>r.legs.slice(0,i+1).reduce((a,l)=>a+l.len,0);
 
-// Cartas de un punto de ruta: Directo siempre, y el resto sorteado sin repetir.
+// Cartas de un punto de ruta: Directo siempre, y el resto sorteado sin repetir. Con un navegante
+// Élite trabajando (NAV_ALL_CARDS_LV), todas.
+const navLv=()=>crewActive().reduce((a,m)=>m.role==='navigator'?Math.max(a,m.lv):a,0);
 export function legCards(){
   const rest=Object.keys(LEG_KINDS).filter(k=>k!=='direct'), out=['direct'];
-  while(out.length<LEG_CARDS&&rest.length) out.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
+  const n=navLv()>=NAV_ALL_CARDS_LV?rest.length+1:LEG_CARDS;
+  while(out.length<n&&rest.length) out.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
   return out;
 }
 
@@ -215,13 +223,42 @@ export function playOpt(c,e,o){
 export function pickLeg(kind){
   const c=state.ship.contract, r=c?.route;
   if(!r?.pick||!r.pick.includes(kind)) return false;
-  const l=r.legs[r.at], {len,gain}=legPlan(l,kind);
+  setLeg(c,kind);
+  return true;
+}
+// El tramo en curso pasa a ser de tipo `kind`, como si se hubiera elegido en las cartas.
+function setLeg(c,kind){
+  const r=c.route, l=r.legs[r.at], {len,gain}=legPlan(l,kind);
   l.kind=kind; l.len=len; r.pick=null;
   if(shortens(kind)){ l.gain=gain; gainProgress(c,gain); }
   c.quota=routeTotal(r);
   if(kind==='short'&&c.shield) c.heavy=true;   // la maniobra arriesgada pasa cerca de la amenaza
   checkLegs(c);
-  return true;
+}
+// Recalcular rumbo (Navegación, docs/plan-navegacion.md): por qué no se puede cambiar ahora el
+// tramo en curso (null si se puede). La Maniobra arriesgada ya sumó sus puntos al avance.
+export function relegWhy(c){
+  const r=c?.route;
+  if(!r) return c?.story?'Los capítulos no tienen tramos':'Esta misión no tiene tramos';
+  if(r.pick) return 'Antes, elige el tramo en las cartas';
+  const l=r.legs[r.at];
+  if(!l?.kind||l.done) return 'No hay tramo en curso';
+  return l.kind==='short'?'La maniobra ya está en marcha':null;
+}
+// Los tipos a los que puede pasar el tramo en curso, con lo que dejaría cada uno.
+export function relegOpts(c){
+  if(relegWhy(c)) return [];
+  const l=c.route.legs[c.route.at];
+  return Object.keys(LEG_KINDS).filter(k=>k!==l.kind).map(k=>({kind:k,...legPlan(l,k)}));
+}
+// Cambia el tipo del tramo en curso. Lo hecho en el tramo se conserva; si el tramo nuevo ya
+// está hecho, se completa con lo del tipo nuevo. Devuelve {from, to, i, len, gain} o null.
+export function relegLeg(c,kind){
+  if(relegWhy(c)||!Object.hasOwn(LEG_KINDS,kind)) return null;
+  const r=c.route, i=r.at, l=r.legs[i], from=l.kind;
+  if(kind===from) return null;
+  setLeg(c,kind);
+  return {from,to:kind,i,len:l.len,gain:shortens(kind)?l.gain:0};
 }
 export const legName=(k)=>LEG_KINDS[k]?.name||'Sin elegir';
 

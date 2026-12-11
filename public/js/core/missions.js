@@ -3,7 +3,7 @@ import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
-import { addW, perk, subW } from './rewards.js';
+import { addW, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, mod, signalRate } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { specMult } from './hulls.js';
@@ -28,7 +28,7 @@ export function finishContract(frac){
   const c=state.ship.contract; if(!c) return null;
   // la especialidad del casco (docs/plan-naves.md): +HULL_SPEC en las misiones de su tamaño o sus temas
   const spec=specMult(c);
-  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*(1+perk('navigator'))*spec),mats:{}};
+  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*spec),mats:{}};
   if(spec>1) p.spec=state.ship.hull;
   // Anticipo: se descuenta de lo que se cobra; lo que no llegue, del monedero (settleAdvance)
   const due=c.advance?.due||0, back=Math.min(due,p.mc);

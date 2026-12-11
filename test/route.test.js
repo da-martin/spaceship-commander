@@ -1,9 +1,9 @@
 // Rutas por etapas (docs/plan-misiones-rutas.md, fase D1): tramos, puntos de ruta y cartas.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEG_KINDS, LEG_MATS, SIZES } from '../public/js/config.js';
+import { LEG_KINDS, LEG_MATS, ROLES, SIZES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
-import { legCards, legCount, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
+import { legCards, legCount, legLen, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -48,6 +48,48 @@ test('las cartas: Directo siempre y otras dos distintas', () => {
     assert.equal(c.length, 3); assert.equal(c[0], 'direct'); assert.equal(new Set(c).size, 3);
     assert.ok(c.every((k) => LEG_KINDS[k]));
   }
+});
+
+// Navegación (docs/plan-navegacion.md): acorta el rodeo del Yacimiento y, con un Élite, salen todas las cartas.
+const nav = (lv, over = {}) => ({ id: 'n' + lv, name: 'Ana', role: 'navigator', lv, xp: 0, wage: 45, until: '2026-11-20', cancel: false, idle: false, owed: false, ...over });
+
+test('Navegación acorta el Yacimiento según el nivel; los demás tipos no cambian', () => {
+  const s = fresh();
+  assert.deepEqual(['direct', 'short', 'mine', 'station'].map((k) => legLen(10, k)), [10, 8, 12, 12]);
+  for (const [lv, len] of [[1, 11.5], [2, 11], [3, 10.5], [4, 10.5]]) {
+    s.ship.crew = [nav(lv)];
+    assert.deepEqual(['direct', 'short', 'mine', 'station'].map((k) => legLen(10, k)), [10, 8, len, 12], `nivel ${lv}`);
+  }
+  s.ship.crew = [nav(4, { owed: true })];   // quien no cobra no cuenta
+  assert.equal(legLen(10, 'mine'), 12);
+});
+
+test('el Yacimiento elegido con navegante conserva su medida al despedirlo', () => {
+  const s = fresh();
+  s.ship.contract = accept();
+  s.ship.crew = [nav(3)];
+  go(10);
+  s.ship.contract.route.pick = ['direct', 'mine', 'station'];
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 10.5, gain: 0 });
+  pickLeg('mine');
+  s.ship.crew = [];
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota], [10.5, 30.5]);
+});
+
+test('con un navegante Élite salen las cuatro cartas; con un Oficial, tres', () => {
+  const s = fresh();
+  s.ship.crew = [nav(3)];
+  assert.equal(legCards().length, 3);
+  s.ship.crew = [nav(4)];
+  const c = legCards();
+  assert.equal(c[0], 'direct');
+  assert.deepEqual([...c].sort(), Object.keys(LEG_KINDS).sort());
+});
+
+test('el texto de Navegación dice el rodeo y, en el Élite, las cuatro cartas', () => {
+  const R = ROLES.navigator;
+  assert.equal(R.desc(R.eff[0], 1), 'Yacimiento: 25% menos de rodeo');
+  assert.equal(R.desc(R.eff[3], 4), 'Yacimiento: 75% menos de rodeo y ves las cuatro cartas');
 });
 
 test('al acabar un tramo llega el punto de ruta, y lo que sobra ya cuenta para el siguiente', () => {
