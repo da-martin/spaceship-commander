@@ -1,10 +1,10 @@
 /* Economía de Commander: méritos y rango, monedero, y lo que paga o devuelve
  * completar tareas y marcar hábitos. */
-import { EF_MC, effOf, FREE_MC, MODS, payRound, RANKS, RES, ROLES, WAGE_CUT, WEAR_NEG, XP_BONUS } from '../config.js';
+import { EF_MC, effOf, FREE_MC, MODS, payRound, RANKS, RES, ROLES, TRAITS, WAGE_CUT, WEAR_NEG, XP_BONUS } from '../config.js';
 import { earn, unearn } from './books.js';
 import { emit } from './events.js';
 import { fillMaterial, unfillMaterial } from './material.js';
-import { stormLoss, stormUndo } from './missions.js';
+import { stormLoss, stormUndo, traitKey } from './missions.js';
 import { pendingTaps, reactorOn, stow, stowTap, unstow, unstowTap } from './reactor.js';
 import { addMissionEffort, eff, mod, onComplete, onUndo, undoMissionEffort, wear } from './ship.js';
 import { markDay, unmarkDay } from './tiers.js';
@@ -153,7 +153,9 @@ export function untapNeg(h,k){
   stormUndo(h.g?.[k]?.storm?.pop());
   if(h.log[k]===0){ delete h.log[k]; if(h.g) delete h.g[k]; }
 }
-export const negText=(hit,st)=>[hit?`−${hit.n} % ${MODS[hit.k].name}`:'Caída anotada',...(st?[`−${fmtEf(st.n)} a la misión por la Tormenta iónica`]:[])].join(' · ');
+// Lo que resta la Tormenta iónica, o la regla de historia que hace lo mismo (Tormentas de Brumal).
+const stormName=()=>{ const k=traitKey(state.ship.contract,'storm'); return k&&k!=='storm'?`la regla «${TRAITS[k].name}»`:'la Tormenta iónica'; };
+export const negText=(hit,st)=>[hit?`−${hit.n} % ${MODS[hit.k].name}`:'Caída anotada',...(st?[`−${fmtEf(st.n)} a la misión por ${stormName()}`]:[])].join(' · ');
 // Días seguidos sin caer, contando hoy si aún no ha caído.
 export function cleanDays(h){
   const t=todayStr(); let last=null;

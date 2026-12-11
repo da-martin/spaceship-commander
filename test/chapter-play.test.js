@@ -7,6 +7,7 @@ import { badTraits } from '../public/js/core/abilities.js';
 import { beatOpts, checkBeats, pendingBeat, resolveBeat } from '../public/js/core/beats.js';
 import { followChapter, pointsToSend } from '../public/js/core/chapters.js';
 import { hitOf, missionNight, rollTraits, shieldGap, traitMult } from '../public/js/core/missions.js';
+import { negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { strikeCount } from '../public/js/core/strikes.js';
 import { EVENT_FX } from '../public/js/route-events.js';
@@ -33,13 +34,15 @@ const member = (role) => ({ id: role, name: 'Ana ' + role, role, lv: 1, xp: 0, w
 const rnd = (v) => Math.random.mock.mockImplementation(() => v);
 
 // Los sistemas cuyos capítulos ya tienen reglas y señales.
-const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo];
+const PLAYABLE = [SYSTEMS.umbral, SYSTEMS.canopo, SYSTEMS.zeta];
+// Los finales con dos reglas a la vez.
+const TWO_RULES = ['canopo', 'zeta'];
 const fin = (sys, ch) => ch.chapter === sys.finale;
 
-test('cada capítulo del Umbral y de Canopo trae su regla de historia y sus señales, bien formadas', () => {
+test('cada capítulo del Umbral, de Canopo y de Zeta Reticuli trae su regla de historia y sus señales, bien formadas', () => {
   for (const sys of PLAYABLE) for (const ch of sys.story) {
-    // una regla, y dos en el final de Canopo; nunca repetidas dentro del capítulo
-    assert.equal(ch.traits.length, sys.id === 'canopo' && fin(sys, ch) ? 2 : 1, ch.id);
+    // una regla, y dos en el final de Canopo y de Zeta Reticuli; nunca repetidas dentro del capítulo
+    assert.equal(ch.traits.length, TWO_RULES.includes(sys.id) && fin(sys, ch) ? 2 : 1, ch.id);
     assert.equal(new Set(ch.traits).size, ch.traits.length, ch.id);
     assert.ok(ch.traits.every((k) => TRAITS[k]?.kind === 'story'), ch.id);
     assert.equal(ch.events.length, fin(sys, ch) ? 2 : 1, ch.id);
@@ -248,4 +251,41 @@ test('Canopo: Puerto en llamas cuenta los días desde la salida del capítulo', 
   assert.equal(c.progress, 15);
   addEffort(10, '2026-11-15', {}, { kind: 'task', diff: 'normal' });
   assert.equal(c.progress, 27.5);
+});
+
+// Zeta Reticuli: la misma foto, en su sistema.
+const zeta = () => { const s = ready(); s.ship.system = 'zeta'; return s; };
+const zsnap = (o = {}) => { const x = snap(o); x.mine.system = 'zeta'; x.story = o.story || {}; return x; };
+
+test('Zeta Reticuli: el final sale con sus dos reglas, y la cuenta atrás corre desde la salida', () => {
+  const s = zeta(), n = SYSTEMS.zeta.finale;
+  followChapter(zsnap({ n, quota: 180, story: { zeta: n - 1 } }), 'me');
+  const c = s.ship.contract;
+  assert.deepEqual(c.traits, ['countdown', 'gear']);
+  const lines = s.ship.log.at(-1).lines;
+  assert.ok(lines.some((l) => /^Regla del capítulo: El reactor cuenta los minutos\./.test(l)));
+  assert.ok(lines.some((l) => /^Regla del capítulo: Algo en el tren de aterrizaje\./.test(l)));
+  c.heavy = false;
+  assert.equal(hitOf(c), 14);   // 9 × 1,5, redondeado
+  addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(c.progress, 15);
+  addEffort(10, '2026-11-15', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(c.progress, 27.5);
+  assert.deepEqual(badTraits(c), []);
+});
+
+test('Zeta Reticuli: Tormentas de Brumal resta las caídas de tu parte, lo dice con su nombre y deshacer lo devuelve', () => {
+  const s = zeta();
+  followChapter(zsnap({ n: 3, story: { zeta: 2 } }), 'me');
+  const c = s.ship.contract;
+  assert.deepEqual(c.traits, ['brumal']);
+  addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
+  assert.equal(c.progress, 10);
+  const h = { id: 'n', type: 'neg', diff: 'hard', areas: [], log: {} };
+  tapNeg(h, '2026-11-14');
+  assert.equal(c.progress, 8);
+  assert.deepEqual(pointsToSend(zsnap({ n: 3, story: { zeta: 2 } }), 'me'), { tripId: 't1', points: 8 });   // lo que envías baja
+  assert.match(negText(null, h.g['2026-11-14'].storm.at(-1)), /−2 a la misión por la regla «Tormentas de Brumal»/);
+  untapNeg(h, '2026-11-14');
+  assert.equal(c.progress, 10);
 });

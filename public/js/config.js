@@ -170,6 +170,18 @@ export const TRAITS = {
   restricted:{name:'Escudos restringidos',  kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   sand:     {name:'Arena en los motores',   kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   dawn:     {name:'Volar al amanecer',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
+  // Zeta Reticuli
+  watch:    {name:'Turnos de guardia',      kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
+  cipher:   {name:'Descifrar a mano',       kind:'story', as:'errands',   desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
+  brumal:   {name:'Tormentas de Brumal',    kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
+  ducts:    {name:'Lo que vuelve por los conductos', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  escape:   {name:'A toda potencia',        kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
+  sealed:   {name:'Carga precintada',       kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
+  lightning:{name:'Escudos saturados',      kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
+  reactor:  {name:'Calor bajo el reactor',  kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  countdown:{name:'El reactor cuenta los minutos', kind:'story', as:'rush', desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  gear:     {name:'Algo en el tren de aterrizaje', kind:'story', as:'hardhits', desc:'Cada impacto hace un 50 % más de daño'},
+  drawings: {name:'Un dibujo cada mañana',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
 };
 // Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
 export const HORIZON_MULT = 1.5, HORIZON_STRIKES = 1.5;
@@ -499,6 +511,11 @@ export const UPDATES = [
     'Cinco rasgos nuevos en las misiones del tablón. Contra reloj: el primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos, hasta ×0,5. Ruta diaria: los hábitos diarios cuentan ×2 y todo lo demás, la mitad. Veta rica: +1 material cada 15 puntos de avance.',
     'Y dos adversos, que Moral alta puede anular: Escudos restringidos (tras bloquear, el escudo deja pasar 6 impactos en vez de 3) e Impactos duros (cada impacto hace un 50 % más de daño).',
     'Los capítulos de Canopo traen ahora su regla y sus señales, como los del Umbral. El final trae dos reglas a la vez: Escudos restringidos y Arena en los motores.',
+  ]},
+  {id:'zeta-play-2026-12', kind:'travel', title:'Novedad: capítulos de Zeta Reticuli con reglas y señales', lines:[
+    'Los diez capítulos de Zeta Reticuli traen ahora su regla y sus señales, como los del Umbral y Canopo. Por ejemplo, Tormentas de Brumal: cada caída de un hábito negativo resta sus puntos a tu parte del capítulo.',
+    'El final, La última esclusa, trae dos reglas a la vez: El reactor cuenta los minutos (el primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos) y Algo en el tren de aterrizaje (cada impacto hace un 50 % más de daño).',
+    'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

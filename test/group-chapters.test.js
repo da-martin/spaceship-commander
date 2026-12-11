@@ -85,6 +85,7 @@ test('quien no va, o entró después, no sale', () => {
 test('lo tuyo suma a la barra de todos; deshacer lo resta, y se envía tu total', () => {
   const s = ready();
   followChapter(snap({ crew: [['me', 0], ['u2', 30]] }), 'me');
+  delete s.ship.contract.traits;   // sin la regla del capítulo 1 (Turnos de guardia): aquí solo se mira la barra
   const g = {};
   addEffort(10, undefined, g);
   const c = s.ship.contract;
@@ -190,6 +191,7 @@ test('un capítulo que salió antes del cambio (50 por cada uno) paga lo de ante
 test('en grupo, los impactos van con la barra de la alianza: 6 por capítulo para cada uno', () => {
   const s = ready();
   followChapter(snap({ quota: 120 }), 'me');
+  delete s.ship.contract.traits;   // sin la regla del capítulo 1 (Turnos de guardia): aquí solo se mira la barra
   const c = s.ship.contract;
   c.heavy = false;
   assert.equal(c.strikes, 6);
