@@ -152,7 +152,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 
 ### Capítulos jugables
 
-> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. De momento, los del Umbral y los de Canopo. El servidor no cambia: cada uno sigue enviando su total de puntos.
+> **Diciembre de 2026.** Los capítulos se jugaban menos que una misión normal: sin tramos, sin rasgos y sin decisiones, solo la barra. Ahora cada capítulo puede traer una **regla de historia** y sus propias **señales**. De momento, los del Umbral, los de Canopo y los de Zeta Reticuli. El servidor no cambia: cada uno sigue enviando su total de puntos.
 
 **La regla de historia.** Cada capítulo lleva en su ficha `traits: ['clave']`, una regla fija y la misma para todos los que van. Son rasgos de `TRAITS` con `kind: 'story'`: nunca salen al azar en el tablón y Moral alta no las anula. Casi todas hacen lo mismo que un rasgo que ya existe (`as`), con su propio nombre (`traitKey`, `traitIs` en `core/missions.js`). `chapterContract()` la copia al contrato y la cuenta en la bitácora al salir. Se ve al proponer el capítulo, al votarlo, en curso y en el panel de la misión, en violeta.
 
@@ -175,13 +175,28 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 | 6. El frente de arena (final) | Escudos restringidos + Arena en los motores | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 · cada impacto hace un 50 % más de daño | Escudos restringidos + Impactos duros |
 | 7. Lo que dice la arena | Volar al amanecer | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
 
+| Cap. de Zeta Reticuli | Regla | Efecto | Hace lo de |
+|---|---|---|---|
+| 1. Carga pesada | Turnos de guardia | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
+| 2. La baliza | Descifrar a mano | Las tareas cuentan ×1,5 y los hábitos ×0,5 | Ruta de encargos |
+| 3. El casco antiguo | Tormentas de Brumal | Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo | Tormenta iónica |
+| 4. Ruidos en los conductos | Lo que vuelve por los conductos | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 5. Rumbo de escape | A toda potencia | Lo Difícil y lo Épico cuenta ×1,5 | Viento solar |
+| 6. Nadie os cree | Carga precintada | Cada impacto sin bloquear quita 1 material de la recompensa | Saqueadores |
+| 7. La colonia callada | Escudos saturados | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 | Escudos restringidos |
+| 8. Bajo el reactor | Calor bajo el reactor | Los impactos fuertes salen la mitad de las veces | Artillería pesada |
+| 9. La última esclusa (final) | El reactor cuenta los minutos + Algo en el tren de aterrizaje | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) · cada impacto hace un 50 % más de daño | Contra reloj + Impactos duros |
+| 10. Los dibujos de Ilse | Un dibujo cada mañana | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
+
+Zeta Reticuli no trae rasgos nuevos: sus reglas reparten los que ya había, y es la primera historia que usa la Tormenta iónica. Con Tormentas de Brumal, la caída resta de tu avance (lo que envías) y el aviso dice el nombre de la regla (`negText()` en `core/rewards.js`).
+
 Canopo trajo cinco rasgos nuevos, que también salen al azar en el tablón (docs/plan-misiones.md, fase C): Contra reloj y Ruta diaria (neutros), Veta rica (favorable), Escudos restringidos e Impactos duros (adversos). En Canopo van como reglas de historia: Moral alta no los anula. En Contra reloj, el primer día de un capítulo es el de la salida, igual para todos.
 
 En grupo, el Regenerativo (y El hielo se cierra) resta el 10 % de lo que pide a cada uno, no de la cuota de todos, y lo pierde tu avance, que es lo que envías.
 
 **Las señales.** Cada capítulo lleva en su ficha `events: [{at, title, text, opts}]`, eventos escritos para su relato, con el formato de los de los puntos de ruta (`route-events.js`): opciones con rol, de suerte o para todos, y los mismos efectos. Viven en `core/beats.js`.
 
-- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios), también en Canopo. Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
+- **Cuándo llegan:** siempre, al llegar la barra de la alianza a `at` (la parte de la cuota: 0,5 es la mitad). Uno por capítulo y dos en el final (a un tercio y a dos tercios), también en Canopo y en Zeta Reticuli. Como la barra es la de todos, llegan a la vez a cada uno, la cruce quien la cruce: se miran al subir tu avance, al usar Rumbo alternativo y al llegar cada foto de la alianza.
 - **Cada uno elige para su nave.** La elección y sus efectos son solo tuyos; nadie vota.
 - **Sin tramos:** lo que acorta (`dist` negativo) suma a tu avance y lo que alarga (`dist` positivo) lo resta, nunca por debajo de cero. Tu avance es lo que aportas a la barra.
 - **Una a la vez:** si se cruzan dos de golpe, la segunda espera a que contestes la primera. La que queda sin respuesta al terminar el capítulo se pierde, y lo dice la bitácora. La que tocaría justo al terminar ya no llega.
