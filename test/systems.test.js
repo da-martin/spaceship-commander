@@ -205,7 +205,13 @@ test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a
   assert.match(ch('betelgeuse', 8).brief, /una sola fuente de calor/);
   assert.doesNotMatch(ch('betelgeuse', 9).brief, /escondida en el polvo de Rojal/);
   // sin saltos de años entre capítulos, que sacan de la historia: lo que lleva años pasó antes de llegar la nave
-  for (const s of OTHERS) for (const m of s.story) assert.doesNotMatch(m.title + m.brief + m.win, /Han pasado|Años después|once años/, m.id);
+  // (Aquerón también, con sus finales; y en minúscula: «de años después» se colaba)
+  for (const s of [...OTHERS, SYSTEMS.aqueron]) for (const m of [...s.story, ...(s.endings || [])]) assert.doesNotMatch(m.title + m.brief + m.win, /han pasado|años después|once años/i, m.id);
+  assert.match(ch('betelgeuse', 7).events[0].text, /quemada por la llamarada/);   // el rastro es de hace semanas, no del Apagón
+  // Aquerón: en el capítulo 2 una nave tenía la esclusa abierta; tras los finales la nave se queda en el río
+  assert.match(ch('aqueron', 2).win, /menos una, las esclusas cerradas/);
+  for (const m of SYSTEMS.aqueron.endings) assert.doesNotMatch(m.win, /salto de vuelta/, m.id);
+  assert.match(SYSTEMS.aqueron.endings.find((m) => m.ending === 'abrir').win, /amarrada a su muelle/);
   assert.match(ch('betelgeuse', 6).brief, /Tras la llamarada/);
   assert.match(ch('betelgeuse', 7).win, /antes del Apagón/);
   assert.doesNotMatch(ch('betelgeuse', 10).win, /llevaba años/);

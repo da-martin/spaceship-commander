@@ -150,7 +150,7 @@ export default {
      win:'La granja seguía girando, con los invernaderos secos y las luces de emergencia encendidas. En la bodega, la tripulación encontró una cápsula sellada con el nombre de la Marea Lenta grabado a mano. Dentro había un núcleo de navegación y una nota: «Para la nave que nos escuchó». La tripulación la subió a bordo sin avisar a nadie.'},
     {id:'be-h07', chapter:7, title:'Archivos borrados', topic:'Reconocimiento', flavor:'Reconstruir los registros que borró el Apagón', open:true,
      traits:['beacons'],
-     events:[{at:0.5, title:'La baliza quemada', text:'Una de las balizas viejas tiene la memoria quemada por el Apagón. Sin ella, falta un tramo entero del rastro de la Marea Lenta.', opts:[
+     events:[{at:0.5, title:'La baliza quemada', text:'Una de las balizas viejas tiene la memoria quemada por la llamarada. Sin ella, falta un tramo entero del rastro de la Marea Lenta.', opts:[
        {label:'Reparar la memoria', role:'engineer', fx:{dist:-2, crewXp:20}, txt:'Ingeniería suelda la placa de memoria bajo la lupa. La baliza recuerda lo justo.'},
        {label:'Repartir el trabajo por turnos', role:'instructor', fx:{crewXp:40}, txt:'Instrucción pone a todo el mundo a cruzar registros de las balizas vecinas. Al final del día, todos saben leerlos.'},
        {label:'Saltarla y rehacer el tramo con las vecinas', fx:{dist:2}, txt:'Más lento, pero las balizas de alrededor oyeron casi lo mismo.'},
