@@ -2,10 +2,6 @@
 
 Tareas anotadas para más adelante. Al hacer una, se borra de aquí (el detalle va a su plan).
 
-## Decidir el cambio de nave
-
-Cómo, cuándo y por cuántos ¢ se cambia de casco. Los cascos y cómo se desbloquean ya están en docs/plan-naves.md («Por decidir»).
-
 ## Revisar las habilidades de Navegación
 
 Lo que hay ahora:
