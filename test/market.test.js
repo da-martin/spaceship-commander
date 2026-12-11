@@ -46,8 +46,40 @@ test('las partidas de antes no traen compras; lo guardado se normaliza', () => {
   const old = fresh(); delete old.ship.market;
   assert.equal(normState(old).ship.market, null);
   const s = fresh();
+  // el formato de antes (solo el último sistema) pasa al de ahora, por sistema
   s.ship.market = { day: '2026-11-14', sys: 'madre', bought: { bio: 4, mc: 9, raro: 2, ecos: -3 } };
-  assert.deepEqual(normState(s).ship.market, { day: '2026-11-14', sys: 'madre', bought: { bio: 4 } });
+  assert.deepEqual(normState(s).ship.market, { day: '2026-11-14', bought: { madre: { bio: 4 } } });
+  s.ship.market = { day: '2026-11-14', bought: { madre: { bio: 4 }, umbral: { ale: 2, mc: 1 }, kepler: { bio: 1 }, canopo: {} } };
+  assert.deepEqual(normState(s).ship.market, { day: '2026-11-14', bought: { madre: { bio: 4 }, umbral: { ale: 2 } } });
   s.ship.market = { day: 'ayer', sys: 'madre', bought: {} };
   assert.equal(normState(s).ship.market, null);
+});
+
+// Rutas conocidas (docs/plan-rutas-conocidas.md, «El tope del mercado»): con saltos de
+// pocas horas se puede ir y volver el mismo día. Lo comprado se guarda por sistema, así
+// que volver no devuelve el tope.
+test('ir y volver el mismo día no devuelve el tope: lo comprado se guarda por sistema', () => {
+  const s = fresh({ wallet: { mc: 100000 } });
+  buyMat('bio', 10);
+  s.ship.system = 'umbral';
+  assert.equal(buyLeft('bio'), 10);
+  assert.ok(buyMat('ale', 1).mc > 0);
+  s.ship.system = 'madre';
+  assert.equal(buyLeft('bio'), 0);
+  assert.deepEqual(buyMat('bio', 1), { why: 'left' });
+  s.ship.system = 'umbral';
+  assert.equal(buyLeft('ale'), 9);
+  assert.deepEqual(normState(s).ship.market, { day: '2026-11-14', bought: { madre: { bio: 10 }, umbral: { ale: 1 } } });
+  clock('2026-11-15T09:00:00');
+  assert.equal(buyLeft('ale'), 10);
+  s.ship.system = 'madre';
+  assert.equal(buyLeft('bio'), 10);
+});
+
+test('una partida de antes, con lo comprado hoy en un solo sistema, lo conserva', () => {
+  const s = fresh({ wallet: { mc: 100000 } });
+  s.ship.market = { day: '2026-11-14', sys: 'madre', bought: { bio: 7 } };
+  const n = normState(s);
+  s.ship.market = n.ship.market;
+  assert.equal(buyLeft('bio'), 3);
 });

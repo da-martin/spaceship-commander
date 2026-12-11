@@ -4,9 +4,9 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as serverNav from '../src/alliance.js';
 import { SYSTEM_DAYS, jumpDays as serverDays } from '../src/alliance.js';
-import { NAV_JUMP, NAV_JUMP_MAX } from '../public/js/config.js';
+import { KNOWN_ROUTE, NAV_JUMP, NAV_JUMP_MAX } from '../public/js/config.js';
 import { navCut } from '../public/js/core/travel.js';
-import { SYSTEMS, jumpDays } from '../public/js/systems.js';
+import { SYSTEMS, jumpDays, knownDays } from '../public/js/systems.js';
 import { server } from './server.js';
 
 const DAY = 864e5, T0 = Date.parse('2026-11-20T10:00:00Z');
@@ -76,7 +76,7 @@ test('cerrados: sin TRAVEL_ON las rutas de viaje no existen', async () => {
 });
 
 test('sin la migración 0009 las alianzas siguen igual y los viajes responden «no preparado»', async () => {
-  ({ player, allianceOf } = server({ TRAVEL_ON: '1' }, ['0009', '0010', '0013', '0014']));
+  ({ player, allianceOf } = server({ TRAVEL_ON: '1' }, ['0009', '0010', '0013', '0014', '0015']));
   const ana = player('Ana'), bea = player('Bea');
   const r = await ana.post('', { name: 'Los Valientes', system: 'zeta' });
   assert.equal(r.status, 201);
@@ -101,7 +101,7 @@ test('alianza de uno: proponer es zarpar al momento', async () => {
   assert.equal(r.status, 201);
   assert.equal(r.alliance.system, 'zeta');
   assert.equal(r.alliance.trip, null);
-  assert.deepEqual(r.alliance.jump, { id: r.alliance.jump.id, from: 'madre', to: 'zeta', departedAt: T0, arrivesAt: T0 + 3 * DAY });
+  assert.deepEqual(r.alliance.jump, { id: r.alliance.jump.id, from: 'madre', to: 'zeta', departedAt: T0, arrivesAt: T0 + 3 * DAY, known: false });
   assert.deepEqual(await chat(ana), ['trip_propose:Ana:zeta', 'trip_sail::zeta']);
 });
 
@@ -284,4 +284,98 @@ test('sin alianza no hay viaje', async () => {
   assert.equal((await ana.post('/trip', { to: 'zeta' })).error, 'no_alliance');
   assert.equal((await ana.post('/trip/vote', { tripId: 'x', vote: 'yes' })).error, 'no_alliance');
   assert.equal((await ana.post('/trip/withdraw')).error, 'no_alliance');
+});
+
+/* ---------- rutas conocidas (docs/plan-rutas-conocidas.md) ---------- */
+
+const H = 36e5;
+// Una alianza de uno zarpa al momento: ir a `to` y esperar a llegar.
+const go = async (p, to) => {
+  const r = await p.post('/trip', { to });
+  const { jump } = r.alliance;
+  later(jump.arrivesAt - Date.now());
+  return jump;
+};
+const lenOf = (j) => j.arrivesAt - j.departedAt;
+
+test('rutas conocidas: las mismas cifras en el servidor y en el juego', () => {
+  assert.equal(serverNav.KNOWN_ROUTE, KNOWN_ROUTE);
+  for (const id of Object.keys(SYSTEMS)) if (id !== 'madre') assert.equal(serverNav.knownDays(id), knownDays(id), id);
+  assert.equal(serverNav.knownDays('aqueron'), 1);   // Aquerón, 24 h
+  assert.equal(serverNav.routeOf('madre', 'zeta'), 'zeta');
+  assert.equal(serverNav.routeOf('zeta', 'madre'), 'zeta');
+});
+
+test('knownRoutes: ida y vuelta terminadas, en cualquier orden; con una sola, no', () => {
+  const { knownRoutes } = serverNav;
+  assert.deepEqual(knownRoutes([]), []);
+  assert.deepEqual(knownRoutes([{ from: 'madre', to: 'zeta' }]), []);
+  assert.deepEqual(knownRoutes([{ from: 'zeta', to: 'madre' }]), []);
+  assert.deepEqual(knownRoutes([{ from: 'canopo', to: 'madre' }, { from: 'madre', to: 'canopo' }, { from: 'madre', to: 'zeta' }]), ['canopo']);
+  // lo que trajo quien la fundó, sin repetir y sin lo que no existe
+  assert.deepEqual(knownRoutes([{ from: 'madre', to: 'umbral' }, { from: 'umbral', to: 'madre' }], ['umbral', 'zeta', 'madre', 'narnia']).sort(), ['umbral', 'zeta']);
+});
+
+test('rutas conocidas: la primera ida y la primera vuelta duran el salto entero; después, un 10 %', async () => {
+  const ana = player('Ana');
+  await allianceOf(ana);
+  const ida = await go(ana, 'umbral');
+  assert.equal(lenOf(ida), DAY);
+  assert.equal(ida.known, false);
+  assert.deepEqual((await ana.get()).alliance.routes, []);   // solo la ida
+  const vuelta = await go(ana, 'madre');
+  assert.equal(lenOf(vuelta), DAY);
+  assert.deepEqual((await ana.get()).alliance.routes, ['umbral']);
+  const r = await ana.post('/trip', { to: 'umbral' });
+  assert.equal(lenOf(r.alliance.jump), 2.4 * H);   // 2 h 24 min
+  assert.equal(r.alliance.jump.known, true);
+  assert.equal(env.DB.raw.prepare(`SELECT known FROM alliance_trips WHERE id = ?`).get(r.alliance.jump.id).known, 1);
+  later(2.4 * H);
+  assert.equal(lenOf((await ana.post('/trip', { to: 'madre' })).alliance.jump), 2.4 * H);   // la vuelta, también
+  // las demás rutas, no
+  later(2.4 * H);
+  assert.equal(lenOf((await ana.post('/trip', { to: 'canopo' })).alliance.jump), 4 * DAY);
+});
+
+test('rutas conocidas: una alianza fundada lejos conoce la ruta tras volver e ir; los capítulos no cuentan', async () => {
+  const ana = player('Ana');
+  await ana.post('', { name: 'Los Valientes', system: 'canopo' });
+  assert.equal(lenOf(await go(ana, 'madre')), 4 * DAY);   // la vuelta primero
+  assert.equal(lenOf(await go(ana, 'canopo')), 4 * DAY);  // y luego la ida
+  assert.deepEqual((await ana.get()).alliance.routes, ['canopo']);
+  assert.equal(lenOf((await ana.post('/trip', { to: 'madre' })).alliance.jump), 9.6 * H);
+  env.DB.raw.prepare(`INSERT INTO alliance_trips (id, alliance_id, kind, chapter, from_system, to_system, created_at, closes_at, status)
+    SELECT 'ch', alliance_id, 'chapter', 1, 'madre', 'zeta', 0, 0, 'done' FROM alliance_trips LIMIT 1`).run();
+  assert.deepEqual((await ana.get()).alliance.routes, ['canopo']);
+});
+
+test('rutas conocidas: Navegación recorta después, y Aquerón dura 24 h de base', async () => {
+  const ana = player('Ana');
+  // con las cuatro pistas (los epílogos), para poder saltar a Aquerón
+  await ana.post('', { name: 'Los Valientes', story: { zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 } });
+  await ana.post('/ship', { ship: shipCard(4) });   // Élite: 5 %
+  assert.equal(lenOf(await go(ana, 'aqueron')), 5 * DAY * 0.95);
+  assert.equal(lenOf(await go(ana, 'madre')), 5 * DAY * 0.95);
+  const j = (await ana.post('/trip', { to: 'aqueron' })).alliance.jump;
+  assert.equal(lenOf(j), Math.round(DAY * 0.95 / 6e4) * 6e4);   // 22 h 48 min
+  assert.equal(j.known, true);
+});
+
+test('rutas conocidas: la invitación trae las rutas de la alianza', async () => {
+  const ana = player('Ana'), bea = player('Bea');
+  const id = await allianceOf(ana);
+  await go(ana, 'zeta'); await go(ana, 'madre'); await go(ana, 'zeta');
+  await ana.post('/invite', { userId: bea.id });
+  assert.deepEqual((await bea.get()).invites.map((i) => [i.allianceId, i.system, i.routes]), [[id, 'zeta', ['zeta']]]);
+});
+
+test('rutas conocidas: sin la migración 0015, los saltos duran lo de siempre y la foto no trae rutas', async () => {
+  ({ player, allianceOf, env } = server({ TRAVEL_ON: '1' }, ['0015']));
+  const ana = player('Ana');
+  await allianceOf(ana);
+  await go(ana, 'umbral'); await go(ana, 'madre');
+  const r = await ana.post('/trip', { to: 'umbral' });
+  assert.equal(lenOf(r.alliance.jump), DAY);
+  assert.equal(r.alliance.jump.known, undefined);
+  assert.equal(r.alliance.routes, undefined);
 });

@@ -9,9 +9,9 @@ import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, 
 import { hasChronicle } from '../core/chronicle.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
-import { allianceTarget, followJump, joinAlliance, jumpSaved, jumping, navCut, navSaved, proposedByMe, savedTxt } from '../core/travel.js';
+import { allianceTarget, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
 import { save, state } from '../store.js';
-import { destinations, jumpDays, marketMult, routeText, sysOf, sysPrep } from '../systems.js';
+import { destinations, durTxt, jumpRoute, marketMult, routeOf, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
 import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
@@ -223,33 +223,43 @@ function whereTxt(a){
   const to=a.jump?sailing(a)?.to:a.bound;
   return to?'saltando '+sysPrep(sysOf(to),'a'):sysPrep(sysOf(a.system),'en');
 }
-// Lo que pasa en tu partida si aceptas: el salto hasta ella y la misión que se cancela.
-function joinWarn(target){
+// Lo que pasa en tu partida si aceptas: el salto hasta ella (con las rutas que ella conoce) y
+// la misión que se cancela.
+function joinWarn(target,routes=[]){
   const from=state.ship.system;
   if(target===from) return '';
   const c=state.ship.contract;
-  return [routeText(from,target),c?`Tu misión ${c.topic} se cancelará al zarpar: cobras la parte hecha.`:''].filter(Boolean).join(' ');
+  return [routeText(from,target,routes||[]),c?`Tu misión ${c.topic} se cancelará al zarpar: cobras la parte hecha.`:''].filter(Boolean).join(' ');
 }
 function inviteRoute(i){
-  const w=joinWarn(allianceTarget(i));
+  const w=joinWarn(allianceTarget(i),i.routes);
   return w?`<span class="block text-[12px] text-amber-200 mt-1">${escapeHtml(w)}</span>`:'';
 }
 function acceptBtn(i){
   if(TRAVEL_ON&&jumping()) return `<span class="mono text-[11px] text-slate-400">Estás saltando: podrás unirte al llegar</span>`;
   if(TRAVEL_ON&&refitting()) return `<span class="mono text-[11px] text-slate-400">Tu nave está en el muelle orbital: podrás unirte cuando salga</span>`;
-  const label=TRAVEL_ON&&joinWarn(allianceTarget(i))?'Unirme y zarpar':'Unirme';
+  const label=TRAVEL_ON&&joinWarn(allianceTarget(i),i.routes)?'Unirme y zarpar':'Unirme';
   return `<button type="button" data-ally="accept" data-id="${i.allianceId}" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-medium">${label}</button>`;
 }
 
 const hoursLeft=(t)=>{ const h=Math.max(0,Math.ceil((t-Date.now())/36e5)); return h>=48?`${Math.round(h/24)} días`:h===1?'1 hora':`${h} horas`; };
 const dayOf=(t)=>fDate(todayStr(new Date(t)));
+// Rutas conocidas (docs/plan-rutas-conocidas.md): lo que dura un salto en las tarjetas,
+// «salto de 4 días» o «ruta conocida · 9 h 36 min».
+const lenLabel=(from,to,routes)=>{ const r=jumpRoute(from,to,routes||[]); return !r?'':r.known?'ruta conocida · '+durTxt(r.ms):'salto de '+plural(r.days,'día','días'); };
+// La llegada de un salto corto, con la hora: «hoy a las 18:40», «mañana a las 9:05».
+function arrivalTxt(t){
+  const d=todayStr(new Date(t)), hm=new Date(t).toLocaleTimeString('es-ES',{hour:'numeric',minute:'2-digit'});
+  const now=new Date(), tom=new Date(now); tom.setDate(tom.getDate()+1);
+  return (d===todayStr(now)?'hoy':d===todayStr(tom)?'mañana':'el '+dayOf(t))+' a las '+hm;
+}
 const voteTag={yes:tag('SÍ','border-emerald-700 text-emerald-300'),no:tag('NO','border-red-800 text-red-300')};
 
 // Navegación (docs/plan-navegacion.md, fase 3): lo que acortarían el salto los navegantes de la
 // alianza si zarpan todos, con quién lo aporta. Vacío si no hay ninguno.
 function navLine(a,t){
   const me=cloud.user.id, navs=a.members.map(m=>({m,nav:(m.id===me?shipCard():cleanCard(m.ship))?.nav||0})).filter(x=>x.nav);
-  const saved=navSaved(jumpDays(t.from,t.to),navCut(navs.map(x=>x.nav)));
+  const saved=navSavedMs(jumpRoute(t.from,t.to,a.routes||[])?.ms||0,navCut(navs.map(x=>x.nav)));
   if(!saved) return '';
   const list=navs.map(x=>`${escapeHtml(x.m.name)} (${CREW_LV[x.nav-1].name})`), who=list.length>1?list.slice(0,-1).join(', ')+' y '+list.at(-1):list[0];
   return `<p class="text-[12px] text-cyan-300 mt-2">Navegación: si zarpáis todos, llegaréis ${savedTxt(saved)} antes, con los navegantes de ${who}. Solo cuentan las naves que zarpan.</p>`;
@@ -257,10 +267,10 @@ function navLine(a,t){
 
 function tripPanel(a){
   const me=cloud.user.id, j=sailing(a), t=a.trip;
-  const saved=j?jumpSaved(jumpDays(j.from,j.to),j.departedAt,j.arrivesAt):0;
+  const saved=j?jumpSavedMs(jumpRoute(j.from,j.to,j.known?[routeOf(j.from,j.to)]:[])?.ms||0,j.departedAt,j.arrivesAt):0;
   if(j) return `<section class="panel p-4 sm:p-5 border-violet-800">
       <div class="sys-label">Viaje</div>
-      <p class="text-sm text-violet-200 mt-2">La alianza salta ${escapeHtml(sysPrep(sysOf(j.to),'a'))}. Llegada el ${dayOf(j.arrivesAt)}${saved>=6e4?`, ${savedTxt(saved)} antes por Navegación`:''}.</p>
+      <p class="text-sm text-violet-200 mt-2">La alianza salta ${escapeHtml(sysPrep(sysOf(j.to),'a'))}${j.known?' por ruta conocida':''}. Llegada ${j.known?arrivalTxt(j.arrivesAt):'el '+dayOf(j.arrivesAt)}${saved>=6e4?`, ${savedTxt(saved)} antes por Navegación`:''}.</p>
       <p class="text-slate-400 text-xs mt-1">Podréis proponer otro viaje al llegar.</p>
     </section>`;
   if(t&&t.kind==='chapter') return chapterVote(a,t);
@@ -269,7 +279,7 @@ function tripPanel(a){
     return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viaje en votación</div>
       <h3 class="text-lg font-bold mt-1.5">Viaje ${escapeHtml(sysPrep(sysOf(t.to),'a'))}</h3>
-      <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · salto de ${plural(sysOf(t.to).days||sysOf(t.from).days||1,'día','días')} · se cierra en ${hoursLeft(t.closesAt)}</p>
+      <p class="mono text-[11px] text-slate-400 mt-0.5">propuesto por ${escapeHtml(by?.name||'alguien que ya no está')} · ${lenLabel(t.from,t.to,a.routes)} · se cierra en ${hoursLeft(t.closesAt)}</p>
       ${sysOf(t.to).desc?`<p class="text-sm text-slate-300 mt-2">${escapeHtml(sysOf(t.to).desc)}</p>`:''}
       ${navLine(a,t)}
       <ul class="mt-3 space-y-1.5">${a.members.map(m=>`<li class="flex items-center gap-2 text-sm"><span class="text-slate-100 break-words min-w-0">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${t.votes[m.id]?voteTag[t.votes[m.id]]:'<span class="mono text-[11px] text-slate-500">sin votar</span>'}</li>`).join('')}</ul>
@@ -286,12 +296,12 @@ function tripPanel(a){
   if(a.chapter) return `<section class="panel p-4 sm:p-5"><div class="sys-label">Viajar</div><p class="text-slate-400 text-xs mt-2">Podréis proponer viajes cuando termine el capítulo en curso.</p></section>`;
   const solo=a.members.length===1;
   const cards=dest.map(d=>{
-    const h=holoOf(d.id), days=jumpDays(a.system,d.id), name=d.art+d.name;
+    const h=holoOf(d.id), name=d.art+d.name;
     return `<li class="holo" style="--c:${h.c}">${holoScene(d.id)}
       <div class="relative flex flex-col gap-3 p-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0 flex-1 basis-48">
-            <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${h.code?h.code+' · ':''}salto de ${plural(days,'día','días')}</div>
+            <div class="mono text-[11px] tracking-[.15em] uppercase" style="color:var(--c)">${h.code?h.code+' · ':''}${lenLabel(a.system,d.id,a.routes)}</div>
             <div class="text-lg font-semibold tracking-wide uppercase text-slate-100 mt-0.5">${escapeHtml(name[0].toUpperCase()+name.slice(1))}</div>
           </div>
           <div class="holo-read">${yardLines(d)}</div>
@@ -302,10 +312,10 @@ function tripPanel(a){
           ${jumping()||refitting()?'':`<span class="ml-auto">${confirmBtns('trip:'+d.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span>`}
         </div>
       </div>
-    </li>`;}).join('')+signalCard(signalFrom(a.system,a.story||state.ship.story,a.endings?.aqueron),a.system,solo);
+    </li>`;}).join('')+signalCard(signalFrom(a.system,a.story||state.ship.story,a.endings?.aqueron),a.system,solo,a.routes);
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Viajar</div>
-      <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'}`}</p>
+      <p class="text-slate-400 text-xs mt-2">${jumping()?'Podrás proponer viajes cuando llegues.':refitting()?'Podrás proponer viajes cuando tu nave salga del muelle orbital.':`Cualquier miembro propone un viaje y la alianza vota durante 3 días; sin el sí del fundador no se viaja. Viajar es mudarse: ${a.system==='madre'?'para volver hará falta otro viaje.':'desde aquí solo se vuelve al Sistema Madre.'} La primera ida y la primera vuelta de cada ruta duran el salto entero; después, la ruta es conocida y el salto dura una décima parte.`}</p>
       <ul class="mt-3 space-y-2">${cards}</ul>
     </section>`;
 }
@@ -314,10 +324,10 @@ function tripPanel(a){
 // que se descubre con las pistas; el dibujo también (ui/holo-art.js). Las
 // lecturas del escáner van siempre debajo del nombre, en el mismo sitio en todas
 // las etapas. Con las cuatro pistas ya dice cuánto dura el salto y se puede proponer.
-function signalCard(s,from,solo){
+function signalCard(s,from,solo,routes=[]){
   if(!s) return '';
   const id=s.n<CLUES_NEEDED?'aqueron-'+s.n:'aqueron', h=holoOf(id);
-  const salto=s.jump?'salto de '+plural(jumpDays(from,s.id),'día','días'):'salto '+s.salto;
+  const salto=s.jump?lenLabel(from,s.id,routes):'salto '+s.salto;
   return `<li class="holo" style="--c:${h.c}">${holoScene(id)}
       <div class="relative flex flex-col gap-3 p-4">
         <div>

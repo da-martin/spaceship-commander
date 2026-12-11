@@ -1,5 +1,7 @@
 # Navegación: rutas en lugar de ¢
 
+> **Rutas conocidas (diciembre de 2026):** el recorte de los navegantes se aplica igual sobre los saltos por ruta conocida, que duran un 10 % (Aquerón, 24 h). Ver docs/plan-rutas-conocidas.md.
+
 Revisa la pasiva y la habilidad de Navegación (docs/pendientes.md). Sustituye la fila de Navegación de docs/plan-misiones-rutas.md (fase E).
 
 ## Por qué

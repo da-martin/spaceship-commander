@@ -140,6 +140,8 @@ export function normShip(s){
     return {...c,hours:clampInt(c.hours,1,72,48),paid:clampInt(c.paid,0,1e6,0),first:!!c.first,told:clampInt(c.told,0,9,0),back,
       ...(back?{backAt:Number.isFinite(+c.backAt)?+c.backAt:+c.acceptedAt,backH:clampInt(c.backH,1,24,1)}:{})};
   };
+  // salto por ruta conocida (docs/plan-rutas-conocidas.md): `known` solo si es true
+  const jumped=(c)=>{ if(c?.kind!=='jump') return c; const {known,...r}=c; return known===true?{...r,known:true}:r; };
   const sh={
     modules,
     name:normShipName(s?.name),
@@ -150,7 +152,7 @@ export function normShip(s){
     // último capítulo en grupo ya aplicado (core/chapters.js, followChapter)
     chapter:typeof s?.chapter==='string'?s.chapter:null,
     // el salto no tiene cuota: vale si su destino existe
-    contract:noUrgent(refit(normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.kind==='refit'?refitOk(c):c.quota>0)?sized(kinded(c)):null))),
+    contract:noUrgent(refit(jumped(normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.kind==='refit'?refitOk(c):c.quota>0)?sized(kinded(c)):null)))),
     board:{
       offers:(Array.isArray(b?.offers)?b.offers:[]).filter(o=>o&&o.id&&o.quota>0&&o.reward&&!o.story).map(o=>o.postedOn?unCargo(o,t):{...unCargo(o,t),expiresOn:todayStr(exp)}).map(kinded).filter(o=>!hasDeadline(o)).map(sized).map(noUrgent),   // las que tenían plazo eran urgentes: ya no hay
       signal:Math.min(1,Math.max(0,+b?.signal||0)), sigAt:Number.isFinite(+b?.sigAt)&&+b.sigAt>0?+b.sigAt:null,
@@ -331,11 +333,19 @@ export function normReactor(a){
       diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
   }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
 }
-// Compras del mercado: el día, el sistema y cuántas unidades de cada material.
+// Compras del mercado: el día y, por sistema, cuántas unidades de cada material
+// ({day, bought:{madre:{bio:4}}}). Antes solo se guardaba el último sistema
+// ({day, sys, bought:{bio:4}}): se pasa al formato nuevo sin perder lo de hoy.
 export function normMarket(m){
-  if(!m||!DAY_RE.test(m.day)||!Object.hasOwn(SYSTEMS,m.sys??'')) return null;
-  const bought={}; for(const k of Object.keys(RES)){ const n=clampInt(m.bought?.[k],0,1e6,0); if(n&&k!=='mc') bought[k]=n; }
-  return {day:m.day,sys:m.sys,bought};
+  if(!m||!DAY_RE.test(m.day)) return null;
+  const old=typeof m.sys==='string', per=old?{[m.sys]:m.bought}:(m.bought&&typeof m.bought==='object'?m.bought:{});
+  const bought={};
+  for(const [sys,b] of Object.entries(per)){
+    if(!Object.hasOwn(SYSTEMS,sys)) continue;
+    const o={}; for(const k of Object.keys(RES)){ const n=clampInt(b?.[k],0,1e6,0); if(n&&k!=='mc') o[k]=n; }
+    if(Object.keys(o).length) bought[sys]=o;
+  }
+  return Object.keys(bought).length?{day:m.day,bought}:null;
 }
 // Barra de cada material: [0, 1) con dos decimales.
 export function normFill(x){

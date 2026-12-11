@@ -88,6 +88,14 @@ Hoy cada salto da al llegar al menos un día de experiencia (`missionCrewXp`, `c
 - Durante el salto se sigue contando por días enteros (`Math.floor`), como ahora.
 - La primera ida y la primera vuelta no cambian.
 
+## El tope del mercado
+
+Desde el arreglo del mercado (docs/plan-urgentes.md), en cada sistema se compran como mucho `MARKET_BUY_DAY` (10) unidades de cada material al día. La partida solo recuerda lo comprado **en el último sistema** (`state.ship.market = {day, sys, bought}`): al comprar en otro, lo del anterior se olvida. Con saltos de días no importaba, porque ni el viaje más corto (ida y vuelta al Umbral con el tope de Navegación, unas 41 h) cabe en un día. Con rutas conocidas sí: compras 10 en el Sistema Madre, saltas al Umbral (2 h), compras una unidad y vuelves (2 h), y el Sistema Madre vuelve a dejarte comprar 10. El tope dejaría de funcionar.
+
+- **Lo comprado hoy se guarda por sistema:** `state.ship.market = {day, bought: {madre: {bio: 10}, umbral: {ale: 1}}}`. Volver a un sistema el mismo día no devuelve lo que ya compraste allí. Al cambiar de día se empieza de cero, como ahora.
+- **Partidas de antes:** `normMarket` convierte `{day, sys, bought}` en `{day, bought: {[sys]: bought}}`, así que lo comprado hoy se conserva.
+- `buyLeft` y `buyMat` (`core/shipyard.js`) leen y escriben el apartado del sistema en el que estás. La tarjeta del mercado no cambia.
+
 ## Interfaz
 
 En la vista de alianza (`ui/alliance-view.js`):
@@ -102,11 +110,12 @@ En la vista de alianza (`ui/alliance-view.js`):
 En la nave (`ui/ship-view.js`), lo que queda del salto ya sale de `endsAt` (`missionLeftTxt`): no cambia.
 
 **Novedad** en la bitácora (`UPDATES`, `kind: 'travel'`), «Novedad: rutas conocidas»:
-- La primera ida y la primera vuelta de cada ruta duran el salto entero. Cuando la alianza ya ha ido y ha vuelto, la ruta es conocida y el salto dura una décima parte: el Umbral, 2 h 24 min; Canopo, 9 h 36 min. Aquerón, 24 h.
+- La primera ida y la primera vuelta de cada ruta duran el salto entero. Cuando la alianza ya ha ido y ha vuelto, la ruta es conocida y el salto dura una décima parte: el Umbral, 2 h 24 min; Canopo, 9 h 36 min. (Sin nombrar Aquerón: las novedades no lo destripan, lo comprueba un test.)
 - Por ruta conocida, la bitácora cuenta el viaje en dos entradas, al zarpar y al llegar. El relato entero sigue en la Crónica.
 - Navegación sigue acortando el salto con su porcentaje.
 - Si tu alianza ya había ido y vuelto a un sistema, esa ruta ya es conocida.
 - Los saltos de menos de 12 h no dan experiencia a la tripulación.
+- El tope de compra del mercado cuenta lo comprado hoy en cada sistema, aunque te vayas y vuelvas el mismo día.
 - (Fase 3) Si fundas una alianza, te llevas las rutas que conocías.
 
 ## Datos
@@ -149,8 +158,9 @@ En la nave (`ui/ship-view.js`), lo que queda del salto ya sale de `endsAt` (`mis
    - `navSaved` y `jumpSaved` trabajan con lo que dura el salto (ms), no con días.
 3. **`core/crew.js`**, `missionCrewXp`: al llegar de un salto por ruta conocida, `Math.round(días)` en vez de `Math.max(1, Math.ceil(días))`.
 4. **`ui/alliance-view.js`**: los textos de «Interfaz».
-5. **Fase 3**: `follow()` en `core/chapters.js` copia `a.routes` a `state.ship.routes`, como `story`; al fundar, la partida manda `routes` con `story` y `endings`; `normState` en `store.js`.
-6. **Docs**: una nota al principio de plan-viajes.md y de plan-navegacion.md que remita a este plan, como las de «Ya no hay misiones urgentes».
+5. **`core/shipyard.js` y `store.js`**: lo comprado hoy, por sistema (ver «El tope del mercado»).
+6. **Fase 3**: `follow()` en `core/chapters.js` copia `a.routes` a `state.ship.routes`, como `story`; al fundar, la partida manda `routes` con `story` y `endings`; `normState` en `store.js`.
+7. **Docs**: una nota al principio de plan-viajes.md y de plan-navegacion.md que remita a este plan, como las de «Ya no hay misiones urgentes».
 
 ## Pruebas
 
@@ -173,6 +183,11 @@ En la nave (`ui/ship-view.js`), lo que queda del salto ya sale de `endsAt` (`mis
 - Un salto en marcha sin `known` (de antes del cambio) cuenta sus fragmentos como ahora; `normState` conserva `known`.
 - Experiencia: un salto conocido de 9 h 36 min no da; Aquerón conocido da un día; la primera ida, como ahora.
 
+**`test/market.test.js`**:
+- Compras 10 en el Sistema Madre, compras una en el Umbral y vuelves el mismo día: en el Sistema Madre no quedan compras de ese material; en el Umbral te quedan 9.
+- Al día siguiente, 10 en cada sistema.
+- Una partida con el formato de antes (`{day, sys, bought}`) conserva lo comprado hoy en ese sistema.
+
 **`test/systems.test.js`**: todos los sistemas, también el Sistema Madre, tienen `known.go` y `known.arrive`, y Aquerón tiene `known.arrive` en cada final.
 
 ## Despliegue
@@ -182,13 +197,13 @@ Aplicar la migración `0015_known_routes.sql` (`npm run db:remote`). Gracias a `
 ## Riesgos
 
 - **Más llegadas, más transmisiones:** cada llegada trae una oferta al momento al tablón. Ir y volver para renovar el tablón cuesta horas y cancela la misión en curso, y barrer el tablón ya cuesta 15 ¢. Se acepta.
-- **Comprar en un sistema y vender en otro** sale más a cuenta con saltos cortos. Decidido: no se toca.
+- **Comprar en un sistema y vender en otro** sale más a cuenta con saltos cortos. Ya tiene tope de compra por sistema y día; con lo comprado guardado por sistema, el tope sigue funcionando aunque se vaya y vuelva en el mismo día.
 - **`routes` al fundar** la manda el cliente, con la misma confianza que la historia.
 
 ## Fases
 
-1. **Textos.** `known.go` y `known.arrive` en cada ficha y en los finales de Aquerón, con su test. Solo contenido: no cambia nada en el juego.
-2. **Rutas conocidas.** Migración, servidor, cliente, experiencia, interfaz, novedad y tests.
+1. **Textos.** `known.go` y `known.arrive` en cada ficha y en los finales de Aquerón, con su test. Solo contenido: no cambia nada en el juego. Hecha.
+2. **Rutas conocidas.** Migración, servidor, cliente, experiencia, tope del mercado por sistema, interfaz, novedad y tests. Hecha. Además, las invitaciones traen las rutas de su alianza (`invites[].routes`), para que el aviso de «Unirme y zarpar» diga lo que durará el salto.
 3. **Fundar con tus rutas.** `state.ship.routes`, `alliances.routes` y `create()`.
 
 ## Decidido
@@ -199,4 +214,4 @@ Aplicar la migración `0015_known_routes.sql` (`npm run db:remote`). Gracias a `
 - Navegación no cambia: el mismo porcentaje y el mismo tope sobre lo que dure el salto.
 - Por ruta conocida, dos entradas en la bitácora (al zarpar y al llegar) en vez de los fragmentos diarios.
 - La experiencia de la tripulación en saltos por ruta conocida va por días redondeados: menos de 12 h no da.
-- Comprar en un sistema y vender en otro no se toca.
+- Comprar en un sistema y vender en otro: se mantiene el tope de compra por sistema y día (docs/plan-urgentes.md), guardando lo comprado en cada sistema para que ir y volver el mismo día no lo reinicie.

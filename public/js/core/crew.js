@@ -69,8 +69,11 @@ export function gainCrewXp(members,n){
 export function missionCrewXp(c,end=false){
   if(!c||c.kind==='refit'||!Number.isFinite(+c.acceptedAt)) return [];   // el muelle orbital no es una misión
   const ms=Math.max(0,Math.min(Date.now(),+c.endsAt||Infinity)-c.acceptedAt)/864e5;
-  // sin plazo, como mucho los días de la bonificación: ir despacio no da más experiencia
-  const days=Math.min(+c.days||+c.window||Infinity,end?Math.max(1,Math.ceil(ms-1e-9)):Math.floor(ms+1e-9));
+  // sin plazo, como mucho los días de la bonificación: ir despacio no da más experiencia.
+  // Un salto por ruta conocida, al llegar, por días redondeados y sin mínimo: uno de menos de
+  // 12 h no da (docs/plan-rutas-conocidas.md); ir y volver no sirve para ganar experiencia.
+  const last=c.known&&c.kind==='jump'?Math.round(ms):Math.max(1,Math.ceil(ms-1e-9));
+  const days=Math.min(+c.days||+c.window||Infinity,end?last:Math.floor(ms+1e-9));
   const done=Number.isFinite(+c.xpDays)?+c.xpDays:0;
   if(days<=done) return [];
   c.xpDays=days;

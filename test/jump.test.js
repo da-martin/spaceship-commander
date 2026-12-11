@@ -77,8 +77,8 @@ test('el Sistema Madre es el centro: desde él a cualquiera, y desde los demás 
 });
 
 test('sin ruta directa, solo una invitación salta dando el rodeo por el Sistema Madre, con los tramos sumados', () => {
-  assert.deepEqual(jumpRoute('zeta', 'canopo'), { days: 7, via: HOME, legs: [3, 4] });
-  assert.deepEqual(jumpRoute(HOME, 'canopo'), { days: 4, via: null, legs: [4] });
+  assert.deepEqual(jumpRoute('zeta', 'canopo'), { days: 7, via: HOME, legs: [3, 4], known: false, ms: 7 * 24 * H, legMs: [3 * 24 * H, 4 * 24 * H] });
+  assert.deepEqual(jumpRoute(HOME, 'canopo'), { days: 4, via: null, legs: [4], known: false, ms: 4 * 24 * H, legMs: [4 * 24 * H] });
   assert.equal(jumpRoute('zeta', 'zeta'), null);
   assert.equal(routeText(HOME, 'umbral'), 'Salto al Umbral: 1 día.');
   assert.equal(routeText('zeta', 'canopo'), 'No hay ruta directa: el salto pasa por el Sistema Madre y dura 7 días (3 días hasta el Sistema Madre y 4 días más hasta Canopo).');
@@ -316,4 +316,103 @@ test('quien propone no vota: su sí ya está dado', () => {
   assert.equal(proposedByMe({ ...t, votes: { ana: 'no' } }, 'ana'), false);     // cambió el voto antes: vota como cualquiera
   assert.equal(proposedByMe({ ...t, votes: {} }, 'ana'), false);
   assert.equal(proposedByMe(null, 'ana'), false);
+});
+
+/* ---------- rutas conocidas (docs/plan-rutas-conocidas.md) ---------- */
+
+const CANOPO = SYSTEMS.canopo, MADRE = SYSTEMS[HOME];
+
+test('rutas conocidas: dos entradas en la bitácora, aunque la app esté cerrada todo el salto', () => {
+  const s = ready();
+  const c = joinAlliance({ system: 'canopo', jump: null, routes: ['canopo'] });
+  assert.equal(c.known, true);
+  assert.equal(c.days, 4);                                  // los días de la ruta, para los textos
+  assert.equal(c.endsAt - c.acceptedAt, 9.6 * H);           // 9 h 36 min
+  const [first] = travelLog(s);
+  assert.equal(first.title, 'Salto a Canopo · ruta conocida');
+  assert.equal(first.story, CANOPO.known.go);
+  assert.ok(first.lines.includes('Ruta conocida: llegada en 9 h 36 min. Durante el salto no hay tablón, mercado ni astillero.'));
+  mock.timers.tick(9.6 * H);
+  assert.equal(checkContractEnd(), true);
+  assert.equal(s.ship.system, 'canopo');
+  const L = travelLog(s);
+  assert.equal(L.length, 2);                                // ningún fragmento diario
+  assert.equal(L[1].title, 'Llegada a Canopo');
+  assert.equal(L[1].quote, CANOPO.quote);
+  assert.equal(L[1].story, CANOPO.known.arrive);
+  assert.equal(s.ship.crew[0].xp, 0);                       // menos de 12 h: sin experiencia
+  assert.ok(s.ship.chronicle.some((e) => e.k === 'arrive' && e.sys === 'canopo'));   // la Crónica, igual
+});
+
+test('rutas conocidas: la vuelta al Sistema Madre usa sus textos', () => {
+  const s = ready();
+  s.ship.system = 'zeta';
+  joinAlliance({ system: HOME, jump: null, routes: ['zeta'] });
+  mock.timers.tick(7.2 * H); checkContractEnd();
+  assert.equal(s.ship.system, HOME);
+  assert.deepEqual(travelLog(s).map((e) => e.story), [MADRE.known.go, MADRE.known.arrive]);
+});
+
+test('rutas conocidas: sin la ruta en la lista, el salto es el de siempre', () => {
+  const s = ready();
+  const c = joinAlliance({ system: 'canopo', jump: null, routes: ['zeta'] });
+  assert.equal(c.known, undefined);
+  assert.equal(c.endsAt - c.acceptedAt, 4 * 24 * H);
+  assert.equal(travelLog(s)[0].story, CANOPO.travel[0]);
+});
+
+test('rutas conocidas: Aquerón dura 24 h, con la llegada corta de su final y un día de experiencia', () => {
+  const s = ready();
+  s.ship.endings = { aqueron: 'sellar' };
+  const c = joinAlliance({ system: 'aqueron', jump: null, routes: ['aqueron'] });
+  assert.equal(c.endsAt - c.acceptedAt, 24 * H);
+  mock.timers.tick(24 * H); checkContractEnd();
+  const last = travelLog(s).at(-1);
+  assert.equal(last.story, SYSTEMS.aqueron.after.sellar.known.arrive);
+  assert.equal(s.ship.crew[0].xp, CREW_XP_DAY);
+});
+
+test('rutas conocidas: tu navegante recorta lo que dura el salto corto', () => {
+  const s = ready();
+  s.ship.crew.push({ id: 'n', name: 'Ana', role: 'navigator', lv: 4, xp: 0, wage: 225, until: '2026-12-31', cancel: false, idle: false, owed: false });
+  const c = joinAlliance({ system: 'canopo', jump: null, routes: ['canopo'] });
+  assert.equal(c.endsAt - c.acceptedAt, 9.6 * H - 29 * 60e3);   // 5 % de 9 h 36 min: 28,8 min, al minuto
+  assert.ok(travelLog(s)[0].lines.includes('Navegación acorta el salto: llegada 29 min antes.'));
+});
+
+test('rutas conocidas: el salto de la alianza toma `known` y la llegada del servidor, sin recortar otra vez', () => {
+  const s = ready();
+  s.ship.crew.push({ id: 'n', name: 'Ana', role: 'navigator', lv: 4, xp: 0, wage: 225, until: '2026-12-31', cancel: false, idle: false, owed: false });
+  const j = jumpOf({ to: 'canopo', departedAt: T() - 20 * H, arrivesAt: T() - 20 * H + 9.6 * H * 0.95, known: true });
+  const c = followJump(j, T() - 30 * 24 * H);
+  assert.equal(c.known, true);
+  assert.equal(c.endsAt, j.arrivesAt);
+  assert.ok(travelLog(s)[0].lines.includes('Navegación acorta el salto: llegada 29 min antes.'));
+  assert.ok(arrive());
+  assert.deepEqual(travelLog(s).map((e) => e.story), [CANOPO.known.go, CANOPO.known.arrive]);
+  // sin `known`, el de siempre
+  s.ship.contract = null; s.ship.trip = null; s.ship.system = HOME;
+  const c2 = followJump(jumpOf({ id: 't2' }), T() - 30 * 24 * H);
+  assert.equal(c2.known, undefined);
+});
+
+test('rutas conocidas: el rodeo es corto solo si las dos rutas son conocidas', () => {
+  const s = ready();
+  s.ship.system = 'zeta';
+  const c = joinAlliance({ system: 'canopo', jump: null, routes: ['zeta', 'canopo'] });
+  assert.equal(c.known, true);
+  assert.equal(c.endsAt - c.acceptedAt, 16.8 * H);   // 7 h 12 min + 9 h 36 min
+  assert.equal(travelLog(s)[0].lines[0], 'No hay ruta directa: el salto pasa por el Sistema Madre y, por rutas conocidas, dura 16 h 48 min (7 h 12 min hasta el Sistema Madre y 9 h 36 min más hasta Canopo).');
+  s.ship.contract = null;
+  const c2 = joinAlliance({ system: 'canopo', jump: null, routes: ['canopo'] });
+  assert.equal(c2.known, undefined);
+  assert.equal(c2.endsAt - c2.acceptedAt, 7 * 24 * H);
+});
+
+test('rutas conocidas: la partida conserva `known` solo si es true', () => {
+  const j = { id: 'j', kind: 'jump', from: HOME, to: 'zeta', days: 3, quota: 0, progress: 0, reward: { mc: 0 }, diff: 'normal',
+    acceptedOn: '2026-11-14', acceptedAt: Date.now(), endsOn: '2026-11-14', endsAt: Date.now() + 7.2 * H, told: 1 };
+  assert.equal(normShip({ contract: { ...j, known: true } }).contract.known, true);
+  assert.equal('known' in normShip({ contract: { ...j, known: 'sí' } }).contract, false);
+  assert.equal('known' in normShip({ contract: j }).contract, false);
 });
