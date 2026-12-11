@@ -99,7 +99,7 @@ ship.reactor: [
 - `ef`, `diff`, `areas` y `title` son una copia al marcar. Si la tarea se borra o se poda del historial antes de liberarla, la entrada se sigue pudiendo liberar: se paga con la copia y, sin nada donde guardar lo pagado, ya no se puede deshacer.
 - `n`: toques de un hábito libre (1 en lo demás).
 - Al liberar se guarda lo pagado donde se guarda hoy (`x.grant`, `h.g[key]`), con `g.day` = el día en que se libera.
-- `store.js` normaliza la lista: entradas bien formadas, `ef` finito ≥ 0, `n` entero ≥ 1, sin ids repetidos, como mucho `REACTOR_MAX`. Y `settings.reactor` (booleano, `false` por defecto).
+- `store.js` normaliza la lista: entradas bien formadas, `ef` finito ≥ 0, `n` entero ≥ 1, sin ids repetidos, como mucho `REACTOR_MAX`. Y `settings.reactor` (booleano, `true` por defecto, también en las partidas de antes).
 
 ## Cambios en el código
 
