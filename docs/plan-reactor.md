@@ -16,7 +16,7 @@ Separa el registro de la productividad del juego. Marcar es apuntar lo que has h
 - **Todo cuenta el día en que se libera**, no el día en que se hizo: la misión, Contabilidad, las cargas holo y los rasgos de la misión (la Ventana de lanzamiento mira lo primero que se libera ese día).
 - **De uno en uno o todo:** cada entrada tiene su botón «Liberar», en el orden que quieras. «Liberar todo» las libera todas en el orden en que se marcaron.
 - **Lo que vale se fija al marcar:** los puntos de esfuerzo de la entrada no cambian aunque después cambie la dificultad de la tarea o del hábito. Lo que depende de la nave (ventajas de la tripulación, Motores, rasgos) se calcula al liberar.
-- **Sin tope por equilibrio.** Sin misiones con plazo ni bonificación de rapidez, liberar tres días de golpe da lo mismo que liberarlos día a día. Mientras no liberas, la misión no avanza: los impactos de la amenaza siguen llegando cada noche y el rasgo Regenerativo la hace retroceder.
+- **Contra reloj y la carrera de Aquerón.** En casi todo, liberar tres días de golpe da lo mismo que liberarlos día a día. Las excepciones son las que dependen del día: con Contra reloj (y sus versiones de historia) cada cosa cuenta según el día en que se marcó, y lo marcado antes de aceptar la misión cuenta ×0,5; en la carrera del final de Aquerón, lo marcado antes de salir no mueve la barra (docs/plan-urgentes.md, punto 3). Mientras no liberas, la misión no avanza: los impactos de la amenaza siguen llegando cada noche y el rasgo Regenerativo la hace retroceder.
 
 ### Lo que no pasa por el reactor
 
@@ -160,7 +160,7 @@ ship.reactor: [
 
 1. **Cuenta el día en que se libera**, no el día en que se hizo: es más fácil de entender.
 2. **De uno en uno**, con «Liberar todo» como opción.
-3. **Sin tope por equilibrio:** no hace falta sin urgentes ni rapidez (docs/plan-sin-urgentes.md). El tope y la caducidad son solo para el tamaño de la partida.
+3. **Sin tope por equilibrio:** no hace falta sin urgentes ni rapidez (docs/plan-sin-urgentes.md). El tope y la caducidad son solo para el tamaño de la partida. Contra reloj y la carrera de Aquerón sí miran el día en que se marcó (punto 3 de docs/plan-urgentes.md).
 4. **Marcar sigue siendo marcar:** rachas, desgaste, TaskHero y la pareja no esperan al reactor.
 5. **Se guardan 7 días y como mucho 99 entradas** (`REACTOR_DAYS`, `REACTOR_MAX`; antes eran 14 y 200). Lo que pasa de ahí se libera en el cambio de día.
 6. **El contador del botón de Spaceship** se puede apagar en Ajustes; viene encendido.

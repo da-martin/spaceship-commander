@@ -147,7 +147,7 @@ export const TRAITS = {
   looters:  {name:'Saqueadores',            kind:'bad',  desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen la mitad de las veces'},
   // Diciembre de 2026, con la historia de Canopo (docs/plan-viajes.md, «Capítulos jugables»)
-  rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   routine:  {name:'Ruta diaria',            kind:'mid',  desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   vein:     {name:'Veta rica',              kind:'good', desc:'+1 material a la recompensa cada 15 puntos de avance'},
   shieldlock:{name:'Escudos restringidos',  kind:'bad',  desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
@@ -164,7 +164,7 @@ export const TRAITS = {
   // Canopo
   court:    {name:'Corte exigente',         kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
   cables:   {name:'Cables al límite',       kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
-  port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   water:    {name:'Agua racionada',         kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   hondos:   {name:'Los hondos borran el rastro', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
   restricted:{name:'Escudos restringidos',  kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
@@ -179,7 +179,7 @@ export const TRAITS = {
   sealed:   {name:'Carga precintada',       kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   lightning:{name:'Escudos saturados',      kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   reactor:  {name:'Calor bajo el reactor',  kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
-  countdown:{name:'El reactor cuenta los minutos', kind:'story', as:'rush', desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  countdown:{name:'El reactor cuenta los minutos', kind:'story', as:'rush', desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   gear:     {name:'Algo en el tren de aterrizaje', kind:'story', as:'hardhits', desc:'Cada impacto hace un 50 % más de daño'},
   drawings: {name:'Un dibujo cada mañana',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
   // Betelgeuse
@@ -190,7 +190,7 @@ export const TRAITS = {
   flare:    {name:'La llamarada',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   salvage:  {name:'Lo que queda en Trigal', kind:'story', as:'vein',      desc:'+1 material a la recompensa cada 15 puntos de tu avance'},
   beacons:  {name:'Baliza a baliza',        kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
-  dust:     {name:'Antes del polvo',        kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  dust:     {name:'Antes del polvo',        kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   patrols:  {name:'Patrullas de Aldane',    kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
   glare:    {name:'El resplandor',          kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   frames:   {name:'Un fotograma cada vez',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
@@ -201,7 +201,7 @@ export const TRAITS = {
   obolus:   {name:'Guardias día y noche',   kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
   hours:    {name:'Horas que faltan',       kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
   thickdust:{name:'Polvo espeso',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
-  beckon:   {name:'Antes de que calle',     kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  beckon:   {name:'Antes de que calle',     kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   mimicry:  {name:'La voz aprendida',       kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
   lastcoin: {name:'Hasta la última moneda', kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   farshore: {name:'Hacia la otra orilla',   kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
@@ -561,6 +561,12 @@ export const UPDATES = [
     'Su habilidad pasa a ser Recalcular rumbo: cambia el tramo en curso por cualquier otro tipo, aunque no saliera en las cartas. Por ejemplo, a Parada técnica si el próximo impacto te va a pillar con la nave dañada. Se recarga con tu avance, como Ingeniería o Pilotaje.',
     'En los capítulos de historia no hay tramos, así que no hay habilidad de Navegación.',
     'Los navegantes también acortan los saltos: cada nave que zarpa con la alianza resta un 2, 3, 4 o 5 % al salto de todos, según su mejor navegante, hasta un 15 %. Por ejemplo, un salto a Zeta (3 días) con un Élite y un Veterano llega 5,8 h antes. Si saltas por tu cuenta, cuenta solo el tuyo.',
+  ]},
+  {id:'reactor-rush-2026-12', kind:'settings', title:'Cambio en el reactor: Contra reloj', lines:[
+    'Con Contra reloj (y Puerto en llamas, El reactor cuenta los minutos, Antes del polvo y Antes de que calle), lo que liberas del reactor cuenta según el día en que lo marcaste, no el día en que lo liberas.',
+    'Lo marcado antes de aceptar la misión cuenta ×0,5, como lo que llega tarde. Antes, guardar una semana y soltarla el primer día completaba la misión de golpe.',
+    'En una carrera en grupo de la historia, lo marcado antes del día de salida no mueve la barra. Sigue dando ¢, material y méritos.',
+    'En las demás misiones no cambia nada: guardar en el reactor para cerrar una misión sigue funcionando.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

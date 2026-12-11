@@ -1,6 +1,7 @@
 /* Tarjeta del reactor en la pestaña Nave (docs/plan-reactor.md): el nombre del
  * reactor del casco, su estado, «Liberar todo» y la lista de lo pendiente. */
-import { AREA_DOT, EFFORT_NAME, hasQuota, HULLS } from '../config.js';
+import { AREA_DOT, EFFORT_NAME, hasQuota, HULLS, MISSION_BY_ID } from '../config.js';
+import { hasTrait } from '../core/missions.js';
 import { entryEf, entryPts, reactorOn, reactorPts, reactorState } from '../core/reactor.js';
 import { areaName, state } from '../store.js';
 import { releaseReactor, releaseReactorAll } from './actions.js';
@@ -32,6 +33,11 @@ export function renderReactor(){
   const L=[...state.ship.reactor].sort((a,b)=>a.at-b.at), t=todayStr(), pts=reactorPts(), st=reactorState(pts), c=state.ship.contract;
   box.style.borderColor=st.border; box.style.boxShadow=st.glow?'0 0 18px rgba(234,88,12,.35)':'';
   const n=L.length;
+  // en la carrera del final de Aquerón, lo marcado antes de salir no mueve la barra (core/ship.js)
+  const race=!!(c?.group&&MISSION_BY_ID[c.mid]?.ending), moves=race?L.filter(e=>e.key>=c.acceptedOn).reduce((a,e)=>a+entryPts(e),0):pts;
+  const note=race?'En la carrera, lo marcado antes de salir paga, pero no mueve la barra.'
+    :hasTrait(c,'rush')?'Contra reloj: cada cosa cuenta según el día en que la marcaste; lo de antes de aceptar la misión, lo mínimo.'
+    :'Cuenta el día en que lo liberas. Mientras está aquí, la misión no avanza.';
   box.innerHTML=`
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
@@ -41,9 +47,9 @@ export function renderReactor(){
       </div>
       ${n?'<button type="button" id="rxAll" class="btn-primary text-sm font-semibold px-3 py-2 rounded-lg whitespace-nowrap min-h-[44px]">Liberar todo</button>':''}
     </div>
-    ${n&&hasQuota(c)?`<div class="mono text-[11px] text-slate-400 mt-1">Liberar todo: <span class="text-cyan-300">+${total(pts)} a la misión</span> <span class="text-slate-500">(antes de Motores y rasgos)</span></div>`:''}
+    ${n&&hasQuota(c)?`<div class="mono text-[11px] text-slate-400 mt-1">Liberar todo: <span class="text-cyan-300">+${total(moves)} a la misión</span> <span class="text-slate-500">(antes de Motores y rasgos)</span></div>`:''}
     ${n?`<div class="relative mt-2"><div id="rxList" class="rx-list">${L.map(e=>row(e,t)).join('')}</div>${n>3?'<div class="rx-fade" aria-hidden="true"></div>':''}</div>
-    <p class="mono text-[11px] text-slate-400 mt-2">Cuenta el día en que lo liberas. Mientras está aquí, la misión no avanza.</p>`
+    <p class="mono text-[11px] text-slate-400 mt-2">${note}</p>`
     :'<p class="text-sm text-slate-400 mt-3">Reactor vacío. Lo que marques en Commander se guarda aquí hasta que lo liberes.</p>'}`;
   box.querySelector('#rxAll')?.addEventListener('click',releaseReactorAll);
   box.querySelectorAll('[data-rx]').forEach(b=>b.addEventListener('click',()=>releaseReactor(b.dataset.rx)));

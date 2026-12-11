@@ -85,7 +85,7 @@ export function payFreeExtra(h,k,v,day=k){
   const p=h.g[k], ef=p.ef??effOf(h), m={ef,v,mc:payRound(FREE_MC*v,ef)};
   if(day!==k) m.day=day;
   addW('mc',m.mc); earn(m.mc,'free',day);
-  const c=addMissionEffort(v,day,m,{kind:'habit',diff:h.diff||'normal',type:h.type}); if(c) m.c=c; (p.more=p.more||[]).push(m);
+  const c=addMissionEffort(v,day,m,{kind:'habit',diff:h.diff||'normal',type:h.type,mk:k}); if(c) m.c=c; (p.more=p.more||[]).push(m);
   return {mc:m.mc,ef,v};
 }
 // Todo se calcula con los puntos de esfuerzo y se guarda en g.ef y g.v: al desmarcar
