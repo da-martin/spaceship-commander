@@ -1,4 +1,4 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
@@ -108,13 +108,21 @@ export const hasTrait=(c,k)=>!!traitKey(c,k);
 export const suppressed=(c,k)=>c?.suppress?.trait===k&&(+c.progress||0)<c.suppress.until;
 export const traitOn=(c,k)=>hasTrait(c,k)&&!suppressed(c,k);
 const r2=(v)=>Math.round(v*100)/100;
-// Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff}) el día `day`.
+// Contra reloj: lo que cuenta el día `day` de la misión `c` (el día en que sale es el primero).
+export function rushMult(c,day=todayStr()){
+  const d=c?.acceptedOn?Math.max(0,Math.round((dayParse(day)-dayParse(c.acceptedOn))/864e5)):0;
+  return Math.max(RUSH_MIN,RUSH_START-RUSH_STEP*d);
+}
+// Cuánto cuenta para la misión lo que llega de `src` ({kind:'task'|'habit', diff, type}) el día `day`.
+// `type`: el de un hábito ('daily', 'weekly'…), para la Ruta diaria.
 export function traitMult(c,src={},day=todayStr()){
   const kind=src.kind==='habit'?'habit':'task', diff=src.diff||'normal';
   let m=1;
   for(const k of c?.traits||[]){
     const t=TRAITS[k]?.as||k;
     if(t==='horizon') m*=HORIZON_MULT;
+    else if(t==='rush') m*=rushMult(c,day);
+    else if(t==='routine') m*=kind==='habit'&&src.type==='daily'?ROUTINE_MULT:ROUTINE_REST;
     else if(t==='solar'&&(diff==='hard'||diff==='epic')) m*=1.5;
     else if(t==='window'&&!(c.daily?.[day]>0)) m*=WINDOW_MULT;
     else if(t==='habits') m*=kind==='habit'?1.5:0.5;
@@ -235,7 +243,22 @@ export function checkContractEnd(){
 }
 // Amenaza (docs/plan-misiones.md, fase B): los impactos llegan a mitad de cada tramo
 // (core/strikes.js, docs/plan-impactos-tramos.md). El daño es fijo, no depende del ritmo.
-export const hitOf=(c,heavy=c.heavy)=>(HIT[c.diff]||HIT.normal)*(heavy?2:1);
+// Impactos duros: un 50 % más (redondeado a un punto entero).
+export const hitOf=(c,heavy=c.heavy)=>Math.round((HIT[c.diff]||HIT.normal)*(heavy?2:1)*(traitOn(c,'hardhits')?HARD_HIT_MULT:1));
+// Los impactos que deja pasar el escudo después de bloquear (Escudos restringidos: más).
+export const shieldGap=(c)=>traitOn(c,'shieldlock')?SHIELD_GAP_LOCK:SHIELD_GAP;
+// Veta rica: +1 material a la recompensa por cada VEIN_PTS puntos de tu avance. `c.vein` cuenta los
+// ya dados, para que deshacer y volver a hacer no los repita. Devuelve cuántos ha dado. No guarda.
+export function checkVein(c){
+  if(!traitOn(c,'vein')) return 0;
+  const n=Math.floor((+c.progress||0)/VEIN_PTS+1e-9); let got=0;
+  while((c.vein||0)<n){
+    c.vein=(c.vein||0)+1; got++;
+    const k=pick(MATS); c.reward.mats=c.reward.mats||{}; c.reward.mats[k]=(c.reward.mats[k]||0)+1;
+    logShip({kind:'mission',tone:'info',title:`${TRAITS[traitKey(c,'vein')].name}: +1 ${RES[k].sym} ${RES[k].name} a la recompensa`,lines:[`Llevas ${fmtEf(c.progress)} puntos de avance.`]});
+  }
+  return got;
+}
 export const heavyP=(c)=>traitOn(c,'artillery')?HEAVY_P_ART:HEAVY_P;
 // La noche que cierra `day` en una misión sin plazo: ya no trae impacto, solo el Regenerativo
 // (un día entero sin avance hace retroceder la misión) y la limpieza de los días viejos.

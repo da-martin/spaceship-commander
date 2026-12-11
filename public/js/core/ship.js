@@ -117,7 +117,7 @@ export const valOf=(g)=>g.v??g.ef??1;
 export function onComplete(x,g,day=todayStr(),kind='task'){
   const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
   const h=healFor(x,v); if(h) g.heal=h;
-  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal')}); if(c) g.c=c;
+  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
   g.xp=addXP(payRound(EF_XP*v,ef));
 }
 export function onUndo(g){

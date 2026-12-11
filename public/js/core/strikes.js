@@ -14,11 +14,12 @@
  * (deshacer) y vuelva a subir. Las misiones de antes de este cambio no lo traen: se cuentan
  * como llegados los que ya quedaron atrás, sin daño (ya recibieron los de sus noches).
  *
- * El escudo bloquea el siguiente impacto y después deja pasar SHIELD_GAP (`shield.wait`). */
-import { hasDeadline, MODS, RES, SHIELD_GAP, THREATS, TRAITS } from '../config.js';
+ * El escudo bloquea el siguiente impacto y después deja pasar SHIELD_GAP (`shield.wait`), o
+ * SHIELD_GAP_LOCK con Escudos restringidos (shieldGap). */
+import { hasDeadline, MODS, RES, THREATS, TRAITS } from '../config.js';
 import { missionTotal } from './chapters.js';
 import { logShip } from './log.js';
-import { heavyP, hitOf, traitKey, traitOn } from './missions.js';
+import { heavyP, hitOf, shieldGap, traitKey, traitOn } from './missions.js';
 import { legCount, legEnd } from './route.js';
 import { wear } from './ship.js';
 import { hullBlock, hullHit } from './voice.js';
@@ -70,9 +71,9 @@ function strike(c,i,n){
   const T=THREATS[c.threat], heavy=!!c.heavy, sh=c.shield, where=`Tramo ${i} de ${n}`;
   c.heavy=Math.random()<heavyP(c);
   if(sh.armed){
-    sh.armed=false; sh.wait=SHIELD_GAP; c.blocked++;
+    sh.armed=false; sh.wait=shieldGap(c); c.blocked++;
     logShip({kind:'mission',tone:'info',title:`Escudo: impacto${heavy?' fuerte':''} bloqueado`,
-      lines:[hullBlock(c.threat,T.blocks),`${where}. Deja pasar ${SHIELD_GAP} impactos antes de volver a estar listo.`]});
+      lines:[hullBlock(c.threat,T.blocks),`${where}. Deja pasar ${sh.wait} impactos antes de volver a estar listo.`]});
     return;
   }
   c.hits++;

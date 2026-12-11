@@ -17,8 +17,7 @@
 import { MISSION_BY_ID } from '../config.js';
 import { missionTotal } from './chapters.js';
 import { logShip } from './log.js';
-import { optsOf, playOpt } from './route.js';
-import { checkStrikes } from './strikes.js';
+import { checkLegs, optsOf, playOpt } from './route.js';
 import { state } from '../store.js';
 
 // Las señales del capítulo de `c`, o null si no es un capítulo con señales.
@@ -45,7 +44,7 @@ export function resolveBeat(i){
   delete c.beat;
   const res=playOpt(c,e,o);
   checkBeats(c);    // la siguiente, si ya tocaba
-  checkStrikes(c);  // un atajo también acerca la amenaza
+  checkLegs(c);     // un atajo también acerca la amenaza (y la Veta rica)
   return res;
 }
 

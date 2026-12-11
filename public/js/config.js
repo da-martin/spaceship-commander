@@ -146,6 +146,12 @@ export const TRAITS = {
   storm:    {name:'Tormenta iónica',        kind:'bad',  desc:'Cada caída de un hábito negativo resta sus puntos a la misión'},
   looters:  {name:'Saqueadores',            kind:'bad',  desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen la mitad de las veces'},
+  // Diciembre de 2026, con la historia de Canopo (docs/plan-viajes.md, «Capítulos jugables»)
+  rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  routine:  {name:'Ruta diaria',            kind:'mid',  desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
+  vein:     {name:'Veta rica',              kind:'good', desc:'+1 material a la recompensa cada 15 puntos de avance'},
+  shieldlock:{name:'Escudos restringidos',  kind:'bad',  desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
+  hardhits: {name:'Impactos duros',         kind:'bad',  desc:'Cada impacto hace un 50 % más de daño'},
   // Reglas de historia (docs/plan-viajes.md, «Capítulos jugables»): cada capítulo trae la suya,
   // fija, la misma para todos los que van. Nunca salen al azar ni se anulan con Moral alta.
   // `as`: hacen lo mismo que ese rasgo, con su propio nombre. Sin `as`, su efecto es propio.
@@ -155,9 +161,25 @@ export const TRAITS = {
   listen:   {name:'Escucha paciente',       kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
   sima:     {name:'Rozar la Sima',          kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
   pulse:    {name:'Cada pulso cuenta',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
+  // Canopo
+  court:    {name:'Corte exigente',         kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
+  cables:   {name:'Cables al límite',       kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
+  port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5)'},
+  water:    {name:'Agua racionada',         kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
+  hondos:   {name:'Los hondos borran el rastro', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  restricted:{name:'Escudos restringidos',  kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
+  sand:     {name:'Arena en los motores',   kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
+  dawn:     {name:'Volar al amanecer',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
 };
 // Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
 export const HORIZON_MULT = 1.5, HORIZON_STRIKES = 1.5;
+// Contra reloj: el primer día cuenta RUSH_START y cada día después RUSH_STEP menos, hasta RUSH_MIN.
+export const RUSH_START = 1.5, RUSH_STEP = 0.25, RUSH_MIN = 0.5;
+// Ruta diaria: los hábitos diarios cuentan ROUTINE_MULT y todo lo demás ROUTINE_REST.
+export const ROUTINE_MULT = 2, ROUTINE_REST = 0.5;
+// Veta rica: +1 material cada VEIN_PTS puntos de avance. Escudos restringidos: lo que deja pasar el
+// escudo después de bloquear. Impactos duros: cuánto más daño hace cada impacto.
+export const VEIN_PTS = 15, SHIELD_GAP_LOCK = 6, HARD_HIT_MULT = 1.5;
 // Rasgos por dificultad: fácil, 1 favorable; normal, 1 neutro o adverso; difícil, 2 adversos.
 export const TRAIT_ROLL = {easy:[['good']], normal:[['mid','bad']], hard:[['bad'],['bad']]};
 export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de lanzamiento: lo primero del día
@@ -472,6 +494,11 @@ export const UPDATES = [
     'Cada capítulo de la historia del Umbral trae su propia regla, la misma para todos los que van. Por ejemplo, Cerca del horizonte: todo cuenta ×1,5, pero hay un 50 % más de impactos. La ves al proponer el capítulo y en el panel de la misión. No se puede anular con Moral alta.',
     'Por el camino llegan señales escritas para cada capítulo: una a mitad de la barra de la alianza y dos en el final. Llegan a todos a la vez, y cada uno decide qué hace su nave. Lo que acorta suma a tu avance y lo que alarga lo resta.',
     'Los capítulos que ya estaban en marcha siguen como estaban.',
+  ]},
+  {id:'canopo-play-2026-12', kind:'mission', title:'Novedades: rasgos nuevos y capítulos de Canopo', lines:[
+    'Cinco rasgos nuevos en las misiones del tablón. Contra reloj: el primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos, hasta ×0,5. Ruta diaria: los hábitos diarios cuentan ×2 y todo lo demás, la mitad. Veta rica: +1 material cada 15 puntos de avance.',
+    'Y dos adversos, que Moral alta puede anular: Escudos restringidos (tras bloquear, el escudo deja pasar 6 impactos en vez de 3) e Impactos duros (cada impacto hace un 50 % más de daño).',
+    'Los capítulos de Canopo traen ahora su regla y sus señales, como los del Umbral. El final trae dos reglas a la vez: Escudos restringidos y Arena en los motores.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

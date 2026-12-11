@@ -10,6 +10,7 @@ import { logShip } from './log.js';
 import { crewActive } from './rewards.js';
 import { repairWorst, wear } from './ship.js';
 import { checkStrikes } from './strikes.js';
+import { checkVein } from './missions.js';
 import { ROUTE_EVENT_BY_ID, ROUTE_EVENTS } from '../route-events.js';
 import { state } from '../store.js';
 import { fmtEf, pick } from '../util.js';
@@ -73,6 +74,7 @@ function legDone(c,l,i){
 // un evento sin contestar, el evento se pierde. Al llegar a un punto de ruta, a veces llega
 // uno nuevo (si un avance cruza varios, solo se sortea en el último).
 export function checkLegs(c){
+  if(c) checkVein(c);   // Veta rica: también con lo que suman atajos, maniobras y habilidades
   const r=c?.route; if(!r){ checkStrikes(c); return; }
   let crossed=false;
   while(r.at<r.legs.length-1&&c.progress>=legEnd(r,r.at)){
