@@ -6,13 +6,14 @@
  * 'spaceship-commander:hulls' = '1'. */
 import { HULL_REMOUNT_MC, HULLS, HULLS_ON, REFIT_H, TRAVEL_ON } from '../config.js';
 import { crewUnlocked } from '../core/crew.js';
-import { hullLock, hullQuote, ownsHull, refitBlock, specTxt, woreHull } from '../core/hulls.js';
+import { hullLock, hullQuote, ownsHull, refitBlock, shownHulls, specTxt, woreHull } from '../core/hulls.js';
 import { backHours, hullPrep, isRefit, spanTxt } from '../core/refit.js';
 import { yardMult } from '../core/shipyard.js';
 import { state } from '../store.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
 import { ally } from '../sync/alliance.js';
 import { escapeHtml } from '../util.js';
+import { HULL_THUMB } from './hull-art.js';
 import { cancelHullChange, mountHull } from './actions.js';
 import { atTxt, leftTone, missionEndTxt, missionLeftTxt } from './ship-view.js';
 
@@ -24,49 +25,12 @@ export const dockOn=()=>hullsOn()&&state.ship.system===HOME;
 export const allianceVoting=()=>TRAVEL_ON&&!!ally.data?.alliance?.trip;
 
 const dur=(h)=>h%24?`${h} h`:h===24?'1 día':`${h/24} días`;
-const ORDER=Object.keys(HULLS);
 
 /* ---------- miniaturas ---------- */
-// Siluetas sencillas de los bocetos del lienzo «Diseños de nave». Bloqueado: en sombra.
-const SIL={
-  faro:`<g transform="translate(150 150) scale(1.22) translate(-150 -144)">
-    <path d="M104 206 L90 214 L90 246 L104 252 Z M196 206 L210 214 L210 246 L196 252 Z" fill="F" stroke="L" stroke-width="4"/>
-    <path d="M116 110 L83 122 L83 144 L116 138 Z M184 110 L217 122 L217 144 L184 138 Z M117 166 L84 178 L84 200 L117 194 Z M183 166 L216 178 L216 200 L183 194 Z" fill="F" stroke="L" stroke-width="4"/>
-    <path d="M150 34 L176 92 L184 162 L198 232 L172 254 L128 254 L102 232 L116 162 L124 92 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M124 92 L176 92 M116 162 L184 162 M110 214 L190 214" stroke="L" stroke-width="3"/>
-    <path d="M138 62 L162 62 L168 88 L132 88 Z" fill="G" fill-opacity=".35"/></g>`,
-  halcon:`<path d="M90 252 L90 214 L104 206 L104 262 Z M210 252 L210 214 L196 206 L196 262 Z" fill="F" stroke="L" stroke-width="4"/>
-    <path d="M150 8 L172 70 L186 140 L284 236 L284 256 L210 252 L186 278 L114 278 L90 252 L16 256 L16 236 L114 140 L128 70 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M150 26 L168 78 L180 146 L268 236 M150 26 L132 78 L120 146 L32 236 M128 70 L172 70 M116 140 L184 140" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M138 62 L162 62 L168 88 L132 88 Z" fill="G" fill-opacity=".35"/>`,
-  sombra:`<path d="M150 10 L190 112 L284 214 L226 228 L200 276 L150 254 L100 276 L74 228 L16 214 L110 112 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M150 10 L226 228 M150 10 L74 228 M110 112 L190 112 M74 228 L226 228" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M150 56 L164 88 L136 88 Z" fill="G" fill-opacity=".35"/>`,
-  halo:`<circle cx="150" cy="138" r="70" fill="none" stroke="F" stroke-width="18"/>
-    <circle cx="150" cy="138" r="80" fill="none" stroke="S" stroke-width="5"/>
-    <circle cx="150" cy="138" r="60" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M150 24 L166 64 L168 212 L132 212 L134 64 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M124 204 L176 204 L202 226 L202 262 L180 274 L120 274 L98 262 L98 226 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M141 50 L159 50 L163 86 L137 86 Z" fill="G" fill-opacity=".35"/>`,
-  bastion:`<g transform="translate(15 6) scale(.9)">
-    <path d="M122 30 L110 4 L116 2 L134 24 Z M178 30 L190 4 L184 2 L166 24 Z" fill="F" stroke="S" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M150 14 L196 40 L216 100 L216 214 L194 266 L150 282 L106 266 L84 214 L84 100 L104 40 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M88 88 L212 88 M84 150 L216 150 M84 210 L216 210" fill="none" stroke="L" stroke-width="3"/>
-    <circle cx="150" cy="66" r="14" fill="G" fill-opacity=".35"/></g>`,
-  tridente:`<rect x="70" y="148" width="160" height="24" rx="4" fill="F" stroke="S" stroke-width="4"/>
-    <path d="M88 40 L98 56 L104 160 L100 232 L74 238 L70 160 Z M212 40 L202 56 L196 160 L200 232 L226 238 L230 160 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M150 16 L176 64 L186 250 L114 250 L124 64 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M124 96 L176 96 M117 214 L183 214" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M136 56 L164 56 L170 88 L130 88 Z" fill="G" fill-opacity=".35"/>`,
-  arca:`<g fill="F" stroke="S" stroke-width="4"><rect x="72" y="100" width="22" height="58" rx="11"/><rect x="206" y="100" width="22" height="58" rx="11"/><rect x="46" y="176" width="22" height="66" rx="11"/><rect x="232" y="176" width="22" height="66" rx="11"/></g>
-    <path d="M134 44 L166 44 L172 90 L198 100 L198 160 L224 176 L224 252 L76 252 L76 176 L102 160 L102 100 L128 90 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M128 90 L172 90 M102 160 L198 160 M76 236 L224 236" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M138 50 L162 50 L166 84 L134 84 Z" fill="G" fill-opacity=".35"/>`,
-};
 const COLORS={on:{F:'#16243b',S:'#4fd0e8',L:'#2a4c68',G:'#9fe7f5'},off:{F:'#0d1424',S:'#334155',L:'#1e293b',G:'#1e293b'}};
 export function hullThumb(id,size=64,locked=false){
   const c=COLORS[locked?'off':'on'];
-  const art=SIL[id].replace(/"([FSLG])"/g,(_,k)=>`"${c[k]}"`);
+  const art=HULL_THUMB[id].replace(/"([FSLG])"/g,(_,k)=>`"${c[k]}"`);
   return `<span class="inline-grid place-items-center shrink-0 rounded-[10px] bg-[#0a0f1a] overflow-hidden" style="width:${size}px;height:${size}px"><svg viewBox="0 0 300 300" width="${size}" height="${size}" aria-hidden="true">${art}</svg></span>`;
 }
 const ARROW=(color)=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
@@ -126,15 +90,15 @@ function getRow(id){
 }
 export function renderDock(){
   const el=document.getElementById('dockPane'); if(!el) return;
-  const owned=ORDER.filter(ownsHull), rest=ORDER.filter(id=>!ownsHull(id));
+  const ids=shownHulls(), owned=ids.filter(ownsHull), rest=ids.filter(id=>!ownsHull(id));
   const byRank=rest.filter(id=>HULLS[id].unlock.rank), byStory=rest.filter(id=>HULLS[id].unlock.story);
   const group=(t,ids)=>ids.length?`<div class="mono text-xs text-slate-400 mt-3 mb-2">${t}</div><ul class="grid lg:grid-cols-2 gap-2">${ids.map(getRow).join('')}</ul>`:'';
   el.innerHTML=`
     <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda un día, o medio si vuelves a un casco que ya has llevado.</p>
     ${allianceVoting()?'<p class="text-sm text-amber-200 border border-amber-700/70 bg-amber-950/30 rounded-lg p-3 mb-3">Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.</p>':''}
     <div class="rounded-xl border border-slate-700 bg-slate-900 p-3 mb-4">
-      <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ORDER.length}</span></div>
-      <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-2" role="progressbar" aria-label="Colección de cascos" aria-valuenow="${owned.length}" aria-valuemin="0" aria-valuemax="${ORDER.length}"><div class="h-full rounded-full bg-cyan-400" style="width:${Math.round(owned.length/ORDER.length*100)}%"></div></div>
+      <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ids.length}</span></div>
+      <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-2" role="progressbar" aria-label="Colección de cascos" aria-valuenow="${owned.length}" aria-valuemin="0" aria-valuemax="${ids.length}"><div class="h-full rounded-full bg-cyan-400" style="width:${Math.round(owned.length/ids.length*100)}%"></div></div>
       <div class="mono text-xs text-slate-400 mt-2">Saldo <span class="text-amber-300">¢ ${state.wallet.mc}</span></div>
     </div>
     <div class="sys-label mb-2">Tu flota</div>

@@ -1,7 +1,7 @@
 /* Cascos de la nave (docs/plan-naves.md, fase 1): cuáles hay desbloqueados,
  * qué cuesta y cuánto tarda montar cada uno y si se puede empezar el cambio.
  * No guarda ni cambia nada: el cambio en sí (el muelle orbital) va aparte. */
-import { hasDeadline, HULL_REMOUNT_MC, HULL_SPEC, HULL_START, HULLS, RANKS, REFIT_H, SIZES } from '../config.js';
+import { DIFFS, hasDeadline, HULL_REMOUNT_MC, HULL_SPEC, HULL_START, HULLS, RANKS, REFIT_H, SIZES } from '../config.js';
 import { rankIdx } from './rewards.js';
 import { canAfford, yardMult } from './shipyard.js';
 import { state } from '../store.js';
@@ -27,6 +27,9 @@ export function hullLock(id){
   return storyDone(u.story)?null:{kind:'story',system:u.story};
 }
 export const hullUnlocked=(id)=>Object.hasOwn(HULLS,id)&&!hullLock(id);
+
+// Los cascos que salen en el Muelle: los secretos (el Yunque) solo al desbloquearlos.
+export const shownHulls=()=>Object.keys(HULLS).filter(id=>!HULLS[id].secret||!hullLock(id));
 
 // Lo que cuesta montar `id` ahora: {mc, hours, first}. null si es el que llevas.
 // - Sin pagar: su precio, y es su primer montaje.
@@ -63,17 +66,22 @@ export const REFIT_WHY={
 
 /* ---------- especialidad (fase 6) ---------- */
 // La misión `o` (oferta o contrato) es de la especialidad del casco `id`: una misión
-// sin plazo de su tamaño o de uno de sus temas. Las de antes con plazo y los capítulos de historia no cuentan.
+// sin plazo de su tamaño, de uno de sus temas o de su dificultad. Las de antes con plazo y los capítulos de historia no cuentan.
 export function specFits(o,id=state.ship.hull){
   const sp=HULLS[id]?.spec;
   if(!sp||!o||hasDeadline(o)||o.story||!SIZES[o.size]) return false;
-  return sp.size?o.size===sp.size:sp.topics.includes(o.topic);
+  if(sp.diff) return o.diff===sp.diff;
+  return sp.size?o.size===sp.size:(sp.topics||[]).includes(o.topic);
 }
 // Lo que multiplica los ¢ al cobrar la misión `o` con el casco que llevas.
 export const specMult=(o)=>specFits(o)?1+HULL_SPEC:1;
 export const SPEC_PCT=Math.round(HULL_SPEC*100);
-// «Misiones cortas · +8 % ¢», «Exploración y Minería · +8 % ¢» o, el Faro, «Todoterreno».
+// «Misiones cortas · +8 % ¢», «Exploración y Minería · +8 % ¢», «Misiones difíciles · +8 % ¢» o, el Faro, «Todoterreno».
 export function specTxt(id){
   const sp=HULLS[id]?.spec; if(!sp) return 'Todoterreno';
+  if(sp.diff){
+    const d = { easy:'fáciles', normal:'normales', hard:'difíciles' }[sp.diff] || (DIFFS[sp.diff].name.toLowerCase()+'s');
+    return `Misiones ${d} · +${SPEC_PCT} % ¢`;
+  }
   return `${sp.size?`Misiones ${SIZES[sp.size].name.toLowerCase()}s`:sp.topics.join(' y ')} · +${SPEC_PCT} % ¢`;
 }

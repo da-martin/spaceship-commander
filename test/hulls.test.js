@@ -5,7 +5,7 @@ import { HULLS, HULL_START, RANKS, SIZES } from '../public/js/config.js';
 import { MISSIONS } from '../public/js/missions.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { normShip } from '../public/js/store.js';
-import { hullLock, hullOf, hullQuote, hullUnlocked, refitBlock, REFIT_WHY, specFits, specMult, specTxt } from '../public/js/core/hulls.js';
+import { hullLock, hullOf, hullQuote, hullUnlocked, refitBlock, REFIT_WHY, shownHulls, specFits, specMult, specTxt } from '../public/js/core/hulls.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
@@ -15,9 +15,9 @@ afterEach(restore);
 const fragata = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
 const finish = (s, sys) => { s.ship.story[sys] = SYSTEMS[sys].story.length; };
 
-test('el catálogo apunta a rangos, sistemas, tamaños y temas que existen', () => {
+test('el catálogo apunta a rangos, sistemas, tamaños, temas y dificultades que existen', () => {
   const topics = new Set(MISSIONS.map((m) => m.topic));
-  assert.deepEqual(Object.keys(HULLS), ['faro', 'halcon', 'sombra', 'halo', 'bastion', 'tridente', 'arca']);
+  assert.deepEqual(Object.keys(HULLS), ['faro', 'halcon', 'sombra', 'halo', 'bastion', 'tridente', 'arca', 'mantis', 'dardo', 'mula', 'yunque']);
   assert.equal(HULLS[HULL_START].unlock, undefined);
   for (const [id, h] of Object.entries(HULLS)) {
     if (id === HULL_START) continue;
@@ -25,11 +25,12 @@ test('el catálogo apunta a rangos, sistemas, tamaños y temas que existen', () 
     else assert.ok(SYSTEMS[h.unlock.story]?.story.length > 0, id);
     assert.ok(h.mc > 0, id);
     if (h.spec.size) assert.ok(SIZES[h.spec.size], id);
+    else if (h.spec.diff) assert.ok(['easy', 'normal', 'hard'].includes(h.spec.diff), id);
     else for (const t of h.spec.topics) assert.ok(topics.has(t), `${id}: ${t}`);
   }
-  // los cuatro de temas se reparten los ocho temas, sin repetir
+  // los de temas cubren los ocho temas (el par cruzado de la Mantis repite dos)
   const used = Object.values(HULLS).flatMap((h) => h.spec?.topics || []);
-  assert.equal(used.length, 8);
+  assert.equal(used.length, 10);
   assert.deepEqual(new Set(used), topics);
 });
 
@@ -50,6 +51,21 @@ test('la partida guarda los cascos pagados y llevados, y limpia lo que no vale',
   assert.equal(normShip({ hull: 'nave' }).hull, 'faro');
   assert.equal(normShip({ hull: 'toString' }).hull, 'faro');
   assert.deepEqual(normShip({ hulls: { faro: { worn: false } } }).hulls, { faro: { worn: true } });
+});
+
+test('Mantis se desbloquea al llegar a Capitán de fragata; Dardo y Mula por rango; Yunque al acabar Aquerón', () => {
+  const s = fresh();
+  s.cmd.xp = fragata;
+  assert.equal(hullUnlocked('mantis'), true);
+  assert.equal(hullLock('dardo').rank, 'Capitán de navío');
+  assert.equal(hullLock('mula').rank, 'Comodoro');
+  assert.deepEqual(hullLock('yunque'), { kind: 'story', system: 'aqueron' });
+  // el Yunque es secreto: no sale en el Muelle hasta desbloquearlo
+  assert.ok(!shownHulls().includes('yunque'));
+  assert.ok(shownHulls().includes('arca'));
+  s.ship.story.aqueron = SYSTEMS.aqueron.finale;
+  assert.equal(hullUnlocked('yunque'), true);
+  assert.ok(shownHulls().includes('yunque'));
 });
 
 test('Halcón y Sombra se desbloquean al llegar a Capitán de fragata', () => {
@@ -154,6 +170,39 @@ test('cada casco tiene su especialidad: un tamaño o dos temas, y el Faro ningun
   assert.equal(specTxt('halcon'), 'Misiones cortas · +8 % ¢');
   assert.equal(specTxt('arca'), 'Misiones largas · +8 % ¢');
   assert.equal(specTxt('halo'), 'Exploración y Minería · +8 % ¢');
+});
+
+test('nuevos cascos: Dardo (medias), Mantis (patrulla/escolta), Mula (fáciles), Yunque (difíciles)', () => {
+  fresh();
+  const fits = (id, o) => specFits(mission(o), id);
+  // Dardo: tamaño medio
+  assert.equal(fits('dardo', { size: 'mid' }), true);
+  assert.equal(fits('dardo', { size: 'short' }), false);
+  assert.equal(fits('dardo', { size: 'long' }), false);
+  assert.equal(specTxt('dardo'), 'Misiones medias · +8 % ¢');
+
+  // Mantis: par cruzado patrulla + escolta
+  assert.equal(fits('mantis', { topic: 'Patrulla' }), true);
+  assert.equal(fits('mantis', { topic: 'Escolta' }), true);
+  assert.equal(fits('mantis', { topic: 'Reconocimiento' }), false);
+  assert.equal(fits('mantis', { topic: 'Rescate' }), false);
+  assert.equal(specTxt('mantis'), 'Patrulla y Escolta · +8 % ¢');
+
+  // Mula: dificultad fácil
+  assert.equal(fits('mula', { diff: 'easy' }), true);
+  assert.equal(fits('mula', { diff: 'normal' }), false);
+  assert.equal(fits('mula', { diff: 'hard' }), false);
+  assert.equal(specTxt('mula'), 'Misiones fáciles · +8 % ¢');
+
+  // Yunque: dificultad difícil
+  assert.equal(fits('yunque', { diff: 'hard' }), true);
+  assert.equal(fits('yunque', { diff: 'normal' }), false);
+  assert.equal(fits('yunque', { diff: 'easy' }), false);
+  assert.equal(specTxt('yunque'), 'Misiones difíciles · +8 % ¢');
+
+  // las de plazo/historia no cuentan tampoco para dificultad
+  assert.equal(fits('yunque', { diff: 'hard', kind: 'run', size: undefined, days: 3 }), false);
+  assert.equal(fits('mula', { diff: 'easy', story: true }), false);
 });
 
 test('al cobrar una misión de la especialidad, +8 % de ¢ y una línea en el informe', () => {
