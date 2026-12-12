@@ -23,6 +23,7 @@ import { renderCrew, renderRank } from './crew-view.js';
 import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
 import { HULL_ART } from './hull-art.js';
 import { shipBackdrop } from './scene-art.js';
+import { condBar, shipSystems, WRENCH } from './systems-list.js';
 import { sceneOf, shipCard } from '../core/card.js';
 import { refitArt } from './dock-art.js';
 import { renderReactor } from './reactor-view.js';
@@ -30,8 +31,7 @@ import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, todayStr } from '../util.js';
 
 /* ---------- render: nave ---------- */
-export const condColor=(c)=>c>=70?'#10b981':c>=35?'#f59e0b':'#ef4444';
-export const condBar=(c)=>c>=70?'bg-emerald-400':c>=35?'bg-amber-400':'bg-red-400';
+export { condBar, condColor, SYS_ORDER } from './systems-list.js';
 export const btnCls=(ok)=>'px-2 py-2 rounded-lg text-sm font-semibold '+(ok?'bg-cyan-800 hover:bg-cyan-700':'bg-slate-800 text-slate-400 cursor-not-allowed');
 /* ---------- nave: ilustración y panel de sistemas ---------- */
 
@@ -91,29 +91,14 @@ export function shipArtFor(card,sfx){
   return ids.reduce((s,id)=>s.split(`id="${id}"`).join(`id="${id}-${sfx}"`).split(`url(#${id})`).join(`url(#${id}-${sfx})`),svg);
 }
 
-export const SYS_ORDER=['bridge','engines','cargo','comms','quarters','spirit','social','craft','health'];
-export function shipSystems(){
-  const m=state.ship.modules;
-  // Siempre en el orden de la nave: el desgaste se lee en la barra de cada fila.
-  // Cada fila abre la ficha del módulo; la llave inglesa marca los que piden reparación.
-  return SYS_ORDER.map(k=>{
-    const x=m[k], up=x.lv>0, col=condColor(x.cond), hurt=up&&x.cond<100;
-    const pips=[0,1,2,3,4].map(i=>`<i class="block w-2.5 h-1.5 rounded-sm ${i<x.lv?'bg-cyan-300':'bg-slate-700'}"></i>`).join('');
-    const label=(up?`${MODS[k].name}, nivel ${x.lv} de 5, estado ${x.cond} por ciento${hurt?', necesita reparación':''}`:`${MODS[k].name}, sin mejoras`)+'. Abrir ficha';
-    return `<button type="button" data-slot="${k}" aria-label="${label}" class="flex items-center gap-2.5 pl-2.5 pr-1.5 py-1.5 min-h-[44px] rounded-lg border border-[#1f2a3d] bg-[#0f1729] hover:border-cyan-700 text-left">
-      <span class="flex-1 min-w-0 text-sm truncate ${up?'text-slate-100':'text-slate-400'}">${MODS[k].name}</span>
-      <span class="flex gap-0.5 shrink-0" aria-hidden="true">${pips}</span>
-      ${up?`<span class="flex items-center gap-1.5 w-[86px] shrink-0" aria-hidden="true">
-        <span class="flex-1 h-1.5 rounded-full bg-slate-700 overflow-hidden"><i class="block h-full rounded-full" style="width:${x.cond}%;background:${col}"></i></span>
-        <span class="mono text-[11px] text-slate-400 w-5 text-right">${x.cond}</span>
-      </span>`:`<span class="mono text-[11px] text-slate-400 w-[86px] shrink-0 text-right" aria-hidden="true">sin mejoras</span>`}
-      <span class="w-7 h-7 shrink-0 grid place-items-center rounded-md ${hurt?condTone(x.cond):'text-slate-500'}" aria-hidden="true">${hurt?WRENCH:'<span class="mono text-sm">›</span>'}</span>
-    </button>`;
-  }).join('');
+// La lista de sistemas empieza plegada en cada carga; abierta, sigue abierta al repintar.
+let sysOpen=false;
+function paintSystems(){
+  const sc=document.getElementById('shipSystems'); sc.innerHTML=shipSystems(state.ship.modules,sysOpen);
+  document.getElementById('shipLegend').classList.toggle('hidden',!sysOpen);
+  sc.querySelector('[data-sys-toggle]').onclick=()=>{ sysOpen=!sysOpen; paintSystems(); sc.querySelector('[data-sys-toggle]').focus(); };
+  sc.querySelectorAll('[data-slot]').forEach(g=>g.onclick=()=>openModSheet(g.dataset.slot));
 }
-// Llave inglesa: marca en el esquema los módulos dañados y va en el botón de reparar.
-const WRENCH='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>';
-const condTone=(c)=>'border '+(c>=70?'border-emerald-700 bg-emerald-950/40 text-emerald-300':c>=35?'border-amber-600 bg-amber-950/40 text-amber-300':'border-red-700 bg-red-950/40 text-red-300');
 
 /* ---------- ficha del módulo (#modSheet) ---------- */
 // La abre cualquier fila del esquema. Aquí se repara (en casa o en misión: reparar
@@ -550,8 +535,7 @@ export function renderShip(){
       e.target.style.setProperty('--planet-x',(h>w&&w>0?(150-150*w/h).toFixed(1):0)+'px'); });
     shipArtRO.observe(document.getElementById('shipArt'));
   }
-  const sc=document.getElementById('shipSystems'); sc.innerHTML=shipSystems();
-  sc.querySelectorAll('[data-slot]').forEach(g=>g.onclick=()=>openModSheet(g.dataset.slot));
+  paintSystems();
   paintModSheet();   // la ficha abierta sigue al día: tras reparar, al zarpar o al volver
 
   // el sistema o la misión en curso

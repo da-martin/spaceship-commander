@@ -569,11 +569,11 @@
            estira hasta la altura de la lista y el dibujo la llena (slice). -->
       <div id="shipArt" class="w-full sm:w-[290px] shrink-0 rounded-xl border border-[#1f2a3d] bg-gradient-to-b from-[#101a2d] to-[#0b1322] overflow-hidden"></div>
       <div class="w-full min-w-0 flex-1">
-        <div class="mono text-[11px] tracking-[.18em] text-slate-400 mb-2">SISTEMAS</div>
-        <div id="shipSystems" class="flex flex-col gap-1.5"></div>
+        <!-- Plegada: una fila con el estado medio; al tocarla, un módulo por fila (ui/systems-list.js) -->
+        <div id="shipSystems"></div>
       </div>
     </div>
-    <div class="mono text-[11px] text-slate-400 mt-3 flex flex-wrap gap-x-3 gap-y-1">
+    <div id="shipLegend" class="hidden mono text-[11px] text-slate-400 mt-3 flex flex-wrap gap-x-3 gap-y-1">
       <span><span class="inline-block w-2.5 h-1.5 rounded-sm bg-cyan-300 align-middle"></span> nivel</span>
       <span>la barra y su número son el estado: se leen sin depender del color</span>
     </div>
