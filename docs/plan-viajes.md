@@ -99,7 +99,7 @@ Al votar que sí con una misión en curso, la tarjeta avisa de que se cancelará
 - Mercado, astillero, tablón de misiones y tablón de tripulación funcionan con la ficha del sistema.
 - Los textos que hoy dicen «de vuelta en el Sistema Madre» pasan a nombrar el sistema actual.
 - **Historia del sistema**: los capítulos de `story[]` se hacen de uno en uno y en orden, en grupo con la alianza (ver «Capítulos de historia en grupo»). Son misiones sin plazo (ver abajo) con relato propio.
-  - Mientras dura un capítulo, el dibujo de la nave la muestra en órbita, con el planeta grande de cerca (ver «La nave en pantalla»).
+  - Mientras dura un capítulo, el dibujo de la nave la muestra en órbita, con el planeta grande de cerca y su superficie pasando por debajo (ver «La nave en pantalla»).
 - Cuando se acaba la historia se puede seguir en el sistema todo el tiempo que se quiera, con sus misiones normales.
 
 ## Capítulos de historia en grupo
@@ -289,11 +289,11 @@ Se probó primero una variante «en órbita», sin salir del sistema y con merca
 | Estado | Fondo | Motores |
 |---|---|---|
 | En el sistema | El planeta del sistema asoma por la esquina, todo quieto | Apagados: la nave espera |
-| Capítulo de la historia de un sistema | El planeta del sistema, de cerca, ocupa todo el lateral izquierdo: la nave está en órbita | Encendidos |
+| Capítulo de la historia de un sistema | El planeta del sistema, de cerca, ocupa todo el lateral izquierdo: la nave está en órbita. Su superficie pasa despacio por debajo y las estrellas, más lejos, aún más despacio, para que se note que la nave avanza | Encendidos |
 | Otra misión (con plazo o sin él) | Sin planeta; las estrellas caen como trazos cortos | Encendidos |
 | Salto | Túnel de luz violeta delante del morro del que brotan las estrellas | A tope, estela larga |
 
-Cada sistema tiene su planeta (`PLANETS` en `ui/ship-view.js`), el mismo en la esquina y en órbita: el Umbral, azul celeste de mar y hielo; Canopo, desierto color arena; Zeta Reticuli, gris verdoso industrial con tormentas; Betelgeuse, gigante gaseoso en rojos con alguna banda naranja.
+Cada sistema tiene su planeta (`PLANETS` en `ui/scene-art.js`), el mismo en la esquina y en órbita: el Umbral, azul celeste de mar y hielo; Canopo, desierto color arena; Zeta Reticuli, gris verdoso industrial con tormentas; Betelgeuse, gigante gaseoso en rojos con alguna banda naranja.
 
 ## Servidor
 

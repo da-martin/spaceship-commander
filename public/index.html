@@ -229,6 +229,10 @@
   .warp{animation:warp 7s linear infinite}
   .warp.far{animation-duration:16s}
   @keyframes warp{from{transform:translateY(0)}to{transform:translateY(300px)}}
+  /* nave en órbita, en un capítulo (ui/scene-art.js, orbitBackdrop): la superficie del
+     planeta pasa por debajo y las estrellas, más lejos, aún más despacio */
+  .orb-ground{animation:warp 40s linear infinite}
+  .orb-stars{animation:warp 90s linear infinite}
   /* salto entre sistemas (ui/ship-view.js, JUMP_BACKDROP): cada estela sale del núcleo
      hacia fuera y se estira, acelerando; la duración y el desfase van en cada una */
   .tun{transform-box:fill-box;transform-origin:0 50%;animation:tun 1.4s cubic-bezier(.55,0,1,.45) infinite;opacity:0}
@@ -258,7 +262,7 @@
   @keyframes dk-glow{from{transform:scale(.7)}to{transform:scale(1.25)}}
   .dk-spark{animation:dk-spark .4s ease-out infinite}
   @keyframes dk-spark{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
-  @media (prefers-reduced-motion:reduce){.warp,.tun,.jcore,.dk-bob,.dk-slide,.dk-flow,.dk-drones,.dk-blink,.dk-weld,.dk-beam,.dk-glow,.dk-spark{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
+  @media (prefers-reduced-motion:reduce){.warp,.orb-ground,.orb-stars,.tun,.jcore,.dk-bob,.dk-slide,.dk-flow,.dk-drones,.dk-blink,.dk-weld,.dk-beam,.dk-glow,.dk-spark{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
   /* Próximas 13 semanas. En lg+ es un panel a la derecha que entra
      deslizándose desde el borde, y solo #views le deja sitio con padding: las
      vistas se recentran sin tocar su max-w y la cabecera no se mueve.
