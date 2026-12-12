@@ -341,7 +341,7 @@ export const HULLS = {
   mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
   dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
   mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
-  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, spec:{diff:'hard'}, reactor:'Lastre Negro', secret:true},
+  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
 };
 export const HULL_SPEC = 0.08;
 // Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
