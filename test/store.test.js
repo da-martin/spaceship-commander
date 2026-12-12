@@ -183,3 +183,20 @@ test('ya no hay urgentes: se quitan del tablón, la que está en curso pierde la
   assert.equal(mid.window, 4);
   assert.deepEqual(normState({ cmd: { xp: 0, stats: { missions: 3, urgentFails: 2 } } }).cmd.stats, { missions: 3, rounds: 0, hires: 0, tasksPast: 0, allyRepaired: 0 });
 });
+
+// Spaceship: el esquema de la nave va primero; «Situación táctica arriba» lo invierte.
+test('Situación táctica arriba: apagado por defecto, también en las partidas de antes', async () => {
+  const { normSettings } = await import('../public/js/store.js');
+  assert.equal(normSettings(null).tacticalFirst, false);
+  assert.equal(normSettings({}).tacticalFirst, false);
+  assert.equal(normSettings({ tacticalFirst: true }).tacticalFirst, true);
+  assert.equal(normSettings({ tacticalFirst: 'sí' }).tacticalFirst, false);
+});
+test('Spaceship: en el HTML el esquema de la nave va antes que la situación táctica', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const ship = html.indexOf('id="shipPanel"'), tac = html.indexOf('id="homePanel"');
+  assert.ok(ship > 0 && tac > 0);
+  assert.ok(ship < tac);
+  assert.ok(html.includes('id="setTacticalFirst"'));
+});

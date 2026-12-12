@@ -594,6 +594,10 @@ export const UPDATES = [
     'Cuando tu alianza ha ido y vuelto a un sistema, la ruta queda conocida y desde entonces el salto es mucho más corto. Si fundas una alianza, te llevas las rutas que conocías.',
     `En el Mercado puedes comprar hasta ${MARKET_BUY_DAY} unidades de cada material por sistema y día. Vender no tiene tope.`,
   ]},
+  {id:'ship-order-2026-12', kind:'settings', title:'Cambio en Spaceship: el esquema de la nave, primero', lines:[
+    'En Spaceship, el esquema de la nave va ahora el primero y la situación táctica debajo.',
+    'Si prefieres el orden de antes, enciende «Situación táctica arriba» en Ajustes › Spaceship.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

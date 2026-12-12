@@ -515,8 +515,33 @@
   <!-- Reactor (ui/reactor-view.js): lo marcado que espera a liberarse. Solo con el ajuste encendido. -->
   <section id="reactorPanel" class="hidden panel corner p-4 sm:p-5" aria-labelledby="reactorName"></section>
 
-  <!-- 1) Situación táctica: Sistema Madre (misiones, tripulantes, mercado, astillero) o misión en curso.
-       Va primero: es lo que cambia cada día y lo que se viene a mirar. -->
+  <!-- 1) Esquema de la nave + estado (en el Sistema Madre / en misión) -->
+  <section id="shipPanel" class="panel corner p-4 sm:p-5">
+    <div class="sys-label">Esquema de la nave</div>
+    <div class="flex flex-wrap items-center gap-2 mt-1 mb-3">
+      <h2 id="shipTitle" class="text-lg font-bold min-w-0 max-w-full truncate">Tu nave</h2>
+      <button type="button" id="shipRename" aria-label="Cambiar el nombre de la nave" title="Cambiar el nombre de la nave" class="shrink-0 w-7 h-7 inline-flex items-center justify-center rounded-md border border-slate-700 text-slate-400 hover:border-cyan-600 hover:text-cyan-300"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+      <span id="shipLevel" class="mono text-[11px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300"></span>
+      <button type="button" id="shipStatus" class="ml-auto mono text-[11px] px-2 py-1 rounded-md border"></button>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-stretch">
+      <!-- La ilustración no lleva ni una etiqueta encima: es una pieza suelta
+           que se puede sustituir por una imagen sin tocar el panel. En sm+ se
+           estira hasta la altura de la lista y el dibujo la llena (slice). -->
+      <div id="shipArt" class="w-full sm:w-[290px] shrink-0 rounded-xl border border-[#1f2a3d] bg-gradient-to-b from-[#101a2d] to-[#0b1322] overflow-hidden"></div>
+      <div class="w-full min-w-0 flex-1">
+        <!-- Plegada: una fila con el estado medio; al tocarla, un módulo por fila (ui/systems-list.js) -->
+        <div id="shipSystems"></div>
+      </div>
+    </div>
+    <div id="shipLegend" class="hidden mono text-[11px] text-slate-400 mt-3 flex flex-wrap gap-x-3 gap-y-1">
+      <span><span class="inline-block w-2.5 h-1.5 rounded-sm bg-cyan-300 align-middle"></span> nivel</span>
+      <span>la barra y su número son el estado: se leen sin depender del color</span>
+    </div>
+  </section>
+
+  <!-- 2) Situación táctica: Sistema Madre (misiones, tripulantes, mercado, astillero) o misión en curso.
+       Con el ajuste «Situación táctica arriba» pasa delante del esquema (ui/ship-view.js). -->
   <section id="homePanel" class="panel corner p-4 sm:p-5">
     <div id="homeDock">
       <div class="sys-label">Situación táctica</div>
@@ -552,31 +577,6 @@
       </div>
     </div>
     <div id="homeMission" class="hidden"></div>
-  </section>
-
-  <!-- 2) Esquema de la nave + estado (en el Sistema Madre / en misión) -->
-  <section class="panel corner p-4 sm:p-5">
-    <div class="sys-label">Esquema de la nave</div>
-    <div class="flex flex-wrap items-center gap-2 mt-1 mb-3">
-      <h2 id="shipTitle" class="text-lg font-bold min-w-0 max-w-full truncate">Tu nave</h2>
-      <button type="button" id="shipRename" aria-label="Cambiar el nombre de la nave" title="Cambiar el nombre de la nave" class="shrink-0 w-7 h-7 inline-flex items-center justify-center rounded-md border border-slate-700 text-slate-400 hover:border-cyan-600 hover:text-cyan-300"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
-      <span id="shipLevel" class="mono text-[11px] px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300"></span>
-      <button type="button" id="shipStatus" class="ml-auto mono text-[11px] px-2 py-1 rounded-md border"></button>
-    </div>
-    <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-stretch">
-      <!-- La ilustración no lleva ni una etiqueta encima: es una pieza suelta
-           que se puede sustituir por una imagen sin tocar el panel. En sm+ se
-           estira hasta la altura de la lista y el dibujo la llena (slice). -->
-      <div id="shipArt" class="w-full sm:w-[290px] shrink-0 rounded-xl border border-[#1f2a3d] bg-gradient-to-b from-[#101a2d] to-[#0b1322] overflow-hidden"></div>
-      <div class="w-full min-w-0 flex-1">
-        <!-- Plegada: una fila con el estado medio; al tocarla, un módulo por fila (ui/systems-list.js) -->
-        <div id="shipSystems"></div>
-      </div>
-    </div>
-    <div id="shipLegend" class="hidden mono text-[11px] text-slate-400 mt-3 flex flex-wrap gap-x-3 gap-y-1">
-      <span><span class="inline-block w-2.5 h-1.5 rounded-sm bg-cyan-300 align-middle"></span> nivel</span>
-      <span>la barra y su número son el estado: se leen sin depender del color</span>
-    </div>
   </section>
 
   <!-- 3) Tripulación a bordo -->
@@ -1020,6 +1020,15 @@
         <div class="mono text-[11px] text-slate-400 mt-0.5">Al abrir la app, o al volver a ella tras un rato fuera, se muestra la vista Commander. Apagado, se abre la última vista que usaste</div>
       </div>
       <button id="setStartCmd" type="button" role="switch" aria-checked="false" aria-labelledby="lblStartCmd" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
+    </div>
+
+    <div class="sys-label mt-6 mb-2">Spaceship</div>
+    <div class="flex items-center gap-3">
+      <div class="flex-1 min-w-0">
+        <div id="lblTacticalFirst" class="text-sm font-medium">Situación táctica arriba</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">La situación táctica (el sistema en el que estás, la misión o el salto) va antes que el esquema de la nave. Apagado, el esquema va primero</div>
+      </div>
+      <button id="setTacticalFirst" type="button" role="switch" aria-checked="false" aria-labelledby="lblTacticalFirst" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
     </div>
 
     <div class="sys-label mt-6 mb-2">Hábitos</div>
