@@ -328,7 +328,8 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
 export const HULLS_ON = true;
 export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
-// `spec`: la especialidad, un tamaño de misión (SIZES) o dos temas; da HULL_SPEC más ¢ al cobrar.
+// `spec`: la especialidad, un tamaño (SIZES), dos temas o una dificultad (easy/normal/hard); da HULL_SPEC más ¢ al cobrar.
+// `secret`: no sale en el Muelle hasta desbloquearlo (el Yunque, premio de Aquerón).
 export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
   halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
@@ -337,6 +338,10 @@ export const HULLS = {
   bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
   tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
   arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}, reactor:'Sala de Calderas'},
+  mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
+  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
+  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
+  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, spec:{diff:'hard'}, reactor:'Lastre Negro', secret:true},
 };
 export const HULL_SPEC = 0.08;
 // Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
@@ -487,6 +492,11 @@ export const UPDATES = [
     'Se cambia en el Sistema Madre, en la pestaña nueva Muelle. La nave pasa 1 día en el muelle orbital la primera vez (12 h si vuelves a un casco que ya has llevado) y mientras tanto no hay misiones ni viajes.',
     `Cada casco tiene su especialidad: +${Math.round(HULL_SPEC*100)} % de ¢ en las misiones sin plazo de un tamaño o de dos temas. El Faro es todoterreno.`,
     'Los módulos y la tripulación se quedan como están. Y cada casco tiene su carácter: lo notarás en la bitácora.',
+  ]},
+  {id:'hulls-dardo-mantis-mula-2026-12', kind:'refit', title:'Novedad: nuevas naves', lines:[
+    'Mantis: al llegar a Capitán de fragata.',
+    'Dardo: al llegar a Capitán de navío.',
+    'Mula: al llegar a Comodoro.',
   ]},
   {id:'travel-2026-12', kind:'travel', title:'Novedad: viajes a otros sistemas', lines:[
     'Tu alianza ya puede salir del Sistema Madre y viajar a otros sistemas. Qué os espera allí, lo descubriréis al llegar.',

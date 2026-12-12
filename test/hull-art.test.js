@@ -3,10 +3,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HULLS } from '../public/js/config.js';
-import { HULL_ART } from '../public/js/ui/hull-art.js';
+import { HULL_ART, HULL_THUMB } from '../public/js/ui/hull-art.js';
 
 const parts = ['exh', 'engines', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods', 'podAt', 'outline'];
 const tags = (s) => ({ open: (s.match(/<g[\s>]/g) || []).length, close: (s.match(/<\/g>/g) || []).length });
+
+test('cada casco tiene su miniatura para el Muelle', () => {
+  assert.deepEqual(Object.keys(HULL_THUMB), Object.keys(HULLS));
+  for (const [id, thumb] of Object.entries(HULL_THUMB)) {
+    assert.equal(typeof thumb, 'string', id);
+    assert.doesNotMatch(thumb, /undefined|NaN/, id);
+    assert.match(thumb, /"F"/, `${id}: falta el relleno`);
+  }
+});
 
 test('cada casco del catálogo tiene su dibujo con todas las piezas', () => {
   assert.deepEqual(Object.keys(HULL_ART), Object.keys(HULLS));
