@@ -330,3 +330,12 @@ test('otro capítulo en grupo: lo guardado antes de salir sí mueve la barra', (
   releaseAll();
   assert.equal(s.ship.contract.progress, 2);
 });
+
+// En Ajustes, el reactor va entre Hábitos (rachas) y Áreas.
+test('Ajustes: la sección Reactor va entre Hábitos y Áreas', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const at = (id) => { const i = html.indexOf(`id="${id}"`); assert.ok(i > 0, id); return i; };
+  assert.ok(at('setStreaks') < at('setReactor'));
+  assert.ok(at('setReactorCount') < at('setAreas'));
+});

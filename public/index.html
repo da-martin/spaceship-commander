@@ -1040,6 +1040,23 @@
       <button id="setStreaks" type="button" role="switch" aria-checked="true" aria-labelledby="lblStreaks" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
     </div>
 
+    <div class="sys-label mt-6 mb-2">Reactor</div>
+    <div class="flex items-center gap-3">
+      <div class="flex-1 min-w-0">
+        <div id="lblReactor" class="text-sm font-medium">Guardar lo marcado en el reactor</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">Lo que marques se guarda en la nave y lo liberas cuando quieras. Cuenta el día en que lo liberas</div>
+        <div id="setReactorWarn" class="hidden mono text-[11px] text-amber-300 mt-1" role="status"></div>
+      </div>
+      <button id="setReactor" type="button" role="switch" aria-checked="false" aria-labelledby="lblReactor" aria-describedby="setReactorWarn" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
+    </div>
+    <div id="reactorCountRow" class="hidden items-center gap-3 mt-3">
+      <div class="flex-1 min-w-0">
+        <div id="lblReactorCount" class="text-sm font-medium">Contador en el botón de Spaceship</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">Cuántas cosas esperan en el reactor</div>
+      </div>
+      <button id="setReactorCount" type="button" role="switch" aria-checked="true" aria-labelledby="lblReactorCount" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
+    </div>
+
     <div class="sys-label mt-6 mb-2">Áreas</div>
     <button id="setAreas" type="button" class="w-full flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-600 text-left">
       <span class="flex-1 min-w-0">
@@ -1102,23 +1119,6 @@
         <div id="allyPushSub" class="mono text-[11px] text-slate-400 mt-0.5"></div>
       </div>
       <button id="setAllyPush" type="button" role="switch" aria-checked="false" aria-labelledby="lblAllyPush" aria-describedby="allyPushSub" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
-    </div>
-
-    <div class="sys-label mt-6 mb-2">Reactor</div>
-    <div class="flex items-center gap-3">
-      <div class="flex-1 min-w-0">
-        <div id="lblReactor" class="text-sm font-medium">Guardar lo marcado en el reactor</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">Lo que marques se guarda en la nave y lo liberas cuando quieras. Cuenta el día en que lo liberas</div>
-        <div id="setReactorWarn" class="hidden mono text-[11px] text-amber-300 mt-1" role="status"></div>
-      </div>
-      <button id="setReactor" type="button" role="switch" aria-checked="false" aria-labelledby="lblReactor" aria-describedby="setReactorWarn" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
-    </div>
-    <div id="reactorCountRow" class="hidden items-center gap-3 mt-3">
-      <div class="flex-1 min-w-0">
-        <div id="lblReactorCount" class="text-sm font-medium">Contador en el botón de Spaceship</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">Cuántas cosas esperan en el reactor</div>
-      </div>
-      <button id="setReactorCount" type="button" role="switch" aria-checked="true" aria-labelledby="lblReactorCount" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
     </div>
 
     <div class="sys-label mt-6 mb-2">VR Training</div>
