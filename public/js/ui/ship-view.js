@@ -523,6 +523,12 @@ export function renderShip(){
   if(away&&hasDeadline(c)) ss.dataset.missionLeft='status'; else delete ss.dataset.missionLeft;
   ss.onclick=()=>document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
 
+  // Orden de los paneles: el esquema va primero, salvo con «Situación táctica arriba».
+  // Se mueve el nodo (no solo el aspecto) para que el lector de pantalla y el tabulador sigan el mismo orden.
+  const tac=document.getElementById('homePanel'), sch=document.getElementById('shipPanel');
+  const [first,second]=state.settings.tacticalFirst?[tac,sch]:[sch,tac];
+  if(first.nextElementSibling!==second) first.after(second);
+
   // esquema: tocar un módulo abre su ficha (reparar y, en casa, ir a mejorarlo)
   const tot=Object.values(sh.modules).reduce((a,m)=>a+m.lv,0);
   document.getElementById('shipLevel').textContent=`Nv. total ${tot}/${SHIP_LV_MAX}`;

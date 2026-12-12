@@ -16,6 +16,7 @@ import { view } from './view.js';
 // Ajustes: cada interruptor escribe en state.settings y se ve al momento
 export function paintSettings(){
   document.getElementById('setStartCmd').setAttribute('aria-checked',String(state.settings.startCommander));
+  document.getElementById('setTacticalFirst').setAttribute('aria-checked',String(state.settings.tacticalFirst));
   document.getElementById('setStreaks').setAttribute('aria-checked',String(state.settings.showStreaks));
   document.getElementById('setProjects').setAttribute('aria-checked',String(state.settings.showProjects));
   document.getElementById('setEvents').setAttribute('aria-checked',String(state.settings.showEvents));
@@ -92,6 +93,7 @@ export function init(){
   document.getElementById('settingsClose').onclick=closeSettings;
   document.getElementById('settingsModal').addEventListener('click',e=>{ if(e.target.id==='settingsModal') closeSettings(); });
   document.getElementById('setStartCmd').onclick=()=>{ state.settings.startCommander=!state.settings.startCommander; save(); paintSettings(); };
+  document.getElementById('setTacticalFirst').onclick=()=>{ state.settings.tacticalFirst=!state.settings.tacticalFirst; save(); render(); paintSettings(); };
   document.getElementById('setStreaks').onclick=()=>{ state.settings.showStreaks=!state.settings.showStreaks; save(); render(); paintSettings(); };
   document.getElementById('setProjects').onclick=()=>{ state.settings.showProjects=!state.settings.showProjects; save(); render(); paintSettings(); };
   document.getElementById('setEvents').onclick=()=>{ state.settings.showEvents=!state.settings.showEvents; save(); render(); paintSettings(); };
