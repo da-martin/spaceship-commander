@@ -1,6 +1,6 @@
 /* Lista de sistemas del esquema de la nave (#shipSystems, la pinta ui/ship-view.js).
  * Empieza plegada: una sola fila, «Sistemas», con la barra del estado medio de los módulos
- * construidos. Al tocarla se despliega una fila por módulo, con su nivel y su estado, y
+ * construidos y, si alguno pide reparación, la llave inglesa del color del que está peor. Al tocarla se despliega una fila por módulo, con su nivel y su estado, y
  * cada fila abre la ficha del módulo. Solo texto HTML, sin DOM ni partida, para poder
  * probarla con node --test (test/systems-list.test.js). */
 import { MODS } from '../config.js';
@@ -19,6 +19,9 @@ export function systemsHealth(mods){
   const conds=SYS_ORDER.filter(k=>mods[k]?.lv>0).map(k=>mods[k].cond);
   return conds.length?Math.round(conds.reduce((a,c)=>a+c,0)/conds.length):null;
 }
+
+// Los módulos construidos que piden reparación, del peor al mejor estado.
+export const hurtSystems=(mods)=>SYS_ORDER.filter(k=>mods[k]?.lv>0&&mods[k].cond<100).sort((a,b)=>mods[a].cond-mods[b].cond);
 
 // La barra de estado: la barra y su número se leen sin depender del color.
 const condMeter=(c,w)=>`<span class="flex items-center gap-1.5 ${w} shrink-0" aria-hidden="true">
@@ -40,11 +43,16 @@ function systemRow(k,x){
 
 // `mods`: los módulos de la nave ({lv, cond} por módulo). `open`: si la lista está desplegada.
 export function shipSystems(mods,open=false){
-  const avg=systemsHealth(mods);
-  const label=`Sistemas: ${avg===null?'sin mejoras':`estado medio ${avg} por ciento`}. ${open?'Ocultar':'Ver'} cada sistema`;
+  const avg=systemsHealth(mods), hurt=hurtSystems(mods), worst=hurt[0];
+  // Plegada, la media puede esconder un módulo muy dañado: la llave inglesa lleva el color
+  // del que está peor, y la etiqueta dice cuántos piden reparación y cuál es.
+  const fix=worst?(hurt.length===1?`${MODS[worst].name} necesita reparación, al ${mods[worst].cond} por ciento`
+    :`${hurt.length} necesitan reparación; el peor, ${MODS[worst].name}, al ${mods[worst].cond} por ciento`)+'. ':'';
+  const label=`Sistemas: ${avg===null?'sin mejoras':`estado medio ${avg} por ciento`}. ${fix}${open?'Ocultar':'Ver'} cada sistema`;
   const head=`<button type="button" data-sys-toggle aria-expanded="${open}" aria-controls="shipSysList" aria-label="${label}" class="w-full flex items-center gap-2.5 pl-2.5 pr-1.5 py-1.5 min-h-[44px] rounded-lg border ${open?'border-cyan-800':'border-[#1f2a3d]'} bg-[#0f1729] hover:border-cyan-700 text-left">
       <span class="mono text-[11px] tracking-[.18em] text-slate-300 shrink-0">SISTEMAS</span>
       ${avg===null?'<span class="flex-1 mono text-[11px] text-slate-400 text-right" aria-hidden="true">sin mejoras</span>':condMeter(avg,'flex-1 min-w-0')}
+      ${worst?`<span data-sys-worst="${worst}" class="w-7 h-7 shrink-0 grid place-items-center rounded-md ${condTone(mods[worst].cond)}" aria-hidden="true">${WRENCH}</span>`:''}
       <span class="w-7 h-7 shrink-0 grid place-items-center text-slate-400" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform ${open?'rotate-180':''}"><path d="M6 9l6 6 6-6"/></svg></span>
     </button>`;
   return head+`<div id="shipSysList" class="flex flex-col gap-1.5 mt-1.5${open?'':' hidden'}">${open?SYS_ORDER.map(k=>systemRow(k,mods[k])).join(''):''}</div>`;
