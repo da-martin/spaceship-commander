@@ -1,0 +1,41 @@
+// Fondos del dibujo de la nave (ui/scene-art.js), uno por escena: en el sistema, en órbita
+// (capítulo de la historia), en misión y saltando (docs/plan-viajes.md, «La nave en pantalla»).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SYSTEMS } from '../public/js/systems.js';
+import { orbitBackdrop, shipBackdrop } from '../public/js/ui/scene-art.js';
+
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const tags = (s) => ({ open: (s.match(/<g[\s>]/g) || []).length, close: (s.match(/<\/g>/g) || []).length });
+const ids = Object.keys(SYSTEMS);
+
+test('cada escena sale con etiquetas cerradas y sin huecos, en cada sistema', () => {
+  for (const sys of ids) for (const scene of ['home', 'orbit', 'away', 'jump']) {
+    const svg = shipBackdrop(scene, sys);
+    assert.doesNotMatch(svg, /undefined|NaN/, `${scene} en ${sys}`);
+    const t = tags(svg);
+    assert.equal(t.open, t.close, `${scene} en ${sys}: <g> sin cerrar`);
+  }
+});
+
+test('en órbita la nave avanza: la superficie del planeta pasa por debajo y las estrellas se mueven', () => {
+  for (const sys of ids) {
+    const svg = orbitBackdrop(sys);
+    // la superficie, dentro del recorte del disco y dibujada dos veces para que el bucle no tenga corte
+    const ground = svg.match(/<g clip-path="url\(#bigC-[a-z]+\)"><g class="orb-ground">([\s\S]*)<g transform="translate\(0 -300\)">([\s\S]*)<\/g><\/g><\/g>\s*<circle[^>]*fill="none"[^>]*\/>$/);
+    assert.ok(ground, `${sys}: la superficie no se mueve`);
+    assert.equal(ground[1], ground[2], `${sys}: las dos copias de la superficie no son iguales`);
+    // las estrellas, también dos veces
+    const stars = svg.match(/<g class="orb-stars">(.*?)<\/g>/);
+    assert.ok(stars, `${sys}: las estrellas no se mueven`);
+    assert.equal((stars[1].match(/<circle/g) || []).length, 16, sys);
+  }
+});
+
+test('las capas de la órbita están animadas en index.html y se paran con «reducir movimiento»', () => {
+  assert.match(html, /\.orb-ground\{animation:warp \d+s linear infinite\}/);
+  assert.match(html, /\.orb-stars\{animation:warp \d+s linear infinite\}/);
+  const reduced = [...html.matchAll(/@media \(prefers-reduced-motion:reduce\)\{([^{]+)\{animation:none\}/g)].flatMap((m) => m[1].split(','));
+  for (const c of ['.warp', '.orb-ground', '.orb-stars']) assert.ok(reduced.includes(c), c);
+});
