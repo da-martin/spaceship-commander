@@ -332,15 +332,15 @@ export const HULL_START = 'faro';
 // `secret`: no sale en el Muelle hasta desbloquearlo (el Yunque, premio de Aquerón).
 export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de corbeta'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de corbeta'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
   halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
   bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
   tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
   arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}, reactor:'Sala de Calderas'},
   mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
-  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
-  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
+  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
+  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Capitán de navío'},   mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
   yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
 };
 export const HULL_SPEC = 0.08;

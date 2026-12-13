@@ -35,15 +35,7 @@ Todo el reparto está en `public/js/config.js`. `core/hulls.js` ya lee `HULLS[id
 
 ## Novedades del juego
 
-Hay dos novedades de 2026-12 que describen el reparto antiguo y hay que corregirlas en el mismo lanzamiento:
-
-- `hulls-2026-12`: la línea que dice que el Halcón y la Sombra salen en Capitán de fragata pasa a **Capitán de corbeta**.
-- `hulls-dardo-mantis-mula-2026-12`: queda así:
-  - «Halcón y Sombra: al llegar a Capitán de corbeta.»
-  - «Dardo y Mantis: al llegar a Capitán de fragata.»
-  - «Mula: al llegar a Capitán de navío.»
-
-Si al implementarlo esas novedades ya se han publicado, no se reescriben: se añade una novedad nueva con el reparto final (`hulls-ranks-2026-12`) y las antiguas se retiran de la bitácora con `WITHDRAWN_UPDATES`, como ya se hizo con la de Aquerón.
+Este ajuste no se anuncia en las novedades: no se añade ninguna entrada nueva y no se reescriben las de `hulls-2026-12` ni `hulls-dardo-mantis-mula-2026-12`. Las partidas nuevas no reciben novedades y las antiguas ya guardan en su bitácora lo que se publicó en su momento.
 
 ## Documentación
 
