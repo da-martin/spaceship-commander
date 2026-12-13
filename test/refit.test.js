@@ -48,7 +48,7 @@ test('empezar: se paga, se anota en el astillero y el casco nuevo queda comprado
   assert.equal(e.big, true);
   assert.equal(e.title, 'Muelle orbital: Faro → Halcón');
   assert.match(e.story, /placas del Faro/);
-  assert.match(e.lines[0], /Pagas 1000 ¢\. El cambio estará listo en 1 día\./);
+  assert.match(e.lines[0], /Pagas 1.000 ¢\. El cambio estará listo en 1 día\./);
 });
 
 test('no se empieza si algo lo impide, y entonces no se cobra nada', () => {

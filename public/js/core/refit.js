@@ -22,7 +22,7 @@ import { logShip } from './log.js';
 import { subW } from './rewards.js';
 import { hullSays } from './voice.js';
 import { state } from '../store.js';
-import { todayStr, uid } from '../util.js';
+import { fmtN, todayStr, uid } from '../util.js';
 
 const H=36e5;
 export const isRefit=(c)=>c?.kind==='refit';
@@ -71,7 +71,7 @@ export function tellRefit(){
   const c=state.ship.contract; if(!isRefit(c)||c.back||c.told>0) return;
   c.told=1;
   logShip({kind:'refit',big:true,tone:'warn',title:title(c),story:refitStory(c),
-    lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
+    lines:[`Pagas ${fmtN(c.paid)} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
       'Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starport.']});
 }
 
@@ -96,7 +96,7 @@ export function finishRefit(now=Date.now()){
   if(c.back){
     const q=hullQuote(c.to);
     logShip({kind:'refit',tone:'info',title:`Vuelta ${hullPrep(c.from,'a')} terminada`,
-      lines:[`Sigue en tu flota: montar ${T.the} costará ${q.mc} ¢ y ${dayTxt(q.hours)}.`,home].filter(Boolean)});
+      lines:[`Sigue en tu flota: montar ${T.the} costará ${fmtN(q.mc)} ¢ y ${dayTxt(q.hours)}.`,home].filter(Boolean)});
   } else {
     sh.hull=c.to; sh.hulls[c.to]={worn:true};
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,

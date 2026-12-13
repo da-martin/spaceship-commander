@@ -9,7 +9,7 @@ import { logShip } from './log.js';
 import { payFreeExtra, payFreeFirst, payHabit, payTask } from './rewards.js';
 import { unmarkDay } from './tiers.js';
 import { state } from '../store.js';
-import { addDays, efRound, plural, todayStr, uid } from '../util.js';
+import { addDays, efRound, fmtN, plural, todayStr, uid } from '../util.js';
 
 const r2=(v)=>Math.round(v*100)/100;
 const list=()=>state.ship.reactor||(state.ship.reactor=[]);
@@ -90,8 +90,8 @@ export function releaseAll(t=todayStr(),filter=()=>true){
 }
 // El aviso al liberar: «+84 ¢ · +3 ∿ Ecos · +9,5 pts a la misión».
 export function releaseText(r){
-  const num=(v)=>(+v||0).toLocaleString('es-ES',{maximumFractionDigits:2});
-  return [`+${r.mc} ¢`,...Object.entries(r.mats||{}).filter(([,n])=>n>0).map(([k,n])=>`+${n} ${RES[k].sym} ${RES[k].name}`),
+  const num=(v)=>fmtN(+v||0,2);
+  return [`+${fmtN(r.mc)} ¢`,...Object.entries(r.mats||{}).filter(([,n])=>n>0).map(([k,n])=>`+${n} ${RES[k].sym} ${RES[k].name}`),
     ...(r.mission>0?[`+${num(r.mission)} pts a la misión`]:[])].join(' · ');
 }
 // En el cambio de día: lo de hace más de REACTOR_DAYS días y lo que pasa de
@@ -104,6 +104,6 @@ export function expireReactor(t=todayStr()){
   if(!old.size) return null;
   const aged=L.filter(e=>e.key<cut).length===old.size, r=releaseAll(t,e=>old.has(e.id));
   logShip({kind:'reactor',tone:'info',title:`El reactor liberó solo ${plural(r.n,'cosa','cosas')} ${aged?`de hace más de ${REACTOR_DAYS} días`:'de las más antiguas'}`,
-    lines:[`+${r.mc} ¢ · ${efRound(r.v).toLocaleString('es-ES')} pts`]});
+    lines:[`+${fmtN(r.mc)} ¢ · ${fmtN(efRound(r.v),2)} pts`]});
   return r;
 }

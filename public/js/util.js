@@ -7,7 +7,9 @@ export const etaDays = (due) => { const [y,m,dd]=due.split('-').map(Number); con
 export const DOW = () => new Date().getDay();
 export const DOW_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 export const efRound = (v) => Math.round(v*10)/10;   // sumas de 0,1 sin restos de coma flotante
-export const fmtEf = (v) => (+v||0).toLocaleString('es-ES',{maximumFractionDigits:1});
+// Números a la española: miles con punto y decimales con coma («1.600», «1.234,5», «2,5»). Agrupa también los de cuatro cifras.
+export const fmtN = (v, dec=0) => new Intl.NumberFormat('es-ES',{maximumFractionDigits:dec,useGrouping:'always'}).format(+v||0);
+export const fmtEf = (v) => fmtN(v,1);
 export const pctTxt = (v) => Math.round(v*100)+'%';
 export const clampInt=(v,lo,hi,dflt)=> Number.isFinite(+v)?Math.max(lo,Math.min(hi,Math.floor(+v))):dflt;
 export const dayParse=(s)=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };

@@ -13,7 +13,7 @@ import { checkStrikes } from './strikes.js';
 import { checkVein } from './missions.js';
 import { ROUTE_EVENT_BY_ID, ROUTE_EVENTS } from '../route-events.js';
 import { state } from '../store.js';
-import { fmtEf, pick } from '../util.js';
+import { fmtEf, fmtN, pick } from '../util.js';
 
 const half=(v)=>Math.max(1,Math.round(v*2)/2);   // medio punto, mínimo 1
 const h2=(v)=>Math.round(v*2)/2;
@@ -185,7 +185,7 @@ function applyFx(c,fx){
   }
   if(fx.mc){
     const before=c.reward.mc||0; c.reward.mc=Math.max(0,before+fx.mc);
-    const d=c.reward.mc-before; if(d) lines.push(`${sgn(d)} ¢ ${d>0?'a':'de'} la recompensa.`);
+    const d=c.reward.mc-before; if(d) lines.push(`${fmtN(sgn(d))} ¢ ${d>0?'a':'de'} la recompensa.`);
   }
   if(fx.repair){ const h=repairWorst(fx.repair); lines.push(h?`${MODS[h.k].name} +${h.n} %.`:'Todos los módulos estaban al 100 %.'); }
   if(fx.damage){ const w=wear({},fx.damage); lines.push(w?`${MODS[w.k].name} −${w.n} %.`:'Sin daños.'); }

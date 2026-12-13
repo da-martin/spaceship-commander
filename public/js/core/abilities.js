@@ -12,7 +12,7 @@ import { addW, crewActive } from './rewards.js';
 import { legName, relegLeg, relegWhy } from './route.js';
 import { repairWorst } from './ship.js';
 import { state } from '../store.js';
-import { fmtEf, pick } from '../util.js';
+import { fmtEf, fmtN, pick } from '../util.js';
 
 // Solo las misiones sin plazo en curso: ni las urgentes de antes ni el salto.
 export const hasAbilities=(c)=>hasQuota(c)&&!!c.size&&!hasDeadline(c)&&typeof c.acceptedOn==='string';
@@ -81,7 +81,7 @@ const EFFECTS={
   trader(c){
     const q=advanceQuote(c); if(!(q.mc>0)) return null;
     addW('mc',q.mc); earn(q.mc,'mission'); c.advance=q;
-    return `+${q.mc} ¢ ahora; al cobrar se descuentan ${q.due} ¢.`;
+    return `+${fmtN(q.mc)} ¢ ahora; al cobrar se descuentan ${fmtN(q.due)} ¢.`;
   },
 };
 

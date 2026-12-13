@@ -161,7 +161,7 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
   assert.match(txt, /fundador/);
   for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(txt.includes(h.name), h.name);
   for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
-  assert.ok(txt.includes(`${String(FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} ¢`));
+  assert.ok(txt.includes(`${FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0).toLocaleString('es-ES', { useGrouping: 'always' })} ¢`));
   assert.match(txt, /oficial de enlace/);
   // lo que sobra de una etapa se devuelve; lo aportado, no (lo dice el contrato): que no choquen
   assert.match(txt, /si pones más de lo que falta, se te devuelve el resto/);

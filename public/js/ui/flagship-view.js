@@ -14,7 +14,7 @@ import { HOME, SYSTEMS, durTxt, sysOf, sysPrep } from '../systems.js';
 import { ally, giveFlag, nameFlag, orderFlag } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { syncFlag } from '../features/alliance-share.js';
-import { escapeHtml, fDate, todayStr } from '../util.js';
+import { escapeHtml, fDate, fmtN, todayStr } from '../util.js';
 import { FLAG_W, flagStage, flagshipArt, roomAnchor, roomThumb } from './flagship-art.js';
 import { render } from './commander.js';
 import { toast } from './toast.js';
@@ -52,8 +52,8 @@ const ui={ pick:null, sheet:null, busy:false, scroll:{} };
 let hooks={ rerender:()=>{}, reload:async()=>{} };
 
 const btn='px-3 h-11 rounded-lg text-sm bg-slate-800 border border-slate-700 text-slate-200 hover:border-cyan-600';
-// «1 600»: con espacio fino también en los de cuatro cifras, como en el plan.
-const fmt=(n)=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');
+// «1,600»: con coma de miles, también en los de cuatro cifras.
+const fmt=(n)=>fmtN(Math.round(n));
 const mcTxt=(n)=>`${fmt(n)} ¢`;
 const bar=(pot,cost,label)=>{ const p=Math.min(100,Math.round(pot/cost*100));
   return `<div class="flex items-center gap-2">

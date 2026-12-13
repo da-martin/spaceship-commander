@@ -1,7 +1,7 @@
 /* Tablas y constantes del juego: recursos, módulos, rangos, roles, dificultades.
  * Solo datos (y funciones de una línea sobre ellos): no importa nada de la app. */
 import { MISSIONS } from './missions.js';
-import { pctTxt } from './util.js';
+import { fmtN, pctTxt } from './util.js';
 
 export const AREAS = ['Spirit','Social','Craft','Health'];
 // Las áreas eran cuatro bordes de color compitiendo con el ámbar de la
@@ -411,13 +411,13 @@ export const crewName=(v)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,CREW
 export const CREW_XP_DAY = 10, CREW_XP_RUN = 2;
 export const ROLES = {
   quarter:   {code:'INT', name:'Intendencia',   eff:[.15,.25,.4,.55], desc:(v)=>`+${pctTxt(v)} ¢ en tareas completadas`},
-  instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${v} ¢ por punto de esfuerzo en hábitos diarios o semanales`},
+  instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por punto de esfuerzo en hábitos diarios o semanales`},
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
   medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v}% de reparación extra al completar`},
   navigator: {code:'NAV', name:'Navegación',    eff:[.25,.5,.75,.75], desc:(v,lv)=>`Yacimiento: ${pctTxt(v)} menos de rodeo${lv>=NAV_ALL_CARDS_LV?' y ves las cuatro cartas':''}`},
   prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`+${pctTxt(v)} de material`},
   trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25],  desc:(v)=>`−${pctTxt(v)} al comprar en el mercado`},
-  pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${v} ¢ por Progreso en el Protocolo Forster`}
+  pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por Progreso en el Protocolo Forster`}
 };
 export const CREW_FIRST = [
   'Lina','Tomás','Aiko','Rafa','Noor','Iker','Sasha','Marta','Kofi','Elena','Darío','Yuki','Inés','Omar','Vega','Leo','Nadia','Bruno','Zara','Hugo','Mei','Pau','Ada','Teo',
@@ -641,7 +641,7 @@ export const UPDATES = [
   ]},
   {id:'flagship-2026-12', kind:'flagship', title:'Novedad: la nave insignia de la alianza', lines:[
     'Cada alianza puede tener su nave insignia. La encarga el fundador en Spaceship › Alianza, eligiendo uno de tres cascos: Baluarte, Pica o Albatros. El casco no se cambia después.',
-    `Se construye entre todos en el astillero del Sistema Madre, en cuatro etapas (quilla, casco, motores y sistemas): ${String(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')} ¢ en total. Cada uno aporta lo que quiere; si pones más de lo que falta, se te devuelve el resto. Nadie ve cuánto ha puesto cada uno.`,
+    `Se construye entre todos en el astillero del Sistema Madre, en cuatro etapas (quilla, casco, motores y sistemas): ${fmtN(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0))} ¢ en total. Cada uno aporta lo que quiere; si pones más de lo que falta, se te devuelve el resto. Nadie ve cuánto ha puesto cada uno.`,
     'Al botarla viaja hasta la alianza y se abren sus salas: el Hangar (cambiar de casco donde esté la alianza, con menos horas en el muelle), la Academia (más XP para la tripulación con contrato), la Astrometría (saltos de la alianza más cortos) y el Puente (la historia y la flota de la alianza).',
     'A bordo tendrás tu oficial de enlace: eliges su tono y su nombre, y te cuenta en el chat de la alianza lo que pasa en la nave.',
   ]},

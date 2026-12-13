@@ -15,7 +15,7 @@ import { hullSays } from './voice.js';
 import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
-import { dayParse, plural, todayStr } from '../util.js';
+import { dayParse, fmtN, plural, todayStr } from '../util.js';
 
 export const mod=(k)=>state.ship.modules[k];
 export const eff=(k)=>mod(k).lv*mod(k).cond/100;   // niveles efectivos: el bonus baja con el estado
@@ -146,7 +146,7 @@ export function undoMissionEffort(g,t=g.day||todayStr()){
   }
 }
 
-export const rewardText=(r)=>[`${r.mc} ¢`,...Object.entries(r.mats||{}).map(([k,n])=>`${n} ${RES[k].sym}`)].join(' + ');
+export const rewardText=(r)=>[`${fmtN(r.mc)} ¢`,...Object.entries(r.mats||{}).map(([k,n])=>`${n} ${RES[k].sym}`)].join(' + ');
 // Solo lo que bajó en neto, ya contada la Enfermería: si se compensa, no hay noticia.
 export function logWear(before,miss){
   const hit=Object.keys(MODS).filter(k=>mod(k).cond<before[k]);

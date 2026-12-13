@@ -10,7 +10,7 @@ import { expireReactor } from './reactor.js';
 import { logWear, mod, selfHeal, wear } from './ship.js';
 import { trimMarked } from './tiers.js';
 import { state } from '../store.js';
-import { addDays, dayParse, todayStr, weekStart } from '../util.js';
+import { addDays, dayParse, fmtN, todayStr, weekStart } from '../util.js';
 
 // El progreso de «Hoy»: hábitos que tocan y tareas con fecha de hoy. Los
 // hábitos libres no tienen día y las tareas atrasadas no cuentan: al cerrarlas
@@ -54,7 +54,7 @@ export function processDays(){
   if(!checkContractEnd()) tickBoard();   // si vence, ya avanza la señal tras dañar la reputación
   // tripulación: sueldos semanales automáticos; el tablón de candidatos se renueva cada domingo
   const pay=crewPayroll(t);
-  if(pay) logShip({kind:'crew',tone:pay.left?'warn':'info',title:pay.paid?`Sueldos de la tripulación: −${pay.paid} ¢`:'Tripulación',lines:pay.notes});
+  if(pay) logShip({kind:'crew',tone:pay.left?'warn':'info',title:pay.paid?`Sueldos de la tripulación: −${fmtN(pay.paid)} ¢`:'Tripulación',lines:pay.notes});
   if(sh.crewBoard.week!==weekStart(t)) sh.crewBoard={week:weekStart(t),cands:genCandidates()};
   if(docked()) logBoardNews();
   expireReactor(t);   // lo muy antiguo se libera solo: cuenta hoy

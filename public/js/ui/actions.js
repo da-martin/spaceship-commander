@@ -21,7 +21,7 @@ import { save, state } from '../store.js';
 import { render } from './commander.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
-import { addDays, fDate, fmtEf, todayStr, uid } from '../util.js';
+import { addDays, fDate, fmtEf, fmtN, todayStr, uid } from '../util.js';
 /* ---------- tripulación ---------- */
 export function hireCrew(id){
   if(!portOpen()||!crewUnlocked()) return;
@@ -33,7 +33,7 @@ export function hireCrew(id){
   emit('crewJoined',x);
   sh.crewBoard.cands=sh.crewBoard.cands.filter(c=>c.id!==id);
   state.cmd.stats.hires++;
-  save(); render(); toast(`${x.name} se une a la tripulación · −${paid} ¢/sem, se renueva solo`);
+  save(); render(); toast(`${x.name} se une a la tripulación · −${fmtN(paid)} ¢/sem, se renueva solo`);
 }
 // Ascenso: se paga ya lo mismo que el sueldo nuevo, que se cobra desde la próxima renovación.
 export function promoteCrew(id){
@@ -42,7 +42,7 @@ export function promoteCrew(id){
   const L=nextLv(m), paid=wageOf(L.wage);
   subW('mc',paid); spend(paid,'crew'); m.lv++; m.wage=L.wage;
   emit('crewPromoted',m);
-  save(); render(); toast(`${m.name} asciende a ${L.name.toLowerCase()} · −${paid} ¢, cobrará ${paid} ¢/sem`,'win');
+  save(); render(); toast(`${m.name} asciende a ${L.name.toLowerCase()} · −${fmtN(paid)} ¢, cobrará ${fmtN(paid)} ¢/sem`,'win');
 }
 // Con sueldo pendiente y en misión, cancelar es despedirle al volver al sistema.
 export function toggleCancel(id){
@@ -55,14 +55,14 @@ export function toggleCancel(id){
 export function settleDebt(id){
   const m=state.ship.crew.find(c=>c.id===id); if(!m?.owed) return;
   const paid=payDebt(m); if(paid===null){ toast('Recursos insuficientes'); return; }
-  save(); render(); toast(`${m.name} cobra la deuda y la semana · −${paid} ¢ · vuelve al trabajo; próximo cobro el ${fDate(addDays(m.until,1))}`);
+  save(); render(); toast(`${m.name} cobra la deuda y la semana · −${fmtN(paid)} ¢ · vuelve al trabajo; próximo cobro el ${fDate(addDays(m.until,1))}`);
 }
 export function rehireCrew(id){
   const m=state.ship.crew.find(c=>c.id===id); if(!m||!m.idle) return;
   const due=wageOf(m.wage);
   if(state.wallet.mc<due){ toast('Recursos insuficientes'); return; }
   subW('mc',due); spend(due,'wages'); Object.assign(m,{until:addDays(todayStr(),CREW_DAYS-1),idle:false,cancel:false});
-  save(); render(); toast(`${m.name} vuelve a contrato · −${due} ¢`);
+  save(); render(); toast(`${m.name} vuelve a contrato · −${fmtN(due)} ¢`);
 }
 export let crewReleasing=null;   // primer toque de «Despedir ya» pide confirmación
 export function releaseCrew(id){
@@ -164,14 +164,14 @@ export async function abandonContract(){
   state.ship.contract=null;
   // Anticipo: abandonar no cobra nada, así que se devuelve entero del monedero
   const adv=c.advance?settleAdvance(c.advance.due):null;
-  const r=[adv&&(adv.short?`devuelves ${adv.paid} ¢ del anticipo · deuda de ${adv.short} ¢ y reputación dañada`:`devuelves ${adv.paid} ¢ del anticipo`),returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
+  const r=[adv&&(adv.short?`devuelves ${fmtN(adv.paid)} ¢ del anticipo · deuda de ${fmtN(adv.short)} ¢ y reputación dañada`:`devuelves ${fmtN(adv.paid)} ¢ del anticipo`),returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
   toast((isGroup(c)?'Capítulo abandonado · lo que aportaste sigue contando':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
 }
 // Saldar la deuda del Anticipo con lo que haya: si no llega para todo, paga una parte.
 export function payDebtNow(){
   const n=payAdvanceDebt(); if(!n) return;
   const left=advanceDebt(); save(); render();
-  toast(left?`Pagas ${n} ¢ de la deuda · quedan ${left} ¢`:`Deuda saldada (${n} ¢) · ya puedes aceptar misiones`);
+  toast(left?`Pagas ${fmtN(n)} ¢ de la deuda · quedan ${fmtN(left)} ¢`:`Deuda saldada (${fmtN(n)} ¢) · ya puedes aceptar misiones`);
 }
 export function sweep(){
   if(!docked()||!missionsUnlocked()) return;
@@ -180,7 +180,7 @@ export function sweep(){
   if(slotsUsed(b)>=boardCap()){ save(); render(); toast('Tablón lleno'); return; }
   if(state.wallet.mc<cost){ toast('Recursos insuficientes'); return; }
   subW('mc',cost); spend(cost,'sweep'); b.signal=0; b.offers.push(freshOffer(b.offers));
-  save(); render(); toast(`Barrido de señal: nueva transmisión · −${cost} ¢`);
+  save(); render(); toast(`Barrido de señal: nueva transmisión · −${fmtN(cost)} ¢`);
 }
 export let offerDiscarding=null;   // primer toque de ✕ pide confirmación
 export function discardOffer(id){
@@ -219,7 +219,7 @@ export function mountHull(id,voting=false){
   const why=refitBlock(id,{voting});
   if(why){ toast(REFIT_WHY[why]); render(); return; }
   const c=startRefit(id,new Date(),{voting}); if(!c) return;
-  save(); render(); toast(`${c.flavor} · −${c.paid} ¢`);
+  save(); render(); toast(`${c.flavor} · −${fmtN(c.paid)} ¢`);
 }
 export function cancelHullChange(){
   const h=cancelRefit(); if(h==null) return;
@@ -236,11 +236,11 @@ export function buyMat(k,n){
   if(r.why==='mc'){ toast('Recursos insuficientes'); return; }
   if(r.why==='left'){ toast(`Hoy solo quedan ${buyLeft(k)} de ${RES[k].name} a la venta aquí`); return; }
   if(r.why) return;
-  save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${r.mc} ¢`);
+  save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${fmtN(r.mc)} ¢`);
 }
 export function sellMat(k){
   if(state.wallet[k]<1||!portOpen()||!onSale(k)) return;
-  const p=sellOf(k); subW(k,1); addW('mc',p); earn(p,'sale'); save(); render(); toast(`−1 ${RES[k].sym} · +${p} ¢`);
+  const p=sellOf(k); subW(k,1); addW('mc',p); earn(p,'sale'); save(); render(); toast(`−1 ${RES[k].sym} · +${fmtN(p)} ¢`);
 }
 
 /* ---------- listas de Commander ---------- */
