@@ -92,7 +92,7 @@ test('la sala de los saltos se llama Astrometría (Navegación es la de los trip
 });
 
 test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', () => {
-  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha firmado el contrato de construcción de una nave insignia de tipo Portanaves' });
+  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha firmado el contrato de construcción de una nave insignia de tipo Albatros' });
   assert.equal(flagNotice('flag_level', '{"r":"build","l":2}').txt, 'La nave insignia ya tiene casco');
   assert.equal(flagNotice('flag_level', '{"r":"hangar","l":2}').txt, 'La nave insignia estrena el Hangar, nivel 2');
   assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
@@ -170,6 +170,9 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
 test('el encargo: pestañas de casco, un solo visor y el contrato de construcción', async () => {
   const fv = await src('js/ui/flagship-view.js');
   assert.match(fv, /data-flag="pick"/);
+  // los nombres de los cascos; el código de cada uno no cambia
+  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_HULLS).map(([k, h]) => [k, h.name])), { cuna: 'Baluarte', lanza: 'Pica', portanaves: 'Albatros' });
+  assert.match(fv, /cuna:'Un casco largo y escalonado, como una fortaleza,/);
   assert.match(fv, /aria-pressed/);
   assert.match(fv, /win\('pick',pickArt\(h\),\{pick:true\}\)/);
   assert.match(fv, /Firmar el contrato de construcción<\/span><span[^>]*>nave insignia · tipo \$\{name\}/);

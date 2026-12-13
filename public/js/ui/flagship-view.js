@@ -38,7 +38,7 @@ const ERR={
 };
 // Una línea de cada casco para elegirlo (docs/plan-nave-insignia.md, «El casco»).
 const HULL_LINE={
-  cuna:'Una daga larga y escalonada, con la torre de mando a popa y una bahía de hangar en cada costado.',
+  cuna:'Un casco largo y escalonado, como una fortaleza, con la torre de mando a popa y una bahía de hangar en cada costado.',
   lanza:'Una espina larga con las salas colgadas a lo largo y una punta de lanza.',
   portanaves:'Dos alas de hangar con las bahías abiertas hacia fuera, la cubierta en ángulo y la proa afilada.',
 };
