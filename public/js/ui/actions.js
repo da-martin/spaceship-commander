@@ -9,7 +9,7 @@ import { isGroup } from '../core/chapters.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod, portPrep } from '../core/ship.js';
-import { pickLeg, resolveEvent } from '../core/route.js';
+import { dismissAnswer, pickLeg, resolveEvent } from '../core/route.js';
 import { resolveBeat } from '../core/beats.js';
 import { REFIT_WHY, refitBlock } from '../core/hulls.js';
 import { cancelRefit, startRefit } from '../core/refit.js';
@@ -115,17 +115,25 @@ export function chooseLeg(kind){
   const done=finishIfDone();
   save(); render(); if(!done) toast(`Rumbo elegido: ${LEG_KINDS[kind].name}${l?.gain?` · +${fmtEf(l.gain)} de avance`:''}`);
 }
-// Contestar el evento del punto de ruta (fase D2). Un atajo puede dejar la misión ya cumplida.
+// Contestar el evento del punto de ruta (fase D2). El resultado se queda en su tarjeta; si un atajo
+// deja la misión ya cumplida, ya no hay tarjeta y lo dice un aviso.
 export function chooseEvent(i){
   const r=resolveEvent(i); if(!r) return;
-  const done=finishIfDone();
-  save(); render(); if(!done) toast(`${r.title}: ${r.text}`);
+  answered(r,finishIfDone());
 }
 // Contestar la señal del capítulo (core/beats.js). Un capítulo en grupo no se termina aquí (lo termina el servidor).
 export function chooseBeat(i){
   const r=resolveBeat(i); if(!r) return;
-  const done=finishIfDone();
-  save(); render(); if(!done) toast(`${r.title}: ${r.text}`);
+  answered(r,finishIfDone());
+}
+function answered(r,done){
+  save(); render();
+  if(done) toast(`${r.title}: ${r.text} · misión cumplida`,'win');
+}
+// «Entendido» en la tarjeta del resultado de una señal.
+export function closeAnswer(){
+  if(!dismissAnswer()) return;
+  save(); render();
 }
 // Habilidad de la tripulación en misión (fase E). `opt`: el rasgo que anula Moral alta.
 // Recalcular rumbo puede dejar la misión ya cumplida.

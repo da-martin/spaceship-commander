@@ -9,7 +9,7 @@ import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked
 import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
-import { eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
+import { answerOf, eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
 import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
@@ -17,7 +17,7 @@ import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, hereP
 import { buyLeft, buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, buildMod, buyMat, chooseBeat, chooseEvent, chooseLeg, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, buildMod, buyMat, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
@@ -307,9 +307,10 @@ function routeBox(c){
 }
 // Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
 // una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
-const eventBox=(c)=>choiceBox(pendingEvent(c),eventOpts(c),'event','Señal en el punto de ruta','Si el tramo termina sin respuesta, la señal se pierde.');
+// Al contestar, la misma tarjeta enseña lo que ha pasado hasta que se cierra o llega otra.
+const eventBox=(c)=>answerBox(answerOf(c,'event'),'Señal en el punto de ruta')+choiceBox(pendingEvent(c),eventOpts(c),'event','Señal en el punto de ruta','Si el tramo termina sin respuesta, la señal se pierde.');
 // Señal del capítulo (core/beats.js): igual, pero sin tramos.
-const beatBox=(c)=>choiceBox(pendingBeat(c),beatOpts(c),'beat','Señal en el capítulo',`Cada uno elige para su nave. Si el capítulo termina sin respuesta, la señal se pierde.`);
+const beatBox=(c)=>answerBox(answerOf(c,'beat'),'Señal en el capítulo')+choiceBox(pendingBeat(c),beatOpts(c),'beat','Señal en el capítulo',`Cada uno elige para su nave. Si el capítulo termina sin respuesta, la señal se pierde.`);
 function choiceBox(e,opts,kind,label,note){
   if(!e) return '';
   return `<div class="rounded-lg border border-violet-600 p-3 mt-3">
@@ -320,6 +321,19 @@ function choiceBox(e,opts,kind,label,note){
     <div class="flex flex-col gap-2 mt-2">${opts.map(o=>`<button data-${kind}="${o.i}" class="text-left rounded-lg border ${o.ok?'border-slate-700 hover:border-violet-400 text-slate-100':'border-slate-800 text-slate-500 cursor-not-allowed'} bg-slate-900 p-2" ${o.ok?'':'disabled'}>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="text-sm">${o.label}</span>${o.role?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-300">${ROLES[o.role].code}</span>`:''}${o.p!=null?`<span class="mono text-[11px] text-slate-400">${Math.round(o.p*100)} %</span>`:''}</div>
       ${o.why?`<div class="mono text-[11px] text-slate-500 mt-0.5">${o.why}</div>`:''}</button>`).join('')}</div>
+  </div>`;
+}
+// El resultado de la señal contestada (core/route.js, keepAnswer): lo elegido, lo que pasa y sus efectos.
+function answerBox(a,label){
+  if(!a) return '';
+  const luck=a.good===true?' · <span class="text-emerald-300">sale bien</span>':a.good===false?' · <span class="text-amber-300">sale mal</span>':'';
+  const fx=a.fx.length?`<ul class="mono text-[11px] text-cyan-200 mt-2 space-y-0.5">${a.fx.map(l=>`<li>${escapeHtml(l)}</li>`).join('')}</ul>`:a.txt?'':'<div class="mono text-[11px] text-slate-400 mt-2">Sin consecuencias.</div>';
+  return `<div class="rounded-lg border border-violet-600 p-3 mt-3" role="status" data-answer="${a.kind}">
+    <div class="sys-label">${label} · resultado</div>
+    <div class="font-semibold text-sm mt-1">${escapeHtml(a.title)}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1">Elegiste: <span class="text-slate-200">${escapeHtml(a.label)}</span>${luck}</div>
+    ${a.txt?`<div class="text-sm text-slate-200 mt-2">${escapeHtml(a.txt)}</div>`:''}${fx}
+    <div class="flex mt-2"><button data-answer-ok class="ml-auto text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-violet-400 text-slate-200">Entendido</button></div>
   </div>`;
 }
 // Recalcular rumbo: el tramo en curso y un botón por cada tipo al que puede pasar, con lo que deja.
@@ -424,6 +438,7 @@ export function renderMission(c){
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
+  el.querySelectorAll('[data-answer-ok]').forEach(bt=>bt.onclick=closeAnswer);
   el.querySelectorAll('[data-beat]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseBeat(+bt.dataset.beat),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   const adv=c.advance?` · devuelves ${c.advance.due} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
