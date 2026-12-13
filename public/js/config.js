@@ -604,11 +604,9 @@ export const UPDATES = [
   ]},
   {id:'starport-2026-12', kind:'settings', title:'Novedad: Starport', lines:[
     'Hay un tercer botón junto a Commander y Spaceship: Starport, el puerto del sistema en el que está tu nave.',
-    'El astillero, el mercado y los tripulantes se han mudado allí. En Spaceship quedan la nave, el tablón de misiones o la misión en curso, la tripulación a bordo y la hoja de servicios.',
+    'El astillero, el mercado y el tablón de tripulantes se han mudado allí. En Spaceship quedan la nave, el tablón de misiones o la misión en curso, la tripulación a bordo y la hoja de servicios.',
     'El Muelle ya no es una pestaña aparte: los cascos están en el Astillero, debajo de los módulos.',
     'Mientras cambias de casco, el mercado y los tripulantes siguen abiertos. El astillero vuelve cuando termina el cambio.',
-    'De misión, en un salto o en un sistema sin puerto, Starport te lo dice y no deja comprar ni contratar.',
-    'Los informes de misión, de salto y del muelle salen ahora en cualquier pestaña de Spaceship y en Starport, no solo en Nave. En Commander siguen esperando a que vuelvas.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
