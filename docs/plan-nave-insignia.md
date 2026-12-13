@@ -35,7 +35,20 @@ Las reglas de `docs/ideas-gamificacion.md` se cumplen todas:
 
 ## La construcción
 
-Ninguna alianza empieza con nave insignia. Hay que construirla en el astillero orbital del Sistema Madre, en cuatro etapas, cada una con su colecta:
+Ninguna alianza empieza con nave insignia.
+
+### El encargo
+
+- **Lo hace el fundador.** Elige uno de los tres cascos (ver «El casco») y pulsa **Encargar la nave**. Sin encargo no hay obra ni colecta.
+- **Hasta el encargo, los demás miembros no ven nada:** ni la sección, ni los cascos, ni un aviso de espera. Para ellos, la nave insignia aparece de golpe con el anuncio del chat: «Ana ha encargado una nave insignia de tipo lanza».
+- **Cómo se enteran de que existe:** por la novedad que se publica al encender la función, que llega a todos los jugadores y dice que el fundador de cada alianza puede encargarla.
+- **El casco no se cambia después**, ni durante la obra ni una vez botada. Si el fundador se va, la nave se queda como está.
+- **En una alianza de uno**, el fundador es quien juega: encarga y construye.
+- **Una excepción a la regla de no bloquear** (`docs/ideas-gamificacion.md`): sin el fundador no hay nave insignia. Se acepta porque no bloquea nada más del juego, y porque el fundador ya tiene esa última palabra en los viajes. Si un día el cargo pasa a otro miembro cuando el fundador lleva mucho sin entrar, este caso queda cubierto.
+
+### Las etapas
+
+Se construye en el astillero orbital del Sistema Madre, en cuatro etapas, cada una con su colecta:
 
 | Etapa | Coste | Qué se ve |
 |---|---:|---|
@@ -179,9 +192,13 @@ Hay tres bocetos en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e
 | **B · Lanza** | Una espina larga con las salas colgadas a lo largo: navegación, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
 | **C · Portanaves** | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
 
-**Pendiente:** elegir uno, o mezclar (por ejemplo, la silueta de la cuña con las salas separadas de la lanza). El portanaves se rehízo en diciembre de 2026: el primero tenía los costados rectos de proa a popa y parecía una barcaza. Con la nave elegida, el boceto pasa a `ui/flagship-art.js` con las etapas de construcción y los niveles de cada sala.
+**Los tres están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Los tres dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
 
-Habrá un solo casco para todas las alianzas en la primera versión. Más adelante podría haber variantes a elegir.
+El portanaves se rehízo en diciembre de 2026: el primero tenía los costados rectos de proa a popa y parecía una barcaza.
+
+**Los tres llevan el detalle industrial de las naves de los jugadores** (`ui/hull-art.js`): placas de tonos distintos, filas de remaches, parches soldados, rejillas, conductos por fuera del casco, hollín junto a los motores, marcas de peligro y una matrícula pintada.
+
+**Cómo se dibujan sin triplicar el trabajo:** como las naves de los jugadores. Cada casco define su silueta, las líneas del casco y dónde va cada sala (un punto de anclaje por sala, por etapa y por sitio de la escolta). Las piezas de cada sala se dibujan una vez y se colocan en esos puntos con el estilo del casco. Un casco nuevo es, sobre todo, una silueta y unas coordenadas.
 
 ## El dibujo
 
@@ -231,7 +248,16 @@ Las naves de los miembros se ven **escoltando** a la nave insignia, con su casco
 
 Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. Solo con alianza y con `FLAGSHIP_ON`.
 
-**Antes de botarla:**
+**Antes del encargo (solo el fundador):**
+
+1. **Cabecera:** «Nave insignia».
+2. **Texto de entrada:** «Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.»
+3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Cuña: una daga larga, con la torre de mando a popa»).
+4. **Encargar la nave**, con una hoja de confirmación: «Encargar una nave insignia de tipo lanza. El casco no se podrá cambiar.»
+
+Los demás miembros no ven la sección.
+
+**Después del encargo, antes de botarla:**
 
 1. **Cabecera:** el nombre y «En construcción».
 2. **La ventana del dibujo**, con la nave a medio construir.
@@ -288,6 +314,7 @@ Migración `0016_flagship.sql`, solo añade:
 ```sql
 CREATE TABLE alliance_flagship (
   alliance_id TEXT PRIMARY KEY REFERENCES alliances(id) ON DELETE CASCADE,
+  hull        TEXT NOT NULL,                 -- 'cuna' | 'lanza' | 'portanaves', elegido al encargarla
   name        TEXT,                          -- NULL: el nombre por defecto
   launched_at INTEGER                        -- NULL: aún sin botar
 );
@@ -310,9 +337,10 @@ CREATE TABLE alliance_flagship_rooms (
 **Rutas nuevas** en `src/alliance.js`, todas `POST` y solo para miembros:
 
 - `/flagship/give` `{room, mc}`: suma al bote como mucho lo que falta; responde la foto con `given`, lo aceptado. Si llena el bote, sube el nivel y deja el aviso en el chat; si es la última etapa, fija `launched_at`.
+- `/flagship/order` `{hull}`: el encargo. Solo el fundador y solo una vez: crea la fila de `alliance_flagship` y deja el anuncio en el chat. Antes del encargo, `give` responde 409.
 - `/flagship/name` `{name}`: solo el fundador.
 
-**La foto** de `GET /api/alliance` añade `alliance.flagship`: `{name, launchedAt, rooms: {build: {lv, pot}, hangar: {lv, pot}, …}}`.
+**La foto** de `GET /api/alliance` añade `alliance.flagship`: `{hull, name, launchedAt, rooms: {build: {lv, pot}, hangar: {lv, pot}, …}}`, o `null` sin encargo. El fundador sabe que puede encargarla porque la foto ya trae `alliance.founderId`; los demás, con `null`, no pintan nada.
 
 ### En la partida
 
@@ -349,9 +377,9 @@ state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0
 - **`public/js/core/missions.js`**: la Academia en `finishContract`; `portClosed` deja pasar el hangar en Aquerón.
 - **`public/js/core/travel.js`**: `navCut` con la sala de Navegación y el tope conjunto.
 - **`public/js/core/ship.js`**: la línea de la Academia en el informe.
-- **`public/js/sync/alliance.js`**: `giveFlag` y `nameFlag`; `adoptFlag` en cada foto.
+- **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`; `adoptFlag` en cada foto.
 - **`public/js/ui/flagship-view.js`** (nuevo): la sección, la ventana con scroll, las etapas, las tarjetas, las hojas y el Puente.
-- **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt()` con el casco elegido, las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
+- **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)` con los tres cascos (`FLAGSHIP_HULLS`: silueta, líneas y anclajes de cada uno), las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
 - **`public/js/ui/alliance-view.js`**: llama a la sección; los avisos de salir y disolver.
 - **`public/js/ui/starport-view.js`** y **`ui/dock-view.js`**: los cascos fuera de casa y en Aquerón.
 - **`public/js/ui/alliance-chat.js`**: pinta los mensajes nuevos (etapa, nivel, nombre, voz).
@@ -362,15 +390,15 @@ state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0
 
 Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, apagado hasta la última fase. Para verla antes, el truco de siempre: `localStorage.setItem('spaceship-commander:flagship','1')` y recargar.
 
-### Fase 0 — Elegir el casco
+### Fase 0 — Los tres cascos
 
-- Elegir uno de los tres bocetos, o una mezcla, y dibujarlo completo: las cuatro etapas de construcción y el sitio de cada sala.
+- Pasar los tres bocetos a dibujos completos: las cuatro etapas de construcción, el sitio de cada sala y los de la escolta. Si se alarga, se puede salir con un casco y añadir los otros dos después: el selector funciona igual con uno.
 
 ### Fase 1 — Servidor
 
 - Migración 0016, `FLAGSHIP_ROOMS` y `flagshipReady`.
 - Las rutas `give` y `name`, y `flagship` en la foto.
-- Tests: aportar suma al bote; no pasa de lo que falta; las etapas van en orden; las salas no aceptan nada antes de botar; la última etapa fija `launched_at`; llenar sube el nivel y deja el aviso; dos aportaciones seguidas no se pisan; el Hangar llega a 5 y las demás a 3; solo miembros; el nombre solo el fundador; sin la migración, 503.
+- Tests: solo el fundador encarga, una vez y con un casco que existe; antes del encargo la foto trae `null` y `give` responde 409; aportar suma al bote; no pasa de lo que falta; las etapas van en orden; las salas no aceptan nada antes de botar; la última etapa fija `launched_at`; llenar sube el nivel y deja el aviso; dos aportaciones seguidas no se pisan; el Hangar llega a 5 y las demás a 3; solo miembros; el nombre solo el fundador; sin la migración, 503.
 
 ### Fase 2 — Datos y reglas en el cliente
 
@@ -394,7 +422,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, 
 - Las hojas de aportar y de nombre; los avisos de salir y disolver.
 - Los mensajes nuevos del chat.
 - `npm run build:css`.
-- Tests: la sección no sale sin alianza ni con `FLAGSHIP_ON` apagado; el estado vacío no rompe; antes de botar solo salen las etapas; los cascos salen fuera de casa solo con Hangar.
+- Tests: antes del encargo, la sección solo sale al fundador; la sección no sale sin alianza ni con `FLAGSHIP_ON` apagado; el estado vacío no rompe; antes de botar solo salen las etapas; los cascos salen fuera de casa solo con Hangar.
 
 ### Fase 6 — La voz
 
@@ -403,7 +431,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, 
 ### Fase 7 — Encender
 
 - `FLAGSHIP_ON = true` y la migración en producción (`docs/despliegue.md`).
-- Novedad `flagship-2026-12` en `UPDATES`.
+- Novedad `flagship-2026-12` en `UPDATES`, que dice que el fundador de cada alianza puede encargar la nave insignia.
 - Repaso de textos, tildes y precios.
 - Actualizar `docs/ideas-gamificacion.md` (la idea 1 pasa a hecha) y `docs/pendientes.md` (E5).
 
@@ -425,7 +453,7 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 ## Ideas para después
 
 - **Adornos con materiales.** Los de la Base (biblioteca, drones, jardín y baliza) eran de una estación. Si se recuperan, como cosas de una nave: el emblema de la alianza pintado en el casco, luces de navegación, una bahía hidropónica, un enjambre de drones de mantenimiento. Darían un uso a los materiales cuando los módulos están al máximo, sin ninguna ventaja.
-- **Variantes del casco** a elegir por la alianza, si el primero funciona.
+- **Una reforma de pago** para cambiar de casco, si alguna alianza lo pide.
 - **Mejorar módulos donde hoy no se puede** (los cerrados del sistema, en Aquerón, durante los saltos), como el Hangar hace con los cascos. Se descartó para la primera versión porque solo ayuda a quien aún no tiene los módulos al máximo, y la nave insignia es sobre todo para quien ya los tiene.
 - **Escolta en los capítulos en grupo.** La nave insignia pararía el primer impacto de cada participante. Toca el combate: antes hay que revisar el equilibrio de `core/strikes.js`.
 - **Operaciones de alianza** (idea 2 de `docs/ideas-gamificacion.md`). La nave insignia es la protagonista natural cuando un acorazado bloquee el sistema. Una sala de armas podría ser su punto de partida.
@@ -447,7 +475,9 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - **Sin Dique:** reparar ya se puede en cualquier sitio, así que no aportaba nada.
 - Puente: solo exhibición.
 - **Sin adornos ni estilos de núcleo** en la primera versión.
-- **Un casco de nave capital** de verdad, elegido entre los bocetos.
+- **Tres cascos de nave capital** (cuña, lanza y portanaves), con el detalle industrial de las naves de los jugadores y sin diferencias de juego.
+- **El fundador encarga la nave** eligiendo el casco; sin encargo no hay obra. El casco no se cambia después.
+- **Antes del encargo, los demás miembros no ven nada.**
 - **El dibujo**, muy alargado, en una ventana con scroll horizontal y botones para ir a cada sala.
 - **Las naves de los miembros escoltan** a la nave insignia y entran en su hangar cuando cambian de casco.
 - El nombre lo cambia el fundador.
@@ -455,7 +485,6 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 
 ## Pendiente de decidir
 
-- **El casco:** cuña, lanza, portanaves o una mezcla.
 - **Los precios**, con los ingresos reales a los tres meses.
 - **La oficial al mando:** nombre, tono y cuántas frases.
 - **El Puente:** cuánto se ve en cada nivel.
