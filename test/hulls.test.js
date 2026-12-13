@@ -12,7 +12,9 @@ import { clock, seed, fresh, restore } from './helpers.js';
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
 afterEach(restore);
 
+const corbeta = RANKS.find((r) => r[0] === 'Capitán de corbeta')[1];
 const fragata = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
+const navio = RANKS.find((r) => r[0] === 'Capitán de navío')[1];
 const finish = (s, sys) => { s.ship.story[sys] = SYSTEMS[sys].story.length; };
 
 test('el catálogo apunta a rangos, sistemas, tamaños, temas y dificultades que existen', () => {
@@ -53,12 +55,39 @@ test('la partida guarda los cascos pagados y llevados, y limpia lo que no vale',
   assert.deepEqual(normShip({ hulls: { faro: { worn: false } } }).hulls, { faro: { worn: true } });
 });
 
-test('Mantis se desbloquea al llegar a Capitán de fragata; Dardo y Mula por rango; Yunque al acabar Aquerón', () => {
+test('los cascos de rango se desbloquean escalonados: dos en Capitán de corbeta, dos en Capitán de fragata y uno en Capitán de navío', () => {
   const s = fresh();
+  // 899: justo por debajo de Capitán de corbeta, todo sigue bloqueado
+  s.cmd.xp = corbeta - 1;
+  assert.deepEqual(hullLock('halcon'), { kind: 'rank', rank: 'Capitán de corbeta', need: 1 });
+  assert.deepEqual(hullLock('sombra'), { kind: 'rank', rank: 'Capitán de corbeta', need: 1 });
+  // 900: Capitán de corbeta desbloquea el Halcón y la Sombra
+  s.cmd.xp = corbeta;
+  assert.equal(hullUnlocked('halcon'), true);
+  assert.equal(hullUnlocked('sombra'), true);
+  assert.equal(hullLock('dardo').rank, 'Capitán de fragata');
+  assert.equal(hullLock('mantis').rank, 'Capitán de fragata');
+  assert.equal(hullLock('mula').rank, 'Capitán de navío');
+  // 1499: justo por debajo de Capitán de fragata, el Dardo y la Mantis siguen bloqueados
+  s.cmd.xp = fragata - 1;
+  assert.equal(hullUnlocked('dardo'), false);
+  assert.equal(hullUnlocked('mantis'), false);
+  // 1500: Capitán de fragata desbloquea el Dardo y la Mantis
   s.cmd.xp = fragata;
+  assert.equal(hullUnlocked('dardo'), true);
   assert.equal(hullUnlocked('mantis'), true);
-  assert.equal(hullLock('dardo').rank, 'Capitán de navío');
-  assert.equal(hullLock('mula').rank, 'Comodoro');
+  assert.equal(hullUnlocked('mula'), false);
+  // 2399: justo por debajo de Capitán de navío, la Mula sigue bloqueada
+  s.cmd.xp = navio - 1;
+  assert.deepEqual(hullLock('mula'), { kind: 'rank', rank: 'Capitán de navío', need: 1 });
+  assert.equal(hullUnlocked('mula'), false);
+  // 2400: Capitán de navío desbloquea la Mula
+  s.cmd.xp = navio;
+  assert.equal(hullUnlocked('mula'), true);
+});
+
+test('el Yunque sigue siendo el único secreto y se desbloquea al acabar Aquerón', () => {
+  const s = fresh();
   assert.deepEqual(hullLock('yunque'), { kind: 'story', system: 'aqueron' });
   // el Yunque es secreto: no sale en el Muelle hasta desbloquearlo
   assert.ok(!shownHulls().includes('yunque'));
@@ -68,19 +97,13 @@ test('Mantis se desbloquea al llegar a Capitán de fragata; Dardo y Mula por ran
   assert.ok(shownHulls().includes('yunque'));
 });
 
-test('Halcón y Sombra se desbloquean al llegar a Capitán de fragata', () => {
+test('un casco ya pagado no se vuelve a bloquear si bajan los méritos', () => {
   const s = fresh();
-  s.cmd.xp = fragata - 340;
-  assert.deepEqual(hullLock('halcon'), { kind: 'rank', rank: 'Capitán de fragata', need: 340 });
-  assert.equal(hullUnlocked('sombra'), false);
-  s.cmd.xp = fragata;
-  assert.equal(hullLock('halcon'), null);
-  assert.equal(hullUnlocked('sombra'), true);
-  // uno ya pagado no se vuelve a bloquear si bajan los méritos
+  s.cmd.xp = corbeta;
+  assert.equal(hullUnlocked('halcon'), true);
   s.ship.hulls.halcon = { worn: false };
   s.cmd.xp = 0;
   assert.equal(hullUnlocked('halcon'), true);
-  assert.equal(hullUnlocked('sombra'), false);
 });
 
 test('los de historia se desbloquean al acabar la de su sistema', () => {
