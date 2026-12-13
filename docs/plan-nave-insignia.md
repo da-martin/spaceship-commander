@@ -59,10 +59,30 @@ Se construye en el astillero orbital del Sistema Madre, en cuatro etapas, cada u
 | **Total** | **5 000 ¢** | |
 
 - **Antes de botarla** no hay salas ni ventajas. La sección enseña la nave a medio construir, la etapa en curso y su bote.
-- **La botadura:** al llenarse la última etapa, la nave sale del astillero y se une a la alianza, esté en el sistema que esté. Es un momento grande: informe en la bitácora de cada miembro, anuncio en el chat y primera frase de la oficial al mando (ver «La voz de la nave insignia»).
+- **Dónde se construye:** siempre en el astillero orbital del Sistema Madre, esté donde esté la alianza. Se puede aportar desde cualquier sistema. Así nadie tiene que volver a casa para construirla, y Aquerón, que no tiene astillero, no es un problema.
 - **Por qué 5 000 ¢:** tiene que ser un objetivo de semanas, no de meses, también para una alianza de uno. Lo largo viene después, con las salas.
 - **Las etapas van en orden**: no se puede aportar a los motores antes de terminar el casco.
 - **Si la alianza se disuelve** con la nave a medio construir, la obra se pierde, como la nave botada.
+
+### La botadura y el viaje hasta la alianza
+
+Al llenarse la última etapa, la nave sale del astillero. Lo que pasa después depende de dónde esté la alianza:
+
+- **En el Sistema Madre:** la nave sale del astillero y ya está con vosotros.
+- **En otro sistema:** la nave hace el salto desde el Sistema Madre, con la misma duración que el de la alianza (`jumpDays`; por ruta conocida, `knownDays`): a Canopo, 4 días; a Aquerón, 5, o 24 h si la alianza ya conoce la ruta. La sala de Navegación aún no recorta nada: sus salas se construyen después.
+- **Si la alianza está saltando en ese momento:** la nave va al mismo destino y llega cuando llegue lo último de las dos cosas, el salto de la alianza o el suyo.
+- **Si la alianza salta mientras la nave va de camino:** la nave cambia de rumbo y llega con la alianza a su nuevo destino. Nunca se queda atrás.
+
+**Mientras viaja:**
+
+- Las salas ya se pueden pagar, pero sus efectos (Hangar, Academia, Navegación) empiezan cuando llega.
+- La sección lo dice: «De camino a Canopo · llega en 2 días 6 h».
+- En el dibujo se ve la nave sola, en ruta, sin escolta.
+
+**Dos momentos en la bitácora y el chat:**
+
+- **Al salir del astillero:** «La nave insignia ha salido del astillero del Sistema Madre» (y, si va de camino, «… rumbo a Canopo»). Informe grande en la bitácora de cada miembro.
+- **Al llegar a la alianza:** el momento grande. La escolta se forma y la oficial al mando se presenta (ver «La voz de la nave insignia»). Con la alianza en el Sistema Madre, los dos momentos son uno.
 
 ## Las salas
 
@@ -236,7 +256,7 @@ Las naves de los miembros se ven **escoltando** a la nave insignia, con su casco
 
 - Cada miembro tiene un sitio fijo en la formación, por orden de llegada a la alianza, repartidos a lo largo de la nave por arriba y por abajo.
 - **La diferencia de tamaño** entre las naves de los jugadores y la insignia es lo que cuenta lo grande que es. No se escala la escolta para que se vea mejor.
-- **Durante la construcción**, las naves se ven atracadas junto al astillero.
+- **Durante la construcción y el viaje**, la nave se ve sola (en el astillero o en ruta). La escolta aparece cuando llega a la alianza.
 
 **Movimiento:** un leve vaivén de la escolta y el brillo de los motores. Con `prefers-reduced-motion`, quietos.
 
@@ -263,6 +283,8 @@ Los demás miembros no ven la sección.
 2. **La ventana del dibujo**, con la nave a medio construir.
 3. **Texto de entrada:** «Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.»
 4. **Las cuatro etapas** en una fila, con la que está en curso destacada, su barra («900 / 1 600 ¢») y el botón **Aportar**.
+
+**Botada, de camino a la alianza:** como «Botada» (abajo), con «De camino a Canopo · llega en 2 días 6 h» en la cabecera y la nave sola en el dibujo. Las tarjetas de las salas dicen que sus efectos empiezan al llegar.
 
 **Botada:**
 
@@ -295,9 +317,9 @@ Los demás miembros no ven la sección.
 
 ## La voz de la nave insignia
 
-Una oficial al mando, con nombre propio, se presenta en la botadura y desde entonces comenta en el chat los momentos grandes, como las frases de cada casco (`core/voice.js`):
+Una oficial al mando, con nombre propio, se presenta cuando la nave llega a la alianza y desde entonces comenta en el chat los momentos grandes, como las frases de cada casco (`core/voice.js`):
 
-- la botadura;
+- la llegada de la nave a la alianza;
 - una sala nueva o un nivel nuevo;
 - un miembro nuevo («Bahía tres asignada a la nave de Sierra»);
 - el final de la historia de un sistema;
@@ -316,7 +338,8 @@ CREATE TABLE alliance_flagship (
   alliance_id TEXT PRIMARY KEY REFERENCES alliances(id) ON DELETE CASCADE,
   hull        TEXT NOT NULL,                 -- 'cuna' | 'lanza' | 'portanaves', elegido al encargarla
   name        TEXT,                          -- NULL: el nombre por defecto
-  launched_at INTEGER                        -- NULL: aún sin botar
+  launched_at INTEGER,                       -- NULL: aún sin botar
+  arrives_at  INTEGER                        -- botada y de camino: cuándo llega a la alianza; NULL: ya está con ella (o sin botar)
 );
 CREATE TABLE alliance_flagship_rooms (
   alliance_id TEXT NOT NULL REFERENCES alliances(id) ON DELETE CASCADE,
@@ -336,22 +359,28 @@ CREATE TABLE alliance_flagship_rooms (
 
 **Rutas nuevas** en `src/alliance.js`, todas `POST` y solo para miembros:
 
-- `/flagship/give` `{room, mc}`: suma al bote como mucho lo que falta; responde la foto con `given`, lo aceptado. Si llena el bote, sube el nivel y deja el aviso en el chat; si es la última etapa, fija `launched_at`.
+- `/flagship/give` `{room, mc}`: suma al bote como mucho lo que falta; responde la foto con `given`, lo aceptado. Si llena el bote, sube el nivel y deja el aviso en el chat; si es la última etapa, fija `launched_at` y, si la alianza no está en el Sistema Madre o está saltando, `arrives_at`.
 - `/flagship/order` `{hull}`: el encargo. Solo el fundador y solo una vez: crea la fila de `alliance_flagship` y deja el anuncio en el chat. Antes del encargo, `give` responde 409.
 - `/flagship/name` `{name}`: solo el fundador.
 
-**La foto** de `GET /api/alliance` añade `alliance.flagship`: `{hull, name, launchedAt, rooms: {build: {lv, pot}, hangar: {lv, pot}, …}}`, o `null` sin encargo. El fundador sabe que puede encargarla porque la foto ya trae `alliance.founderId`; los demás, con `null`, no pintan nada.
+**El viaje en el servidor:**
+
+- `sail` (`src/alliance.js`): si la nave va de camino cuando la alianza zarpa, `arrives_at` pasa a ser la llegada de la alianza.
+- La llegada se anuncia sin temporizadores, como se resuelven las votaciones: la foto mira si `arrives_at` ya ha pasado; si es así, deja el aviso en el chat y pone `arrives_at` a `NULL`, una sola vez aunque lleguen dos fotos a la vez.
+- La Navegación solo recorta un salto si la nave ya está con la alianza al zarpar.
+
+**La foto** de `GET /api/alliance` añade `alliance.flagship`: `{hull, name, launchedAt, arrivesAt, rooms: {build: {lv, pot}, hangar: {lv, pot}, …}}`, o `null` sin encargo. El fundador sabe que puede encargarla porque la foto ya trae `alliance.founderId`; los demás, con `null`, no pintan nada.
 
 ### En la partida
 
 La alianza no se guarda en la partida, pero los efectos tienen que funcionar sin conexión. Por eso la partida guarda **una copia de los niveles**:
 
 ```js
-state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0 } };   // null sin alianza
+state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0 } };   // null sin alianza
 ```
 
 - Se actualiza con cada foto de la alianza y se pone a `null` cuando la foto dice que no hay alianza.
-- Los efectos (`core/flagship.js`) solo leen esta copia, y solo con `built`.
+- Los efectos (`core/flagship.js`) solo leen esta copia, y solo con `built` y la nave ya con la alianza (`arrivesAt` vacío o pasado). Así se activan a su hora aunque no haya conexión.
 - **`normFlag`** (`store.js`): niveles enteros dentro de su tope, claves desconocidas fuera; las partidas antiguas empiezan con `null`.
 - **Libro de cuentas:** `BOOKS.out.flagship` = «Nave insignia». Lo devuelto se quita con `unspend`.
 - **Bitácora:** `LOG_KINDS` incluye `flagship`, y `LOG_KIND_TXT` lo pinta como «INSIGNIA».
@@ -403,14 +432,14 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 ### Fase 1 — Servidor
 
 - Migración 0016, `FLAGSHIP_ROOMS` y `flagshipReady`.
-- Las rutas `give` y `name`, y `flagship` en la foto.
-- Tests: solo el fundador encarga, una vez y con un casco que existe; antes del encargo la foto trae `null` y `give` responde 409; aportar suma al bote; no pasa de lo que falta; las etapas van en orden; las salas no aceptan nada antes de botar; la última etapa fija `launched_at`; llenar sube el nivel y deja el aviso; dos aportaciones seguidas no se pisan; el Hangar llega a 5 y las demás a 3; solo miembros; el nombre solo el fundador; sin la migración, 503.
+- Las rutas `order`, `give` y `name`, `flagship` en la foto, la llegada a la alianza y el cambio de rumbo en `sail`.
+- Tests: solo el fundador encarga, una vez y con un casco que existe; antes del encargo la foto trae `null` y `give` responde 409; aportar suma al bote; no pasa de lo que falta; las etapas van en orden; las salas no aceptan nada antes de botar; la última etapa fija `launched_at`; con la alianza en el Sistema Madre llega al momento, y en otro sistema tarda su salto (también por ruta conocida); con la alianza saltando, llega con lo último; si la alianza zarpa con la nave de camino, llega con ella; la llegada se anuncia una sola vez; llenar sube el nivel y deja el aviso; dos aportaciones seguidas no se pisan; el Hangar llega a 5 y las demás a 3; solo miembros; el nombre solo el fundador; sin la migración, 503.
 
 ### Fase 2 — Datos y reglas en el cliente
 
 - `config.js`, `normFlag`, `state.ship.flag`, `BOOKS.out.flagship` y `LOG_KINDS`.
 - `core/flagship.js` y las llamadas de `sync/alliance.js`.
-- Tests: partida nueva y antigua; la copia se adopta de la foto y se borra sin alianza; sin botar no hay efectos; pagar y devolver lo no aceptado; libro de cuentas.
+- Tests: partida nueva y antigua; la copia se adopta de la foto y se borra sin alianza; sin botar o de camino no hay efectos, y empiezan a la hora de llegada sin conexión; pagar y devolver lo no aceptado; libro de cuentas.
 
 ### Fase 3 — Los efectos
 
