@@ -17,7 +17,7 @@
 import { MISSION_BY_ID } from '../config.js';
 import { missionTotal } from './chapters.js';
 import { logShip } from './log.js';
-import { checkLegs, optsOf, playOpt } from './route.js';
+import { checkLegs, keepAnswer, optsOf, playOpt } from './route.js';
 import { state } from '../store.js';
 
 // Las señales del capítulo de `c`, o null si no es un capítulo con señales.
@@ -31,12 +31,12 @@ export function checkBeats(c=state.ship.contract){
   const evs=beatsOf(c); if(!evs||pendingBeat(c)||c.beats>=evs.length) return null;
   const e=evs[c.beats];
   if(!(c.quota>0)||missionTotal(c)<e.at*c.quota-1e-9) return null;
-  c.beat=c.beats; c.beats++;
+  c.beat=c.beats; c.beats++; delete c.answer;   // la nueva sustituye al resultado de la anterior
   logShip({kind:'mission',tone:'info',title:`Señal en el capítulo: ${e.title}`,lines:[e.text,'Decide en el panel de la misión antes de que termine el capítulo.']});
   return e;
 }
 
-// Contestar la señal pendiente con la opción `i`. Devuelve {title, text, good} o null si no se
+// Contestar la señal pendiente con la opción `i`. Devuelve lo de playOpt (core/route.js) o null si no se
 // puede (no hay señal o esa opción pide un rol que no hay a bordo trabajando).
 export function resolveBeat(i){
   const c=state.ship.contract, e=pendingBeat(c), o=e?.opts[i];
@@ -45,6 +45,7 @@ export function resolveBeat(i){
   const res=playOpt(c,e,o);
   checkBeats(c);    // la siguiente, si ya tocaba
   checkLegs(c);     // un atajo también acerca la amenaza (y la Veta rica)
+  keepAnswer(c,'beat',res);   // la tarjeta enseña el resultado (aunque ya haya llegado la siguiente)
   return res;
 }
 

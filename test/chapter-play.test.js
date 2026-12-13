@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { HEAVY_P_ART, MISSION_BY_ID, ROLES, TRAIT_ROLL, TRAITS } from '../public/js/config.js';
 import { badTraits } from '../public/js/core/abilities.js';
 import { beatOpts, checkBeats, pendingBeat, resolveBeat } from '../public/js/core/beats.js';
+import { answerOf, dismissAnswer } from '../public/js/core/route.js';
 import { followChapter, pointsToSend } from '../public/js/core/chapters.js';
 import { heavyP, hitOf, missionNight, rollTraits, shieldGap, traitMult } from '../public/js/core/missions.js';
 import { negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
@@ -154,6 +155,51 @@ test('en el final llegan dos; si se cruzan a la vez, la segunda espera a que con
   resolveBeat(0);
   assert.equal(pendingBeat(), null);
   assert.equal(checkBeats(), null);
+});
+
+test('al contestar, la tarjeta se queda con el resultado: lo elegido, lo que pasa y sus efectos', () => {
+  const s = ready();
+  s.ship.crew = [member('pilot')];
+  const n = UMBRAL.finale;
+  followChapter(snap({ n, quota: 180, story: { umbral: n - 1 } }), 'me');
+  followChapter(snap({ n, quota: 180, story: { umbral: n - 1 }, crew: [['me', 0], ['u2', 150]] }), 'me');
+  const c = s.ship.contract;
+  assert.equal(answerOf(c, 'beat'), null);
+  resolveBeat(0);   // esperar a que se convenzan: la siguiente ya tocaba y llega a la vez
+  assert.equal(pendingBeat().title, 'Tormenta en el valle');
+  assert.deepEqual(answerOf(c, 'beat'), { kind: 'beat', title: 'Una familia que no quiere subir', label: 'Esperar a que se convenzan',
+    txt: 'La tripulación les enseña la nave entera, camarote a camarote. Embarcan al día siguiente.', fx: ['+20 XP a la tripulación.'], good: null });
+  c.progress = 5;
+  rnd(0); resolveBeat(1);   // aterrizar a ciegas, con suerte
+  assert.equal(pendingBeat(), null);
+  const a = answerOf(c, 'beat');
+  assert.deepEqual([a.title, a.label, a.good], ['Tormenta en el valle', 'Aterrizar a ciegas', true]);
+  assert.equal(a.txt, 'La nave se posa a cien metros del campamento, guiada solo por las linternas.');
+  assert.deepEqual(a.fx, ['+2 puntos de avance para la alianza.']);
+  assert.equal(answerOf(c, 'event'), null);
+  // sobrevive a recargar la partida; lo que no cuadra se descarta
+  let sh = normShip(JSON.parse(JSON.stringify(s.ship)));
+  assert.deepEqual(sh.contract.answer, a);
+  sh = normShip(JSON.parse(JSON.stringify({ ...s.ship, contract: { ...c, answer: { ...a, kind: 'event' } } })));
+  assert.equal(sh.contract.answer, undefined);
+  sh = normShip(JSON.parse(JSON.stringify({ ...s.ship, contract: { ...c, answer: { ...a, fx: 'x' } } })));
+  assert.equal(sh.contract.answer, undefined);
+  // «Entendido» la cierra
+  assert.equal(dismissAnswer(), true);
+  assert.equal(answerOf(c, 'beat'), null);
+  assert.equal(dismissAnswer(), false);
+});
+
+test('una señal nueva sustituye al resultado de la anterior', () => {
+  const s = ready();
+  const n = UMBRAL.finale;
+  followChapter(snap({ n, quota: 180, story: { umbral: n - 1 } }), 'me');
+  followChapter(snap({ n, quota: 180, story: { umbral: n - 1 }, crew: [['me', 0], ['u2', 60]] }), 'me');
+  resolveBeat(1);
+  assert.ok(answerOf(s.ship.contract, 'beat'));
+  followChapter(snap({ n, quota: 180, story: { umbral: n - 1 }, crew: [['me', 0], ['u2', 120]] }), 'me');
+  assert.equal(pendingBeat().title, 'Tormenta en el valle');
+  assert.equal(answerOf(s.ship.contract, 'beat'), null);
 });
 
 test('la señal sin contestar se pierde al terminar; la que tocaría al terminar ya no llega', () => {

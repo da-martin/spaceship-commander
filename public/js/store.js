@@ -67,9 +67,17 @@ export function normShip(s){
     const event=ev&&Object.hasOwn(ROUTE_EVENT_BY_ID,ev.id??'')&&+ev.at===at?{id:ev.id,at}:null;
     return {legs,at,pick:pick.length&&!legs[at].kind?pick:null,...(event?{event}:{}),...(seen.length?{seen}:{})};
   };
+  // el resultado de la última señal contestada, que su tarjeta enseña hasta cerrarlo (core/route.js,
+  // keepAnswer): de un punto de ruta solo con ruta; de un capítulo, solo si le han llegado señales.
+  const txtOk=(t,n)=>typeof t==='string'&&t.length<=n;
+  const normAnswer=(a,x)=>{
+    if(!a||typeof a!=='object'||(a.kind==='event'?!x.route:a.kind==='beat'?!x.beats:true)) return null;
+    if(!txtOk(a.title,200)||!a.title||!txtOk(a.label,200)||!a.label||!txtOk(a.txt,2000)||!Array.isArray(a.fx)||a.fx.length>12||!a.fx.every(l=>txtOk(l,300))) return null;
+    return {kind:a.kind,title:a.title,label:a.label,txt:a.txt,fx:[...a.fx],good:typeof a.good==='boolean'?a.good:null};
+  };
   // su amenaza (fase B): sin una amenaza conocida, sin impactos ni escudo; y sus rasgos (fase C)
   const sized=(o)=>{
-    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,beats,beat,vein,...r}=o;
+    const {size,window:w,bonusAt,threat,shield,heavy,hits,blocked,struck,strikes,traits,daily,route,cd,used,boost,suppress,advance,beats,beat,vein,answer,...r}=o;
     if(!SIZES[size]||hasDeadline(o)) return r;
     // `bonusAt` (la bonificación de rapidez) se descarta: ya no existe. `window` sigue: es el tope de la experiencia de la tripulación.
     const x={...r,size,window:clampInt(w,1,60,SIZES[size].days)};
@@ -89,6 +97,7 @@ export function normShip(s){
       x.beats=beats;
       if(Number.isInteger(beat)&&beat>=0&&beat<beats) x.beat=beat;
     }
+    const ans=normAnswer(answer,x); if(ans) x.answer=ans;
     if(!THREATS[threat]) return x;
     x.threat=threat;
     if(typeof o.acceptedOn!=='string') return x;   // oferta: solo la amenaza

@@ -123,7 +123,7 @@ export function rollEvent(c){
   if(!pool.length) return null;
   let x=Math.random()*pool.reduce((t,e)=>t+weight(e),0);
   const e=pool.find(e=>(x-=weight(e))<0)||pool.at(-1);
-  r.event={id:e.id,at:r.at}; r.seen=[...seen,e.id];
+  r.event={id:e.id,at:r.at}; r.seen=[...seen,e.id]; delete c.answer;   // la nueva sustituye al resultado de la anterior
   logShip({kind:'mission',tone:'info',title:`Señal en el punto de ruta: ${e.title}`,lines:[e.text,'Decide en el panel de la misión antes de terminar este tramo.']});
   return e;
 }
@@ -195,7 +195,8 @@ function applyFx(c,fx){
   return lines;
 }
 // Contestar el evento pendiente con la opción `i`. Aplica sus efectos y lo anota en la bitácora.
-// Devuelve {title, text, good} o null si no se puede. No cobra la misión: si un atajo la deja
+// Devuelve lo de playOpt o null si no se puede. Su resultado se queda en la tarjeta (`answer`).
+// No cobra la misión: si un atajo la deja
 // cumplida, quien llama usa finishIfDone().
 export function resolveEvent(i){
   const c=state.ship.contract, r=c?.route, e=evOf(r), o=e?.opts[i];
@@ -203,18 +204,32 @@ export function resolveEvent(i){
   r.event=null;
   const res=playOpt(c,e,o);
   checkLegs(c);
+  keepAnswer(c,'event',res);
   return res;
 }
+// El resultado de la última señal contestada (`kind`: 'event' o 'beat'), para que su tarjeta lo
+// enseñe hasta que lo cierres o llegue otra: {kind, title, label, txt, fx, good}.
+export function keepAnswer(c,kind,res){
+  c.answer={kind,title:res.title,label:res.label,txt:res.txt,fx:res.fx,good:res.good};
+}
+export const answerOf=(c,kind)=>c?.answer?.kind===kind?c.answer:null;
+// «Entendido»: la tarjeta del resultado se cierra. Devuelve si había algo que cerrar.
+export function dismissAnswer(c=state.ship.contract){
+  if(!c?.answer) return false;
+  delete c.answer; return true;
+}
 // Juega la opción `o` del evento `e` en la misión `c`: la suerte, si la hay, sus efectos y la
-// bitácora. Devuelve {title, text, good}. No mira si se puede elegir: eso lo hace quien llama.
+// bitácora. Devuelve {title, label, txt, fx, text, good}: `txt`, lo que pasa; `fx`, las líneas de
+// sus efectos; `text`, todo junto. No mira si se puede elegir: eso lo hace quien llama.
 export function playOpt(c,e,o){
   let fx=o.fx||{}, txt=o.txt||'', good=null;
   if(o.chance){ good=Math.random()<chanceOf(o.chance); fx=good?o.chance.ok:o.chance.ko; txt=(good?o.chance.okTxt:o.chance.koTxt)||''; }
   const m=o.role?roleLead(o.role):null;
-  const lines=[...(txt?[txt]:[]),...applyFx(c,fx)];
+  const fxLines=applyFx(c,fx), lines=[...(txt?[txt]:[]),...fxLines];
   if(!lines.length) lines.push('Sin consecuencias.');
-  logShip({kind:'mission',tone:good===false?'warn':'info',title:`${e.title}: ${o.label}${m?` (${m.name})`:''}`,lines});
-  return {title:e.title,text:lines.join(' '),good};
+  const label=`${o.label}${m?` (${m.name})`:''}`;
+  logShip({kind:'mission',tone:good===false?'warn':'info',title:`${e.title}: ${label}`,lines});
+  return {title:e.title,label,txt,fx:fxLines,text:lines.join(' '),good};
 }
 
 // Elegir el tramo en curso entre las cartas. Lo que alarga cambia su distancia y la total;

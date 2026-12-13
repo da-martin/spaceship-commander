@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { EVENT_P_MAX, MATS, MODS, ROLES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
-import { chanceOf, eventOpts, pendingEvent, pickLeg, resolveEvent } from '../public/js/core/route.js';
+import { answerOf, chanceOf, dismissAnswer, eventOpts, pendingEvent, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone } from '../public/js/core/ship.js';
 import { EVENT_FX, ROUTE_EVENTS } from '../public/js/route-events.js';
 import { normShip } from '../public/js/store.js';
@@ -20,6 +20,7 @@ const go = (n) => addEffort(n, '2026-11-14', {}, { kind: 'task', diff: 'normal' 
 const member = (role, over = {}) => ({ id: role + (over.lv || 1), name: 'Ana ' + role, role, lv: 1, xp: 0, wage: 45, until: '2026-11-20', cancel: false, idle: false, owed: false, ...over });
 const rnd = (v) => Math.random.mock.mockImplementation(() => v);   // azar fijo
 // Misión en el tramo 2 con el evento `id` pendiente
+const pendingEventTitle = (id) => ROUTE_EVENTS.find((e) => e.id === id).title;
 function withEvent(id, over = {}) {
   const s = fresh(over.fresh);
   s.ship.contract = accept(over.c);
@@ -82,6 +83,25 @@ test('las opciones con rol solo están disponibles con alguien de ese rol trabaj
   assert.deepEqual([c.route.legs[1].len, c.quota, c.progress, c.route.event], [10, 30, 13, null]);
   const e = s.ship.log.find((x) => x.title === 'Anomalía gravitatoria: Usarla de atajo (Ana navigator)');
   assert.ok(e.lines.includes('+3 puntos de avance.'));
+});
+
+test('al contestar, el resultado se queda en la tarjeta hasta cerrarlo o hasta el siguiente evento', () => {
+  const s = withEvent('plasma');
+  const c = s.ship.contract;
+  rnd(0.6); resolveEvent(1);   // sale mal
+  const a = answerOf(c, 'event');
+  assert.equal(a.title, pendingEventTitle('plasma'));
+  assert.equal(a.good, false);
+  assert.deepEqual(a.fx, ['El tramo se alarga 1 punto: más por hacer.']);
+  assert.ok(a.txt);
+  assert.deepEqual(normShip(JSON.parse(JSON.stringify(s.ship))).contract.answer, a);
+  rnd(0); go(11);   // cruza el siguiente punto de ruta y llega otro
+  assert.ok(pendingEvent());
+  assert.equal(c.answer, undefined);
+  resolveEvent(eventOpts().findIndex((o) => o.ok));
+  assert.ok(answerOf(c, 'event'));
+  dismissAnswer();
+  assert.equal(c.answer, undefined);
 });
 
 test('la suerte sube con el nivel del rol y no pasa del máximo', () => {
