@@ -1,0 +1,401 @@
+/* El dibujo de la nave insignia (docs/plan-nave-insignia.md, fase 4), sacado de los bocetos
+ * de docs/bocetos/insignia.mjs. Vista desde arriba, con la proa a la derecha, en un lienzo de
+ * FLAG_W × FLAG_H que la vista enseña en una ventana con scroll (fase 5).
+ *
+ * Cada casco se dibuja por partes, en este orden: motores, casco, quilla, salas y sistemas.
+ * - Durante la obra, cada etapa terminada pone su parte: la quilla, el casco, los motores
+ *   (apagados) y los sistemas (luces y ventanas). Lo que falta va en trazos discontinuos cian,
+ *   y la obra lleva andamios ámbar. Antes de aportar nada, todo es «PROYECTO».
+ * - Botada, cada sala se dibuja según su nivel: cada nivel pone una pieza, y las que aún
+ *   faltan se ven en trazos discontinuos.
+ * - Con la nave ya en la alianza, las naves de los miembros la escoltan (las miniaturas de
+ *   ui/hull-art.js), cada una según la escena de su tarjeta (core/card.js). De camino, la nave
+ *   va sola.
+ *
+ * Los ids de los degradados y recortes llevan el sufijo `id`, por si hay dos en la página.
+ * Las clases fs-esc (la escolta) y fs-glow (los motores) son para el movimiento de la vista. */
+import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../config.js';
+import { sysOf, sysPrep } from '../systems.js';
+import { escapeHtml } from '../util.js';
+import { HULL_THUMB } from './hull-art.js';
+
+export const FLAG_W = 1600, FLAG_H = 520;
+const DY = 40;                              // la nave se dibuja centrada en y=220 y se baja DY
+const A = '#4fd0e8', GL = '#9fe7f5', AMB = '#f59e0b';
+const MOD = 'fill="#16273f" stroke="#3f7f96" stroke-width="1.6"';
+const LINE = 'fill="none" stroke="#2a4c68" stroke-width="1.4"';
+const C = { F: '#16243b', S: A, L: '#2a4c68', G: GL };
+// Lo que falta: sin relleno y en trazos discontinuos.
+const GHOST = `fill="none" stroke="${A}" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="7 6"`;
+const DASH = '7 6';
+const ATTRS = /\s(fill|fill-opacity|stroke|stroke-width|stroke-opacity|stroke-dasharray|stroke-linejoin)="[^"]*"/g;
+// La silueta de unas piezas, en trazos discontinuos: quita los colores y deja que hereden los del grupo.
+const ghost = (shape) => `<g class="fs-ghost" ${GHOST}>${shape.replace(ATTRS, '')}</g>`;
+
+const pts = (a) => a.map(([x, y]) => `${x},${y}`).join(' ');
+const mirror = (a) => a.map(([x, y]) => [x, 440 - y]).reverse();
+const label = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" letter-spacing="2.5" fill="#67e8f9" stroke="#060b14" stroke-width="4" paint-order="stroke">${t}</text>`;
+const lights = (list) => `<g fill="${GL}" fill-opacity=".6">${list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('')}</g>`;
+const windows = (x0, x1, y, step = 9) => { let s = ''; for (let x = x0; x <= x1; x += step) s += `<rect x="${x}" y="${y}" width="5" height="2.4"/>`; return `<g fill="${GL}" fill-opacity=".45">${s}</g>`; };
+const warn = (x, y, w) => `<g fill="${AMB}" fill-opacity=".6">${Array.from({ length: Math.floor(w / 9) }, (_, i) => `<rect x="${x + i * 9}" y="${y}" width="5" height="4" rx=".7"/>`).join('')}</g>`;
+// Una nave de jugador (miniatura del juego), mirando a la derecha, centrada en x,y.
+function ship(id, x, y, s = 0.28, glow = true, op = 1) {
+  let art = (HULL_THUMB[id] || HULL_THUMB.faro).replace(/"([FSLG])"/g, (_, k) => `"${C[k]}"`);
+  // Algunas miniaturas cierran un <g> que no abren (en HTML no importa; en un .svg sí).
+  const extra = (art.match(/<\/g>/g) || []).length - (art.match(/<g[ >]/g) || []).length;
+  if (extra > 0) art = '<g>'.repeat(extra) + art;
+  return `${glow ? `<ellipse class="fs-glow" cx="${x - 150 * s - 10}" cy="${y}" rx="16" ry="5" fill="url(#exhG)"/>` : ''}<g transform="translate(${x} ${y}) rotate(90) scale(${s}) translate(-150 -150)"${op < 1 ? ` opacity="${op}"` : ''}>${art}</g>`;
+}
+// Toberas (shape) y su brillo, que solo se enciende con los sistemas.
+const nozzles = (x, ys, h, w) => ys.map((y) => `<rect x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="4" ${MOD}/>`).join('');
+const nozzleDeco = (x, ys, h) => ys.map((y) => `<rect x="${x + 4}" y="${y - h / 2 + 5}" width="4" height="${h - 10}" fill="${A}" fill-opacity=".5"/>`).join('');
+const exhaust = (x, ys, h) => ys.map((y) => `<ellipse class="fs-glow" cx="${x - 26}" cy="${y}" rx="44" ry="${h / 2.2}" fill="url(#exhG)"/>`).join('');
+const engines = (x, ys, h = 34, w = 30) => ({ shape: nozzles(x, ys, h, w), deco: nozzleDeco(x, ys, h), glow: exhaust(x, ys, h) });
+// Una antena de sensores vista desde arriba (Navegación): `shape` es el plato.
+const dishShape = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="#0e2233" stroke="${A}" stroke-width="1.8"/>`;
+const dishDeco = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr * 0.68}" fill="none" stroke="#3f7f96" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${rr * 0.36}" fill="none" stroke="#3f7f96" stroke-width="1"/>
+  <path d="M${x - rr * 0.7} ${y} L${x + rr * 0.7} ${y} M${x} ${y - rr * 0.7} L${x} ${y + rr * 0.7}" stroke="#2a4c68" stroke-width="1"/>
+  <circle cx="${x}" cy="${y}" r="${Math.max(3, rr * 0.12)}" fill="${GL}" fill-opacity=".7"/>`;
+const dish = (x, y, rr) => ({ shape: dishShape(x, y, rr), deco: dishDeco(x, y, rr) });
+// Una cúpula de la Academia.
+const dome = (x, y, r) => ({ shape: `<circle cx="${x}" cy="${y}" r="${r}" fill="#0e3a4a" stroke="${GL}" stroke-width="1.4"/>`, deco: `<circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="${GL}" fill-opacity=".18"/>` });
+// Una bahía del hangar: el hueco, sus marcas ámbar y los brazos de atraque.
+const bayShape = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#070d18" stroke="${A}" stroke-width="1.6"/>`;
+const arms = (x, y, w, down) => { const d = down ? 18 : -18, e = y; return `<path d="M${x + 20} ${e} L${x + 20} ${e + d} L${x + 40} ${e + d} M${x + w - 20} ${e} L${x + w - 20} ${e + d} L${x + w - 40} ${e + d}" stroke="#3f7f96" stroke-width="2" fill="none"/>`; };
+const flood = (x, y, w) => `<g fill="${GL}" fill-opacity=".55">${[0.2, 0.5, 0.8].map((f) => `<circle cx="${(x + w * f).toFixed(0)}" cy="${y}" r="2.6"/>`).join('')}</g>`;
+
+// Detalle industrial, como en ui/hull-art.js.
+const TONES = ['#1a304f', '#162a45', '#152740', '#1d3352'];
+const box = (x, y, w, h) => `M${x} ${y} h${w} v${h} h${-w} Z`;
+const panel = (d, i) => `<path d="${d}" fill="${TONES[i % 4]}" fill-opacity=".65" stroke="#2a4c68" stroke-width="1"/>`;
+const rivet = (x, y, rr = 1.6) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="#5c93ad" fill-opacity=".85"/>`;
+const rivetLine = (x0, y0, x1, y1, n, rr) => Array.from({ length: n }, (_, i) => rivet(x0 + (x1 - x0) * i / Math.max(1, n - 1), y0 + (y1 - y0) * i / Math.max(1, n - 1), rr)).join('');
+const patch = (x, y, w, h) => `<path d="M${x} ${y + 2} L${x + w - 3} ${y} L${x + w} ${y + h - 2} L${x + 2} ${y + h} Z" fill="#1b2c47" stroke="#3f7f96" stroke-width="1.2" stroke-linejoin="round"/>${rivet(x + 4, y + 4, 1.2)}${rivet(x + w - 5, y + 3.5, 1.2)}${rivet(x + w - 4, y + h - 4, 1.2)}${rivet(x + 5, y + h - 4, 1.2)}`;
+const vents = (x, y, w, h, n) => `<g fill="#0a1220" stroke="#2a4c68" stroke-width=".7">${Array.from({ length: n }, (_, i) => `<rect x="${(x + i * (w / n)).toFixed(1)}" y="${y}" width="${Math.max(1.5, w / n - 2)}" height="${h}" rx="1"/>`).join('')}</g>`;
+const pipe = (d, clamps = []) => `<path d="${d}" fill="none" stroke="#0a1220" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#24405e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#5c93ad" stroke-opacity=".45" stroke-width="1"/>${clamps.map(([x, y]) => `<rect x="${x - 2.5}" y="${y - 5.5}" width="5" height="11" rx="1" fill="#16273f" stroke="#3f7f96" stroke-width="1"/>`).join('')}`;
+const soot = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#sootG)"/>`;
+const scratches = (list) => `<path d="${list.map(([x, y, dx, dy]) => `M${x} ${y} l${dx} ${dy}`).join(' ')}" stroke="#5c93ad" stroke-opacity=".3" stroke-width=".8" fill="none"/>`;
+const stencil = (x, y, t, size = 14, op = 0.55) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="${size}" letter-spacing="3" fill="#3f7f96" fill-opacity="${op}">${t}</text>`;
+function stars() {
+  let s = '', r = 7;
+  for (let i = 0; i < 90; i++) {
+    r = (r * 9301 + 49297) % 233280; const x = (r / 233280) * FLAG_W;
+    r = (r * 9301 + 49297) % 233280; const y = (r / 233280) * FLAG_H;
+    s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${i % 7 ? 0.8 : 1.4}" fill="#cbd5e1" fill-opacity="${i % 3 ? 0.35 : 0.7}"/>`;
+  }
+  return s;
+}
+const DEFS = `<defs>
+  <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
+  <linearGradient id="deckG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f1a2c"/><stop offset=".6" stop-color="#16243b"/><stop offset="1" stop-color="#1b2d49"/></linearGradient>
+  <radialGradient id="sootG"><stop offset="0" stop-color="#02050a" stop-opacity=".75"/><stop offset=".6" stop-color="#02050a" stop-opacity=".35"/><stop offset="1" stop-color="#02050a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="exhG"><stop offset="0" stop-color="#cffafe"/><stop offset=".4" stop-color="#22d3ee" stop-opacity=".6"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+</defs>`;
+
+// Las piezas del Hangar en sus cinco niveles: con dos bahías, cada una y luego sus brazos;
+// con cuatro, una por nivel. El quinto nivel enciende los focos.
+function hangarPieces(bays) {
+  const bay = (b) => ({ shape: bayShape(b.x, b.y, b.w, b.h), deco: warn(b.x + 6, b.down ? b.y + b.h - 6 : b.y + 2, b.w - 12) });
+  const out = bays.length === 2
+    ? [{ min: 1, ...bay(bays[0]) }, { min: 2, shape: arms(bays[0].x, bays[0].down ? bays[0].y : bays[0].y + bays[0].h, bays[0].w, bays[0].down), deco: '' },
+      { min: 3, ...bay(bays[1]) }, { min: 4, shape: arms(bays[1].x, bays[1].down ? bays[1].y : bays[1].y + bays[1].h, bays[1].w, bays[1].down), deco: '' }]
+    : bays.map((b, i) => ({ min: i + 1, ...bay(b), deco: bay(b).deco + arms(b.x - 6, b.down ? b.y : b.y + b.h, b.w + 12, b.down) }));
+  out.push({ min: 5, shape: bays.map((b) => `<rect x="${b.x + 8}" y="${b.y + b.h / 2 - 3}" width="${b.w - 16}" height="6" rx="3" fill="none" stroke="${GL}" stroke-width="1"/>`).join(''),
+    deco: bays.map((b) => flood(b.x, b.y + b.h / 2, b.w)).join('') });
+  return out;
+}
+
+/* ---------- los tres cascos ---------- */
+// Cada casco: sus partes (`engines`, `hull`, `keel`, `systems`; cada una con `shape`, lo que se
+// ve en trazos discontinuos mientras falta, y `deco`), sus salas (`at`: dónde va la etiqueta;
+// `pieces`: [{min, shape, deco}], de nivel en nivel), dónde se aparcan las naves que cambian de
+// casco (`bays`, en el orden en que se construyen) y el ancho de la obra (`span`).
+const HULLS = {
+  cuna() {
+    const top = [[190, 64], [330, 64], [330, 74], [600, 96], [600, 106], [860, 130], [860, 140], [1080, 160], [1080, 170], [1300, 192], [1300, 200]];
+    const out = [[160, 86], ...top, [1490, 220], ...mirror(top), [160, 354]];
+    const ridge = [[330, 182], [1000, 200], [1400, 220], [1000, 240], [330, 258]];
+    const tiers = [330, 600, 860, 1080, 1300].map((x) => { const e = top.find((p) => p[0] === x)[1]; const r = 182 + (x - 330) * 18 / 670; return `M${x} ${e + 10} L${x} ${Math.min(r, 214)} M${x} ${440 - e - 10} L${x} ${Math.max(440 - r, 226)}`; }).join(' ');
+    const eng = engines(120, [130, 186, 254, 310]);
+    const bays = [{ x: 880, y: 128, w: 170, h: 46, down: true }, { x: 880, y: 266, w: 170, h: 46, down: false }];
+    return {
+      span: [140, 1510],
+      engines: eng,
+      hull: {
+        shape: `<polygon points="${pts(out)}" fill="url(#hullG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,
+        deco: `<clipPath id="clipA"><polygon points="${pts(out)}"/></clipPath>
+  <g clip-path="url(#clipA)">
+    ${panel(box(338, 60, 256, 116), 0)}${panel(box(606, 92, 248, 94), 1)}${panel(box(866, 128, 208, 66), 2)}${panel(box(1086, 160, 208, 44), 3)}
+    ${panel(box(338, 264, 256, 116), 2)}${panel(box(606, 254, 248, 94), 3)}${panel(box(866, 246, 208, 66), 0)}${panel(box(1086, 236, 208, 44), 1)}
+    ${panel('M170 96 L326 70 L326 370 L170 344 Z', 3)}
+    ${soot(170, 220, 90, 190)}${soot(1490, 220, 40, 20)}
+    ${scratches([[640, 120, 26, 3], [655, 128, 14, 2], [1120, 250, 22, -2], [420, 330, 30, 4], [980, 300, 18, 2], [260, 120, 14, 6]])}
+  </g>
+  ${rivetLine(342, 84, 590, 104, 12)}${rivetLine(610, 114, 852, 138, 11)}${rivetLine(870, 150, 1072, 168, 9)}${rivetLine(1090, 178, 1292, 198, 9)}
+  ${rivetLine(342, 356, 590, 336, 12)}${rivetLine(610, 326, 852, 302, 11)}${rivetLine(870, 290, 1072, 272, 9)}${rivetLine(1090, 262, 1292, 242, 9)}
+  ${rivetLine(336, 84, 336, 172, 6)}${rivetLine(606, 112, 606, 184, 5)}${rivetLine(866, 146, 866, 190, 3)}${rivetLine(336, 268, 336, 356, 6)}${rivetLine(606, 256, 606, 328, 5)}${rivetLine(866, 250, 866, 294, 3)}
+  ${patch(432, 108, 34, 20)}${patch(1132, 180, 26, 13)}${patch(780, 284, 30, 18)}${patch(980, 244, 22, 14)}
+  ${vents(186, 120, 44, 26, 7)}${vents(186, 294, 44, 26, 7)}${vents(612, 316, 54, 14, 7)}${vents(1100, 252, 40, 10, 6)}
+  ${pipe('M380 140 L650 152', [[430, 142], [530, 147], [620, 151]])}${pipe('M760 300 L852 292', [[800, 297]])}
+  ${warn(172, 100, 60)}${warn(172, 336, 60)}
+  <path d="${tiers} M200 120 L1440 216 M200 320 L1440 224" ${LINE}/>`,
+      },
+      keel: {
+        shape: `<polygon points="${pts(ridge)}" fill="#1b2c47" stroke="#3f7f96" stroke-width="1.6"/>`,
+        deco: `<path d="M360 220 L1360 220" stroke="#2a4c68" stroke-width="1.2" stroke-dasharray="10 8"/>
+  ${stencil(1160, 216, 'NI-01', 13)}${rivetLine(400, 186, 990, 202, 20, 1.2)}${rivetLine(400, 254, 990, 238, 20, 1.2)}`,
+      },
+      systems: `${windows(620, 840, 116)}${windows(620, 840, 322)}${windows(1100, 1280, 184)}${windows(1100, 1280, 254)}
+  ${lights([[1470, 220], [1300, 196], [1300, 244], [860, 135], [860, 305], [600, 101], [600, 339]])}`,
+      bays,
+      rooms: {
+        hangar: { at: [965, 120], pieces: hangarPieces(bays) },
+        academy: { at: [700, 132], pieces: [{ min: 1, ...dome(700, 160, 20) }, { min: 2, ...dome(700, 280, 20) },
+          { min: 3, shape: `<circle cx="700" cy="160" r="27" fill="none" stroke="${GL}" stroke-width="1"/><circle cx="700" cy="280" r="27" fill="none" stroke="${GL}" stroke-width="1"/>`, deco: '' }] },
+        nav: { at: [495, 344], pieces: [{ min: 1, ...dish(470, 296, 24) }, { min: 2, shape: `<path d="M494 296 L514 296" stroke="#3f7f96" stroke-width="3"/>${dishShape(530, 296, 16)}`, deco: dishDeco(530, 296, 16) },
+          { min: 3, shape: `<circle cx="470" cy="296" r="32" fill="none" stroke="${A}" stroke-width="1"/>`, deco: `<circle cx="470" cy="296" r="32" fill="none" stroke="${A}" stroke-width="7" stroke-opacity=".12"/>` }] },
+        bridge: { at: [320, 130], pieces: [{ min: 1, shape: `<rect x="250" y="176" width="120" height="88" rx="6" ${MOD}/>`, deco: '' },
+          { min: 2, shape: `<rect x="300" y="140" width="40" height="160" rx="6" fill="#1b2c47" stroke="${A}" stroke-width="1.8"/>`, deco: `<rect x="306" y="150" width="28" height="12" rx="3" fill="${GL}" fill-opacity=".35"/><rect x="306" y="278" width="28" height="12" rx="3" fill="${GL}" fill-opacity=".35"/>` },
+          { min: 3, shape: `<circle cx="320" cy="220" r="9" fill="#0e3a4a" stroke="${A}" stroke-width="1.4"/>`, deco: `<circle cx="320" cy="220" r="16" fill="${GL}" fill-opacity=".14"/>` }] },
+      },
+    };
+  },
+
+  lanza() {
+    const eng = engines(110, [168, 220, 272], 40, 34);
+    const bays = [{ x: 840, y: 124, w: 220, h: 70, down: true }, { x: 840, y: 246, w: 220, h: 70, down: false }];
+    return {
+      span: [100, 1520],
+      engines: eng,
+      hull: {
+        shape: `<rect x="150" y="150" width="90" height="140" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2.4"/>
+  <path d="M270 204 L300 96 L340 96 L320 204 Z M270 236 L300 344 L340 344 L320 236 Z" ${MOD}/>
+  <rect x="820" y="112" width="260" height="216" rx="8" fill="url(#hullG)" stroke="${A}" stroke-width="2.4"/>
+  <polygon points="1330,220 1380,160 1510,220 1380,280" fill="url(#hullG)" stroke="${A}" stroke-width="2.4" stroke-linejoin="round"/>`,
+        deco: `${panel(box(158, 158, 74, 56), 1)}${panel(box(158, 226, 74, 56), 2)}${soot(160, 220, 50, 80)}
+  ${vents(190, 168, 34, 20, 5)}${vents(166, 252, 34, 20, 5)}${patch(196, 238, 26, 18)}
+  ${rivetLine(160, 156, 230, 156, 7)}${rivetLine(160, 284, 230, 284, 7)}${rivetLine(156, 166, 156, 274, 8)}
+  <path d="M290 150 L330 150 M282 180 L325 180 M290 290 L330 290 M282 260 L325 260" ${LINE}/>
+  ${panel(box(830, 198, 120, 44), 2)}${panel(box(950, 198, 120, 44), 0)}
+  ${vents(840, 206, 70, 28, 9)}${stencil(1010, 226, 'NI-01', 14, 0.6)}
+  ${rivetLine(828, 120, 828, 320, 14)}${rivetLine(1072, 120, 1072, 320, 14)}${patch(1036, 204, 28, 16)}
+  ${scratches([[920, 236, 18, 2], [1050, 230, 12, -3]])}
+  ${panel('M1384 168 L1498 218 L1402 218 Z', 3)}${panel('M1384 272 L1498 222 L1402 222 Z', 1)}
+  ${rivetLine(1386, 176, 1480, 214, 7, 1.3)}${rivetLine(1386, 264, 1480, 226, 7, 1.3)}${soot(1505, 220, 20, 10)}
+  <path d="M1380 160 L1400 220 L1380 280 M1400 220 L1500 220" ${LINE}/>`,
+      },
+      keel: {
+        shape: `<rect x="230" y="204" width="1100" height="32" rx="4" fill="url(#hullG)" stroke="${A}" stroke-width="2.2"/>`,
+        deco: `<path d="${Array.from({ length: 21 }, (_, i) => `M${260 + i * 52} 206 L${260 + i * 52} 234`).join(' ')}" ${LINE}/>
+  ${rivetLine(244, 209, 1322, 209, 42, 1.2)}${rivetLine(244, 231, 1322, 231, 42, 1.2)}
+  ${pipe('M244 194 L428 194', [[300, 194], [380, 194]])}${pipe('M532 194 L612 194', [[580, 194]])}${pipe('M768 194 L818 194', [[792, 194]])}${pipe('M1082 194 L1168 194', [[1124, 194]])}${pipe('M532 246 L612 246', [[572, 246]])}
+  ${patch(560, 206, 34, 26)}${patch(1096, 207, 40, 24)}
+  ${scratches([[300, 222, 30, 2], [880, 222, 20, -1], [1140, 214, 16, 3]])}`,
+      },
+      systems: lights([[1500, 220], [1380, 166], [1380, 274], [340, 100], [340, 340], [1080, 116], [1080, 324]]),
+      bays,
+      rooms: {
+        hangar: { at: [950, 102], pieces: hangarPieces(bays) },
+        academy: { at: [690, 132], pieces: [
+          { min: 1, shape: `<circle cx="690" cy="220" r="22" fill="#0e3a4a" stroke="${GL}" stroke-width="1.4"/>`, deco: `<circle cx="690" cy="220" r="12" fill="${GL}" fill-opacity=".2"/>` },
+          { min: 2, shape: `<circle cx="690" cy="220" r="74" fill="none" stroke="${A}" stroke-width="2"/><path d="M690 162 L690 198 M690 242 L690 278 M632 220 L668 220 M712 220 L748 220" stroke="#3f7f96" stroke-width="3"/>`, deco: '' },
+          { min: 3, shape: `<circle cx="690" cy="220" r="58" fill="none" stroke="#3f7f96" stroke-width="1.6"/>`, deco: `<circle cx="690" cy="220" r="74" fill="none" stroke="${A}" stroke-width="16" stroke-opacity=".18"/>` }] },
+        nav: { at: [480, 80], pieces: [
+          { min: 1, shape: `<rect x="430" y="186" width="100" height="68" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2"/>`, deco: `${windows(442, 516, 216)}${rivetLine(438, 194, 522, 194, 7, 1.3)}${rivetLine(438, 246, 522, 246, 7, 1.3)}${vents(450, 226, 40, 12, 6)}` },
+          { min: 2, shape: `<path d="M480 190 L480 150" stroke="#3f7f96" stroke-width="4"/>${dishShape(480, 138, 44)}`, deco: dishDeco(480, 138, 44) },
+          { min: 3, shape: `<path d="M480 250 L480 290" stroke="#3f7f96" stroke-width="4"/>${dishShape(480, 302, 44)}`, deco: dishDeco(480, 302, 44) }] },
+        bridge: { at: [1230, 160], pieces: [
+          { min: 1, shape: `<rect x="1170" y="176" width="120" height="88" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2.2"/>`, deco: `${rivetLine(1178, 184, 1246, 184, 6, 1.3)}${rivetLine(1178, 256, 1246, 256, 6, 1.3)}${vents(1190, 212, 40, 16, 6)}` },
+          { min: 2, shape: `<path d="M1250 188 L1282 196 L1282 244 L1250 252 Z" fill="${GL}" fill-opacity=".3" stroke="${GL}" stroke-width="1.2"/>`, deco: '' },
+          { min: 3, shape: `<rect x="1180" y="192" width="62" height="56" rx="6" fill="none" stroke="${GL}" stroke-width="1"/>`, deco: `${windows(1182, 1236, 196)}${windows(1182, 1236, 242)}` }] },
+      },
+    };
+  },
+
+  portanaves() {
+    const top = [
+      [1500, 220], [1430, 204], [1330, 178], [1250, 162],
+      [1230, 146], [1170, 112], [1110, 96], [960, 96], [930, 118],
+      [890, 130], [850, 130],
+      [830, 112], [780, 96], [620, 96], [590, 118], [560, 140],
+      [440, 146], [400, 136],
+      [370, 112], [220, 104], [190, 118], [180, 150], [160, 170],
+    ];
+    const out = [...top, ...mirror(top)].filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
+    const eng = engines(110, [123, 176, 264, 317], 30, 30);
+    // las bahías se abren hacia fuera: las de arriba hacia arriba, las de abajo hacia abajo
+    const bays = [{ x: 976, y: 96, w: 124, h: 48, down: true }, { x: 976, y: 296, w: 124, h: 48, down: false },
+      { x: 636, y: 96, w: 130, h: 48, down: true }, { x: 636, y: 296, w: 130, h: 48, down: false }];
+    return {
+      span: [100, 1520],
+      engines: eng,
+      hull: {
+        shape: `<polygon points="${pts(out)}" fill="url(#deckG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,
+        deco: `<clipPath id="clipC"><polygon points="${pts(out)}"/></clipPath>
+  <g clip-path="url(#clipC)">
+    ${panel(box(166, 130, 200, 180), 2)}${panel(box(570, 150, 210, 56), 1)}${panel(box(800, 234, 180, 54), 3)}${panel(box(1000, 150, 240, 46), 0)}
+    ${panel(box(410, 234, 190, 54), 0)}${panel(box(990, 244, 220, 44), 2)}${panel('M1256 170 L1440 206 L1256 206 Z', 3)}${panel('M1256 270 L1440 234 L1256 234 Z', 1)}
+    ${soot(168, 220, 80, 170)}${soot(1495, 220, 36, 16)}
+    ${scratches([[600, 170, 30, 2], [880, 260, 24, -2], [1060, 170, 18, 3], [460, 262, 26, 1], [220, 180, 14, 8]])}
+    ${stencil(1130, 280, '01', 44, 0.22)}
+  </g>
+  ${rivetLine(410, 153, 1240, 170, 34, 1.3)}${rivetLine(410, 287, 1240, 270, 34, 1.3)}
+  ${rivetLine(566, 146, 566, 294, 10)}${rivetLine(1254, 168, 1254, 272, 7)}${rivetLine(404, 142, 404, 298, 10)}
+  ${patch(300, 160, 32, 20)}${patch(880, 250, 30, 18)}${patch(1180, 252, 24, 14)}${patch(600, 160, 26, 16)}
+  ${vents(440, 254, 52, 24, 7)}${vents(1200, 154, 40, 14, 6)}${vents(200, 200, 40, 40, 6)}
+  ${pipe('M380 286 L610 286', [[420, 286], [520, 286], [590, 286]])}${pipe('M760 202 L1250 202', [[800, 202], [960, 202], [1120, 202], [1230, 202]])}
+  ${warn(172, 136, 40)}${warn(172, 300, 40)}
+  <path d="M1110 96 L1050 150 M960 96 L940 150 M780 96 L740 150 M620 96 L640 150 M1110 344 L1050 290 M960 344 L940 290 M780 344 L740 290 M620 344 L640 290
+    M400 150 L1250 168 M400 290 L1250 272 M1250 162 L1250 278 M560 140 L560 300 M400 136 L400 304" ${LINE}/>
+  <path d="M430 262 L1180 186" stroke="${GL}" stroke-opacity=".08" stroke-width="26"/>
+  <path d="M370 112 L220 104 M370 328 L220 336" stroke="${A}" stroke-width="1" stroke-opacity=".5"/>
+  <g ${MOD}><rect x="230" y="112" width="120" height="22" rx="8"/><rect x="230" y="306" width="120" height="22" rx="8"/></g>
+  ${vents(250, 116, 60, 14, 8)}${vents(250, 310, 60, 14, 8)}${rivetLine(236, 123, 344, 123, 2, 1.3)}${rivetLine(236, 317, 344, 317, 2, 1.3)}`,
+      },
+      keel: {
+        shape: `<polygon points="300,206 1300,212 1400,220 1300,228 300,234" fill="#1b2c47" stroke="#3f7f96" stroke-width="1.4"/>`,
+        deco: '',
+      },
+      systems: `<path d="M430 262 L1180 186" stroke="${GL}" stroke-opacity=".45" stroke-width="2" stroke-dasharray="20 12"/>
+  <path d="M1180 196 L1420 214 M1180 244 L1420 226" stroke="${AMB}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="6 6"/>
+  <g fill="none" stroke="${AMB}" stroke-opacity=".7" stroke-width="3">${[1300, 1330, 1360].map((x) => `<path d="M${x} 206 L${x + 14} 220 L${x} 234"/>`).join('')}</g>
+  ${lights([[1490, 220], [1250, 162], [1250, 278], [1110, 96], [1110, 344], [780, 96], [780, 344], [220, 104], [220, 336]])}`,
+      bays,
+      rooms: {
+        hangar: { at: [870, 76], pieces: hangarPieces(bays) },
+        academy: { at: [690, 378], pieces: [{ min: 1, ...dome(660, 262, 20) }, { min: 2, ...dome(712, 268, 14) },
+          { min: 3, shape: `<circle cx="660" cy="262" r="27" fill="none" stroke="${GL}" stroke-width="1"/>`, deco: `<circle cx="712" cy="268" r="20" fill="none" stroke="${GL}" stroke-width="1" stroke-opacity=".6"/>` }] },
+        nav: { at: [1290, 300], pieces: [{ min: 1, ...dish(1290, 248, 18) }, { min: 2, ...dish(1220, 252, 12) },
+          { min: 3, shape: `<circle cx="1290" cy="248" r="26" fill="none" stroke="${A}" stroke-width="1"/>`, deco: `<circle cx="1290" cy="248" r="26" fill="none" stroke="${A}" stroke-width="7" stroke-opacity=".12"/>` }] },
+        bridge: { at: [488, 112], pieces: [
+          { min: 1, shape: `<polygon points="410,150 560,150 580,170 560,190 410,190 396,170" fill="#1b2c47" stroke="${A}" stroke-width="2"/>`, deco: windows(420, 500, 168) },
+          { min: 2, shape: `<rect x="516" y="158" width="44" height="24" rx="4" fill="${GL}" fill-opacity=".3" stroke="${GL}" stroke-width="1.2"/>`, deco: '' },
+          { min: 3, shape: `<path d="M450 150 L450 124 M436 130 L464 130" stroke="${A}" stroke-width="2"/>`, deco: `<circle cx="450" cy="124" r="6" fill="${GL}" fill-opacity=".25"/>` }] },
+      },
+    };
+  },
+};
+const PARTS = Object.fromEntries(Object.keys(HULLS).map((k) => [k, HULLS[k]()]));
+export const FLAG_ROOM_IDS = Object.keys(FLAGSHIP_ROOMS);
+
+// Dónde está cada sala en el dibujo: la x de su centro, para que la vista desplace la ventana hasta ella.
+export const roomAnchor = (hull, room) => PARTS[hull]?.rooms[room]?.at[0] ?? FLAG_W / 2;
+
+// Los niveles de una sala, en puntitos bajo su etiqueta.
+const pips = (x, y, lv, max) => `<g>${Array.from({ length: max }, (_, i) => `<rect x="${x - max * 5 + i * 10 + 1}" y="${y}" width="7" height="4" rx="1" ${i < lv ? `fill="${A}"` : `fill="none" stroke="${A}" stroke-opacity=".5" stroke-dasharray="2 2"`}/>`).join('')}</g>`;
+function roomSvg(r, lv, max, name) {
+  const parts = r.pieces.map((p) => (lv >= p.min ? p.shape + p.deco : ghost(p.shape))).join('');
+  return `<g class="fs-room">${parts}${label(r.at[0], r.at[1], name.toUpperCase())}${pips(r.at[0], r.at[1] + 6, lv, max)}</g>`;
+}
+// Andamios ámbar de la obra, a lo largo de la nave.
+function scaffold([x0, x1]) {
+  const xs = []; for (let x = x0; x <= x1; x += 110) xs.push(x);
+  return `<g class="fs-scaffold" stroke="${AMB}" stroke-opacity=".45" stroke-width="1.6" fill="none">
+  <path d="M${x0} 48 L${x1} 48 M${x0} 392 L${x1} 392 M${x0} 30 L${x1} 30 M${x0} 410 L${x1} 410"/>
+  <path d="${xs.map((x) => `M${x} 26 L${x} 52 M${x} 388 L${x} 414`).join(' ')}"/>
+  <path d="${xs.slice(0, -1).map((x) => `M${x} 30 L${x + 110} 48 M${x} 410 L${x + 110} 392`).join(' ')}" stroke-opacity=".25"/></g>`;
+}
+const streaks = () => `<g stroke="${A}" stroke-opacity=".18" stroke-width="1.4">${[90, 150, 290, 350, 30, 410].map((y, i) => `<path d="M${20 + i * 14} ${y} L${120 + i * 30} ${y}"/>`).join('')}</g>`;
+
+// Dónde está la obra o la nave: 'project' (sin aportar nada), 'build' (con `stage`, la etapa en
+// curso, 0–3), 'transit' (botada y de camino) o 'here' (con la alianza). `f`: la nave de la foto.
+export function flagStage(f, now = Date.now()) {
+  const b = f?.rooms?.build || { lv: 0, pot: 0 };
+  if (f?.launchedAt == null) return b.lv === 0 && !(b.pot > 0) ? { kind: 'project', stage: 0 } : { kind: 'build', stage: Math.min(b.lv, FLAGSHIP_BUILD.length - 1) };
+  return { kind: f.arrivesAt > now ? 'transit' : 'here', stage: FLAGSHIP_BUILD.length };
+}
+
+/* ---------- la escolta ---------- */
+// Los sitios de la formación, por orden de llegada a la alianza: a lo largo de la nave, por
+// arriba y por abajo. En el salto, más juntos y más cerca.
+const SLOTS = [[560, 58], [760, 470], [980, 58], [1180, 470], [1300, 58]];
+const CLOSE = [[820, 72], [880, 456], [1000, 72], [1060, 456], [1180, 72]];
+const nameTag = (x, y, t, sub) => `<text x="${x + 52}" y="${y + 5}" font-family="ui-monospace,Menlo,monospace" font-size="12" letter-spacing="2" fill="#94a3b8">${t}${sub ? `<tspan fill="#64748b"> · ${sub}</tspan>` : ''}</text>`;
+const emptySlot = (x, y) => `<circle cx="${x}" cy="${y}" r="20" ${GHOST.replace('stroke-opacity=".5"', 'stroke-opacity=".35"')}/>`;
+const upper = (s) => escapeHtml(String(s || '').toUpperCase());
+
+// Las naves de la alianza: [{name, card}] en orden de llegada (`card`: su tarjeta, o null).
+// Devuelve el SVG y, para el aria-label, quién escolta, quién está en el hangar y quién fuera.
+function escortSvg(P, list, hangarLv) {
+  const out = [], who = { escort: [], hangar: [], away: [] };
+  const jumping = list.some((m) => m.card?.scene === 'jump');
+  // las bahías ya construidas (hangarPieces): con dos, la 1.ª al nivel 1 y la 2.ª al 3; con cuatro, una por nivel
+  const open = P.bays.filter((_, i) => hangarLv >= (P.bays.length === 2 ? [1, 3][i] : i + 1));
+  let inBay = 0;
+  list.slice(0, SLOTS.length).forEach((m, i) => {
+    const c = m.card, name = upper(m.name), sc = c?.scene;
+    // con el Hangar construido, quien cambia de casco está dentro, entre los brazos
+    if (sc === 'refit' && open.length) {
+      const k = inBay++, b = open[k % open.length], x = b.x + b.w / 2 - 14 + (Math.floor(k / open.length) % 2 ? -40 : 0), y = b.y + b.h / 2 + DY;
+      out.push(`<g class="fs-esc">${ship(c.refit?.from || c.hull, x, y, 0.17, false)}${ship(c.refit?.to || c.hull, x + 28, y, 0.17, false, 0.4)}</g>`);
+      who.hangar.push(m.name);
+      return;
+    }
+    const [x, y] = (jumping ? CLOSE : SLOTS)[i];
+    if (sc === 'home' || sc === 'jump') { out.push(`<g class="fs-esc">${ship(c.hull, x, y)}</g>${nameTag(x, y, name)}`); who.escort.push(m.name); return; }
+    const sub = sc === 'away' ? 'DE MISIÓN' : sc === 'orbit' ? 'EN EL CAPÍTULO' : sc === 'refit' ? 'EN EL MUELLE' : '';
+    out.push(`${emptySlot(x, y)}${nameTag(x, y, name, sub)}`);
+    who.away.push(m.name);
+  });
+  return { svg: out.join(''), who };
+}
+
+const listTxt = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a.at(-1) : a[0]);
+function ariaOf(name, st, f, lv, who, bound) {
+  const n = `Nave insignia ${name}`;
+  if (st.kind === 'project') return `${n}: proyecto, aún sin empezar`;
+  if (st.kind === 'build') return `${n}: en construcción en el astillero del Sistema Madre, etapa ${FLAGSHIP_BUILD[st.stage].name.toLowerCase()}`;
+  const rooms = FLAG_ROOM_IDS.map((k) => `${FLAGSHIP_ROOMS[k].name} nivel ${lv[k]}`).join(', ');
+  if (st.kind === 'transit') return `${n}: de camino ${bound ? sysPrep(sysOf(bound), 'a') : 'a la alianza'}; ${rooms}`;
+  const parts = [`${n}: ${rooms}`];
+  if (who.escort.length) parts.push(`escoltándola, ${who.escort.length > 1 ? 'las naves' : 'la nave'} de ${listTxt(who.escort)}`);
+  if (who.hangar.length) parts.push(`en el hangar, la de ${listTxt(who.hangar)}`);
+  if (who.away.length) parts.push(`fuera, la de ${listTxt(who.away)}`);
+  return parts.join('; ');
+}
+
+// El dibujo entero. `f`: la nave insignia de la foto ({hull, launchedAt, arrivesAt, bound, rooms}).
+// `name`: el nombre que se enseña; `escort`: [{name, card}]; `id`: el sufijo de los ids.
+export function flagshipArt(f, { name = '', escort = [], now = Date.now(), id = 'fs' } = {}) {
+  const hull = Object.hasOwn(PARTS, f?.hull) ? f.hull : 'lanza', P = PARTS[hull], st = flagStage(f, now);
+  const lv = Object.fromEntries(FLAG_ROOM_IDS.map((k) => [k, Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0)))]));
+  const done = st.kind === 'project' ? 0 : st.kind === 'build' ? st.stage : 4;   // etapas terminadas
+  const part = (p, n) => (done >= n ? p.shape + p.deco : ghost(p.shape));
+  const launched = done >= 4;
+  const body = [
+    launched ? P.engines.glow : '',
+    part(P.engines, 3),
+    part(P.hull, 2),
+    part(P.keel, 1),
+    launched ? FLAG_ROOM_IDS.map((k) => roomSvg(P.rooms[k], lv[k], FLAGSHIP_ROOMS[k].mc.length, FLAGSHIP_ROOMS[k].name)).join('') : '',
+    launched ? P.systems : '',
+  ].join('');
+  const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : '';
+  const esc = st.kind === 'here' ? escortSvg(P, escort, lv.hangar) : { svg: '', who: { escort: [], hangar: [], away: [] } };
+  const aria = ariaOf(name || 'sin nombre', st, f, lv, esc.who, f?.bound);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FLAG_W} ${FLAG_H}" width="${FLAG_W}" height="${FLAG_H}" role="img" aria-label="${escapeHtml(aria)}" data-hull="${hull}" data-stage="${st.kind}">
+${DEFS}<rect width="${FLAG_W}" height="${FLAG_H}" fill="#060b14"/>${stars()}
+${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${st.kind === 'transit' ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}
+<g transform="translate(0 ${DY})">${body}</g>
+${esc.svg}
+${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="3" fill="${st.kind === 'transit' ? '#67e8f9' : AMB}">${tagTxt}</text>` : ''}
+</svg>`;
+  return svg.replace(/(id="|url\(#)(hullG|deckG|sootG|exhG|clipA|clipC)\b/g, `$1$2-${id}`);
+}
+
+/* ---------- las miniaturas de las salas (las tarjetas de la vista) ---------- */
+const ICONS = {
+  hangar: (on) => `<rect x="10" y="18" width="44" height="28" rx="3" fill="${on ? '#070d18' : 'none'}" stroke="${A}" stroke-width="2"/><path d="M18 18 L18 26 L26 26 M46 18 L46 26 L38 26" stroke="#3f7f96" stroke-width="2" fill="none"/>`,
+  academy: (on) => `<circle cx="32" cy="32" r="16" fill="${on ? '#0e3a4a' : 'none'}" stroke="${GL}" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="${GL}" fill-opacity="${on ? 0.25 : 0}"/>`,
+  nav: (on) => `<circle cx="32" cy="30" r="16" fill="${on ? '#0e2233' : 'none'}" stroke="${A}" stroke-width="2"/><path d="M20 30 L44 30 M32 18 L32 42" stroke="#2a4c68" stroke-width="1.4"/><circle cx="32" cy="30" r="3" fill="${GL}"/>`,
+  bridge: (on) => `<rect x="14" y="20" width="36" height="24" rx="5" fill="${on ? '#1b2c47' : 'none'}" stroke="${A}" stroke-width="2"/><rect x="36" y="26" width="10" height="12" rx="2" fill="${GL}" fill-opacity="${on ? 0.4 : 0}"/>`,
+};
+// La miniatura de una sala con su nivel en puntitos; a nivel 0, en trazos discontinuos.
+export function roomThumb(room, lv, size = 48) {
+  const max = FLAGSHIP_ROOMS[room]?.mc.length || 3, l = Math.max(0, Math.min(max, Math.floor(+lv || 0)));
+  const icon = ICONS[room] || ICONS.bridge;
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#0a0f1a"/>${l ? icon(true) : ghost(icon(false))}${pips(32, 52, l, max)}</svg>`;
+}
+
+// Para la vista: el nombre del casco elegido.
+export const flagHullName = (hull) => FLAGSHIP_HULLS[hull]?.name || '';

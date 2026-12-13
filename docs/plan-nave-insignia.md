@@ -430,7 +430,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 ### En paralelo — Los tres cascos
 
-- Pasar los tres bocetos a dibujos completos: las cuatro etapas de construcción, el sitio de cada sala y los de la escolta. Si se alarga, se puede salir con un casco y añadir los otros dos después: el selector funciona igual con uno.
+- Pasar los tres bocetos a dibujos completos: las cuatro etapas de construcción, el sitio de cada sala y los de la escolta. Hecho en la fase 4, con los tres.
 
 ### Fase 1 — Servidor
 
@@ -452,7 +452,8 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 ### Fase 4 — El dibujo
 
-- `ui/flagship-art.js`: el casco elegido, las cuatro etapas, las salas por nivel, la placa y la escolta.
+- `ui/flagship-art.js`: el casco elegido, las cuatro etapas, las salas por nivel y la escolta. Los tres cascos salen de los bocetos (`docs/bocetos/insignia.mjs`), partidos en piezas: la quilla, el casco, los motores y los sistemas para la obra; y, para cada sala, una pieza por nivel (lo que falta, en trazos discontinuos, y el nivel en puntitos bajo su etiqueta).
+- La placa con el nombre y el nivel total va fuera del scroll: la pone la vista (fase 5). El movimiento (clases `fs-esc` y `fs-glow`), también.
 - Tests de arte: SVG para cada etapa, cada sala en cada nivel y cada escena de la escolta; sin `undefined`; ids únicos; trazos discontinuos en lo que falta.
 
 ### Fase 5 — La vista

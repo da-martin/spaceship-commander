@@ -1,0 +1,150 @@
+// El dibujo de la nave insignia (docs/plan-nave-insignia.md, fase 4): cada casco en cada etapa,
+// cada sala en cada nivel y cada escena de la escolta, con el SVG bien formado.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
+import { FLAG_ROOM_IDS, FLAG_W, flagStage, flagshipArt, roomAnchor, roomThumb } from '../public/js/ui/flagship-art.js';
+
+const HULLS = Object.keys(FLAGSHIP_HULLS);
+const rooms = (build, o = {}) => ({ build, hangar: { lv: 0, pot: 0 }, academy: { lv: 0, pot: 0 }, nav: { lv: 0, pot: 0 }, bridge: { lv: 0, pot: 0 }, ...o });
+const all = (lv) => Object.fromEntries(FLAG_ROOM_IDS.map((k) => [k, { lv: typeof lv === 'number' ? Math.min(lv, FLAGSHIP_ROOMS[k].mc.length) : lv(k), pot: 0 }]));
+const here = (hull, o = {}) => ({ hull, launchedAt: 1, arrivesAt: null, bound: 'madre', rooms: rooms({ lv: 4, pot: 0 }, o) });
+const count = (s, re) => (s.match(re) || []).length;
+// Bien formado: sin huecos en el texto y con los <g> cerrados.
+function wellFormed(svg, what) {
+  assert.doesNotMatch(svg, /undefined|NaN|\[object/, what);
+  assert.equal(count(svg, /<g[\s>]/g), count(svg, /<\/g>/g), `${what}: <g> sin cerrar`);
+  assert.match(svg, /^<svg [^>]*viewBox="0 0 1600 520"/, what);
+  assert.ok(svg.trimEnd().endsWith('</svg>'), what);
+}
+const ariaOf = (svg) => svg.match(/aria-label="([^"]*)"/)[1];
+
+test('etapa: proyecto sin aportar nada, la obra con la etapa en curso, de camino y con la alianza', () => {
+  assert.deepEqual(flagStage(null), { kind: 'project', stage: 0 });
+  assert.deepEqual(flagStage({ rooms: rooms({ lv: 0, pot: 0 }) }), { kind: 'project', stage: 0 });
+  assert.deepEqual(flagStage({ rooms: rooms({ lv: 0, pot: 10 }) }), { kind: 'build', stage: 0 });
+  assert.deepEqual(flagStage({ rooms: rooms({ lv: 3, pot: 0 }) }), { kind: 'build', stage: 3 });
+  assert.deepEqual(flagStage({ launchedAt: 1, arrivesAt: 500, rooms: rooms({ lv: 4, pot: 0 }) }, 499).kind, 'transit');
+  assert.deepEqual(flagStage({ launchedAt: 1, arrivesAt: 500, rooms: rooms({ lv: 4, pot: 0 }) }, 500).kind, 'here');
+  assert.deepEqual(flagStage(here('cuna')).kind, 'here');
+});
+
+test('cada casco en cada etapa: SVG bien formado, su etiqueta y en trazos discontinuos lo que falta', () => {
+  for (const hull of HULLS) {
+    // proyecto: todo en discontinuo, sin andamios ni salas
+    const p = flagshipArt({ hull, rooms: rooms({ lv: 0, pot: 0 }) }, { name: 'Albatros' });
+    wellFormed(p, `${hull} proyecto`);
+    assert.match(p, />PROYECTO</);
+    assert.equal(count(p, /class="fs-ghost"/g), 3, `${hull}: quilla, casco y motores por hacer`);
+    assert.doesNotMatch(p, /fs-scaffold|fs-room|fs-esc/);
+    // la obra: cada etapa terminada quita una parte en discontinuo; hay andamios
+    const ghosts = [];
+    for (let lv = 0; lv < 4; lv++) {
+      const b = flagshipArt({ hull, rooms: rooms({ lv, pot: 100 }) }, { name: 'Albatros' });
+      wellFormed(b, `${hull} etapa ${lv}`);
+      assert.match(b, /fs-scaffold/);
+      assert.match(b, new RegExp(`EN CONSTRUCCIÓN · ${['QUILLA', 'CASCO', 'MOTORES', 'SISTEMAS'][lv]}<`));
+      assert.match(ariaOf(b), /en construcción/);
+      ghosts.push(count(b, /class="fs-ghost"/g));
+    }
+    assert.deepEqual(ghosts, [3, 2, 1, 0], hull);
+    // de camino: sola, con su destino
+    const t = flagshipArt({ hull, launchedAt: 1, arrivesAt: Date.now() + 864e5, bound: 'canopo', rooms: rooms({ lv: 4, pot: 0 }) },
+      { name: 'Albatros', escort: [{ name: 'Ana', card: { hull: 'halcon', scene: 'home' } }] });
+    wellFormed(t, `${hull} de camino`);
+    assert.match(t, />DE CAMINO A CANOPO</);
+    assert.doesNotMatch(t, /fs-esc|ANA/);
+    assert.match(ariaOf(t), /de camino a Canopo/);
+  }
+});
+
+test('cada sala en cada nivel: cada nivel pone una pieza y lo que falta va en discontinuo', () => {
+  for (const hull of HULLS) {
+    for (const k of FLAG_ROOM_IDS) {
+      const max = FLAGSHIP_ROOMS[k].mc.length, ghosts = [];
+      for (let lv = 0; lv <= max; lv++) {
+        const svg = flagshipArt(here(hull, { [k]: { lv, pot: 0 } }), { name: 'Albatros' });
+        wellFormed(svg, `${hull} ${k} ${lv}`);
+        assert.match(ariaOf(svg), new RegExp(`${FLAGSHIP_ROOMS[k].name} nivel ${lv}`));
+        ghosts.push(count(svg, /class="fs-ghost"/g));
+      }
+      // menos piezas por hacer a cada nivel
+      for (let i = 1; i < ghosts.length; i++) assert.ok(ghosts[i] < ghosts[i - 1], `${hull} ${k}: ${ghosts}`);
+    }
+    // todo al máximo: nada en discontinuo; todo a 0: las cuatro salas por hacer
+    assert.equal(count(flagshipArt(here(hull, all(5))), /class="fs-ghost"/g), 0, hull);
+    assert.equal(count(flagshipArt(here(hull, all(0))), /class="fs-room"/g), 4, hull);
+  }
+});
+
+test('los niveles se leen en puntitos: rellenos los hechos y discontinuos los que faltan', () => {
+  const pips = (svg) => [count(svg, /rx="1" fill="#4fd0e8"\/>/g), count(svg, /rx="1" fill="none" stroke="#4fd0e8" stroke-opacity=".5" stroke-dasharray="2 2"\/>/g)];
+  assert.deepEqual(pips(flagshipArt(here('lanza', { hangar: { lv: 2, pot: 0 }, nav: { lv: 1, pot: 0 } }))), [3, 14 - 3]);
+  assert.deepEqual(pips(flagshipArt(here('cuna', all(5)))), [14, 0]);
+});
+
+const card = (hull, scene, extra = {}) => ({ hull, scene, ...extra });
+test('la escolta: cada escena en su sitio, y el aria-label lo cuenta', () => {
+  for (const hull of HULLS) {
+    const escort = [
+      { name: 'Ana', card: card('halcon', 'home') },
+      { name: 'Luis', card: card('sombra', 'away') },
+      { name: 'Sierra', card: card('faro', 'refit', { refit: { from: 'faro', to: 'mula' } }) },
+      { name: 'Mara', card: card('arca', 'orbit') },
+      { name: 'Leo', card: null },
+    ];
+    // sin Hangar, quien cambia de casco está en el muelle del Sistema Madre: su sitio, vacío
+    let svg = flagshipArt(here(hull), { name: 'Albatros', escort });
+    wellFormed(svg, `${hull} escolta`);
+    assert.equal(count(svg, /class="fs-esc"/g), 1, hull);
+    for (const t of ['ANA<', 'LUIS<tspan fill="#64748b"> · DE MISIÓN', 'SIERRA<tspan fill="#64748b"> · EN EL MUELLE', 'MARA<tspan fill="#64748b"> · EN EL CAPÍTULO', '>LEO<']) assert.ok(svg.includes(t), `${hull}: ${t}`);
+    assert.match(ariaOf(svg), /escoltándola, la nave de Ana; fuera, la de Luis, Sierra, Mara y Leo$/);
+    // con el Hangar, dentro, con el casco viejo y el nuevo a medias
+    svg = flagshipArt(here(hull, { hangar: { lv: 1, pot: 0 } }), { name: 'Albatros', escort });
+    wellFormed(svg, `${hull} hangar`);
+    assert.equal(count(svg, /class="fs-esc"/g), 2, hull);
+    assert.ok(!svg.includes('SIERRA'), hull);
+    assert.match(ariaOf(svg), /en el hangar, la de Sierra/);
+    // en el salto, todos juntos y más cerca
+    const jump = flagshipArt(here(hull), { escort: [{ name: 'Ana', card: card('halcon', 'jump', { to: 'zeta' }) }, { name: 'Luis', card: card('dardo', 'jump', { to: 'zeta' }) }] });
+    assert.equal(count(jump, /class="fs-esc"/g), 2);
+    assert.match(jump, /translate\(820 72\)/);
+  }
+});
+
+test('la escolta: como mucho cinco, varias en el hangar y casco desconocido como el Faro', () => {
+  const refit = (n) => ({ name: n, card: card('faro', 'refit', { refit: { from: 'faro', to: 'halcon' } }) });
+  const svg = flagshipArt(here('portanaves', { hangar: { lv: 5, pot: 0 } }), { escort: ['A', 'B', 'C', 'D', 'E', 'F'].map(refit) });
+  wellFormed(svg, 'cinco en el hangar');
+  assert.equal(count(svg, /class="fs-esc"/g), 5);
+  assert.match(ariaOf(svg), /en el hangar, la de A, B, C, D y E$/);
+  const odd = flagshipArt(here('cuna'), { escort: [{ name: 'X', card: card('nave-rara', 'home') }] });
+  wellFormed(odd, 'casco raro');
+});
+
+test('los textos van escapados y los ids no se repiten con dos dibujos en la página', () => {
+  const svg = flagshipArt(here('lanza'), { name: '<b>"Ala"</b>', escort: [{ name: '<i>Ana</i>', card: card('halcon', 'home') }] });
+  assert.doesNotMatch(svg, /<b>|<i>/);
+  assert.match(ariaOf(svg), /Nave insignia &lt;b&gt;&quot;Ala&quot;&lt;\/b&gt;/);
+  const page = HULLS.map((h, i) => flagshipArt(here(h, all(2)), { id: 'n' + i })).join('') + flagshipArt(here('cuna'), { id: 'otra' });
+  const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'ids repetidos');
+  // y cada url(#…) apunta a un id del mismo dibujo
+  for (const [i, h] of HULLS.entries()) {
+    const one = flagshipArt(here(h, all(2)), { id: 'n' + i }), own = new Set([...one.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    for (const [, ref] of one.matchAll(/url\(#([^)]+)\)/g)) assert.ok(own.has(ref), `${h}: ${ref}`);
+  }
+});
+
+test('las salas tienen su sitio en el dibujo, y su miniatura en cada nivel', () => {
+  for (const hull of HULLS) for (const k of FLAG_ROOM_IDS) {
+    const x = roomAnchor(hull, k);
+    assert.ok(x > 0 && x < FLAG_W, `${hull} ${k}`);
+  }
+  for (const k of FLAG_ROOM_IDS) for (let lv = 0; lv <= FLAGSHIP_ROOMS[k].mc.length; lv++) {
+    const t = roomThumb(k, lv);
+    assert.doesNotMatch(t, /undefined|NaN/, `${k} ${lv}`);
+    assert.equal(t.includes('fs-ghost'), lv === 0, `${k} ${lv}`);
+    assert.equal(count(t, new RegExp(`fill="#4fd0e8"`, 'g')), lv, `${k} ${lv}: puntitos`);
+  }
+});
