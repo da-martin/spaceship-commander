@@ -36,11 +36,11 @@ export function hangarHours(h, now) {
   return cut > 0 ? Math.max(1, Math.round(h * (1 - cut))) : h;
 }
 // Con el Hangar a nivel 1, los cascos se cambian fuera del Sistema Madre: en el hangar de la
-// nave insignia, donde esté la alianza (también en Aquerón, sin puerto).
+// nave insignia, donde esté la alianza, también en un sistema sin puerto.
 export const hangarAway = (now) => state.ship.system !== HOME && flagLv('hangar', now) >= 1;
 // Academia: la XP de más para cada tripulante con contrato al completar una misión.
 export const academyXp = (now) => FLAGSHIP_ROOMS.academy.xp[flagLv('academy', now) - 1] || 0;
-// Navegación: el nivel que recorta los saltos de la alianza (core/travel.js, navCut).
+// Astrometría: el nivel que recorta los saltos de la alianza (core/travel.js, navCut).
 export const navFlagLv = (now) => flagLv('nav', now);
 
 // Lo que lleva invertido la nave según la copia: la obra, si está botada, y los niveles de las salas.
@@ -148,7 +148,7 @@ export function roomNow(room, lv) {
   const R = FLAGSHIP_ROOMS[room];
   if (!R) return '';
   if (!lv) return room === 'hangar' ? 'Sin construir: los cascos solo se cambian en el Sistema Madre.' : 'Sin construir.';
-  if (room === 'hangar') return `Cascos en cualquier sistema, también en Aquerón, con un ${pct(R.cut * lv)} % menos de tiempo en el muelle.`;
+  if (room === 'hangar') return `Cascos en cualquier sistema donde esté la alianza, con un ${pct(R.cut * lv)} % menos de tiempo en el muelle.`;
   if (room === 'academy') return `+${R.xp[lv - 1]} XP a cada tripulante con contrato por misión completa.`;
   if (room === 'nav') return `Los saltos de la alianza duran un ${pct(R.jump[lv - 1])} % menos; con los Navegantes, hasta un ${pct(FLAGSHIP_JUMP_MAX)} %.`;
   return `Con ${BRIDGE_FURNITURE[lv - 1]}: la historia de la alianza, su flota y la nave.`;

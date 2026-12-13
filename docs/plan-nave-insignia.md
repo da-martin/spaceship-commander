@@ -69,13 +69,13 @@ Se construye en el astillero orbital del Sistema Madre, en cuatro etapas, cada u
 Al llenarse la última etapa, la nave sale del astillero. Lo que pasa después depende de dónde esté la alianza:
 
 - **En el Sistema Madre:** la nave sale del astillero y ya está con vosotros.
-- **En otro sistema:** la nave hace el salto desde el Sistema Madre, con la misma duración que el de la alianza (`jumpDays`; por ruta conocida, `knownDays`): a Canopo, 4 días; a Aquerón, 5, o 24 h si la alianza ya conoce la ruta. La sala de Navegación aún no recorta nada: sus salas se construyen después.
+- **En otro sistema:** la nave hace el salto desde el Sistema Madre, con la misma duración que el de la alianza (`jumpDays`; por ruta conocida, `knownDays`): a Canopo, 4 días; a Aquerón, 5, o 24 h si la alianza ya conoce la ruta. La Astrometría aún no recorta nada: sus salas se construyen después.
 - **Si la alianza está saltando en ese momento:** la nave va al mismo destino y llega cuando llegue lo último de las dos cosas, el salto de la alianza o el suyo.
 - **Si la alianza salta mientras la nave va de camino:** la nave cambia de rumbo y llega con la alianza a su nuevo destino. Nunca se queda atrás.
 
 **Mientras viaja:**
 
-- Las salas ya se pueden pagar, pero sus efectos (Hangar, Academia, Navegación) empiezan cuando llega.
+- Las salas ya se pueden pagar, pero sus efectos (Hangar, Academia, Astrometría) empiezan cuando llega.
 - La sección lo dice: «De camino a Canopo · llega en 2 días 6 h».
 - En el dibujo se ve la nave sola, en ruta, sin escolta.
 
@@ -92,7 +92,7 @@ Se abren al botar la nave.
 |---|---:|---:|---:|---:|---:|---:|
 | **Hangar** | 1 000 ¢ | 1 800 ¢ | 2 800 ¢ | 4 000 ¢ | 5 400 ¢ | 15 000 ¢ |
 | **Academia** | 1 200 ¢ | 3 000 ¢ | 6 000 ¢ | | | 10 200 ¢ |
-| **Navegación** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | | | 12 000 ¢ |
+| **Astrometría** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | | | 12 000 ¢ |
 | **Puente** | 500 ¢ | 1 200 ¢ | 2 500 ¢ | | | 4 200 ¢ |
 | **Total** | | | | | | **41 400 ¢** |
 
@@ -129,14 +129,14 @@ Forma a la tripulación.
 - **Por qué no da ¢:** la XP acelera ascensos, y ascender cuesta ¢. Es una ventaja de progresión, no de economía.
 - **En el código:** `finishContract` (`core/missions.js`) suma `academyXp()` y lo devuelve en `p.academy`; el informe de la misión (`core/ship.js`) añade «Academia de la nave insignia: +2 XP a cada tripulante con contrato».
 
-### Navegación
+### Astrometría
 
-Acorta los saltos de toda la alianza. Sirve a todos, también a quien ya tiene los módulos al máximo: los saltos duran días.
+Acorta los saltos de toda la alianza. Sirve a todos, también a quien ya tiene los módulos al máximo: los saltos duran días. Se llama Astrometría, y no Navegación, para no confundirla con Navegación, el rol de los tripulantes (los Navegantes), que también acorta los saltos. En el código sigue siendo `nav`.
 
 - **Efecto:** cada salto de la alianza dura **−5 / −10 / −15 %** según el nivel.
 - **Se suma a los Navegantes** de las naves que zarpan (`NAV_JUMP`, hasta −15 %), con un **tope conjunto del 30 %**. Hoy el tope de los Navegantes solos es `NAV_JUMP_MAX` (15 %) y sigue igual para ellos.
 - **Con las rutas conocidas:** primero se aplica la ruta conocida (el salto dura un 10 % del normal) y después el recorte, como ya pasa con los Navegantes.
-- **Ejemplos**, con la Navegación a nivel 3:
+- **Ejemplos**, con la Astrometría a nivel 3:
 
   | Salto | Sin nada | Nv. 3 | Nv. 3 y Navegantes al máximo |
   |---|---:|---:|---:|
@@ -148,7 +148,7 @@ Acorta los saltos de toda la alianza. Sirve a todos, también a quien ya tiene l
 - **A quién:** a todo el salto, porque la alianza salta junta. No depende de quién haya aportado.
 - **Lo que no cambia:** los capítulos, las misiones y el muelle orbital. Solo los saltos.
 - **Por qué no da ¢:** acorta una espera. No cambia lo que se gana.
-- **En el código:** el servidor fija la llegada: `sail` (`src/alliance.js:790`) suma `navCut` de los Navegantes y el nivel de la sala, con el tope conjunto. El cliente repite la cuenta para enseñarla: `navCut` en `core/travel.js` y el ahorro en la tarjeta del viaje (`ui/alliance-view.js`), con una línea «Navegación de la nave insignia: −10 %».
+- **En el código:** el servidor fija la llegada: `sail` (`src/alliance.js:790`) suma `navCut` de los Navegantes y el nivel de la sala, con el tope conjunto. El cliente repite la cuenta para enseñarla: `navCut` en `core/travel.js` y el ahorro en la tarjeta del viaje (`ui/alliance-view.js`), con una línea «la Astrometría de la nave insignia (−10 %)».
 
 ### Puente
 
@@ -229,7 +229,7 @@ La nave es demasiado larga para enseñarla entera en un móvil. En lugar de enco
 - **El dibujo:** unas tres veces más ancho que alto (en los bocetos, 1 600 × 520). Dentro de la ventana se ve a la altura de la ventana, así que en un móvil se ve más o menos un tercio de la nave.
 - **La ventana:** cuadrada en el móvil (el ancho de la columna); en escritorio, más ancha que alta, y si cabe entera no hay scroll.
 - **Al abrir**, la ventana se centra en el hangar.
-- **Debajo**, una fila de botones con las salas (Navegación, Academia, Hangar, Puente). Al tocar uno, la ventana se desplaza hasta esa sala. Tocar la tarjeta de una sala hace lo mismo.
+- **Debajo**, una fila de botones con las salas (Astrometría, Academia, Hangar, Puente). Al tocar uno, la ventana se desplaza hasta esa sala. Tocar la tarjeta de una sala hace lo mismo.
 - **Que se note que hay más:** un degradado oscuro en los bordes por los que queda nave, y el texto «Desliza para recorrer la nave» la primera vez.
 - **Táctil:** el scroll horizontal no bloquea el vertical de la página (`touch-action: pan-x pan-y`).
 - **Teclado:** la ventana se puede enfocar y se mueve con las flechas.
@@ -260,7 +260,7 @@ Las naves de los miembros se ven **escoltando** a la nave insignia, con su casco
 
 **Movimiento:** un leve vaivén de la escolta y el brillo de los motores. Con `prefers-reduced-motion`, quietos.
 
-**Accesibilidad:** el SVG lleva un `aria-label` con la etapa o los niveles y dónde está cada nave («Nave insignia Albatros: Hangar nivel 2, Academia nivel 1, Navegación nivel 0, Puente nivel 1; escoltándola, las naves de Ana y Luis; en el hangar, la de Sierra»).
+**Accesibilidad:** el SVG lleva un `aria-label` con la etapa o los niveles y dónde está cada nave («Nave insignia Albatros: Hangar nivel 2, Academia nivel 1, Astrometría nivel 0, Puente nivel 1; escoltándola, las naves de Ana y Luis; en el hangar, la de Sierra»).
 
 ## La vista
 
@@ -313,7 +313,7 @@ Los demás miembros no ven la sección.
 
 ### En la tarjeta del viaje (Spaceship › Alianza)
 
-- La duración del salto ya cuenta la Navegación, y el ahorro lo dice: «Navegación de la nave insignia: −10 %».
+- La duración del salto ya cuenta la Astrometría, y el ahorro lo dice: «la Astrometría de la nave insignia (−10 %)».
 
 ## La voz de la nave insignia
 
@@ -369,7 +369,7 @@ CREATE TABLE alliance_flagship_rooms (
 
 - `sail` (`src/alliance.js`): si la nave va de camino cuando la alianza zarpa, `arrives_at` pasa a ser la llegada de la alianza.
 - La llegada se anuncia sin temporizadores, como se resuelven las votaciones: la foto mira si `arrives_at` ya ha pasado; si es así, deja el aviso en el chat y pone `arrives_at` a `NULL`, una sola vez aunque lleguen dos fotos a la vez.
-- La Navegación solo recorta un salto si la nave ya está con la alianza al zarpar.
+- La Astrometría solo recorta un salto si la nave ya está con la alianza al zarpar.
 
 **La foto** de `GET /api/alliance` añade `alliance.flagship`: `{hull, name, launchedAt, arrivesAt, rooms: {build: {lv, pot}, hangar: {lv, pot}, …}}`, o `null` sin encargo. El fundador sabe que puede encargarla porque la foto ya trae `alliance.founderId`; los demás, con `null`, no pintan nada.
 
@@ -392,7 +392,7 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
 
 - **`migrations/0016_flagship.sql`**: las dos tablas.
 - **`wrangler.jsonc`**: la variable `FLAGSHIP_ON` (sin `"1"` hasta la fase 7), con su comentario junto al de `TRAVEL_ON`.
-- **`src/alliance.js`**: `FLAGSHIP_ROOMS`, `flagshipReady`, las rutas, `flagship` en la foto y la Navegación en `sail`.
+- **`src/alliance.js`**: `FLAGSHIP_ROOMS`, `flagshipReady`, las rutas, `flagship` en la foto y la Astrometría en `sail`.
 - **`public/js/config.js`**
   - `FLAGSHIP_ON` (falso durante las fases).
   - `FLAGSHIP_BUILD`: las cuatro etapas con su nombre y su coste.
@@ -407,7 +407,7 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
 - **`public/js/core/hulls.js`**: `refitBlock`, `hullQuote` y el precio de casa fuera del Sistema Madre.
 - **`public/js/core/refit.js`**: `backHours` con el Hangar.
 - **`public/js/core/missions.js`**: la Academia en `finishContract`. `portClosed` no cambia: en Aquerón el mercado y la tripulación siguen cerrados, y la vista (fase 5) enseña el hangar de la nave insignia aparte (`hangarAway`).
-- **`public/js/core/travel.js`**: `navCut` con la sala de Navegación y el tope conjunto.
+- **`public/js/core/travel.js`**: `navCut` con la Astrometría y el tope conjunto.
 - **`public/js/core/ship.js`**: la línea de la Academia en el informe.
 - **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`.
 - **`public/js/features/alliance-share.js`**: `syncFlag`, que llama a `adoptFlag` con cada foto (y `ui/alliance-view.js` tras cada acción, para que salir o disolver borre la copia).
@@ -446,8 +446,8 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 ### Fase 3 — Los efectos
 
-- Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Navegación en `sail` y en `core/travel.js`.
-- Lo que ve el jugador de cada efecto (los cascos fuera de casa en Starport y en el muelle, `dockOn` en `ui/dock-view.js`) va en la fase 5. En esta fase solo cambian las reglas, la línea de la Academia en el informe de la misión y la de Navegación en la tarjeta del viaje.
+- Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Astrometría en `sail` y en `core/travel.js`.
+- Lo que ve el jugador de cada efecto (los cascos fuera de casa en Starport y en el muelle, `dockOn` en `ui/dock-view.js`) va en la fase 5. En esta fase solo cambian las reglas, la línea de la Academia en el informe de la misión y la de la Astrometría en la tarjeta del viaje.
 - Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; los saltos con −5/−10/−15 %, sumados a los Navegantes y con el tope del 30 %, también por ruta conocida; el servidor y el cliente dan la misma llegada; nada de esto sin alianza ni sin botar.
 
 ### Fase 4 — El dibujo
@@ -458,7 +458,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 ### Fase 5 — La vista
 
-- La sección en Spaceship › Alianza, con la ventana con scroll y los botones de las salas; los cascos en Starport; la Navegación en la tarjeta del viaje.
+- La sección en Spaceship › Alianza, con la ventana con scroll y los botones de las salas; los cascos en Starport; la Astrometría en la tarjeta del viaje.
 - Las hojas de aportar y de nombre; los avisos de salir y disolver.
 - Los mensajes nuevos del chat.
 - `npm run build:css`.
@@ -513,12 +513,12 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - Nombre: **nave insignia**. Una por alianza.
 - **Hay que construirla**: cuatro etapas en orden, 5 000 ¢ en total, y la botadura como momento grande. Sin botar no hay salas ni ventajas.
 - Vive en el servidor; la partida guarda una copia de los niveles para los efectos.
-- Cuatro salas en la primera versión (Hangar, Academia, Navegación, Puente), solo con ¢, por colecta.
+- Cuatro salas en la primera versión (Hangar, Academia, Astrometría, Puente), solo con ¢, por colecta.
 - Precios fijos, sea cual sea el tamaño de la alianza.
 - Lo aportado no se devuelve. Nadie ve cuánto ha puesto cada uno; el chat anuncia las etapas y los niveles, no las aportaciones.
 - Hangar: **cinco niveles de −10 %**; cascos en cualquier sistema (también Aquerón) desde el nivel 1, al precio de casa.
 - Academia: +1/+2/+3 XP por misión completa, solo a tripulantes con contrato.
-- Navegación: saltos de la alianza −5/−10/−15 %, sumados a los Navegantes, con un tope conjunto del 30 %.
+- Astrometría: saltos de la alianza −5/−10/−15 %, sumados a los Navegantes, con un tope conjunto del 30 %.
 - **Sin Dique:** reparar ya se puede en cualquier sitio, así que no aportaba nada.
 - Puente: solo exhibición.
 - **Sin adornos ni estilos de núcleo** en la primera versión.

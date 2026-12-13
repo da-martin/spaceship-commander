@@ -248,26 +248,26 @@ test('miembros: la nave se queda con la alianza si el fundador se va, y desapare
   assert.deepEqual([left('alliance_flagship'), left('alliance_flagship_rooms')], [0, 0]);
 });
 
-/* ---------- Navegación (fase 3) ---------- */
+/* ---------- Astrometría (fase 3) ---------- */
 import * as serverNav from '../src/alliance.js';
 import { FLAGSHIP_JUMP_MAX } from '../public/js/config.js';
 import { navCut } from '../public/js/core/travel.js';
 
 const shipCard = (nav) => ({ name: 'Nave', hull: 'faro', system: 'madre', scene: 'home', berths: 3, mods: { bridge: [1, 100] }, ...(nav ? { nav } : {}) });
-// Construye la sala de Navegación hasta `lv`.
+// Construye la Astrometría hasta `lv`.
 async function navRoom(p, lv) {
   for (const mc of FLAGSHIP_ROOMS.nav.mc.slice(0, lv)) await p.post('/flagship/give', { room: 'nav', mc });
 }
 const jumpOf = (r) => r.alliance.jump.arrivesAt - r.alliance.jump.departedAt;
 
-test('Navegación: las mismas cifras y la misma suma en el servidor y en el juego', () => {
+test('Astrometría: las mismas cifras y la misma suma en el servidor y en el juego', () => {
   assert.deepEqual([serverNav.FLAG_NAV, serverNav.FLAG_NAV_MAX], [FLAGSHIP_ROOMS.nav.jump, FLAGSHIP_JUMP_MAX]);
   for (const navs of [[], [1], [4, 2], [4, 4, 4, 4]]) for (const room of [0, 1, 2, 3]) {
     assert.equal(serverNav.navCut(navs, room), navCut(navs, room), `${JSON.stringify(navs)} sala ${room}`);
   }
 });
 
-test('Navegación: con la nave insignia ya en la alianza, la sala acorta el salto', async () => {
+test('Astrometría: con la nave insignia ya en la alianza, la sala acorta el salto', async () => {
   const ana = s.player('Ana');
   await s.allianceOf(ana);
   await ana.post('/flagship/order', { hull: 'lanza' });
@@ -276,7 +276,7 @@ test('Navegación: con la nave insignia ya en la alianza, la sala acorta el salt
   assert.equal(jumpOf(await ana.post('/trip', { to: 'canopo' })), serverNav.jumpMs(4, 0.1));   // −10 %
 });
 
-test('Navegación: se suma a los Navegantes, con el tope del 30 %, también por ruta conocida', async () => {
+test('Astrometría: se suma a los Navegantes, con el tope del 30 %, también por ruta conocida', async () => {
   const [ana, bea, cai, dan] = ['Ana', 'Bea', 'Cai', 'Dan'].map((n) => s.player(n));
   await ana.post('', { name: 'Los Rápidos', routes: ['umbral'] });
   const { alliance } = await ana.get();
@@ -293,7 +293,7 @@ test('Navegación: se suma a los Navegantes, con el tope del 30 %, también por 
   assert.equal(r.alliance.jump.known, true);
 });
 
-test('Navegación: sin botar o con la nave de camino, la sala no recorta nada', async () => {
+test('Astrometría: sin botar o con la nave de camino, la sala no recorta nada', async () => {
   const ana = s.player('Ana'), bea = s.player('Bea');
   await ana.post('', { name: 'Los Lejanos', system: 'zeta' });
   await ana.post('/flagship/order', { hull: 'cuna' });
@@ -306,7 +306,7 @@ test('Navegación: sin botar o con la nave de camino, la sala no recorta nada', 
   assert.equal(jumpOf(await bea.post('/trip', { to: 'umbral' })), DAY);
 });
 
-test('Navegación: con la nave ya llegada (aunque nadie haya mirado la foto), la sala cuenta', async () => {
+test('Astrometría: con la nave ya llegada (aunque nadie haya mirado la foto), la sala cuenta', async () => {
   const ana = s.player('Ana');
   await ana.post('', { name: 'Los Lejanos', system: 'umbral' });
   await ana.post('/flagship/order', { hull: 'cuna' });

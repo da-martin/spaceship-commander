@@ -264,7 +264,7 @@ test('Academia: nada al cobrar una parte, en un capítulo, sin tripulación trab
   assert.equal(finishContract(1).academy, undefined);                      // nadie trabajando: no se cuenta
 });
 
-test('Navegación: −5/−10/−15 %, sumada a los Navegantes y con el tope del 30 %', () => {
+test('Astrometría: −5/−10/−15 %, sumada a los Navegantes y con el tope del 30 %', () => {
   assert.deepEqual([0, 1, 2, 3].map((r) => navCut([], r)), [0, 0.05, 0.1, 0.15]);
   assert.equal(navCut([4, 2], 2), 0.08 + 0.1);
   assert.equal(navCut([4, 4, 4, 4], 0), 0.15);   // los Navegantes solos, con su tope de siempre

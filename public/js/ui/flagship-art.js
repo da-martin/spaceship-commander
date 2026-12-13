@@ -59,7 +59,7 @@ const nozzles = (x, ys, h, w) => ys.map((y, i) => `<rect x="${xOf(x, i)}" y="${y
 const nozzleDeco = (x, ys, h) => ys.map((y, i) => `<rect x="${xOf(x, i) + 4}" y="${y - h / 2 + 5}" width="4" height="${h - 10}" fill="${A}" fill-opacity=".5"/>`).join('');
 const exhaust = (x, ys, h) => ys.map((y, i) => `<ellipse class="fs-glow" cx="${xOf(x, i) - 26}" cy="${y}" rx="44" ry="${h / 2.2}" fill="url(#exhG)"/>`).join('');
 const engines = (x, ys, h = 34, w = 30) => ({ shape: nozzles(x, ys, h, w), deco: nozzleDeco(x, ys, h), glow: exhaust(x, ys, h) });
-// Una antena de sensores vista desde arriba (Navegación): `shape` es el plato.
+// Una antena de sensores vista desde arriba (Astrometría): `shape` es el plato.
 const dishShape = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="#0e2233" stroke="${A}" stroke-width="1.8"/>`;
 const dishDeco = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr * 0.68}" fill="none" stroke="#3f7f96" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${rr * 0.36}" fill="none" stroke="#3f7f96" stroke-width="1"/>
   <path d="M${x - rr * 0.7} ${y} L${x + rr * 0.7} ${y} M${x} ${y - rr * 0.7} L${x} ${y + rr * 0.7}" stroke="#2a4c68" stroke-width="1"/>

@@ -80,7 +80,7 @@ export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS
 // según su mejor navegante (`nav` de su tarjeta, de 1 a 4), con un tope. Los mismos números y
 // la misma suma que public/js/config.js y core/travel.js (un test lo comprueba).
 export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
-// La sala de Navegación de la nave insignia (`room`, su nivel) suma su recorte, con un tope
+// La Astrometría de la nave insignia (`room`, su nivel) suma su recorte, con un tope
 // conjunto (docs/plan-nave-insignia.md). Los de public/js/config.js (FLAGSHIP_ROOMS.nav.jump).
 export const FLAG_NAV = [0.05, 0.1, 0.15], FLAG_NAV_MAX = 0.3;
 export const navCut = (navs, room = 0) =>
@@ -809,8 +809,8 @@ async function chapterTickOne(env, allianceId, ch, now) {
 // Zarpa: la alianza pasa a estar en el destino y quien no dijo que sí (`stay`)
 // se queda en el sistema de origen, fuera de la alianza. El fundador nunca está
 // entre ellos (sin su sí no se zarpa); `heir` queda por si acaso. Los navegantes de
-// las naves que van (`go`, según su última tarjeta) acortan el salto de todos, y también la sala
-// de Navegación de la nave insignia si ya está con la alianza. Por una ruta que la alianza ya
+// las naves que van (`go`, según su última tarjeta) acortan el salto de todos, y también la
+// Astrometría de la nave insignia si ya está con la alianza. Por una ruta que la alianza ya
 // conoce (ida y vuelta hechas), el salto dura knownDays.
 async function sail(env, allianceId, trip, stay, at, go = []) {
   const ships = go.length
@@ -1190,7 +1190,7 @@ async function flagArrival(env, allianceId, system, at) {
   return arrives > at ? arrives : null;
 }
 
-// El nivel de la sala de Navegación que cuenta al zarpar en `at`: el de una nave insignia botada
+// El nivel de la Astrometría que cuenta al zarpar en `at`: el de una nave insignia botada
 // y ya con la alianza (sin hora de llegada, o ya pasada). 0 si no.
 async function flagNavLv(env, allianceId, at) {
   if (!(await flagshipLive(env))) return 0;

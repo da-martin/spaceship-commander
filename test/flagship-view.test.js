@@ -69,6 +69,28 @@ test('cada sala dice lo que hace a su nivel y lo que hará al siguiente', () => 
   assert.match(roomNow('bridge', 3), /holograma/);
 });
 
+// Aquerón es secreto: ningún texto de la nave insignia lo nombra, ni siquiera el Hangar,
+// que sí funciona allí.
+test('los textos de la nave insignia no nombran Aquerón', async () => {
+  const txts = [FLAG_LEAVE_TXT, FLAG_DISBAND_TXT];
+  for (const [k, R] of Object.entries(FLAGSHIP_ROOMS)) {
+    for (let lv = 0; lv <= R.mc.length; lv++) txts.push(roomNow(k, lv), roomNext(k, lv) || '');
+  }
+  for (const [kind, body] of [['flag_order', 'portanaves'], ['flag_level', '{"r":"hangar","l":1}'], ['flag_launch', '{"s":"madre","a":1}'], ['flag_arrive', '{"s":"canopo"}'], ['flag_name', 'X']]) {
+    txts.push(flagNotice(kind, body, 'Ana').txt);
+  }
+  for (const t of txts) assert.doesNotMatch(t, /aquer/i, t);
+  assert.doesNotMatch(await readFile(new URL('../public/js/ui/flagship-view.js', import.meta.url), 'utf8'), /aquer/i);
+});
+
+test('la sala de los saltos se llama Astrometría (Navegación es la de los tripulantes)', async () => {
+  assert.equal(FLAGSHIP_ROOMS.nav.name, 'Astrometría');
+  assert.equal(flagNotice('flag_level', '{"r":"nav","l":2}').txt, 'La nave insignia estrena la Astrometría, nivel 2');
+  const ally = await readFile(new URL('../public/js/ui/alliance-view.js', import.meta.url), 'utf8');
+  assert.match(ally, /la Astrometría de la nave insignia/);
+  assert.doesNotMatch(ally, /sala de Navegación/);
+});
+
 test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', () => {
   assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha encargado una nave insignia de tipo portanaves' });
   assert.equal(flagNotice('flag_level', '{"r":"build","l":2}').txt, 'La nave insignia ya tiene casco');

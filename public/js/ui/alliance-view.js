@@ -262,13 +262,13 @@ const voteTag={yes:tag('SÍ','border-emerald-700 text-emerald-300'),no:tag('NO',
 
 // Navegación (docs/plan-navegacion.md, fase 3): lo que acortarían el salto los navegantes de la
 // alianza si zarpan todos, con quién lo aporta. Vacío si no hay ninguno.
-// Con la sala de Navegación de la nave insignia (ya con la alianza), su recorte se suma.
+// Con la Astrometría de la nave insignia (ya con la alianza), su recorte se suma.
 function navLine(a,t){
   const me=cloud.user.id, navs=a.members.map(m=>({m,nav:(m.id===me?shipCard():cleanCard(m.ship))?.nav||0})).filter(x=>x.nav), room=navFlagLv();
   const saved=navSavedMs(jumpRoute(t.from,t.to,a.routes||[])?.ms||0,navCut(navs.map(x=>x.nav),room));
   if(!saved) return '';
   const list=navs.map(x=>`${escapeHtml(x.m.name)} (${CREW_LV[x.nav-1].name})`), who=list.length>1?list.slice(0,-1).join(', ')+' y '+list.at(-1):list[0];
-  const flag=room?`la sala de Navegación de la nave insignia (−${Math.round(FLAGSHIP_ROOMS.nav.jump[room-1]*100)} %)`:'';
+  const flag=room?`la Astrometría de la nave insignia (−${Math.round(FLAGSHIP_ROOMS.nav.jump[room-1]*100)} %)`:'';
   const by=[who&&`los navegantes de ${who}`,flag].filter(Boolean).join(' y ');
   return `<p class="text-[12px] text-cyan-300 mt-2">Navegación: si zarpáis todos, llegaréis ${savedTxt(saved)} antes, con ${by}.${who?' Solo cuentan las naves que zarpan.':''}</p>`;
 }
