@@ -338,8 +338,10 @@ CREATE TABLE alliance_flagship (
   alliance_id TEXT PRIMARY KEY REFERENCES alliances(id) ON DELETE CASCADE,
   hull        TEXT NOT NULL,                 -- 'cuna' | 'lanza' | 'portanaves', elegido al encargarla
   name        TEXT,                          -- NULL: el nombre por defecto
+  ordered_at  INTEGER NOT NULL,              -- cuándo la encargó el fundador
   launched_at INTEGER,                       -- NULL: aún sin botar
-  arrives_at  INTEGER                        -- botada y de camino: cuándo llega a la alianza; NULL: ya está con ella (o sin botar)
+  arrives_at  INTEGER,                       -- botada y de camino: cuándo llega a la alianza; NULL: ya está con ella (o sin botar)
+  bound       TEXT                           -- el sistema al que va: el de la alianza al botarla o al zarpar
 );
 CREATE TABLE alliance_flagship_rooms (
   alliance_id TEXT NOT NULL REFERENCES alliances(id) ON DELETE CASCADE,

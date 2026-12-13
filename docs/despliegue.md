@@ -343,6 +343,21 @@ abrirlos, además de `TRAVEL_ON` en `public/js/config.js`, se añade en
 "vars": { "TRAVEL_ON": "1" }
 ```
 
+## Nave insignia de la alianza
+
+La nave insignia (docs/plan-nave-insignia.md) necesita la migración
+`0016_flagship.sql`, además de las de viajes, y se aplica igual, a mano:
+
+```bash
+npm run db:remote
+```
+
+Mientras falte, la foto de la alianza no trae la nave y las rutas
+`/api/alliance/flagship/*` responden `503 not_ready`; da igual desplegar antes o
+después de migrar. Está cerrada: esas rutas responden 404 mientras el Worker no
+tenga `FLAGSHIP_ON` con el valor `"1"` en el bloque `vars` de `wrangler.jsonc`
+(junto a `TRAVEL_ON`, que también necesita), además del `FLAGSHIP_ON` del juego.
+
 ## Notificaciones push de la alianza
 
 Avisan en el móvil o en el ordenador, con la app cerrada, cuando alguien escribe
