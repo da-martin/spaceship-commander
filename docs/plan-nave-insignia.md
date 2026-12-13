@@ -1,0 +1,497 @@
+# La nave insignia de la alianza
+
+> Sustituye al plan de la Base personal (`docs/plan-base.md`, borrado en diciembre de 2026). La idea de fondo era una base **de la alianza**, no de cada jugador; como la alianza ya viaja junta, encaja mejor una nave grande que la acompaña que una estación fija en el Sistema Madre. De aquel plan se aprovechan las salas por niveles, la Academia, el Hangar y el dibujo por niveles.
+>
+> Sale de la idea 1 de `docs/ideas-gamificacion.md` y cubre el hueco E5 de `docs/pendientes.md`: a partir de unos tres meses no hay en qué gastar.
+
+Una alianza puede **construir** su nave insignia: una nave tan grande que lleva hangares, su propia sala de navegación y salas propias. Primero hay que ahorrar entre todos para construirla, por etapas, hasta botarla. Una vez botada viaja con la alianza, se amplía sala a sala y da comodidades a sus miembros: cambiar de casco fuera del Sistema Madre y más deprisa, formar a la tripulación, acortar los saltos de toda la alianza. Las naves de los miembros vuelan a su lado, escoltándola, y entran en su hangar cuando cambian de casco.
+
+## Qué es y qué no es
+
+**Es:**
+
+- Un objetivo de grupo: construir la nave entre todos y botarla.
+- La nave de la alianza, una por alianza. Una vez botada, viaja siempre con ella.
+- Cuatro salas independientes en la primera versión. El Hangar tiene cinco niveles; las demás, tres.
+- Una colecta por etapa y por sala: cualquier miembro aporta los ¢ que quiera; cuando se llena, la etapa o la sala avanza al momento.
+- Un dibujo muy alargado, en una ventana con scroll, con las naves de los miembros escoltándola.
+- Un gasto de ¢ a largo plazo, compartido: 5 000 ¢ construirla y 41 400 ¢ las cuatro salas completas.
+
+**No es:**
+
+- Otro multiplicador de ¢. No da ingresos, ni bonificaciones de paga, ni descuentos de precio.
+- Una tarea diaria. No hay producción que recoger, ni temporizadores, ni rachas, ni nada que caduque.
+- Una obligación. Nadie tiene que aportar, y quien no aporta recibe las mismas ventajas.
+- Una clasificación. No hay tabla de quién ha aportado más (ver «Lo que se ve de cada uno»).
+- Una votación. Cada aportación es individual y se confirma en el momento.
+- Contenido obligatorio. Una alianza que no la construya sigue jugando exactamente igual.
+
+Las reglas de `docs/ideas-gamificacion.md` se cumplen todas:
+
+- **Los materiales son opcionales.** Todo se paga solo con ¢. La primera versión no pide materiales.
+- **Nada obliga a jugar más cada día.** Nada se acumula ni se pierde por no entrar.
+- **Nada se bloquea esperando una decisión.** Aportar no espera a nadie. El nombre tiene un valor por defecto.
+- **No se comparten tareas ni hábitos, y no hay clasificaciones de esfuerzo.** Se aportan ¢, no esfuerzo, y nadie ve cuánto ha puesto cada uno.
+
+## La construcción
+
+Ninguna alianza empieza con nave insignia.
+
+### El encargo
+
+- **Lo hace el fundador.** Elige uno de los tres cascos (ver «El casco») y pulsa **Encargar la nave**. Sin encargo no hay obra ni colecta.
+- **Hasta el encargo, los demás miembros no ven nada:** ni la sección, ni los cascos, ni un aviso de espera. Para ellos, la nave insignia aparece de golpe con el anuncio del chat: «Ana ha encargado una nave insignia de tipo lanza».
+- **Cómo se enteran de que existe:** por la novedad que se publica al encender la función, que llega a todos los jugadores y dice que el fundador de cada alianza puede encargarla.
+- **El casco no se cambia después**, ni durante la obra ni una vez botada. Si el fundador se va, la nave se queda como está.
+- **En una alianza de uno**, el fundador es quien juega: encarga y construye.
+- **Una excepción a la regla de no bloquear** (`docs/ideas-gamificacion.md`): sin el fundador no hay nave insignia. Se acepta porque no bloquea nada más del juego, y porque el fundador ya tiene esa última palabra en los viajes. Si un día el cargo pasa a otro miembro cuando el fundador lleva mucho sin entrar, este caso queda cubierto.
+
+### Las etapas
+
+Se construye en el astillero orbital del Sistema Madre, en cuatro etapas, cada una con su colecta:
+
+| Etapa | Coste | Qué se ve |
+|---|---:|---|
+| **Quilla** | 800 ¢ | La espina de la nave entre andamios ámbar |
+| **Casco** | 1 600 ¢ | Las placas del casco, aún sin luces |
+| **Motores** | 1 400 ¢ | Las toberas a popa, apagadas |
+| **Sistemas** | 1 200 ¢ | Luces, ventanas y el puente encendidos |
+| **Total** | **5 000 ¢** | |
+
+- **Antes de botarla** no hay salas ni ventajas. La sección enseña la nave a medio construir, la etapa en curso y su bote.
+- **La botadura:** al llenarse la última etapa, la nave sale del astillero y se une a la alianza, esté en el sistema que esté. Es un momento grande: informe en la bitácora de cada miembro, anuncio en el chat y primera frase de la oficial al mando (ver «La voz de la nave insignia»).
+- **Por qué 5 000 ¢:** tiene que ser un objetivo de semanas, no de meses, también para una alianza de uno. Lo largo viene después, con las salas.
+- **Las etapas van en orden**: no se puede aportar a los motores antes de terminar el casco.
+- **Si la alianza se disuelve** con la nave a medio construir, la obra se pierde, como la nave botada.
+
+## Las salas
+
+Se abren al botar la nave.
+
+| Sala | Nv. 1 | Nv. 2 | Nv. 3 | Nv. 4 | Nv. 5 | Total |
+|---|---:|---:|---:|---:|---:|---:|
+| **Hangar** | 1 000 ¢ | 1 800 ¢ | 2 800 ¢ | 4 000 ¢ | 5 400 ¢ | 15 000 ¢ |
+| **Academia** | 1 200 ¢ | 3 000 ¢ | 6 000 ¢ | | | 10 200 ¢ |
+| **Navegación** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | | | 12 000 ¢ |
+| **Puente** | 500 ¢ | 1 200 ¢ | 2 500 ¢ | | | 4 200 ¢ |
+| **Total** | | | | | | **41 400 ¢** |
+
+Cada sala tiene los niveles que piden sus efectos: el Hangar sube de 10 en 10 %, así que tiene cinco, como los módulos; las demás tienen tres, y estirarlas a cinco haría cada paso demasiado pequeño.
+
+Los precios son fijos, sea la alianza de uno o de cinco. Una alianza grande la termina antes, y eso es un motivo para unirse a una. Quien juega solo también la termina, más despacio: es justo el sumidero largo que pide E5. **Pendiente:** afinar los precios con los ingresos reales de un jugador a los tres meses.
+
+### Hangar
+
+Cambiar de casco donde esté la alianza, y más deprisa.
+
+- **Nivel 1:** los cascos se pueden cambiar **en cualquier sistema** en el que esté la alianza, no solo en el Sistema Madre. También en Aquerón, que no tiene puerto: la nave insignia lleva su propio muelle.
+- **Tiempo en el muelle:** **−10 % por nivel**, hasta −50 % al nivel 5. Vale para el primer montaje (1 día), los remontajes (12 h) y la vuelta al cancelar. Se redondea a la hora más cercana, con un mínimo de 1 h.
+
+  | Cambio | Sin Hangar | Nv. 1 | Nv. 2 | Nv. 3 | Nv. 4 | Nv. 5 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Primer montaje | 24 h | 22 h | 19 h | 17 h | 14 h | 12 h |
+  | Casco ya llevado | 12 h | 11 h | 10 h | 8 h | 7 h | 6 h |
+  | Vuelta máxima al cancelar | 4 h | 4 h | 3 h | 3 h | 2 h | 2 h |
+  | Vuelta mínima | 1 h | 1 h | 1 h | 1 h | 1 h | 1 h |
+
+- **Precio:** el del Sistema Madre. Fuera de casa, el multiplicador del astillero del sistema no cuenta (el hangar es de la alianza, no del puerto); el descuento del Taller sí. Dentro del Sistema Madre, el precio de siempre.
+- **Lo que no cambia:** hace falta no tener misión ni salto en curso (`busy`) y que no haya un viaje en votación (`voting`). El precio del casco, el tiempo de las misiones y los saltos no cambian.
+- **En el código:** `refitBlock` deja de devolver `'away'` fuera del Sistema Madre con el Hangar a nivel 1; `hullQuote` usa las horas del Hangar y el precio de casa; `backHours` aplica el recorte a la vuelta. La cuenta es la misma en la tarjeta, en la hoja de montar, en el panel del muelle y en la hoja de cancelar.
+
+### Academia
+
+Forma a la tripulación.
+
+- **Efecto:** al completar una misión, cada tripulante con contrato recibe **+1 / +2 / +3 XP** según el nivel.
+- **Cuándo cuenta:** solo al cobrar una misión completa (`frac >= 1`). No cuenta en los capítulos de historia, ni en los saltos, ni en el muelle orbital, ni al abandonar, ni al expirar con la parte hecha.
+- **A quién:** a cada tripulante con contrato en ese momento. Quien está sin contrato o con el sueldo pendiente no recibe nada, como con la XP normal.
+- **Cuánto:** una cantidad fija por misión, no por día ni por hora.
+- **Por qué no da ¢:** la XP acelera ascensos, y ascender cuesta ¢. Es una ventaja de progresión, no de economía.
+- **En el código:** `finishContract` (`core/missions.js`) suma `academyXp()` y lo devuelve en `p.academy`; el informe de la misión (`core/ship.js`) añade «Academia de la nave insignia: +2 XP a cada tripulante con contrato».
+
+### Navegación
+
+Acorta los saltos de toda la alianza. Sirve a todos, también a quien ya tiene los módulos al máximo: los saltos duran días.
+
+- **Efecto:** cada salto de la alianza dura **−5 / −10 / −15 %** según el nivel.
+- **Se suma a los Navegantes** de las naves que zarpan (`NAV_JUMP`, hasta −15 %), con un **tope conjunto del 30 %**. Hoy el tope de los Navegantes solos es `NAV_JUMP_MAX` (15 %) y sigue igual para ellos.
+- **Con las rutas conocidas:** primero se aplica la ruta conocida (el salto dura un 10 % del normal) y después el recorte, como ya pasa con los Navegantes.
+- **Ejemplos**, con la Navegación a nivel 3:
+
+  | Salto | Sin nada | Nv. 3 | Nv. 3 y Navegantes al máximo |
+  |---|---:|---:|---:|
+  | Al Umbral (1 día) | 24 h | 20 h 24 min | 16 h 48 min |
+  | A Canopo (4 días) | 4 días | 3 d 9 h 36 min | 2 d 19 h 12 min |
+  | A Aquerón (5 días) | 5 días | 4 d 6 h | 3 d 12 h |
+  | A Aquerón por ruta conocida (24 h) | 24 h | 20 h 24 min | 16 h 48 min |
+
+- **A quién:** a todo el salto, porque la alianza salta junta. No depende de quién haya aportado.
+- **Lo que no cambia:** los capítulos, las misiones y el muelle orbital. Solo los saltos.
+- **Por qué no da ¢:** acorta una espera. No cambia lo que se gana.
+- **En el código:** el servidor fija la llegada: `sail` (`src/alliance.js:790`) suma `navCut` de los Navegantes y el nivel de la sala, con el tope conjunto. El cliente repite la cuenta para enseñarla: `navCut` en `core/travel.js` y el ahorro en la tarjeta del viaje (`ui/alliance-view.js`), con una línea «Navegación de la nave insignia: −10 %».
+
+### Puente
+
+Solo exhibición. No da ¢, ni XP, ni ventajas. Es la Sala de trofeos de la Base, pero de la alianza.
+
+- **La historia:** los sistemas cuya historia ha terminado la alianza, con el final que eligió en Aquerón, y las rutas conocidas.
+- **La flota:** el casco que lleva cada miembro, con el suyo marcado, y los cascos desbloqueados entre todos.
+- **La nave:** cuándo se botó, los niveles de cada sala y lo que costó construirla.
+- **Los tres contenidos están siempre**, desde el nivel 1. El nivel cambia el mueble y la luz: una mesa de mapas, una pared de pantallas, un holograma de la nave insignia al nivel 3.
+- No cambia nada fuera de la vista.
+
+### Más adelante: Reclutamiento
+
+No entra en la primera versión. Se añade como una fase aparte cuando las cuatro primeras salas estén probadas.
+
+| Sala | Nv. 1 | Nv. 2 | Nv. 3 | Efecto |
+|---|---:|---:|---:|---|
+| **Reclutamiento** | 800 ¢ | 2 000 ¢ | 4 000 ¢ | **+1 / +2 / +3 candidatos** en el tablón de tripulantes de la semana |
+
+Da más donde elegir, no mejores candidatos ni más ¢. Ojo con E4 (`docs/pendientes.md`): no tiene que hacer más rentable a ningún rol.
+
+## La colecta
+
+Cada etapa de la construcción y cada sala tienen su bote para el paso siguiente.
+
+- **Aportar:** el botón **Aportar** abre una hoja con cuatro opciones, de menos a más: 50 ¢, 200 ¢, 500 ¢ y «lo que falta». Las que no te llegan salen apagadas, como al reparar a un aliado.
+- **Confirmar:** «Aportar 500 ¢ al Hangar (nivel 2: faltan 1 300 ¢)». Botones **Aportar · 500 ¢** y **Ahora no**.
+- **Al confirmar:** la partida descuenta los ¢ y los anota en el libro de cuentas como `flagship`. El servidor acepta como mucho lo que falta; la partida devuelve el resto, como `settleAllyRepair`.
+- **Cuando se llena:** la etapa o la sala avanza al momento, el bote vuelve a 0 y el chat lo anuncia: «La nave insignia ya tiene casco» o «La nave insignia estrena el Hangar, nivel 2». Cada miembro recibe un informe grande en la bitácora con la botadura y con la primera vez que se construye cada sala, y una entrada normal en lo demás.
+- **Al máximo:** no hay botón, solo «Al máximo».
+- **Sin alianza o sin conexión:** no se puede aportar. El resto del juego sigue igual.
+
+### Lo que se ve de cada uno
+
+- **Cada uno ve lo suyo:** «Has aportado 2 300 ¢ a la nave insignia». Se guarda en la partida (`state.cmd.stats.flagGiven`), no en el servidor.
+- **La alianza ve el total** de cada bote, no quién lo ha puesto. El chat anuncia las etapas y los niveles, no las aportaciones.
+- Así nadie compara y nadie se siente obligado a seguir el ritmo de otro.
+
+### Si alguien se va, o la alianza se disuelve
+
+- **Lo aportado no se devuelve.** Se queda en la nave insignia, que es de la alianza. La hoja de salir de la alianza lo avisa: «La nave insignia se queda con la alianza. Dejarás de tener sus ventajas».
+- **Al salir, se pierden las ventajas** en cuanto la partida se entera. Un cambio de casco ya empezado fuera del Sistema Madre termina igual.
+- **Al disolver la alianza**, la nave insignia desaparece con ella, botada o a medio construir. La hoja de disolver lo dice.
+- **Quien entra** recibe las ventajas al momento, sin haber aportado nada, y su nave se une a la escolta.
+
+## El nombre
+
+- Por defecto, «Insignia de» y el nombre de la alianza.
+- El fundador la puede rebautizar cuando quiera, también durante la construcción. El chat lo anuncia.
+- Mismas reglas que el nombre de la nave de cada jugador (`normShipName`).
+
+## El casco
+
+La nave insignia tiene que parecer una nave capital de verdad, no una estación: muy larga, con masa y con una silueta que se reconozca. Puede inspirarse en las grandes naves de la ciencia ficción, pero la silueta tiene que ser nuestra, no la copia de ninguna.
+
+Hay tres bocetos en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e `insignia-portanaves.png`; se generan con `node docs/bocetos/insignia.mjs`). Los tres se ven desde arriba, con la proa a la derecha, como las naves del juego, y con cuatro naves de la alianza escoltándolos:
+
+| | Forma | Qué aporta | Qué pierde |
+|---|---|---|---|
+| **A · Cuña** | Una daga larga y escalonada, con la torre de mando a popa y una bahía de hangar en cada costado | Es la que más dice «nave insignia»: masa, amenaza y jerarquía | Las salas quedan apretadas en el centro; el hangar se ve poco |
+| **B · Lanza** | Una espina larga con las salas colgadas a lo largo: navegación, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
+| **C · Portanaves** | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
+
+**Los tres están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Los tres dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
+
+El portanaves se rehízo en diciembre de 2026: el primero tenía los costados rectos de proa a popa y parecía una barcaza.
+
+**Los tres llevan el detalle industrial de las naves de los jugadores** (`ui/hull-art.js`): placas de tonos distintos, filas de remaches, parches soldados, rejillas, conductos por fuera del casco, hollín junto a los motores, marcas de peligro y una matrícula pintada.
+
+**Cómo se dibujan sin triplicar el trabajo:** como las naves de los jugadores. Cada casco define su silueta, las líneas del casco y dónde va cada sala (un punto de anclaje por sala, por etapa y por sitio de la escolta). Las piezas de cada sala se dibujan una vez y se colocan en esos puntos con el estilo del casco. Un casco nuevo es, sobre todo, una silueta y unas coordenadas.
+
+## El dibujo
+
+### Una ventana con scroll
+
+La nave es demasiado larga para enseñarla entera en un móvil. En lugar de encogerla, se dibuja grande y se enseña en una **ventana cuadrada con scroll horizontal** (maqueta: `docs/bocetos/insignia-ventana.png`).
+
+- **El dibujo:** unas tres veces más ancho que alto (en los bocetos, 1 600 × 520). Dentro de la ventana se ve a la altura de la ventana, así que en un móvil se ve más o menos un tercio de la nave.
+- **La ventana:** cuadrada en el móvil (el ancho de la columna); en escritorio, más ancha que alta, y si cabe entera no hay scroll.
+- **Al abrir**, la ventana se centra en el hangar.
+- **Debajo**, una fila de botones con las salas (Navegación, Academia, Hangar, Puente). Al tocar uno, la ventana se desplaza hasta esa sala. Tocar la tarjeta de una sala hace lo mismo.
+- **Que se note que hay más:** un degradado oscuro en los bordes por los que queda nave, y el texto «Desliza para recorrer la nave» la primera vez.
+- **Táctil:** el scroll horizontal no bloquea el vertical de la página (`touch-action: pan-x pan-y`).
+- **Teclado:** la ventana se puede enfocar y se mueve con las flechas.
+- **Con `prefers-reduced-motion`**, los desplazamientos son instantáneos.
+
+### La nave
+
+- **Durante la construcción:** la nave de la etapa en curso entre andamios ámbar, con lo que falta en trazos discontinuos cian. La etiqueta dice «EN CONSTRUCCIÓN · Casco». Antes de aportar nada, toda la nave en trazos discontinuos: «PROYECTO».
+- **Botada:** cada sala se dibuja en su sitio según su nivel. Una sala a nivel 0 se ve en trazos discontinuos.
+- **Placa** en una esquina de la ventana, fija, fuera del scroll: el nombre y «Nv. total 5/14».
+
+### Las naves de la alianza
+
+Las naves de los miembros se ven **escoltando** a la nave insignia, con su casco, según la tarjeta que ya publica cada uno (`core/card.js`). Donde estén depende de lo que esté haciendo cada nave:
+
+| Escena de la tarjeta | Dónde se ve |
+|---|---|
+| `home` | Volando en formación a un lado de la nave insignia, con su nombre |
+| `refit` | **Dentro del hangar**, entre los brazos, con el casco a medio cambiar. Así el Hangar se ve trabajar |
+| `jump` | En formación cerrada, todas juntas: durante el salto la alianza viaja unida |
+| `away` | Su sitio en la formación, vacío, con el nombre y «De misión» |
+| `orbit` | Su sitio vacío, con el nombre y «En el capítulo» |
+| Sin tarjeta | Su sitio vacío, con el nombre |
+
+- Cada miembro tiene un sitio fijo en la formación, por orden de llegada a la alianza, repartidos a lo largo de la nave por arriba y por abajo.
+- **La diferencia de tamaño** entre las naves de los jugadores y la insignia es lo que cuenta lo grande que es. No se escala la escolta para que se vea mejor.
+- **Durante la construcción**, las naves se ven atracadas junto al astillero.
+
+**Movimiento:** un leve vaivén de la escolta y el brillo de los motores. Con `prefers-reduced-motion`, quietos.
+
+**Accesibilidad:** el SVG lleva un `aria-label` con la etapa o los niveles y dónde está cada nave («Nave insignia Albatros: Hangar nivel 2, Academia nivel 1, Navegación nivel 0, Puente nivel 1; escoltándola, las naves de Ana y Luis; en el hangar, la de Sierra»).
+
+## La vista
+
+### En Spaceship › Alianza
+
+Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. Solo con alianza y con `FLAGSHIP_ON`.
+
+**Antes del encargo (solo el fundador):**
+
+1. **Cabecera:** «Nave insignia».
+2. **Texto de entrada:** «Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.»
+3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Cuña: una daga larga, con la torre de mando a popa»).
+4. **Encargar la nave**, con una hoja de confirmación: «Encargar una nave insignia de tipo lanza. El casco no se podrá cambiar.»
+
+Los demás miembros no ven la sección.
+
+**Después del encargo, antes de botarla:**
+
+1. **Cabecera:** el nombre y «En construcción».
+2. **La ventana del dibujo**, con la nave a medio construir.
+3. **Texto de entrada:** «Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.»
+4. **Las cuatro etapas** en una fila, con la que está en curso destacada, su barra («900 / 1 600 ¢») y el botón **Aportar**.
+
+**Botada:**
+
+1. **Cabecera:** el nombre, el sistema en el que está y el nivel total («Nv. total 5/14»).
+2. **La ventana del dibujo**, con la fila de botones de las salas.
+3. **Las cuatro salas**, en tarjetas (una columna en el móvil, dos en escritorio):
+   - nombre y dibujo pequeño;
+   - nivel con pips (cinco en el Hangar, tres en las demás);
+   - qué hace ahora y qué hará al nivel siguiente;
+   - barra del bote: «1 700 / 2 800 ¢»;
+   - botón **Aportar**, o «Al máximo».
+4. **El Puente**, plegado: la historia, la flota y la nave.
+
+**Siempre:**
+
+- **Para el fundador:** «Rebautizar».
+- **Pie:** «Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ventajas son para todos los miembros.»
+- Sin conexión, la sección dice lo mismo que el resto de la vista de alianza: «No se pudo conectar».
+
+### En Starport › Astillero
+
+- **Fuera del Sistema Madre**, con el Hangar a nivel 1, salen los cascos debajo de los módulos, con la etiqueta «En el hangar de la nave insignia». Sin Hangar, no salen, como ahora.
+- **En Aquerón**, con el Hangar a nivel 1, Starport enseña solo los cascos: «Aquí no hay puerto, pero el hangar de la nave insignia está abierto». El mercado y los tripulantes siguen cerrados.
+- **En el Sistema Madre**, los cascos salen como siempre y la tarjeta enseña las horas con el Hangar.
+- El panel del muelle orbital (`ui/dock-view.js`) dice «Hangar de la nave insignia: −30 % de tiempo» cuando se aplica.
+
+### En la tarjeta del viaje (Spaceship › Alianza)
+
+- La duración del salto ya cuenta la Navegación, y el ahorro lo dice: «Navegación de la nave insignia: −10 %».
+
+## La voz de la nave insignia
+
+Una oficial al mando, con nombre propio, se presenta en la botadura y desde entonces comenta en el chat los momentos grandes, como las frases de cada casco (`core/voice.js`):
+
+- la botadura;
+- una sala nueva o un nivel nuevo;
+- un miembro nuevo («Bahía tres asignada a la nave de Sierra»);
+- el final de la historia de un sistema;
+- la llegada a un sistema tras un salto.
+
+Son mensajes del chat con `kind` propio, que el cliente pinta con su texto. Pocas frases y sin repetirse seguidas. **Pendiente:** su nombre y su tono; las frases van en `core/voice.js` o en un archivo hermano.
+
+## Estado y datos
+
+### En el servidor
+
+Migración `0016_flagship.sql`, solo añade:
+
+```sql
+CREATE TABLE alliance_flagship (
+  alliance_id TEXT PRIMARY KEY REFERENCES alliances(id) ON DELETE CASCADE,
+  hull        TEXT NOT NULL,                 -- 'cuna' | 'lanza' | 'portanaves', elegido al encargarla
+  name        TEXT,                          -- NULL: el nombre por defecto
+  launched_at INTEGER                        -- NULL: aún sin botar
+);
+CREATE TABLE alliance_flagship_rooms (
+  alliance_id TEXT NOT NULL REFERENCES alliances(id) ON DELETE CASCADE,
+  room        TEXT NOT NULL,                 -- 'build' | 'hangar' | 'academy' | 'nav' | 'bridge'
+  lv          INTEGER NOT NULL DEFAULT 0,    -- 'build': etapas hechas, 0–4; salas: 0–3 (el Hangar, 0–5)
+  pot         INTEGER NOT NULL DEFAULT 0,    -- ¢ reunidos para el paso siguiente
+  PRIMARY KEY (alliance_id, room)
+);
+```
+
+- **La construcción es una fila más** (`room = 'build'`), con las etapas como niveles. Así la colecta es la misma para todo. Las salas solo aceptan aportaciones con `build` a 4.
+- Una fila por sala, para que dos aportaciones a la vez no se pisen: el `UPDATE` suma al bote y sube el nivel en la misma sentencia.
+- No se guarda quién aportó qué.
+- Las filas se crean la primera vez que alguien aporta; sin filas, todo está a 0.
+- Los precios viven también en el servidor (`FLAGSHIP_ROOMS` en `src/alliance.js`), como `SYSTEM_DAYS`. Un test comprueba que coinciden con los de `config.js`.
+- Sin la migración, la foto no trae `flagship` y sus rutas responden 503, como las reparaciones (`repairsReady`).
+
+**Rutas nuevas** en `src/alliance.js`, todas `POST` y solo para miembros:
+
+- `/flagship/give` `{room, mc}`: suma al bote como mucho lo que falta; responde la foto con `given`, lo aceptado. Si llena el bote, sube el nivel y deja el aviso en el chat; si es la última etapa, fija `launched_at`.
+- `/flagship/order` `{hull}`: el encargo. Solo el fundador y solo una vez: crea la fila de `alliance_flagship` y deja el anuncio en el chat. Antes del encargo, `give` responde 409.
+- `/flagship/name` `{name}`: solo el fundador.
+
+**La foto** de `GET /api/alliance` añade `alliance.flagship`: `{hull, name, launchedAt, rooms: {build: {lv, pot}, hangar: {lv, pot}, …}}`, o `null` sin encargo. El fundador sabe que puede encargarla porque la foto ya trae `alliance.founderId`; los demás, con `null`, no pintan nada.
+
+### En la partida
+
+La alianza no se guarda en la partida, pero los efectos tienen que funcionar sin conexión. Por eso la partida guarda **una copia de los niveles**:
+
+```js
+state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0 } };   // null sin alianza
+```
+
+- Se actualiza con cada foto de la alianza y se pone a `null` cuando la foto dice que no hay alianza.
+- Los efectos (`core/flagship.js`) solo leen esta copia, y solo con `built`.
+- **`normFlag`** (`store.js`): niveles enteros dentro de su tope, claves desconocidas fuera; las partidas antiguas empiezan con `null`.
+- **Libro de cuentas:** `BOOKS.out.flagship` = «Nave insignia». Lo devuelto se quita con `unspend`.
+- **Bitácora:** `LOG_KINDS` incluye `flagship`, y `LOG_KIND_TXT` lo pinta como «INSIGNIA».
+- **Estadística:** `state.cmd.stats.flagGiven`, lo que has aportado tú.
+
+## Dónde va en el código
+
+- **`migrations/0016_flagship.sql`**: las dos tablas.
+- **`wrangler.jsonc`**: la variable `FLAGSHIP_ON` (sin `"1"` hasta la fase 7), con su comentario junto al de `TRAVEL_ON`.
+- **`src/alliance.js`**: `FLAGSHIP_ROOMS`, `flagshipReady`, las rutas, `flagship` en la foto y la Navegación en `sail`.
+- **`public/js/config.js`**
+  - `FLAGSHIP_ON` (falso durante las fases).
+  - `FLAGSHIP_BUILD`: las cuatro etapas con su nombre y su coste.
+  - `FLAGSHIP_ROOMS`: nombre, artículo, precios por nivel y efecto (`cut`, `xp`, `jump`).
+  - `FLAGSHIP_GIVE = [50, 200, 500]`.
+  - `BOOKS.out.flagship`.
+- **`public/js/store.js`**: `normFlag`, `flag` dentro de `normShip`, `LOG_KINDS` con `flagship`.
+- **`public/js/core/flagship.js`** (nuevo, sin DOM)
+  - `flagBuilt()`, `flagLv(room)`, `flagTotal()`, `adoptFlag(snapshot)`.
+  - `hangarCut()`, `hangarHours(h)`, `hangarAway()`, `academyXp()`, `navFlagCut()`.
+  - `giveOpts(room)`, `payGive(mc)`, `settleGive(mc, got)`.
+- **`public/js/core/hulls.js`**: `refitBlock`, `hullQuote` y el precio de casa fuera del Sistema Madre.
+- **`public/js/core/refit.js`**: `backHours` con el Hangar.
+- **`public/js/core/missions.js`**: la Academia en `finishContract`; `portClosed` deja pasar el hangar en Aquerón.
+- **`public/js/core/travel.js`**: `navCut` con la sala de Navegación y el tope conjunto.
+- **`public/js/core/ship.js`**: la línea de la Academia en el informe.
+- **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`; `adoptFlag` en cada foto.
+- **`public/js/ui/flagship-view.js`** (nuevo): la sección, la ventana con scroll, las etapas, las tarjetas, las hojas y el Puente.
+- **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)` con los tres cascos (`FLAGSHIP_HULLS`: silueta, líneas y anclajes de cada uno), las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
+- **`public/js/ui/alliance-view.js`**: llama a la sección; los avisos de salir y disolver.
+- **`public/js/ui/starport-view.js`** y **`ui/dock-view.js`**: los cascos fuera de casa y en Aquerón.
+- **`public/js/ui/alliance-chat.js`**: pinta los mensajes nuevos (etapa, nivel, nombre, voz).
+- **`public/js/features/log.js`**: `LOG_KIND_TXT.flagship`.
+- **`public/tailwind.css`**: `npm run build:css` tras las clases nuevas.
+
+## Fases
+
+Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptores, apagados hasta la última fase:
+
+- **En el cliente**, `FLAGSHIP_ON` en `config.js`. Para verla antes, el truco de siempre: `localStorage.setItem('spaceship-commander:flagship','1')` y recargar.
+- **En el servidor**, la variable `FLAGSHIP_ON` de `wrangler.jsonc`, como `TRAVEL_ON` con los viajes: sin `"1"`, las rutas `/flagship/*` responden 404 y la foto no trae `flagship`. Así las rutas no quedan abiertas en producción antes de tiempo, aunque la migración ya esté aplicada.
+
+**El orden:** el dibujo de los tres cascos («En paralelo») no bloquea las fases 1 a 3, que no dependen de él. Tiene que estar antes de la fase 4.
+
+### En paralelo — Los tres cascos
+
+- Pasar los tres bocetos a dibujos completos: las cuatro etapas de construcción, el sitio de cada sala y los de la escolta. Si se alarga, se puede salir con un casco y añadir los otros dos después: el selector funciona igual con uno.
+
+### Fase 1 — Servidor
+
+- Migración 0016, `FLAGSHIP_ROOMS` y `flagshipReady`.
+- Las rutas `give` y `name`, y `flagship` en la foto.
+- Tests: solo el fundador encarga, una vez y con un casco que existe; antes del encargo la foto trae `null` y `give` responde 409; aportar suma al bote; no pasa de lo que falta; las etapas van en orden; las salas no aceptan nada antes de botar; la última etapa fija `launched_at`; llenar sube el nivel y deja el aviso; dos aportaciones seguidas no se pisan; el Hangar llega a 5 y las demás a 3; solo miembros; el nombre solo el fundador; sin la migración, 503.
+
+### Fase 2 — Datos y reglas en el cliente
+
+- `config.js`, `normFlag`, `state.ship.flag`, `BOOKS.out.flagship` y `LOG_KINDS`.
+- `core/flagship.js` y las llamadas de `sync/alliance.js`.
+- Tests: partida nueva y antigua; la copia se adopta de la foto y se borra sin alianza; sin botar no hay efectos; pagar y devolver lo no aceptado; libro de cuentas.
+
+### Fase 3 — Los efectos
+
+- Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Navegación en `sail` y en `core/travel.js`.
+- Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; los saltos con −5/−10/−15 %, sumados a los Navegantes y con el tope del 30 %, también por ruta conocida; el servidor y el cliente dan la misma llegada; nada de esto sin alianza ni sin botar.
+
+### Fase 4 — El dibujo
+
+- `ui/flagship-art.js`: el casco elegido, las cuatro etapas, las salas por nivel, la placa y la escolta.
+- Tests de arte: SVG para cada etapa, cada sala en cada nivel y cada escena de la escolta; sin `undefined`; ids únicos; trazos discontinuos en lo que falta.
+
+### Fase 5 — La vista
+
+- La sección en Spaceship › Alianza, con la ventana con scroll y los botones de las salas; los cascos en Starport; la Navegación en la tarjeta del viaje.
+- Las hojas de aportar y de nombre; los avisos de salir y disolver.
+- Los mensajes nuevos del chat.
+- `npm run build:css`.
+- Tests: antes del encargo, la sección solo sale al fundador; la sección no sale sin alianza ni con `FLAGSHIP_ON` apagado; el estado vacío no rompe; antes de botar solo salen las etapas; los cascos salen fuera de casa solo con Hangar.
+
+### Fase 6 — La voz
+
+- La oficial al mando y sus frases. Tests como los de `voice.test.js`.
+
+### Fase 7 — Encender
+
+- `FLAGSHIP_ON = true` en `config.js`, `"FLAGSHIP_ON": "1"` en `wrangler.jsonc` y la migración en producción (`docs/despliegue.md`).
+- Novedad `flagship-2026-12` en `UPDATES`, que dice que el fundador de cada alianza puede encargar la nave insignia.
+- Repaso de textos, tildes y precios.
+- Actualizar `docs/ideas-gamificacion.md` (la idea 1 pasa a hecha) y `docs/pendientes.md` (E5).
+
+### Fase 8 — Opcional: Reclutamiento
+
+La sala de «Más adelante», cuando las cuatro primeras estén probadas.
+
+## Tests
+
+- **`test/flagship.test.js`** (nuevo): las fases 2 y 3.
+- **`test/flagship-server.test.js`** (nuevo, o dentro de los tests de alianza): la fase 1 y que los precios coinciden con `config.js`.
+- **`test/flagship-art.test.js`** (nuevo): la fase 4.
+- **`test/refit.test.js`** y **`test/hulls.test.js`**: las horas y el precio con Hangar, y los cascos fuera de casa.
+- **`test/starport.test.js`**: los cascos en Aquerón con Hangar.
+- **`test/store.test.js`**: `normFlag` y partidas antiguas.
+- **`test/books.test.js`**: todo `subW('mc')` va con `spend`/`unspend`.
+- **`test/architecture.test.js`**: `core/flagship.js` no importa `ui/` ni toca el DOM.
+
+## Ideas para después
+
+- **Adornos con materiales.** Los de la Base (biblioteca, drones, jardín y baliza) eran de una estación. Si se recuperan, como cosas de una nave: el emblema de la alianza pintado en el casco, luces de navegación, una bahía hidropónica, un enjambre de drones de mantenimiento. Darían un uso a los materiales cuando los módulos están al máximo, sin ninguna ventaja.
+- **Una reforma de pago** para cambiar de casco, si alguna alianza lo pide.
+- **Mejorar módulos donde hoy no se puede** (los cerrados del sistema, en Aquerón, durante los saltos), como el Hangar hace con los cascos. Se descartó para la primera versión porque solo ayuda a quien aún no tiene los módulos al máximo, y la nave insignia es sobre todo para quien ya los tiene.
+- **Escolta en los capítulos en grupo.** La nave insignia pararía el primer impacto de cada participante. Toca el combate: antes hay que revisar el equilibrio de `core/strikes.js`.
+- **Operaciones de alianza** (idea 2 de `docs/ideas-gamificacion.md`). La nave insignia es la protagonista natural cuando un acorazado bloquee el sistema. Una sala de armas podría ser su punto de partida.
+- **Cambiar de casco durante el salto**, dentro del hangar. Hoy la nave solo puede tener un contrato a la vez (el salto o el muelle), así que pide repensar los contratos.
+- **La nave insignia en el fondo** del dibujo de cada nave, junto al planeta del sistema, para verla sin abrir la alianza.
+- **Estandartes de alianza** de la idea «Logros y premios de adorno».
+
+## Decisiones cerradas
+
+- Nombre: **nave insignia**. Una por alianza.
+- **Hay que construirla**: cuatro etapas en orden, 5 000 ¢ en total, y la botadura como momento grande. Sin botar no hay salas ni ventajas.
+- Vive en el servidor; la partida guarda una copia de los niveles para los efectos.
+- Cuatro salas en la primera versión (Hangar, Academia, Navegación, Puente), solo con ¢, por colecta.
+- Precios fijos, sea cual sea el tamaño de la alianza.
+- Lo aportado no se devuelve. Nadie ve cuánto ha puesto cada uno; el chat anuncia las etapas y los niveles, no las aportaciones.
+- Hangar: **cinco niveles de −10 %**; cascos en cualquier sistema (también Aquerón) desde el nivel 1, al precio de casa.
+- Academia: +1/+2/+3 XP por misión completa, solo a tripulantes con contrato.
+- Navegación: saltos de la alianza −5/−10/−15 %, sumados a los Navegantes, con un tope conjunto del 30 %.
+- **Sin Dique:** reparar ya se puede en cualquier sitio, así que no aportaba nada.
+- Puente: solo exhibición.
+- **Sin adornos ni estilos de núcleo** en la primera versión.
+- **Tres cascos de nave capital** (cuña, lanza y portanaves), con el detalle industrial de las naves de los jugadores y sin diferencias de juego.
+- **El fundador encarga la nave** eligiendo el casco; sin encargo no hay obra. El casco no se cambia después.
+- **Antes del encargo, los demás miembros no ven nada.**
+- **El dibujo**, muy alargado, en una ventana con scroll horizontal y botones para ir a cada sala.
+- **Las naves de los miembros escoltan** a la nave insignia y entran en su hangar cuando cambian de casco.
+- El nombre lo cambia el fundador.
+- La interfaz: una sección en Spaceship › Alianza, y los cascos en el Astillero de Starport donde esté la alianza.
+
+## Pendiente de decidir
+
+- **Los precios**, con los ingresos reales a los tres meses.
+- **La oficial al mando:** nombre, tono y cuántas frases.
+- **El Puente:** cuánto se ve en cada nivel.
+- **Reclutamiento:** si entra y con qué números.

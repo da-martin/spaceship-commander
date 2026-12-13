@@ -20,7 +20,7 @@ Tres pestañas. Se recuerda la última abierta.
 2. **Mercado**: igual que antes.
 3. **Tripulantes**: los candidatos de la semana, con las literas ocupadas («Literas ocupadas: 1/3»), para saber si cabe alguien sin cambiar de modo.
 
-Encima va el monedero, como en Spaceship. Sin dibujo: llegará con la Base.
+Encima va el monedero, como en Spaceship. Sin dibujo.
 
 ### Qué queda en Spaceship › Nave
 
@@ -85,5 +85,5 @@ En el código:
 
 ## Pendiente
 
-- Revisar `docs/plan-base.md` con Starport: la Base iría como una pestaña más de Starport, solo en el Sistema Madre, y no como sexta pestaña del panel del Sistema Madre, que ya no existe.
+- La nave insignia de la alianza (`docs/plan-nave-insignia.md`) sustituye a la Base personal: sus cascos salen en el Astillero de Starport en cualquier sistema, y su vista va en Spaceship › Alianza.
 - Un aviso en el botón Starport (candidatos nuevos, el cambio de casco terminado), si hace falta.
