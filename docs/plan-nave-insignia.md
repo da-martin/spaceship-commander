@@ -4,7 +4,7 @@
 >
 > Sale de la idea 1 de `docs/ideas-gamificacion.md` y cubre el hueco E5 de `docs/pendientes.md`: a partir de unos tres meses no hay en qué gastar.
 
-Una alianza puede **construir** su nave insignia: una nave tan grande que lleva hangares, un dique y salas propias. Primero hay que ahorrar entre todos para construirla, por etapas, hasta botarla. Una vez botada viaja con la alianza, se amplía sala a sala y da comodidades a sus miembros: cambiar de casco fuera del Sistema Madre y más deprisa, formar a la tripulación, reparar donde no hay astillero. Las naves de los miembros vuelan a su lado, escoltándola, y entran en su hangar cuando cambian de casco.
+Una alianza puede **construir** su nave insignia: una nave tan grande que lleva hangares, su propia sala de navegación y salas propias. Primero hay que ahorrar entre todos para construirla, por etapas, hasta botarla. Una vez botada viaja con la alianza, se amplía sala a sala y da comodidades a sus miembros: cambiar de casco fuera del Sistema Madre y más deprisa, formar a la tripulación, acortar los saltos de toda la alianza. Las naves de los miembros vuelan a su lado, escoltándola, y entran en su hangar cuando cambian de casco.
 
 ## Qué es y qué no es
 
@@ -15,7 +15,7 @@ Una alianza puede **construir** su nave insignia: una nave tan grande que lleva 
 - Cuatro salas independientes en la primera versión. El Hangar tiene cinco niveles; las demás, tres.
 - Una colecta por etapa y por sala: cualquier miembro aporta los ¢ que quiera; cuando se llena, la etapa o la sala avanza al momento.
 - Un dibujo muy alargado, en una ventana con scroll, con las naves de los miembros escoltándola.
-- Un gasto de ¢ a largo plazo, compartido: 5 000 ¢ construirla y 37 900 ¢ las cuatro salas completas.
+- Un gasto de ¢ a largo plazo, compartido: 5 000 ¢ construirla y 41 400 ¢ las cuatro salas completas.
 
 **No es:**
 
@@ -59,11 +59,11 @@ Se abren al botar la nave.
 |---|---:|---:|---:|---:|---:|---:|
 | **Hangar** | 1 000 ¢ | 1 800 ¢ | 2 800 ¢ | 4 000 ¢ | 5 400 ¢ | 15 000 ¢ |
 | **Academia** | 1 200 ¢ | 3 000 ¢ | 6 000 ¢ | | | 10 200 ¢ |
-| **Dique** | 1 000 ¢ | 2 500 ¢ | 5 000 ¢ | | | 8 500 ¢ |
+| **Navegación** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | | | 12 000 ¢ |
 | **Puente** | 500 ¢ | 1 200 ¢ | 2 500 ¢ | | | 4 200 ¢ |
-| **Total** | | | | | | **37 900 ¢** |
+| **Total** | | | | | | **41 400 ¢** |
 
-Cada sala tiene los niveles que piden sus efectos: el Hangar sube de 10 en 10 %, así que tiene cinco, como los módulos; el Dique tiene tres pasos naturales, y estirarlo a cinco sería forzado.
+Cada sala tiene los niveles que piden sus efectos: el Hangar sube de 10 en 10 %, así que tiene cinco, como los módulos; las demás tienen tres, y estirarlas a cinco haría cada paso demasiado pequeño.
 
 Los precios son fijos, sea la alianza de uno o de cinco. Una alianza grande la termina antes, y eso es un motivo para unirse a una. Quien juega solo también la termina, más despacio: es justo el sumidero largo que pide E5. **Pendiente:** afinar los precios con los ingresos reales de un jugador a los tres meses.
 
@@ -96,15 +96,26 @@ Forma a la tripulación.
 - **Por qué no da ¢:** la XP acelera ascensos, y ascender cuesta ¢. Es una ventaja de progresión, no de economía.
 - **En el código:** `finishContract` (`core/missions.js`) suma `academyXp()` y lo devuelve en `p.academy`; el informe de la misión (`core/ship.js`) añade «Academia de la nave insignia: +2 XP a cada tripulante con contrato».
 
-### Dique
+### Navegación
 
-Reparar donde hoy no se puede. Al precio de siempre: es comodidad, no ahorro.
+Acorta los saltos de toda la alianza. Sirve a todos, también a quien ya tiene los módulos al máximo: los saltos duran días.
 
-- **Nivel 1:** reparar **durante los saltos**, que hoy no tienen astillero. Se paga con el astillero del sistema de origen.
-- **Nivel 2:** reparar **los módulos que el astillero del sistema tiene cerrados** (la Enfermería en Zeta Reticuli, los Motores en Canopo). Mejorarlos sigue sin poderse.
-- **Nivel 3:** reparar **en Aquerón**, que no tiene puerto.
-- **Lo que no hace:** no repara durante las misiones ni los capítulos, no abarata nada y no repara solo. El equilibrio de los impactos (`docs/plan-impactos-tramos.md`) no cambia.
-- **En el código:** el bloqueo de la reparación en `core/shipyard.js` mira `dockLv()`; `repairQuote` usa el multiplicador del sistema que toque.
+- **Efecto:** cada salto de la alianza dura **−5 / −10 / −15 %** según el nivel.
+- **Se suma a los Navegantes** de las naves que zarpan (`NAV_JUMP`, hasta −15 %), con un **tope conjunto del 30 %**. Hoy el tope de los Navegantes solos es `NAV_JUMP_MAX` (15 %) y sigue igual para ellos.
+- **Con las rutas conocidas:** primero se aplica la ruta conocida (el salto dura un 10 % del normal) y después el recorte, como ya pasa con los Navegantes.
+- **Ejemplos**, con la Navegación a nivel 3:
+
+  | Salto | Sin nada | Nv. 3 | Nv. 3 y Navegantes al máximo |
+  |---|---:|---:|---:|
+  | Al Umbral (1 día) | 24 h | 20 h 24 min | 16 h 48 min |
+  | A Canopo (4 días) | 4 días | 3 d 9 h 36 min | 2 d 19 h 12 min |
+  | A Aquerón (5 días) | 5 días | 4 d 6 h | 3 d 12 h |
+  | A Aquerón por ruta conocida (24 h) | 24 h | 20 h 24 min | 16 h 48 min |
+
+- **A quién:** a todo el salto, porque la alianza salta junta. No depende de quién haya aportado.
+- **Lo que no cambia:** los capítulos, las misiones y el muelle orbital. Solo los saltos.
+- **Por qué no da ¢:** acorta una espera. No cambia lo que se gana.
+- **En el código:** el servidor fija la llegada: `sail` (`src/alliance.js:790`) suma `navCut` de los Navegantes y el nivel de la sala, con el tope conjunto. El cliente repite la cuenta para enseñarla: `navCut` en `core/travel.js` y el ahorro en la tarjeta del viaje (`ui/alliance-view.js`), con una línea «Navegación de la nave insignia: −10 %».
 
 ### Puente
 
@@ -116,17 +127,15 @@ Solo exhibición. No da ¢, ni XP, ni ventajas. Es la Sala de trofeos de la Base
 - **Los tres contenidos están siempre**, desde el nivel 1. El nivel cambia el mueble y la luz: una mesa de mapas, una pared de pantallas, un holograma de la nave insignia al nivel 3.
 - No cambia nada fuera de la vista.
 
-### Más adelante: dos salas más
+### Más adelante: Reclutamiento
 
-No entran en la primera versión. Se añaden como una fase aparte cuando las cuatro primeras estén probadas.
+No entra en la primera versión. Se añade como una fase aparte cuando las cuatro primeras salas estén probadas.
 
 | Sala | Nv. 1 | Nv. 2 | Nv. 3 | Efecto |
 |---|---:|---:|---:|---|
-| **Navegación** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | Saltos de la alianza **−5 / −10 / −15 %**, sumado a los Navegantes, con un tope conjunto del 30 % |
 | **Reclutamiento** | 800 ¢ | 2 000 ¢ | 4 000 ¢ | **+1 / +2 / +3 candidatos** en el tablón de tripulantes de la semana |
 
-- **Navegación** la calcula el servidor: `sail` (`src/alliance.js`) ya suma el recorte de los Navegantes con `navCut`. El tope pasa de `NAV_JUMP_MAX` a un tope conjunto. Las rutas conocidas siguen aplicándose antes.
-- **Reclutamiento** da más donde elegir, no mejores candidatos ni más ¢. Ojo con E4 (`docs/pendientes.md`): no tiene que hacer más rentable a ningún rol.
+Da más donde elegir, no mejores candidatos ni más ¢. Ojo con E4 (`docs/pendientes.md`): no tiene que hacer más rentable a ningún rol.
 
 ## La colecta
 
@@ -167,10 +176,10 @@ Hay tres bocetos en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e
 | | Forma | Qué aporta | Qué pierde |
 |---|---|---|---|
 | **A · Cuña** | Una daga larga y escalonada, con la torre de mando a popa y una bahía de hangar en cada costado | Es la que más dice «nave insignia»: masa, amenaza y jerarquía | Las salas quedan apretadas en el centro; el hangar se ve poco |
-| **B · Lanza** | Una espina larga con las salas colgadas a lo largo: dique, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
-| **C · Portanaves** | Una cubierta plana con pista, bahías abiertas en los dos costados y una isla de mando a un lado | Cuenta mejor que nada lo del hangar y las naves que entran y salen | Es la menos afilada; parece más un portaaviones que una nave insignia |
+| **B · Lanza** | Una espina larga con las salas colgadas a lo largo: navegación, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
+| **C · Portanaves** | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
 
-**Pendiente:** elegir uno, o mezclar (por ejemplo, la silueta de la cuña con las salas separadas de la lanza). Con la nave elegida, el boceto pasa a `ui/flagship-art.js` con las etapas de construcción y los niveles de cada sala.
+**Pendiente:** elegir uno, o mezclar (por ejemplo, la silueta de la cuña con las salas separadas de la lanza). El portanaves se rehízo en diciembre de 2026: el primero tenía los costados rectos de proa a popa y parecía una barcaza. Con la nave elegida, el boceto pasa a `ui/flagship-art.js` con las etapas de construcción y los niveles de cada sala.
 
 Habrá un solo casco para todas las alianzas en la primera versión. Más adelante podría haber variantes a elegir.
 
@@ -183,7 +192,7 @@ La nave es demasiado larga para enseñarla entera en un móvil. En lugar de enco
 - **El dibujo:** unas tres veces más ancho que alto (en los bocetos, 1 600 × 520). Dentro de la ventana se ve a la altura de la ventana, así que en un móvil se ve más o menos un tercio de la nave.
 - **La ventana:** cuadrada en el móvil (el ancho de la columna); en escritorio, más ancha que alta, y si cabe entera no hay scroll.
 - **Al abrir**, la ventana se centra en el hangar.
-- **Debajo**, una fila de botones con las salas (Dique, Academia, Hangar, Puente). Al tocar uno, la ventana se desplaza hasta esa sala. Tocar la tarjeta de una sala hace lo mismo.
+- **Debajo**, una fila de botones con las salas (Navegación, Academia, Hangar, Puente). Al tocar uno, la ventana se desplaza hasta esa sala. Tocar la tarjeta de una sala hace lo mismo.
 - **Que se note que hay más:** un degradado oscuro en los bordes por los que queda nave, y el texto «Desliza para recorrer la nave» la primera vez.
 - **Táctil:** el scroll horizontal no bloquea el vertical de la página (`touch-action: pan-x pan-y`).
 - **Teclado:** la ventana se puede enfocar y se mueve con las flechas.
@@ -214,7 +223,7 @@ Las naves de los miembros se ven **escoltando** a la nave insignia, con su casco
 
 **Movimiento:** un leve vaivén de la escolta y el brillo de los motores. Con `prefers-reduced-motion`, quietos.
 
-**Accesibilidad:** el SVG lleva un `aria-label` con la etapa o los niveles y dónde está cada nave («Nave insignia Albatros: Hangar nivel 2, Academia nivel 1, Dique nivel 0, Puente nivel 1; escoltándola, las naves de Ana y Luis; en el hangar, la de Sierra»).
+**Accesibilidad:** el SVG lleva un `aria-label` con la etapa o los niveles y dónde está cada nave («Nave insignia Albatros: Hangar nivel 2, Academia nivel 1, Navegación nivel 0, Puente nivel 1; escoltándola, las naves de Ana y Luis; en el hangar, la de Sierra»).
 
 ## La vista
 
@@ -226,7 +235,7 @@ Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. S
 
 1. **Cabecera:** el nombre y «En construcción».
 2. **La ventana del dibujo**, con la nave a medio construir.
-3. **Texto de entrada:** «Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y reparará donde no hay astillero.»
+3. **Texto de entrada:** «Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.»
 4. **Las cuatro etapas** en una fila, con la que está en curso destacada, su barra («900 / 1 600 ¢») y el botón **Aportar**.
 
 **Botada:**
@@ -254,10 +263,9 @@ Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. S
 - **En el Sistema Madre**, los cascos salen como siempre y la tarjeta enseña las horas con el Hangar.
 - El panel del muelle orbital (`ui/dock-view.js`) dice «Hangar de la nave insignia: −30 % de tiempo» cuando se aplica.
 
-### En la ficha de cada módulo (Spaceship › Nave)
+### En la tarjeta del viaje (Spaceship › Alianza)
 
-- Durante un salto, con el Dique a nivel 1, la ficha enseña el botón de reparar: «Reparar en el dique de la nave insignia».
-- Con un módulo cerrado en el astillero y el Dique a nivel 2, igual.
+- La duración del salto ya cuenta la Navegación, y el ahorro lo dice: «Navegación de la nave insignia: −10 %».
 
 ## La voz de la nave insignia
 
@@ -285,7 +293,7 @@ CREATE TABLE alliance_flagship (
 );
 CREATE TABLE alliance_flagship_rooms (
   alliance_id TEXT NOT NULL REFERENCES alliances(id) ON DELETE CASCADE,
-  room        TEXT NOT NULL,                 -- 'build' | 'hangar' | 'academy' | 'dock' | 'bridge'
+  room        TEXT NOT NULL,                 -- 'build' | 'hangar' | 'academy' | 'nav' | 'bridge'
   lv          INTEGER NOT NULL DEFAULT 0,    -- 'build': etapas hechas, 0–4; salas: 0–3 (el Hangar, 0–5)
   pot         INTEGER NOT NULL DEFAULT 0,    -- ¢ reunidos para el paso siguiente
   PRIMARY KEY (alliance_id, room)
@@ -311,7 +319,7 @@ CREATE TABLE alliance_flagship_rooms (
 La alianza no se guarda en la partida, pero los efectos tienen que funcionar sin conexión. Por eso la partida guarda **una copia de los niveles**:
 
 ```js
-state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, dock: 0, bridge: 0 } };   // null sin alianza
+state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0 } };   // null sin alianza
 ```
 
 - Se actualiza con cada foto de la alianza y se pone a `null` cuando la foto dice que no hay alianza.
@@ -324,22 +332,22 @@ state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, dock: 0, bridge: 
 ## Dónde va en el código
 
 - **`migrations/0016_flagship.sql`**: las dos tablas.
-- **`src/alliance.js`**: `FLAGSHIP_ROOMS`, `flagshipReady`, las rutas y `flagship` en la foto.
+- **`src/alliance.js`**: `FLAGSHIP_ROOMS`, `flagshipReady`, las rutas, `flagship` en la foto y la Navegación en `sail`.
 - **`public/js/config.js`**
   - `FLAGSHIP_ON` (falso durante las fases).
   - `FLAGSHIP_BUILD`: las cuatro etapas con su nombre y su coste.
-  - `FLAGSHIP_ROOMS`: nombre, artículo, precios por nivel y efecto (`cut`, `xp`, `dock`).
+  - `FLAGSHIP_ROOMS`: nombre, artículo, precios por nivel y efecto (`cut`, `xp`, `jump`).
   - `FLAGSHIP_GIVE = [50, 200, 500]`.
   - `BOOKS.out.flagship`.
 - **`public/js/store.js`**: `normFlag`, `flag` dentro de `normShip`, `LOG_KINDS` con `flagship`.
 - **`public/js/core/flagship.js`** (nuevo, sin DOM)
   - `flagBuilt()`, `flagLv(room)`, `flagTotal()`, `adoptFlag(snapshot)`.
-  - `hangarCut()`, `hangarHours(h)`, `hangarAway()`, `academyXp()`, `dockLv()`.
+  - `hangarCut()`, `hangarHours(h)`, `hangarAway()`, `academyXp()`, `navFlagCut()`.
   - `giveOpts(room)`, `payGive(mc)`, `settleGive(mc, got)`.
 - **`public/js/core/hulls.js`**: `refitBlock`, `hullQuote` y el precio de casa fuera del Sistema Madre.
 - **`public/js/core/refit.js`**: `backHours` con el Hangar.
 - **`public/js/core/missions.js`**: la Academia en `finishContract`; `portClosed` deja pasar el hangar en Aquerón.
-- **`public/js/core/shipyard.js`**: el Dique en el bloqueo de la reparación.
+- **`public/js/core/travel.js`**: `navCut` con la sala de Navegación y el tope conjunto.
 - **`public/js/core/ship.js`**: la línea de la Academia en el informe.
 - **`public/js/sync/alliance.js`**: `giveFlag` y `nameFlag`; `adoptFlag` en cada foto.
 - **`public/js/ui/flagship-view.js`** (nuevo): la sección, la ventana con scroll, las etapas, las tarjetas, las hojas y el Puente.
@@ -372,8 +380,8 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, 
 
 ### Fase 3 — Los efectos
 
-- Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Dique en la reparación.
-- Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; reparar en el salto, en módulos cerrados y en Aquerón según el nivel; nada de esto sin alianza ni sin botar.
+- Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Navegación en `sail` y en `core/travel.js`.
+- Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; los saltos con −5/−10/−15 %, sumados a los Navegantes y con el tope del 30 %, también por ruta conocida; el servidor y el cliente dan la misma llegada; nada de esto sin alianza ni sin botar.
 
 ### Fase 4 — El dibujo
 
@@ -382,7 +390,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, 
 
 ### Fase 5 — La vista
 
-- La sección en Spaceship › Alianza, con la ventana con scroll y los botones de las salas; los cascos en Starport; el Dique en la ficha de cada módulo.
+- La sección en Spaceship › Alianza, con la ventana con scroll y los botones de las salas; los cascos en Starport; la Navegación en la tarjeta del viaje.
 - Las hojas de aportar y de nombre; los avisos de salir y disolver.
 - Los mensajes nuevos del chat.
 - `npm run build:css`.
@@ -399,9 +407,9 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, 
 - Repaso de textos, tildes y precios.
 - Actualizar `docs/ideas-gamificacion.md` (la idea 1 pasa a hecha) y `docs/pendientes.md` (E5).
 
-### Fase 8 — Opcional: Navegación y Reclutamiento
+### Fase 8 — Opcional: Reclutamiento
 
-Las dos salas de «Más adelante», cuando las cuatro primeras estén probadas.
+La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 
 ## Tests
 
@@ -418,6 +426,7 @@ Las dos salas de «Más adelante», cuando las cuatro primeras estén probadas.
 
 - **Adornos con materiales.** Los de la Base (biblioteca, drones, jardín y baliza) eran de una estación. Si se recuperan, como cosas de una nave: el emblema de la alianza pintado en el casco, luces de navegación, una bahía hidropónica, un enjambre de drones de mantenimiento. Darían un uso a los materiales cuando los módulos están al máximo, sin ninguna ventaja.
 - **Variantes del casco** a elegir por la alianza, si el primero funciona.
+- **Mejorar módulos donde hoy no se puede** (los cerrados del sistema, en Aquerón, durante los saltos), como el Hangar hace con los cascos. Se descartó para la primera versión porque solo ayuda a quien aún no tiene los módulos al máximo, y la nave insignia es sobre todo para quien ya los tiene.
 - **Escolta en los capítulos en grupo.** La nave insignia pararía el primer impacto de cada participante. Toca el combate: antes hay que revisar el equilibrio de `core/strikes.js`.
 - **Operaciones de alianza** (idea 2 de `docs/ideas-gamificacion.md`). La nave insignia es la protagonista natural cuando un acorazado bloquee el sistema. Una sala de armas podría ser su punto de partida.
 - **Cambiar de casco durante el salto**, dentro del hangar. Hoy la nave solo puede tener un contrato a la vez (el salto o el muelle), así que pide repensar los contratos.
@@ -429,12 +438,13 @@ Las dos salas de «Más adelante», cuando las cuatro primeras estén probadas.
 - Nombre: **nave insignia**. Una por alianza.
 - **Hay que construirla**: cuatro etapas en orden, 5 000 ¢ en total, y la botadura como momento grande. Sin botar no hay salas ni ventajas.
 - Vive en el servidor; la partida guarda una copia de los niveles para los efectos.
-- Cuatro salas en la primera versión (Hangar, Academia, Dique, Puente), solo con ¢, por colecta.
+- Cuatro salas en la primera versión (Hangar, Academia, Navegación, Puente), solo con ¢, por colecta.
 - Precios fijos, sea cual sea el tamaño de la alianza.
 - Lo aportado no se devuelve. Nadie ve cuánto ha puesto cada uno; el chat anuncia las etapas y los niveles, no las aportaciones.
 - Hangar: **cinco niveles de −10 %**; cascos en cualquier sistema (también Aquerón) desde el nivel 1, al precio de casa.
 - Academia: +1/+2/+3 XP por misión completa, solo a tripulantes con contrato.
-- Dique: reparar en los saltos, en módulos cerrados y en Aquerón, al precio de siempre.
+- Navegación: saltos de la alianza −5/−10/−15 %, sumados a los Navegantes, con un tope conjunto del 30 %.
+- **Sin Dique:** reparar ya se puede en cualquier sitio, así que no aportaba nada.
 - Puente: solo exhibición.
 - **Sin adornos ni estilos de núcleo** en la primera versión.
 - **Un casco de nave capital** de verdad, elegido entre los bocetos.
@@ -449,4 +459,4 @@ Las dos salas de «Más adelante», cuando las cuatro primeras estén probadas.
 - **Los precios**, con los ingresos reales a los tres meses.
 - **La oficial al mando:** nombre, tono y cuántas frases.
 - **El Puente:** cuánto se ve en cada nivel.
-- **Las salas de «Más adelante»:** si entran y con qué números.
+- **Reclutamiento:** si entra y con qué números.

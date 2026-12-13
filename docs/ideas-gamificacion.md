@@ -22,7 +22,7 @@ Antes era una base propia en el Sistema Madre; ahora es una nave grande de la al
 - **Riesgo:** que se convierta en otro multiplicador de ¢, el problema que ya se corrigió en Navegación y en el Anticipo. Por eso da otras cosas:
   - un hangar para cambiar de casco en cualquier sistema y más deprisa;
   - una academia donde entrene la tripulación;
-  - un dique para reparar donde no hay astillero;
+  - una sala de navegación que acorte los saltos de toda la alianza;
   - un puente donde se vea lo conseguido por la alianza.
 
 ### 2. Operaciones de alianza repetibles
