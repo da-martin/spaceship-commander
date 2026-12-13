@@ -83,7 +83,8 @@
   /* nave insignia (ui/flagship-view.js): la ventana con scroll horizontal, cuadrada en el móvil */
   .fs-win{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;aspect-ratio:1/1;max-height:440px;border-radius:10px;border:1px solid #1f2a3d;background:#060b14;scrollbar-width:thin;scrollbar-color:#1f3b52 transparent}
   @media (min-width:640px){.fs-win{aspect-ratio:2/1}}
-  .fs-win.fs-sm{aspect-ratio:auto;height:180px}
+  .fs-win.fs-pick{aspect-ratio:auto;height:220px}
+  @media (min-width:640px){.fs-win.fs-pick{height:auto;overflow-x:hidden}.fs-win.fs-pick>svg{width:100%;height:auto}.fs-pick~.fs-hint{display:none}}
   .fs-win:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
   .fs-win>svg{display:block;height:100%;width:auto;max-width:none}
   .fs-edge{position:absolute;top:1px;bottom:1px;width:40px;pointer-events:none;opacity:0;transition:opacity .2s}

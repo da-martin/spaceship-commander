@@ -4,7 +4,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
+import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, UPDATES } from '../public/js/config.js';
 import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
 import { hullsHere } from '../public/js/core/hulls.js';
 import { clock, fresh, restore, seed } from './helpers.js';
@@ -65,7 +65,7 @@ test('cada sala dice lo que hace a su nivel y lo que hará al siguiente', () => 
   assert.match(roomNow('hangar', 3), /30 % menos de tiempo/);
   assert.match(roomNext('hangar', 0), /cascos en cualquier sistema/);
   assert.match(roomNow('academy', 2), /\+2 XP/);
-  assert.match(roomNow('nav', 3), /15 % menos; con los Navegantes, hasta un 30 %/);
+  assert.match(roomNow('nav', 3), /15 % menos; sumado a los navegantes, hasta un 30 %/);
   assert.match(roomNow('bridge', 3), /holograma/);
 });
 
@@ -92,7 +92,7 @@ test('la sala de los saltos se llama Astrometría (Navegación es la de los trip
 });
 
 test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', () => {
-  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha encargado una nave insignia de tipo portanaves' });
+  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha firmado el contrato de construcción de una nave insignia de tipo Albatros' });
   assert.equal(flagNotice('flag_level', '{"r":"build","l":2}').txt, 'La nave insignia ya tiene casco');
   assert.equal(flagNotice('flag_level', '{"r":"hangar","l":2}').txt, 'La nave insignia estrena el Hangar, nivel 2');
   assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
@@ -105,7 +105,7 @@ test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', 
   assert.equal(flagNotice('text', 'hola'), null);
   for (const k of ['flag_level', 'flag_launch', 'flag_arrive']) assert.doesNotMatch(flagNotice(k, '{roto').txt, /undefined|NaN/, k);
   assert.match(flagNotice('flag_order', 'x', null).txt, /^Alguien .* desconocido$/);
-  for (const h of Object.keys(FLAGSHIP_HULLS)) assert.match(flagNotice('flag_order', h, 'Ana').txt, new RegExp(FLAGSHIP_HULLS[h].name.toLowerCase()));
+  for (const h of Object.keys(FLAGSHIP_HULLS)) assert.match(flagNotice('flag_order', h, 'Ana').txt, new RegExp(`de tipo ${FLAGSHIP_HULLS[h].name}$`));
 });
 
 test('los cascos salen fuera de casa solo con el Hangar, ya botada y con la alianza', () => {
@@ -145,4 +145,48 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   const chat = await src('js/ui/alliance-chat.js');
   assert.match(chat, /flagNotice\(m\.kind,m\.body,m\.name\)/);
   assert.match(chat, /\(trip\|chapter\|story\|flag\)_/);
+});
+
+// Fase 7: encendida en el juego y en el Worker a la vez (si no, la sección no sale o sus rutas dan 404),
+// y la novedad que lo cuenta.
+test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', async () => {
+  assert.equal(FLAGSHIP_ON, true);
+  const wr = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(wr, /"FLAGSHIP_ON": "1"/);
+  assert.match(wr, /"TRAVEL_ON": "1"/);   // la necesita
+  const u = UPDATES.find((x) => x.id === 'flagship-2026-12');
+  assert.ok(u, 'falta la novedad');
+  assert.equal(u.kind, 'flagship');
+  const txt = u.lines.join(' ');
+  assert.match(txt, /fundador/);
+  for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(txt.includes(h.name), h.name);
+  for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
+  assert.ok(txt.includes(`${String(FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} ¢`));
+  assert.match(txt, /oficial de enlace/);
+  // lo que sobra de una etapa se devuelve; lo aportado, no (lo dice el contrato): que no choquen
+  assert.match(txt, /si pones más de lo que falta, se te devuelve el resto/);
+  assert.doesNotMatch(txt, /lo que sobra se devuelve/);
+  assert.doesNotMatch(txt, /aquer|undefined|NaN/i);
+});
+
+// El encargo del fundador: un solo visor con una pestaña por casco, y la firma como un contrato.
+test('el encargo: pestañas de casco, un solo visor y el contrato de construcción', async () => {
+  const fv = await src('js/ui/flagship-view.js');
+  assert.match(fv, /data-flag="pick"/);
+  // los nombres de los cascos; el código de cada uno no cambia
+  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_HULLS).map(([k, h]) => [k, h.name])), { cuna: 'Baluarte', lanza: 'Pica', portanaves: 'Albatros' });
+  assert.match(fv, /cuna:'Un casco largo y escalonado, como una fortaleza,/);
+  assert.match(fv, /aria-pressed/);
+  assert.match(fv, /win\('pick',pickArt\(h\),\{pick:true\}\)/);
+  assert.match(fv, /Firmar el contrato de construcción<\/span><span[^>]*>nave insignia · tipo \$\{name\}/);
+  assert.match(fv, /los tres dan lo mismo, solo cambia cómo se ve\. No se puede cambiar después/);
+  assert.match(fv, /title\.textContent='Contrato de construcción'/);
+  for (const s of ['Encarga', 'Objeto', 'Obra', 'Condiciones']) assert.match(fv, new RegExp(`row\\('${s}'`), s);
+  assert.match(fv, /que la fundó/);
+  assert.match(fv, /Contrato firmado ✓/);
+  assert.doesNotMatch(fv, /fs-sm|Encargar la/);
+  const html = await src('index.html');
+  assert.match(html, /\.fs-win\.fs-pick\{aspect-ratio:auto;height:220px\}/);
+  assert.match(html, /min-width:640px\)\{\.fs-win\.fs-pick\{height:auto;overflow-x:hidden\}/);
+  assert.doesNotMatch(html, /\.fs-sm/);
 });

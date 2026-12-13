@@ -208,9 +208,9 @@ Hay tres bocetos en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e
 
 | | Forma | Qué aporta | Qué pierde |
 |---|---|---|---|
-| **A · Cuña** | Una daga larga y escalonada, con la torre de mando a popa y una bahía de hangar en cada costado | Es la que más dice «nave insignia»: masa, amenaza y jerarquía | Las salas quedan apretadas en el centro; el hangar se ve poco |
-| **B · Lanza** | Una espina larga con las salas colgadas a lo largo: astrometría, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
-| **C · Portanaves** | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
+| **A · Baluarte** (`cuna`) | Un casco largo y escalonado, como una fortaleza, con la torre de mando a popa y una bahía de hangar en cada costado | Es la que más dice «nave insignia»: masa, amenaza y jerarquía | Las salas quedan apretadas en el centro; el hangar se ve poco |
+| **B · Pica** (`lanza`) | Una espina larga con las salas colgadas a lo largo: astrometría, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
+| **C · Albatros** (`portanaves`) | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
 
 **Los tres están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Los tres dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
 
@@ -272,7 +272,7 @@ Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. S
 
 1. **Cabecera:** «Nave insignia».
 2. **Texto de entrada:** «Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.»
-3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Cuña: una daga larga, con la torre de mando a popa»).
+3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Baluarte: un casco largo y escalonado, con la torre de mando a popa»).
 4. **Encargar la nave**, con una hoja de confirmación: «Encargar una nave insignia de tipo lanza. El casco no se podrá cambiar.»
 
 Los demás miembros no ven la sección.
@@ -499,6 +499,12 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 - Novedad `flagship-2026-12` en `UPDATES`, que dice que el fundador de cada alianza puede encargar la nave insignia.
 - Repaso de textos, tildes y precios.
 - Actualizar `docs/ideas-gamificacion.md` (la idea 1 pasa a hecha) y `docs/pendientes.md` (E5).
+- **Hecho:**
+  - `FLAGSHIP_ON = true` y `"FLAGSHIP_ON": "1"`. La migración `0016_flagship.sql` ya está aplicada en producción. El atajo de `localStorage` para verla antes sigue, por si un día se vuelve a apagar.
+  - La novedad `flagship-2026-12`: el encargo, la obra, las salas y la oficial de enlace, sin nombrar Aquerón.
+  - Repaso de textos: «los navegantes» en minúscula, como en el resto del juego. Los precios no cambian: se afinan a los tres meses (ver «Pendiente de decidir»).
+  - El encargo, rehecho para el fundador: un texto que explica qué es la nave y cuánto cuesta, una pestaña por casco y un solo visor con el casco entero (en el móvil se desliza; en escritorio cabe). El botón dice «Firmar el contrato de construcción · nave insignia · tipo Baluarte», y la hoja de confirmación es un contrato del astillero orbital del Sistema Madre: quién encarga, el objeto, la obra y las condiciones. En el chat: «Ana ha firmado el contrato de construcción de una nave insignia de tipo Baluarte».
+  - Los cascos se llamaban Cuña, Lanza y Portanaves; pasan a Baluarte, Pica y Albatros. Los códigos (`cuna`, `lanza`, `portanaves`) no cambian, así que las naves encargadas y los avisos del chat salen con el nombre nuevo.
 
 ### Fase 8 — Opcional: Reclutamiento
 

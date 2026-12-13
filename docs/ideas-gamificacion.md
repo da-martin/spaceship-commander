@@ -15,14 +15,16 @@ Ideas para más adelante. Aún no son planes: cuando se decida hacer una, se esc
 
 En este orden, después de las rutas conocidas (`plan-rutas-conocidas.md`, ya hecho):
 
-### 1. Nave insignia de la alianza
+### 1. Nave insignia de la alianza — hecha
+
+**Hecha** en diciembre de 2026, en siete fases. Las salas son el Hangar, la Academia, la Astrometría y el Puente, y cada jugador tiene su oficial de enlace en el chat.
 
 Antes era una base propia en el Sistema Madre; ahora es una nave grande de la alianza, que se construye entre todos, viaja con ella y se amplía con los ¢ que aporta cada miembro. Plan: `docs/plan-nave-insignia.md`.
 
 - **Riesgo:** que se convierta en otro multiplicador de ¢, el problema que ya se corrigió en Navegación y en el Anticipo. Por eso da otras cosas:
   - un hangar para cambiar de casco en cualquier sistema y más deprisa;
   - una academia donde entrene la tripulación;
-  - una sala de navegación que acorte los saltos de toda la alianza;
+  - una sala que acorte los saltos de toda la alianza (la Astrometría);
   - un puente donde se vea lo conseguido por la alianza.
 
 ### 2. Operaciones de alianza repetibles
