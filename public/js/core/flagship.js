@@ -173,7 +173,7 @@ export function flagNotice(kind, body, name) {
   let b = {}; try { b = JSON.parse(body) || {}; } catch { b = {}; }
   const who = name || 'Alguien';
   switch (kind) {
-    case 'flag_order': return { big: true, txt: `${who} ha encargado una nave insignia de tipo ${(FLAGSHIP_HULLS[body]?.name || 'desconocido').toLowerCase()}` };
+    case 'flag_order': return { big: true, txt: `${who} ha firmado el contrato de construcción de una nave insignia de tipo ${FLAGSHIP_HULLS[body]?.name || 'desconocido'}` };
     case 'flag_level': {
       const l = Math.floor(+b.l || 0);
       if (b.r === 'build') return { big: true, txt: STAGE_DONE[l - 1] ? `La nave insignia ya tiene ${STAGE_DONE[l - 1]}` : 'La obra de la nave insignia avanza' };

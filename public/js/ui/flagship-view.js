@@ -71,11 +71,11 @@ const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt
 
 /* ---------- la ventana con scroll ---------- */
 // `key`: qué ventana es (el scroll se recuerda entre repintados). `plate`: la placa fija.
-function win(key,svg,{plate='',small=false}={}){
+function win(key,svg,{plate='',pick=false}={}){
   let hint='';
-  try{ if(!small&&!localStorage.getItem(HINTKEY)) hint=`<div class="fs-hint" data-fshint aria-hidden="true">Desliza para recorrer la nave</div>`; }catch{}
+  try{ if(!localStorage.getItem(HINTKEY)) hint=`<div class="fs-hint" data-fshint aria-hidden="true">Desliza para recorrer la nave</div>`; }catch{}
   return `<div class="relative mt-3">
-      <div class="fs-win${small?' fs-sm':''}" data-fswin="${key}" tabindex="0" role="group" aria-label="Dibujo de la nave insignia. Desliza o usa las flechas para recorrerla.">${svg}</div>
+      <div class="fs-win${pick?' fs-pick':''}" data-fswin="${key}" tabindex="0" role="group" aria-label="Dibujo de la nave insignia. Desliza o usa las flechas para recorrerla.">${svg}</div>
       <div class="fs-edge fs-edge-l" aria-hidden="true"></div><div class="fs-edge fs-edge-r" aria-hidden="true"></div>
       ${plate}${hint}
     </div>`;
@@ -105,9 +105,10 @@ export function paintFlag(){
   const a=ally.data?.alliance, hull=a?.flagship?.hull;
   document.querySelectorAll('[data-fswin]').forEach(el=>{
     if(!el.clientWidth) return;
-    const key=el.dataset.fswin, h=key.startsWith('pick:')?key.slice(5):hull;
+    const key=el.dataset.fswin;
     if(ui.scroll[key]!=null) el.scrollLeft=ui.scroll[key];
-    else{ scrollToX(el,roomAnchor(h,'hangar'),false); ui.scroll[key]=el.scrollLeft; }
+    else if(key==='pick') ui.scroll[key]=el.scrollLeft=0;
+    else{ scrollToX(el,roomAnchor(hull,'hangar'),false); ui.scroll[key]=el.scrollLeft; }
     edges(el);
   });
   // La primera vez que ves la nave con la alianza sin haber elegido oficial, la hoja se abre sola.
@@ -135,28 +136,33 @@ function footer(a,me){
     <p class="text-slate-400 text-xs mt-3">${FOOT}</p>`;
 }
 
-// Antes del encargo (solo el fundador): los tres cascos, cada uno en su ventana.
+// Antes del encargo (solo el fundador): qué es y cuánto cuesta, los tres cascos en botones y un
+// solo visor con el elegido, terminado y con las salas al máximo (así es como quedará). El dibujo
+// va recortado a la nave: sin escolta no hace falta su sitio. En el móvil se desliza desde la popa;
+// en pantallas anchas se ve entera.
+const PICK_BOX={x:40,y:88,w:1520,h:348};
+const pickArt=(h)=>{
+  const full=Object.fromEntries(FLAG_ROOMS.map(k=>[k,{lv:FLAGSHIP_ROOMS[k].mc.length,pot:0}]));
+  return flagshipArt({hull:h,launchedAt:1,arrivesAt:null,rooms:{build:{lv:4,pot:0},...full}},{name:FLAGSHIP_HULLS[h].name,id:'pick'})
+    .replace(/viewBox="0 0 \d+ \d+" width="\d+" height="\d+"/,`viewBox="${PICK_BOX.x} ${PICK_BOX.y} ${PICK_BOX.w} ${PICK_BOX.h}" width="${PICK_BOX.w}" height="${PICK_BOX.h}"`);
+};
+const buildTotal=()=>FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0);
+const ORDER_INTRO=()=>`Una nave para toda la alianza. La encargas tú, que la fundaste, y la construís entre todos en el astillero del Sistema Madre: cuatro etapas, ${mcTxt(buildTotal())} en total. Botada, abre cuatro salas (el Hangar, la Academia, la Astrometría y el Puente) y cada miembro tiene a bordo su oficial de enlace.`;
 function orderPanel(a){
-  const cards=Object.keys(FLAGSHIP_HULLS).map(h=>{
-    // terminada y con las salas al máximo: así es como quedará
-    const full=Object.fromEntries(FLAG_ROOMS.map(k=>[k,{lv:FLAGSHIP_ROOMS[k].mc.length,pot:0}]));
-    const on=ui.pick===h, art=flagshipArt({hull:h,launchedAt:1,arrivesAt:null,rooms:{build:{lv:4,pot:0},...full}},{name:FLAGSHIP_HULLS[h].name,id:'pick'+h});
-    return `<li class="rounded-xl border ${on?'border-cyan-500 bg-cyan-950/20':'border-slate-700 bg-slate-900'} p-3">
-        <div class="flex flex-wrap items-center gap-2"><span class="font-semibold">${FLAGSHIP_HULLS[h].name}</span>
-          <button type="button" data-flag="pick" data-hull="${h}" aria-pressed="${on}" class="${on?'btn-primary font-medium h-11 px-3.5 rounded-lg text-sm':btn} ml-auto">${on?'Elegido':'Elegir'}</button></div>
-        <p class="text-sm text-slate-300 mt-1">${HULL_LINE[h]}</p>
-        ${win('pick:'+h,art,{small:true})}
-      </li>`;
-  }).join('');
+  const h=FLAGSHIP_HULLS[ui.pick]?ui.pick:Object.keys(FLAGSHIP_HULLS)[0], name=FLAGSHIP_HULLS[h].name;
+  const tabs=Object.keys(FLAGSHIP_HULLS).map(k=>`<button type="button" data-flag="pick" data-hull="${k}" aria-pressed="${k===h}" class="${k===h?'btn-primary font-semibold':btn} h-11 rounded-lg text-sm">${FLAGSHIP_HULLS[k].name}</button>`).join('');
   return `<section class="panel p-4 sm:p-5" id="flagSection">
       <div class="sys-label">Nave insignia</div>
-      <p class="text-sm text-slate-300 mt-2">Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.</p>
-      <ul class="mt-3 space-y-3">${cards}</ul>
-      <button type="button" data-flag="order" class="btn-primary h-11 px-4 rounded-lg text-sm font-medium mt-4" ${ui.pick?'':'disabled'}>Encargar la nave</button>
-      <p class="text-slate-400 text-xs mt-3">Los demás miembros la verán cuando la encargues. ${FOOT}</p>
+      <p class="text-sm text-slate-300 mt-2">${ORDER_INTRO()}</p>
+      <p class="text-sm text-slate-300 mt-2">Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.</p>
+      <div class="grid grid-cols-3 gap-2 mt-3" role="group" aria-label="El casco">${tabs}</div>
+      ${win('pick',pickArt(h),{pick:true})}
+      <p class="text-sm text-slate-300 mt-2"><span class="font-semibold text-slate-100">${name}.</span> ${HULL_LINE[h]}</p>
+      <button type="button" data-flag="order" class="btn-primary w-full sm:w-auto min-h-[56px] px-5 py-2 rounded-lg mt-3 flex flex-col items-center justify-center leading-tight">
+        <span class="font-semibold">Firmar el contrato de construcción</span><span class="text-[12px] opacity-90 mt-0.5">nave insignia · tipo ${name}</span></button>
+      <p class="text-slate-400 text-xs mt-3">Los demás miembros la verán cuando firmes. ${FOOT}</p>
     </section>`;
 }
-
 // En obra: la nave entre andamios, las cuatro etapas y el bote de la que está en curso.
 function buildPanel(a,me){
   const f=a.flagship, name=flagNameOf(f,a.name), b=f.rooms.build, st=flagStage(f);
@@ -272,10 +278,18 @@ export function paintSheet(){
   let html;
   if(s.kind==='order'){
     if(!a||f||!FLAGSHIP_HULLS[s.hull]){ closeSheet(); return; }
-    label.textContent='Nave insignia'; title.textContent='Encargar la nave';
-    html=`<p class="text-sm text-slate-300 leading-relaxed mt-3">Encargar una nave insignia de tipo ${FLAGSHIP_HULLS[s.hull].name.toLowerCase()}. El casco no se podrá cambiar.</p>
-      <p class="text-sm text-slate-400 leading-relaxed mt-2">Se construye en el astillero del Sistema Madre, en cuatro etapas: ${mcTxt(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0))} entre todos. El chat lo anunciará a la alianza.</p>
-      <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Encargar la nave</button>
+    label.textContent='Nave insignia'; title.textContent='Contrato de construcción';
+    const me=cloud.user?.id, who=a.members?.find(m=>m.id===me)?.name||cloud.user?.name||'';
+    const stages=FLAGSHIP_BUILD.map(x=>x.name.toLowerCase()), list=stages.slice(0,-1).join(', ')+' y '+stages.at(-1);
+    const row=(k,v)=>`<p><span class="font-semibold text-slate-100">${k}:</span> ${v}</p>`;
+    html=`<div class="rounded-lg border border-slate-700 bg-[#0b1322] p-3 mt-3 text-sm text-slate-300 leading-relaxed space-y-1.5">
+        <p class="mono text-[11px] tracking-widest uppercase text-cyan-300">Astillero orbital del Sistema Madre</p>
+        ${row('Encarga',`la alianza ${escapeHtml(a.name)}${who?`, representada por ${escapeHtml(who)}, que la fundó`:''}.`)}
+        ${row('Objeto',`una nave insignia de tipo ${FLAGSHIP_HULLS[s.hull].name}.`)}
+        ${row('Obra',`cuatro etapas (${list}), ${mcTxt(buildTotal())} en total, aportados entre los miembros.`)}
+        ${row('Condiciones','el casco no podrá cambiarse una vez firmado. Lo aportado no se devuelve.')}
+      </div>
+      <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Firmar el contrato</button>
       <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
   } else if(s.kind==='give'){
     const missing=flagMissing(f,s.room), opts=giveOpts(missing);
@@ -322,7 +336,7 @@ async function doOrder(hull){
   ui.busy=true; closeSheet();
   const r=await orderFlag(hull);
   ui.busy=false;
-  if(r.ok){ ui.pick=null; toast('Nave insignia encargada ✓'); }
+  if(r.ok){ ui.pick=null; toast('Contrato firmado ✓'); }
   else { toast(ERR[r.error]||ERR.network); if(r.error!=='network') await hooks.reload(); }
   syncFlag(); hooks.rerender();
 }
@@ -373,8 +387,8 @@ export function initFlag(body,h){
   body.addEventListener('click',e=>{
     const b=e.target.closest('[data-flag]'); if(!b) return;
     const k=b.dataset.flag, room=b.dataset.room;
-    if(k==='pick'){ ui.pick=b.dataset.hull; return hooks.rerender(); }
-    if(k==='order'&&ui.pick) return openSheet({kind:'order',hull:ui.pick});
+    if(k==='pick'){ ui.pick=b.dataset.hull; delete ui.scroll.pick; return hooks.rerender(); }
+    if(k==='order') return openSheet({kind:'order',hull:FLAGSHIP_HULLS[ui.pick]?ui.pick:Object.keys(FLAGSHIP_HULLS)[0]});
     if(k==='give') return openSheet({kind:'give',room,mc:null});
     if(k==='name') return openSheet({kind:'name'});
     if(k==='liaison') return openLiaison();

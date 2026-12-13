@@ -92,7 +92,7 @@ test('la sala de los saltos se llama Astrometría (Navegación es la de los trip
 });
 
 test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', () => {
-  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha encargado una nave insignia de tipo portanaves' });
+  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha firmado el contrato de construcción de una nave insignia de tipo Portanaves' });
   assert.equal(flagNotice('flag_level', '{"r":"build","l":2}').txt, 'La nave insignia ya tiene casco');
   assert.equal(flagNotice('flag_level', '{"r":"hangar","l":2}').txt, 'La nave insignia estrena el Hangar, nivel 2');
   assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
@@ -105,7 +105,7 @@ test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', 
   assert.equal(flagNotice('text', 'hola'), null);
   for (const k of ['flag_level', 'flag_launch', 'flag_arrive']) assert.doesNotMatch(flagNotice(k, '{roto').txt, /undefined|NaN/, k);
   assert.match(flagNotice('flag_order', 'x', null).txt, /^Alguien .* desconocido$/);
-  for (const h of Object.keys(FLAGSHIP_HULLS)) assert.match(flagNotice('flag_order', h, 'Ana').txt, new RegExp(FLAGSHIP_HULLS[h].name.toLowerCase()));
+  for (const h of Object.keys(FLAGSHIP_HULLS)) assert.match(flagNotice('flag_order', h, 'Ana').txt, new RegExp(`de tipo ${FLAGSHIP_HULLS[h].name}$`));
 });
 
 test('los cascos salen fuera de casa solo con el Hangar, ya botada y con la alianza', () => {
@@ -164,4 +164,23 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
   assert.ok(txt.includes(`${String(FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} ¢`));
   assert.match(txt, /oficial de enlace/);
   assert.doesNotMatch(txt, /aquer|undefined|NaN/i);
+});
+
+// El encargo del fundador: un solo visor con una pestaña por casco, y la firma como un contrato.
+test('el encargo: pestañas de casco, un solo visor y el contrato de construcción', async () => {
+  const fv = await src('js/ui/flagship-view.js');
+  assert.match(fv, /data-flag="pick"/);
+  assert.match(fv, /aria-pressed/);
+  assert.match(fv, /win\('pick',pickArt\(h\),\{pick:true\}\)/);
+  assert.match(fv, /Firmar el contrato de construcción<\/span><span[^>]*>nave insignia · tipo \$\{name\}/);
+  assert.match(fv, /los tres dan lo mismo, solo cambia cómo se ve\. No se puede cambiar después/);
+  assert.match(fv, /title\.textContent='Contrato de construcción'/);
+  for (const s of ['Encarga', 'Objeto', 'Obra', 'Condiciones']) assert.match(fv, new RegExp(`row\\('${s}'`), s);
+  assert.match(fv, /que la fundó/);
+  assert.match(fv, /Contrato firmado ✓/);
+  assert.doesNotMatch(fv, /fs-sm|Encargar la/);
+  const html = await src('index.html');
+  assert.match(html, /\.fs-win\.fs-pick\{aspect-ratio:auto;height:220px\}/);
+  assert.match(html, /min-width:640px\)\{\.fs-win\.fs-pick\{height:auto;overflow-x:hidden\}/);
+  assert.doesNotMatch(html, /\.fs-sm/);
 });

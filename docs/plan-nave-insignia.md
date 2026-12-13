@@ -503,6 +503,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
   - `FLAGSHIP_ON = true` y `"FLAGSHIP_ON": "1"`. La migración `0016_flagship.sql` ya está aplicada en producción. El atajo de `localStorage` para verla antes sigue, por si un día se vuelve a apagar.
   - La novedad `flagship-2026-12`: el encargo, la obra, las salas y la oficial de enlace, sin nombrar Aquerón.
   - Repaso de textos: «los navegantes» en minúscula, como en el resto del juego. Los precios no cambian: se afinan a los tres meses (ver «Pendiente de decidir»).
+  - El encargo, rehecho para el fundador: un texto que explica qué es la nave y cuánto cuesta, una pestaña por casco y un solo visor con el casco entero (en el móvil se desliza; en escritorio cabe). El botón dice «Firmar el contrato de construcción · nave insignia · tipo Cuña», y la hoja de confirmación es un contrato del astillero orbital del Sistema Madre: quién encarga, el objeto, la obra y las condiciones. En el chat: «Ana ha firmado el contrato de construcción de una nave insignia de tipo Cuña».
 
 ### Fase 8 — Opcional: Reclutamiento
 
