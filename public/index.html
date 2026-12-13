@@ -167,6 +167,10 @@
   .stab{color:#94a3b8;border-bottom:2px solid transparent;margin-bottom:-1px}
   .stab:hover{color:#e2e8f0}
   .stab[aria-pressed="true"]{color:#fff;font-weight:600;border-bottom-color:#22d3ee}
+  /* «Señal» en el botón Spaceship y en la pestaña Nave: una señal espera respuesta (ui/mode.js, paintSignalAlert) */
+  .sig-alert{margin-left:.375rem;padding:1px 4px;font-size:10px;font-weight:600;line-height:1;letter-spacing:.02em;color:#fcd34d;background:rgba(120,53,15,.55);border:1px solid #f59e0b;border-radius:4px;animation:sig-blink 1.1s ease-in-out infinite}
+  @keyframes sig-blink{0%,100%{opacity:1;box-shadow:0 0 6px rgba(245,158,11,.7)}50%{opacity:.25;box-shadow:none}}
+  @media (prefers-reduced-motion:reduce){.sig-alert{animation:none}}
   /* Contabilidad: en el móvil, una fila por día; desde sm, siete columnas con barras */
   .bk-days{display:grid;gap:8px}
   .bk-day{display:flex;align-items:center;gap:8px}
@@ -358,7 +362,7 @@
          la cabecera recupera la fila que ocupaba. -->
     <div id="navToggle" role="group" aria-label="Modo" class="hidden sm:flex bg-slate-900 border border-slate-700 rounded-lg p-1 shrink-0">
       <button id="btnCommander" aria-pressed="true" class="px-3 py-2 text-sm rounded-md bg-cyan-700 text-white font-medium">Commander</button>
-      <button id="btnSpaceship" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Spaceship<span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full" aria-hidden="true"></span><span data-allydot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span><span data-booksdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
+      <button id="btnSpaceship" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Spaceship<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full" aria-hidden="true"></span><span data-allydot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span><span data-booksdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
     </div>
     <div id="focusNav" class="hidden w-full sm:w-auto order-2 sm:order-none items-center gap-2 shrink-0 sm:ml-auto">
       <div role="group" aria-label="Fase del Protocolo Forster" class="flex flex-1 sm:flex-none bg-slate-900 border border-slate-700 rounded-lg p-1">
@@ -377,7 +381,7 @@
 <!-- PESTAÑAS DE SPACESHIP: la nave y la alianza viven en el mismo modo -->
 <nav id="shipTabs" aria-label="Spaceship" class="hidden max-w-6xl mx-auto px-4 pt-4">
   <div class="flex border-b border-slate-800">
-    <button type="button" data-stab="ship" aria-pressed="true" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Nave<span data-logdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full" aria-hidden="true"></span></button>
+    <button type="button" data-stab="ship" aria-pressed="true" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Nave<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-logdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full" aria-hidden="true"></span></button>
     <button type="button" data-stab="alliance" aria-pressed="false" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Alianza<span data-allydot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span></button>
     <button type="button" id="vrTab" data-stab="vr" aria-pressed="false" class="stab hidden relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">VR Training</button>
     <button type="button" id="booksTab" data-stab="books" aria-pressed="false" class="stab hidden relative flex-1 sm:flex-none sm:px-6 h-11 text-sm"><span class="sm:hidden">Cuentas</span><span class="hidden sm:inline">Contabilidad</span><span data-booksdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
@@ -1206,7 +1210,7 @@
     <span data-allydot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span>
     <span data-booksdot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c2.4 2.7 3.7 6.1 3.7 9.5v4.5l2.3 2.3v1.2H6v-1.2L8.3 16.5V12c0-3.4 1.3-6.8 3.7-9.5z"/><circle cx="12" cy="10" r="1.6"/></svg>
-    <span>Spaceship<span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span></span>
+    <span>Spaceship<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span></span>
   </button>
 </nav>
 

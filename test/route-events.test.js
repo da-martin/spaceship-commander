@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { EVENT_P_MAX, MATS, MODS, ROLES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
 import { answerOf, chanceOf, dismissAnswer, eventOpts, pendingEvent, pickLeg, resolveEvent } from '../public/js/core/route.js';
+import { pendingSignal } from '../public/js/core/beats.js';
 import { addEffort, finishIfDone } from '../public/js/core/ship.js';
 import { EVENT_FX, ROUTE_EVENTS } from '../public/js/route-events.js';
 import { normShip } from '../public/js/store.js';
@@ -41,6 +42,16 @@ test('al cruzar un punto de ruta, a veces llega un evento; casi siempre, no', ()
   assert.deepEqual(r.event, { id: ROUTE_EVENTS[0].id, at: 1 });
   assert.deepEqual(r.seen, [ROUTE_EVENTS[0].id]);
   assert.ok(s.ship.log.some((e) => e.title === `Señal en el punto de ruta: ${ROUTE_EVENTS[0].title}`));
+});
+
+test('la alerta «Señal» del botón Spaceship: encendida con un evento de ruta por contestar, apagada al contestarlo o perderlo', () => {
+  withEvent('beacon');
+  assert.equal(pendingSignal().id, 'beacon');
+  assert.ok(resolveEvent(eventOpts().findIndex((o) => o.ok)));
+  assert.equal(pendingSignal(), null);
+  withEvent('beacon');
+  go(10);   // el tramo termina sin respuesta: la señal se pierde
+  assert.equal(pendingSignal(), null);
 });
 
 test('un avance que cruza dos puntos de ruta sortea solo en el último', () => {

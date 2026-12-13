@@ -3,7 +3,7 @@ import { RES } from '../config.js';
 import { logText } from '../core/log.js';
 import { chip, fClock } from './focus.js';
 import { save, state } from '../store.js';
-import { uiMode } from '../ui/mode.js';
+import { paintSignalAlert, uiMode } from '../ui/mode.js';
 import { toast } from '../ui/toast.js';
 import { addDays, escapeHtml, fDate, todayStr } from '../util.js';
 
@@ -14,7 +14,8 @@ import { addDays, escapeHtml, fDate, todayStr } from '../util.js';
 // Lo que llega ya visto (el ascenso, que se anuncia por su cuenta) no repite aviso.
 export function onLog(e){ if(uiMode==='ship'&&!e.big&&!e.seen){ e.seen=e.read=true; toast(logText(e),undefined,openLog); } }
 // Las novedades del juego no esperan a Spaceship: su ventana sale donde estés.
-export function onLogged(e){ if(e.big&&(e.upd||uiMode==='ship')) openReport(); else paintLog(); }
+// Una señal que llega o se pierde también se anuncia aquí: la alerta del botón Spaceship se repinta.
+export function onLogged(e){ if(e.big&&(e.upd||uiMode==='ship')) openReport(); else paintLog(); paintSignalAlert(); }
 export const LOG_TONE={
   win: {label:'text-amber-300', edge:'border-amber-600', panel:'#92400e', ring:'bg-amber-950/60 border-amber-500 text-amber-300', btn:'bg-[#b45309] hover:bg-[#c2410c] border-amber-500',
         icon:'<polyline points="20 6 9 17 4 12"/>'},

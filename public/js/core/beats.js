@@ -17,13 +17,16 @@
 import { MISSION_BY_ID } from '../config.js';
 import { missionTotal } from './chapters.js';
 import { logShip } from './log.js';
-import { checkLegs, keepAnswer, optsOf, playOpt } from './route.js';
+import { checkLegs, keepAnswer, optsOf, pendingEvent, playOpt } from './route.js';
 import { state } from '../store.js';
 
 // Las señales del capítulo de `c`, o null si no es un capítulo con señales.
 export const beatsOf=(c)=>c?.story&&Number.isInteger(c.beats)?MISSION_BY_ID[c.mid]?.events||null:null;
 export const pendingBeat=(c=state.ship.contract)=>{ const evs=beatsOf(c); return evs&&Number.isInteger(c.beat)?evs[c.beat]||null:null; };
 export const beatOpts=(c=state.ship.contract)=>optsOf(pendingBeat(c));
+// La señal que espera respuesta en la misión, de un punto de ruta (core/route.js) o del capítulo, o null.
+// Mientras haya una, la alerta «Señal» parpadea en el botón Spaceship (ui/mode.js, paintSignalAlert).
+export const pendingSignal=(c=state.ship.contract)=>pendingEvent(c)||pendingBeat(c);
 
 // Después de que suba la barra (lo tuyo, lo de los demás o una cuota que baja): llega la señal
 // siguiente si ya toca y no hay otra esperando. Devuelve la que llega o null.
