@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -46,6 +46,12 @@ export function normFlag(x){
   const at=+x.arrivesAt, lv={};
   for(const [k,r] of Object.entries(FLAGSHIP_ROOMS)) lv[k]=clampInt(x.lv?.[k],0,r.mc.length,0);
   return {built:x.built===true,arrivesAt:Number.isFinite(at)&&at>0?at:null,lv};
+}
+// La oficial de enlace (core/liaison.js): {tone, name}; null mientras no la elijas.
+export function normLiaison(x){
+  if(!x||typeof x!=='object'||!Object.hasOwn(LIAISON_TONES,x.tone??'')) return null;
+  const name=String(x.name??'').replace(/[\u0000-\u001F\u007F]/g,' ').replace(/\s+/g,' ').trim().slice(0,LIAISON_NAME_MAX).trim();
+  return {tone:x.tone,name:name||LIAISON_TONES[x.tone].name};
 }
 export function normShip(s){
   const modules={};
@@ -208,6 +214,8 @@ export function normShip(s){
     updates:(Array.isArray(s?.updates)?s.updates:[]).filter(x=>typeof x==='string').slice(-100),
     // la copia de la nave insignia de tu alianza (core/flagship.js); null sin alianza o sin nave
     flag:normFlag(s?.flag),
+    // tu oficial de enlace en la nave insignia; se queda contigo aunque cambies de alianza
+    liaison:normLiaison(s?.liaison),
     // reparaciones de aliados ya aplicadas (core/allyrepair.js): sus id, las últimas 50
     allyRepairs:[...new Set(Array.isArray(s?.allyRepairs)?s.allyRepairs.filter(x=>Number.isInteger(x)&&x>0):[])].slice(-50),
     recentMissions:(Array.isArray(s?.recentMissions)?s.recentMissions:[]).filter(id=>typeof id==='string'&&MISSION_BY_ID[id]).slice(-RECENT_MAX)

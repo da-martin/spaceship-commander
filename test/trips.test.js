@@ -279,6 +279,22 @@ test('el último salto sigue en la foto después de llegar; la invitación dice 
   assert.deepEqual((await bea.get()).invites.map((i) => [i.allianceId, i.system, i.bound]), [[id, 'zeta', null]]);
 });
 
+test('al llegar el salto, un aviso en el chat con el sistema, una sola vez', async () => {
+  const ana = player('Ana'), bea = player('Bea');
+  await allianceOf(ana, bea);
+  const { alliance: { trip } } = await ana.post('/trip', { to: 'zeta' });
+  await bea.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
+  // la foto pone el viaje al día (el chat no)
+  later(3 * DAY - 1);
+  await ana.get();
+  assert.deepEqual(await chat(ana), ['trip_propose:Ana:zeta', 'trip_sail::zeta']);   // aún no
+  later(1);
+  await bea.get();
+  assert.deepEqual(await chat(bea), ['trip_propose:Ana:zeta', 'trip_sail::zeta', 'trip_arrive::zeta']);
+  await ana.get(); await bea.get();
+  assert.deepEqual(await chat(ana), ['trip_propose:Ana:zeta', 'trip_sail::zeta', 'trip_arrive::zeta']);
+});
+
 test('sin alianza no hay viaje', async () => {
   const ana = player('Ana');
   assert.equal((await ana.post('/trip', { to: 'zeta' })).error, 'no_alliance');

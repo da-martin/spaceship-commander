@@ -5,8 +5,9 @@
  * Qué se ve lo decide core/flagship.js (flagSection): antes del encargo, solo el fundador.
  * Se ve con FLAGSHIP_ON o, para probarla antes, con localStorage
  * 'spaceship-commander:flagship' = '1' (y el servidor con FLAGSHIP_ON = "1"). */
-import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS } from '../config.js';
+import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS, LIAISON_NAME_MAX, LIAISON_TONES } from '../config.js';
 import { cleanCard, shipCard } from '../core/card.js';
+import { LIAISON_LINES, liaisonOf, setLiaison } from '../core/liaison.js';
 import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagLvTotal, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
 import { save, state } from '../store.js';
 import { HOME, SYSTEMS, durTxt, sysOf, sysPrep } from '../systems.js';
@@ -18,7 +19,7 @@ import { FLAG_W, flagStage, flagshipArt, roomAnchor, roomThumb } from './flagshi
 import { render } from './commander.js';
 import { toast } from './toast.js';
 
-const PREVIEW='spaceship-commander:flagship', HINTKEY='spaceship-commander:flag-swipe';
+const PREVIEW='spaceship-commander:flagship', HINTKEY='spaceship-commander:flag-swipe', ASKKEY='spaceship-commander:liaison-asked';
 export const flagshipOn=()=>{ if(FLAGSHIP_ON) return true; try{ return localStorage.getItem(PREVIEW)==='1'; }catch{ return false; } };
 
 const ERR={
@@ -45,7 +46,7 @@ const INTRO_BUILD='Una nave para toda la alianza. Construidla entre todos, etapa
 const FOOT='Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ventajas son para todos los miembros.';
 
 // Lo que solo vive mientras miras la vista: el casco elegido antes de encargar, la hoja abierta
-// ({kind:'order'} | {kind:'give', room, mc} | {kind:'name'}), el scroll de cada ventana y si
+// ({kind:'order'} | {kind:'give', room, mc} | {kind:'name'} | {kind:'liaison', tone, name}), el scroll de cada ventana y si
 // ya se ha centrado en el hangar.
 const ui={ pick:null, sheet:null, busy:false, scroll:{} };
 let hooks={ rerender:()=>{}, reload:async()=>{} };
@@ -109,6 +110,12 @@ export function paintFlag(){
     else{ scrollToX(el,roomAnchor(h,'hangar'),false); ui.scroll[key]=el.scrollLeft; }
     edges(el);
   });
+  // La primera vez que ves la nave con la alianza sin haber elegido oficial, la hoja se abre sola.
+  const ask=document.querySelector('[data-liaison-ask]');
+  if(ask?.clientWidth&&!ui.sheet){
+    let asked=true; try{ asked=localStorage.getItem(ASKKEY)==='1'; localStorage.setItem(ASKKEY,'1'); }catch{}
+    if(!asked) openLiaison();
+  }
 }
 
 /* ---------- la sección ---------- */
@@ -192,6 +199,7 @@ function shipPanel(a,me,kind){
       ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando la nave llegue a la alianza.</p>`:''}
       <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>
       ${f.rooms.bridge.lv>0?bridgeBox(a,me,f):''}
+      ${transit?'':liaisonRow(name)}
       ${footer(a,me)}
     </section>`;
 }
@@ -236,9 +244,23 @@ function bridgeBox(a,me,f){
     </details>`;
 }
 
-/* ---------- las hojas: encargar, aportar y rebautizar (#flagSheet) ---------- */
+// Tu oficial de enlace (core/liaison.js): mientras no la elijas, un aviso que invita a hacerlo
+// (y la hoja se abre sola una vez); después, quién es y el botón para cambiarla.
+function liaisonRow(ship){
+  const l=liaisonOf();
+  if(!l.chosen) return `<div class="rounded-xl border border-cyan-700 bg-cyan-950/30 p-3 mt-3 flex flex-wrap items-center gap-3" data-liaison-ask>
+      <p class="text-sm text-cyan-50 flex-1 min-w-[14rem]">◇ En ${escapeHtml(ship)} tienes una oficial de enlace. Elige su tono y su nombre: te contará en el chat lo que pase a bordo, y solo la verás tú.</p>
+      <button type="button" data-flag="liaison" class="btn-primary h-11 px-4 rounded-lg text-sm font-medium">Elegir</button>
+    </div>`;
+  return `<div class="flex flex-wrap items-center gap-2 mt-3 text-sm text-slate-300">
+      <span>◇ Tu oficial de enlace: <span class="text-cyan-200 font-semibold">${escapeHtml(l.name)}</span> <span class="text-slate-400">· ${LIAISON_TONES[l.tone].label.toLowerCase()}</span></span>
+      <button type="button" data-flag="liaison" class="${btn}">Cambiar</button>
+    </div>`;
+}
+
+/* ---------- las hojas: encargar, aportar, rebautizar y la oficial (#flagSheet) ---------- */
 const sheetEl=()=>document.getElementById('flagSheet');
-function openSheet(s){ ui.sheet=s; paintSheet(); sheetEl()?.classList.remove('hidden'); sheetEl()?.querySelector('[data-fg-go],input')?.focus(); }
+function openSheet(s){ ui.sheet=s; paintSheet(); sheetEl()?.classList.remove('hidden'); sheetEl()?.querySelector(s.kind==='liaison'?'[data-fg-tone][aria-pressed="true"]':'[data-fg-go],input')?.focus(); }
 function closeSheet(){ if(!ui.sheet) return; ui.sheet=null; sheetEl()?.classList.add('hidden'); }
 // A qué va lo que aportas: {to: «a la obra» o «al Hangar», step: «Casco» o «nivel 2»}.
 const giveWhat=(f,room)=>room==='build'?{to:'a la obra',step:FLAGSHIP_BUILD[f.rooms.build.lv]?.name||''}
@@ -267,6 +289,21 @@ export function paintSheet(){
       <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-3" ${s.mc?'':'disabled'}>Aportar${s.mc?' · '+mcTxt(s.mc):''}</button>
       <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>
       <p class="text-slate-400 text-xs mt-3">${FOOT}</p>`;
+  } else if(s.kind==='liaison'){
+    if(!f){ closeSheet(); return; }
+    label.textContent='Nave insignia'; title.textContent='Tu oficial de enlace';
+    const nm=s.name.trim()||LIAISON_TONES[s.tone].name;
+    const sample=(t)=>escapeHtml(LIAISON_LINES[t].join[0].replace('{quien}','Sierra').replace('{nave}',flagNameOf(f,a.name)));
+    html=`<form data-fg-form class="mt-3">
+        <p class="text-sm text-slate-300">Te habla en el chat de la alianza cuando pasa algo grande: la llegada de la nave, una sala nueva, un miembro nuevo, el final de una historia o un salto. Solo la ves tú.</p>
+        <div class="grid gap-2 mt-3" role="group" aria-label="Su tono">${Object.entries(LIAISON_TONES).map(([t,T])=>`<button type="button" data-fg-tone="${t}" aria-pressed="${s.tone===t}" class="text-left rounded-lg border px-3 py-2 ${s.tone===t?'border-cyan-500 bg-cyan-950/50':'border-slate-700 bg-slate-900 hover:border-cyan-700'}">
+            <span class="block text-sm font-semibold ${s.tone===t?'text-cyan-100':'text-slate-200'}">${T.label}</span>
+            <span class="block text-[13px] text-slate-400 mt-0.5">«${sample(t)}»</span></button>`).join('')}</div>
+        <label for="fgName" class="block text-sm text-slate-300 mt-4">Su nombre</label>
+        <input id="fgName" type="text" maxlength="${LIAISON_NAME_MAX}" autocomplete="off" value="${escapeHtml(s.name)}" placeholder="${escapeHtml(LIAISON_TONES[s.tone].name)}" class="w-full h-11 px-3 mt-2 rounded-lg bg-slate-900 border border-slate-700 text-sm">
+        <button type="submit" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Guardar · ${escapeHtml(nm)}</button>
+        <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>
+      </form>`;
   } else {
     if(!f){ closeSheet(); return; }
     label.textContent='Nave insignia'; title.textContent='Rebautizar';
@@ -304,6 +341,21 @@ async function doGive(room,mc){
   else { toast(`${ERR[r.error]||ERR.network} No se te cobra nada.`); if(r.error!=='network') await hooks.reload(); }
   syncFlag(); hooks.rerender();
 }
+function doLiaison(tone,name){
+  closeSheet();
+  if(!setLiaison(tone,name)) return;
+  save();
+  toast(`${liaisonOf().name} es tu oficial de enlace ✓`);
+  hooks.rerender();
+}
+// Con otro tono, el nombre que se propone cambia con él, salvo que ya hayas escrito uno tuyo.
+function pickTone(s,tone){
+  const typed=document.getElementById('fgName')?.value??s.name;
+  const mine=typed.trim()&&typed.trim()!==LIAISON_TONES[s.tone].name;
+  s.name=mine?typed:LIAISON_TONES[tone].name; s.tone=tone;
+  paintSheet();
+}
+const openLiaison=()=>{ const l=liaisonOf(); openSheet({kind:'liaison',tone:l.tone,name:l.name}); };
 async function doName(name){
   if(ui.busy) return;
   ui.busy=true; closeSheet();
@@ -325,6 +377,7 @@ export function initFlag(body,h){
     if(k==='order'&&ui.pick) return openSheet({kind:'order',hull:ui.pick});
     if(k==='give') return openSheet({kind:'give',room,mc:null});
     if(k==='name') return openSheet({kind:'name'});
+    if(k==='liaison') return openLiaison();
     if(k==='goto'){ const el=body.querySelector('[data-fswin="ship"]'), hull=ally.data?.alliance?.flagship?.hull; if(el&&hull){ scrollToX(el,roomAnchor(hull,room)); el.focus({preventScroll:true}); } }
   });
   // El scroll de cada ventana se recuerda para el siguiente repintado; el primero quita el aviso.
@@ -348,11 +401,17 @@ export function initFlag(body,h){
     const s=ui.sheet; if(!s) return;
     const mc=e.target.closest('[data-fg-mc]');
     if(mc&&!mc.disabled){ s.mc=+mc.dataset.fgMc; return paintSheet(); }
+    const tone=e.target.closest('[data-fg-tone]');
+    if(tone&&s.kind==='liaison') return pickTone(s,tone.dataset.fgTone);
     if(e.target.closest('[data-fg-no]')) return closeSheet();
     const go=e.target.closest('[data-fg-go]'); if(!go||go.type==='submit') return;
     if(s.kind==='order') doOrder(s.hull);
     else if(s.kind==='give'&&s.mc) doGive(s.room,s.mc);
   });
-  sh.addEventListener('submit',e=>{ e.preventDefault(); if(ui.sheet?.kind==='name') doName(document.getElementById('fgName').value); });
+  sh.addEventListener('submit',e=>{ e.preventDefault(); const v=document.getElementById('fgName').value;
+    if(ui.sheet?.kind==='name') doName(v); else if(ui.sheet?.kind==='liaison') doLiaison(ui.sheet.tone,v); });
+  // Mientras escribes su nombre, el botón lo dice.
+  sh.addEventListener('input',e=>{ if(e.target.id!=='fgName'||ui.sheet?.kind!=='liaison') return; ui.sheet.name=e.target.value;
+    const go=sh.querySelector('[data-fg-go]'); if(go) go.textContent=`Guardar · ${e.target.value.trim()||LIAISON_TONES[ui.sheet.tone].name}`; });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
 }

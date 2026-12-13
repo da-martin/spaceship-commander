@@ -294,6 +294,17 @@ export const FLAGSHIP_ROOMS = {
 };
 export const FLAGSHIP_JUMP_MAX = 0.3;          // tope de la Astrometría sumada a los Navegantes
 export const FLAGSHIP_GIVE = [50, 200, 500];   // lo que se ofrece aportar, además de «lo que falta»
+// La oficial de enlace de la nave insignia (docs/plan-nave-insignia.md, «La voz»): cada jugador
+// tiene la suya, con el tono y el nombre que elija. Sus frases, en core/liaison.js. `name`: el
+// nombre que se propone con cada tono.
+export const LIAISON_TONES = {
+  calida:  {label:'Sobria y cálida', name:'Irene'},
+  seca:    {label:'Militar y seca',  name:'Ibarra'},
+  humor:   {label:'Con humor seco',  name:'Solano'},
+  solemne: {label:'Solemne',         name:'Aldara'},
+};
+export const LIAISON_TONE = 'calida';   // la de quien aún no ha elegido
+export const LIAISON_NAME_MAX = 20;
 // Reputación dañada: días que dura si no puedes devolver un Anticipo al abandonar (docs/plan-anticipo.md).
 export const REP_DAYS = 3;
 // dificultad: ¢ por unidad de cuota (pay), material extra (mats) y probabilidad

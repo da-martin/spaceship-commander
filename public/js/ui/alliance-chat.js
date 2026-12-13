@@ -3,6 +3,7 @@
  * no mover el desplazamiento ni borrar lo que se está escribiendo. */
 import { RANKS } from '../config.js';
 import { flagNotice } from '../core/flagship.js';
+import { liaisonEvent, liaisonSays } from '../core/liaison.js';
 import { SYSTEMS, sysOf, sysPrep } from '../systems.js';
 import { ally, fetchMessages, markRead, sendMessage } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
@@ -81,7 +82,28 @@ function chapterHtml(m,name){
     chapter_cancel:m.userId?`${name}, el fundador, vota que no: no hay capítulo ${n}`:`El capítulo ${n} no sigue adelante` };
   return `<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${NOTE[m.kind]||''}</div>`;
 }
+// Tu oficial de enlace (core/liaison.js), debajo de los avisos de los momentos grandes: solo la
+// ves tú, con su tono y su nombre. `prevId`: el aviso anterior del mismo momento, para no repetir frase.
+function prevSame(m,ev){
+  const i=chat.msgs.indexOf(m);
+  for(let j=(i<0?chat.msgs.length:i)-1;j>=0;j--) if(liaisonEvent(chat.msgs[j])?.ev===ev) return chat.msgs[j].id;
+  return null;
+}
+function liaisonHtml(m){
+  const a=ally.data?.alliance, e=liaisonEvent(m);
+  const say=e&&liaisonSays(m,a?.flagship,{allianceName:a?.name||'',prevId:prevSame(m,e.ev)});
+  if(!say) return '';
+  return `<div class="flex justify-start -mt-1 mb-3" data-liaison="${m.id}">
+      <div class="max-w-[85%] min-w-0">
+        <div class="mono text-[11px] text-cyan-300 mb-1 px-1">◇ ${escapeHtml(say.name)} · <span class="text-slate-400">tu oficial de enlace</span></div>
+        <div class="rounded-xl px-3 py-2 text-sm break-words border border-dashed border-cyan-800 bg-cyan-950/30 text-cyan-50">${escapeHtml(say.txt)}</div>
+      </div>
+    </div>`;
+}
 function msgHtml(m,prev){
+  return baseHtml(m,prev)+liaisonHtml(m);
+}
+function baseHtml(m,prev){
   const me=cloud.user&&m.userId===cloud.user.id, name=escapeHtml(m.name||'Alguien');
   const day=!prev||todayStr(new Date(prev.createdAt))!==todayStr(new Date(m.createdAt))
     ? `<div class="text-center mono text-[10px] tracking-widest uppercase text-slate-500 my-3">${dayLabel(m.createdAt)}</div>`:'';
@@ -92,7 +114,7 @@ function msgHtml(m,prev){
   }
   // Los viajes: la propuesta y la salida destacan; lo demás es un aviso.
   const sys=(p)=>escapeHtml(sysPrep(sysOf(m.body),p));
-  const TRIP={ trip_propose:`✈ ${name} propone viajar ${sys('a')}`, trip_sail:`✈ La alianza zarpa ${sys('a')}` };
+  const TRIP={ trip_propose:`✈ ${name} propone viajar ${sys('a')}`, trip_sail:`✈ La alianza zarpa ${sys('a')}`, trip_arrive:`✈ La alianza llega ${sys('a')}` };
   if(TRIP[m.kind])
     return `${day}<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border border-violet-800 bg-violet-950/40 text-violet-200 break-words">${TRIP[m.kind]}</div></div>`;
   const TRIP_NOTE={ trip_withdraw:`${name} retira la propuesta de viajar ${sys('a')}`, trip_cancel:m.userId?`${name}, el fundador, vota que no: la alianza no viaja ${sys('a')}`:`Votación cerrada: la alianza no viaja ${sys('a')}`, trip_stay:`${name} se queda ${sys('en')} y sale de la alianza` };

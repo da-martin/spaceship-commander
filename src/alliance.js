@@ -664,7 +664,14 @@ async function settle(env, allianceId, now = Date.now()) {
 }
 
 async function settleTrips(env, allianceId, now) {
-  await env.DB.prepare(`UPDATE alliance_trips SET status = 'done' WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at <= ?`).bind(allianceId, now).run();
+  // Los saltos que ya han llegado: cada uno, un aviso en el chat ('trip_arrive', con el sistema), una sola vez.
+  const { results: landed } = await env.DB.prepare(
+    `SELECT id, to_system AS dest FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at <= ?`
+  ).bind(allianceId, now).all();
+  for (const t of landed) {
+    const res = await env.DB.prepare(`UPDATE alliance_trips SET status = 'done' WHERE id = ? AND status = 'sailing'`).bind(t.id).run();
+    if (res.meta.changes) await notice(env, allianceId, 'trip_arrive', null, t.dest).run();
+  }
   const ended = await chapterTick(env, allianceId, now);
   const trip = await openTrip(env, allianceId);
   if (!trip) return ended;
@@ -993,8 +1000,9 @@ async function leaveChapter(request, env, user) {
 /* ---------- chat ---------- */
 
 // Aviso del sistema en el chat: quién entra, sale o es expulsado, cómo va
-// un viaje ('trip_propose', 'trip_withdraw', 'trip_cancel', 'trip_sail' y
-// 'trip_stay', quien se queda y sale de la alianza) y cómo va un capítulo
+// un viaje ('trip_propose', 'trip_withdraw', 'trip_cancel', 'trip_sail',
+// 'trip_stay', quien se queda y sale de la alianza, y 'trip_arrive', la
+// llegada) y cómo va un capítulo
 // ('chapter_propose', 'chapter_withdraw', 'chapter_cancel', 'chapter_go',
 // 'chapter_leave', 'chapter_done' y 'story_done', el final de la historia).
 // Los hitos del juego ('rank', 'mission') entran por postEvent.
