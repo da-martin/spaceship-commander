@@ -36,7 +36,13 @@ const pts = (a) => a.map(([x, y]) => `${x},${y}`).join(' ');
 const mirror = (a) => a.map(([x, y]) => [x, 440 - y]).reverse();
 const label = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" letter-spacing="2.5" fill="#67e8f9" stroke="#060b14" stroke-width="4" paint-order="stroke">${t}</text>`;
 const lights = (list) => `<g fill="${GL}" fill-opacity=".6">${list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('')}</g>`;
-const windows = (x0, x1, y, step = 9) => { let s = ''; for (let x = x0; x <= x1; x += step) s += `<rect x="${x}" y="${y}" width="5" height="2.4"/>`; return `<g fill="${GL}" fill-opacity=".45">${s}</g>`; };
+const windows = (x0, x1, y, step = 9) => windowsAlong(x0, y, x1, y, step);
+// Una fila de ventanas de (x0, y0) a (x1, y1): sigue la inclinación del casco sin salirse.
+function windowsAlong(x0, y0, x1, y1, step = 9) {
+  let s = '';
+  for (let x = x0; x <= x1; x += step) s += `<rect x="${x}" y="${+(y0 + (y1 - y0) * (x - x0) / Math.max(1, x1 - x0)).toFixed(1)}" width="5" height="2.4"/>`;
+  return `<g fill="${GL}" fill-opacity=".45">${s}</g>`;
+}
 const warn = (x, y, w) => `<g fill="${AMB}" fill-opacity=".6">${Array.from({ length: Math.floor(w / 9) }, (_, i) => `<rect x="${x + i * 9}" y="${y}" width="5" height="4" rx=".7"/>`).join('')}</g>`;
 // Una nave de jugador (miniatura del juego), mirando a la derecha, centrada en x,y.
 function ship(id, x, y, s = 0.28, glow = true, op = 1) {
@@ -115,39 +121,47 @@ function hangarPieces(bays) {
 const HULLS = {
   cuna() {
     const top = [[190, 64], [330, 64], [330, 74], [600, 96], [600, 106], [860, 130], [860, 140], [1080, 160], [1080, 170], [1300, 192], [1300, 200]];
-    const out = [[160, 86], ...top, [1490, 220], ...mirror(top), [160, 354]];
+    // la popa (la sala de máquinas, que se hace con los motores) y el resto del casco
+    const aft = [[160, 86], [190, 64], [330, 64], [330, 376], [190, 376], [160, 354]];
+    const fore = [...top.slice(2), [1490, 220], ...mirror(top.slice(2))];
     const ridge = [[330, 182], [1000, 200], [1400, 220], [1000, 240], [330, 258]];
     const tiers = [330, 600, 860, 1080, 1300].map((x) => { const e = top.find((p) => p[0] === x)[1]; const r = 182 + (x - 330) * 18 / 670; return `M${x} ${e + 10} L${x} ${Math.min(r, 214)} M${x} ${440 - e - 10} L${x} ${Math.max(440 - r, 226)}`; }).join(' ');
-    const eng = engines(120, [130, 186, 254, 310]);
+    const eng = engines(130, [130, 186, 254, 310]);
     const bays = [{ x: 880, y: 128, w: 170, h: 46, down: true }, { x: 880, y: 266, w: 170, h: 46, down: false }];
     return {
       span: [140, 1510],
-      engines: eng,
+      engines: {
+        shape: `<polygon points="${pts(aft)}" fill="url(#hullG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>${eng.shape}`,
+        deco: `${eng.deco}<clipPath id="clipAe"><polygon points="${pts(aft)}"/></clipPath>
+  <g clip-path="url(#clipAe)">${panel('M170 96 L326 70 L326 370 L170 344 Z', 3)}${soot(170, 220, 90, 190)}${scratches([[260, 120, 14, 6]])}</g>
+  ${vents(186, 120, 44, 26, 7)}${vents(186, 294, 44, 26, 7)}${warn(172, 100, 60)}${warn(172, 336, 60)}${rivetLine(196, 72, 324, 72, 9)}${rivetLine(196, 368, 324, 368, 9)}
+  <path d="M190 150 L326 150 M190 290 L326 290" ${LINE}/>`,
+        glow: eng.glow,
+      },
       hull: {
-        shape: `<polygon points="${pts(out)}" fill="url(#hullG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,
-        deco: `<clipPath id="clipA"><polygon points="${pts(out)}"/></clipPath>
+        shape: `<polygon points="${pts(fore)}" fill="url(#hullG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,
+        deco: `<clipPath id="clipA"><polygon points="${pts(fore)}"/></clipPath>
   <g clip-path="url(#clipA)">
     ${panel(box(338, 60, 256, 116), 0)}${panel(box(606, 92, 248, 94), 1)}${panel(box(866, 128, 208, 66), 2)}${panel(box(1086, 160, 208, 44), 3)}
     ${panel(box(338, 264, 256, 116), 2)}${panel(box(606, 254, 248, 94), 3)}${panel(box(866, 246, 208, 66), 0)}${panel(box(1086, 236, 208, 44), 1)}
-    ${panel('M170 96 L326 70 L326 370 L170 344 Z', 3)}
-    ${soot(170, 220, 90, 190)}${soot(1490, 220, 40, 20)}
-    ${scratches([[640, 120, 26, 3], [655, 128, 14, 2], [1120, 250, 22, -2], [420, 330, 30, 4], [980, 300, 18, 2], [260, 120, 14, 6]])}
+    ${soot(1490, 220, 40, 20)}
+    ${scratches([[640, 120, 26, 3], [655, 128, 14, 2], [1120, 250, 22, -2], [420, 330, 30, 4], [980, 300, 18, 2]])}
   </g>
   ${rivetLine(342, 84, 590, 104, 12)}${rivetLine(610, 114, 852, 138, 11)}${rivetLine(870, 150, 1072, 168, 9)}${rivetLine(1090, 178, 1292, 198, 9)}
   ${rivetLine(342, 356, 590, 336, 12)}${rivetLine(610, 326, 852, 302, 11)}${rivetLine(870, 290, 1072, 272, 9)}${rivetLine(1090, 262, 1292, 242, 9)}
   ${rivetLine(336, 84, 336, 172, 6)}${rivetLine(606, 112, 606, 184, 5)}${rivetLine(866, 146, 866, 190, 3)}${rivetLine(336, 268, 336, 356, 6)}${rivetLine(606, 256, 606, 328, 5)}${rivetLine(866, 250, 866, 294, 3)}
   ${patch(432, 108, 34, 20)}${patch(1132, 180, 26, 13)}${patch(780, 284, 30, 18)}${patch(980, 244, 22, 14)}
-  ${vents(186, 120, 44, 26, 7)}${vents(186, 294, 44, 26, 7)}${vents(612, 316, 54, 14, 7)}${vents(1100, 252, 40, 10, 6)}
+  ${vents(612, 316, 54, 14, 7)}${vents(1100, 252, 40, 10, 6)}
   ${pipe('M380 140 L650 152', [[430, 142], [530, 147], [620, 151]])}${pipe('M760 300 L852 292', [[800, 297]])}
-  ${warn(172, 100, 60)}${warn(172, 336, 60)}
-  <path d="${tiers} M200 120 L1440 216 M200 320 L1440 224" ${LINE}/>`,
+  <path d="${tiers} M330 130 L1440 216 M330 310 L1440 224" ${LINE}/>`,
       },
       keel: {
         shape: `<polygon points="${pts(ridge)}" fill="#1b2c47" stroke="#3f7f96" stroke-width="1.6"/>`,
         deco: `<path d="M360 220 L1360 220" stroke="#2a4c68" stroke-width="1.2" stroke-dasharray="10 8"/>
   ${stencil(1160, 216, 'NI-01', 13)}${rivetLine(400, 186, 990, 202, 20, 1.2)}${rivetLine(400, 254, 990, 238, 20, 1.2)}`,
       },
-      systems: `${windows(620, 840, 116)}${windows(620, 840, 322)}${windows(1100, 1280, 184)}${windows(1100, 1280, 254)}
+      // ventanas a 10 de la borda, siguiendo su inclinación (y=440−y−2,4 en la otra banda)
+      systems: `${windowsAlong(620, 118, 840, 138)}${windowsAlong(620, 319.6, 840, 299.6)}${windowsAlong(1100, 182, 1280, 200)}${windowsAlong(1100, 255.6, 1280, 237.6)}
   ${lights([[1470, 220], [1300, 196], [1300, 244], [860, 135], [860, 305], [600, 101], [600, 339]])}`,
       bays,
       rooms: {
@@ -164,7 +178,7 @@ const HULLS = {
   },
 
   lanza() {
-    const eng = engines(110, [168, 220, 272], 40, 34);
+    const eng = engines(116, [178, 220, 262], 36, 34);   // pegadas a la sala de máquinas, sin pasar de sus esquinas
     const bays = [{ x: 840, y: 124, w: 220, h: 70, down: true }, { x: 840, y: 246, w: 220, h: 70, down: false }];
     return {
       span: [100, 1520],
@@ -383,7 +397,7 @@ ${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</
 ${esc.svg}
 ${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="3" fill="${st.kind === 'transit' ? '#67e8f9' : AMB}">${tagTxt}</text>` : ''}
 </svg>`;
-  return svg.replace(/(id="|url\(#)(hullG|deckG|sootG|exhG|clipA|clipC)\b/g, `$1$2-${id}`);
+  return svg.replace(/(id="|url\(#)(hullG|deckG|sootG|exhG|clip[A-Za-z]+)\b/g, `$1$2-${id}`);
 }
 
 /* ---------- las miniaturas de las salas (las tarjetas de la vista) ---------- */

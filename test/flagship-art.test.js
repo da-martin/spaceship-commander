@@ -159,16 +159,62 @@ function sternAt(poly, y) {
   }
   return best;
 }
-test('portanaves: las toberas van pegadas a la popa en toda su altura, y las de fuera, a popa de las góndolas', () => {
+// Las piezas del casco con el degradado del casco: polígonos y rectángulos, como listas de puntos.
+function hullShapes(svg) {
+  const polys = [...svg.matchAll(/<polygon points="([^"]+)" fill="url\(#(?:hullG|deckG)-fs\)"/g)].map((m) => m[1].split(' ').map((p) => p.split(',').map(Number)));
+  const rects = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="url\(#hullG-fs\)"/g)]
+    .map(([, x, y, w, h]) => [[+x, +y], [+x + +w, +y], [+x + +w, +y + +h], [+x, +y + +h]]);
+  return [...polys, ...rects];
+}
+const stern = (shapes, y) => Math.min(...shapes.map((p) => sternAt(p, y)));
+function inside(poly, x, y) {
+  let r = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) r = !r;
+  }
+  return r;
+}
+
+test('las toberas van pegadas a la popa en toda su altura, en los tres cascos', () => {
+  for (const hull of HULLS) {
+    const svg = flagshipArt(here(hull)), shapes = hullShapes(svg);
+    const noz = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="4" fill="#16273f"/g)].map((m) => m.slice(1).map(Number));
+    assert.ok(noz.length >= 3, hull);
+    for (const [x, y, w, h] of noz) for (const yy of [y + 1, y + h / 2, y + h - 1]) {
+      assert.ok(Math.abs(stern(shapes, yy) - (x + w)) < 0.5, `${hull}: tobera en y=${y}, hueco a la altura ${yy} (${stern(shapes, yy)} ≠ ${x + w})`);
+    }
+  }
+});
+
+test('portanaves: las toberas de fuera salen de las góndolas', () => {
   const svg = flagshipArt(here('portanaves'));
-  const poly = svg.match(/<polygon points="([^"]+)" fill="url\(#deckG-fs\)"/)[1].split(' ').map((p) => p.split(',').map(Number)).map(([x, y]) => [x, y - 0]);
   const noz = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="30" height="30" rx="4"/g)].map((m) => [+m[1], +m[2]]);
-  assert.equal(noz.length, 4);
-  for (const [x, y] of noz) for (const yy of [y + 1, y + 15, y + 29]) assert.ok(Math.abs(sternAt(poly, yy) - (x + 30)) < 0.5, `tobera en y=${y}: hueco a la altura ${yy}`);
-  // las góndolas (y=112 y y=306, de 22 de alto) tienen una tobera justo detrás, centrada
   for (const gy of [112, 306]) {
     const g = svg.match(new RegExp(`<rect x="([\\d.]+)" y="${gy}" width="([\\d.]+)" height="22" rx="8"`));
     assert.ok(g, `góndola en y=${gy}`);
     assert.ok(noz.some(([x, y]) => y + 15 === gy + 11 && +g[1] - (x + 30) <= 2), `tobera de la góndola en y=${gy}`);
   }
+});
+
+test('las ventanas quedan dentro del casco', () => {
+  for (const hull of HULLS) {
+    const svg = flagshipArt(here(hull, all(5))), shapes = hullShapes(svg);
+    const wins = [...svg.matchAll(/<g fill="#9fe7f5" fill-opacity=".45">(.*?)<\/g>/g)].flatMap((g) => [...g[1].matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="5" height="2.4"\/>/g)].map((m) => [+m[1], +m[2]]));
+    assert.ok(wins.length >= 9, hull);
+    for (const [x, y] of wins) for (const [px, py] of [[x, y], [x + 5, y], [x, y + 2.4], [x + 5, y + 2.4]]) {
+      assert.ok(shapes.some((p) => inside(p, px, py)), `${hull}: ventana en ${x},${y} fuera del casco`);
+    }
+  }
+});
+
+test('cuña: cada etapa de la obra pone una parte que se ve', () => {
+  const aft = /<polygon points="160,86 190,64 330,64 330,376 190,376 160,354"/;
+  const at = (lv) => flagshipArt({ hull: 'cuna', rooms: rooms({ lv, pot: 50 }) });
+  // con el casco hecho, la popa (la sala de máquinas) aún falta; la ponen los motores
+  assert.match(at(2).split('class="fs-ghost"').slice(1).join(''), /160,86 190,64/);
+  assert.doesNotMatch(at(2), new RegExp(aft.source + ' fill='));
+  assert.match(at(3), new RegExp(aft.source + ' fill="url'));
+  // y la quilla sola, antes del casco
+  assert.doesNotMatch(at(1), /fill="url\(#hullG-fs\)"/);
 });
