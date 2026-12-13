@@ -58,6 +58,7 @@ Una vez construidos los módulos de área, el material es la mayor fuente de ¢.
 
   Con el tope de 10 compras al día, Comercio vale todavía menos. Idea: que suba el precio de venta en vez de abaratar la compra.
 - **E5. A partir de unos tres meses no hay en qué gastar.** Los módulos suman unos 17.000 ¢ y los cascos, 10.000. La especialidad de un casco (+8 %) da unos 10 ¢ al día, así que el Halcón tarda unos 100 días en pagarse.
+  - **En parte resuelto con la nave insignia** (`docs/plan-nave-insignia.md`): 46.400 ¢ por alianza entre la obra (5.000) y las salas (41.400). Falta afinar sus precios con los ingresos reales de un jugador a los tres meses, y ver si basta para quien juega sin alianza.
 - En los capítulos en grupo cobra la paga entera también quien no aporta.
 - Cada tarea atrasada desgasta la nave todos los días, sin tope (`day.js:35`).
 - Instrucción dice «diarios o semanales», pero también paga en los hábitos mensuales.

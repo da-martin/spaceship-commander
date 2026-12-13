@@ -354,9 +354,11 @@ npm run db:remote
 
 Mientras falte, la foto de la alianza no trae la nave y las rutas
 `/api/alliance/flagship/*` responden `503 not_ready`; da igual desplegar antes o
-después de migrar. Está cerrada: esas rutas responden 404 mientras el Worker no
-tenga `FLAGSHIP_ON` con el valor `"1"` en el bloque `vars` de `wrangler.jsonc`
-(junto a `TRAVEL_ON`, que también necesita), además del `FLAGSHIP_ON` del juego.
+después de migrar. Está abierta desde diciembre de 2026: `FLAGSHIP_ON` vale `"1"`
+en el bloque `vars` de `wrangler.jsonc` (junto a `TRAVEL_ON`, que también
+necesita) y `true` en `public/js/config.js`. Para cerrarla, se ponen las dos a
+`"0"` y `false`: las rutas vuelven a responder 404 y la foto deja de traer la
+nave, pero sus datos se quedan en la base.
 
 ## Notificaciones push de la alianza
 

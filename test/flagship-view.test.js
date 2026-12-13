@@ -4,7 +4,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
+import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, UPDATES } from '../public/js/config.js';
 import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
 import { hullsHere } from '../public/js/core/hulls.js';
 import { clock, fresh, restore, seed } from './helpers.js';
@@ -65,7 +65,7 @@ test('cada sala dice lo que hace a su nivel y lo que hará al siguiente', () => 
   assert.match(roomNow('hangar', 3), /30 % menos de tiempo/);
   assert.match(roomNext('hangar', 0), /cascos en cualquier sistema/);
   assert.match(roomNow('academy', 2), /\+2 XP/);
-  assert.match(roomNow('nav', 3), /15 % menos; con los Navegantes, hasta un 30 %/);
+  assert.match(roomNow('nav', 3), /15 % menos; sumado a los navegantes, hasta un 30 %/);
   assert.match(roomNow('bridge', 3), /holograma/);
 });
 
@@ -145,4 +145,23 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   const chat = await src('js/ui/alliance-chat.js');
   assert.match(chat, /flagNotice\(m\.kind,m\.body,m\.name\)/);
   assert.match(chat, /\(trip\|chapter\|story\|flag\)_/);
+});
+
+// Fase 7: encendida en el juego y en el Worker a la vez (si no, la sección no sale o sus rutas dan 404),
+// y la novedad que lo cuenta.
+test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', async () => {
+  assert.equal(FLAGSHIP_ON, true);
+  const wr = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(wr, /"FLAGSHIP_ON": "1"/);
+  assert.match(wr, /"TRAVEL_ON": "1"/);   // la necesita
+  const u = UPDATES.find((x) => x.id === 'flagship-2026-12');
+  assert.ok(u, 'falta la novedad');
+  assert.equal(u.kind, 'flagship');
+  const txt = u.lines.join(' ');
+  assert.match(txt, /fundador/);
+  for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(txt.includes(h.name), h.name);
+  for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
+  assert.ok(txt.includes(`${String(FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} ¢`));
+  assert.match(txt, /oficial de enlace/);
+  assert.doesNotMatch(txt, /aquer|undefined|NaN/i);
 });

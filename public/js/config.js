@@ -276,8 +276,8 @@ export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
 export const TRAVEL_ON = true;
 // Nave insignia de la alianza (docs/plan-nave-insignia.md). Va a la par con la variable
 // FLAGSHIP_ON del Worker (wrangler.jsonc): sin ella, sus rutas responden 404 y la foto de la
-// alianza no la trae. Para verla antes: localStorage 'spaceship-commander:flagship' = '1'.
-export const FLAGSHIP_ON = false;
+// alianza no la trae. Con false, se puede ver con localStorage 'spaceship-commander:flagship' = '1'.
+export const FLAGSHIP_ON = true;
 // Los tres cascos que el fundador elige al encargarla. No se cambia después.
 export const FLAGSHIP_HULLS = {cuna:{name:'Cuña'}, lanza:{name:'Lanza'}, portanaves:{name:'Portanaves'}};
 // La obra, en orden, en el astillero del Sistema Madre: 5 000 ¢ en total.
@@ -638,6 +638,12 @@ export const UPDATES = [
     'El astillero, el mercado y el tablón de tripulantes se han mudado allí. En Spaceship quedan la nave, el tablón de misiones o la misión en curso, la tripulación a bordo y la hoja de servicios.',
     'El Muelle ya no es una pestaña aparte: los cascos están en el Astillero, debajo de los módulos.',
     'Mientras cambias de casco, el mercado y los tripulantes siguen abiertos. El astillero vuelve cuando termina el cambio.',
+  ]},
+  {id:'flagship-2026-12', kind:'flagship', title:'Novedad: la nave insignia de la alianza', lines:[
+    'Cada alianza puede tener su nave insignia. La encarga el fundador en Spaceship › Alianza, eligiendo uno de tres cascos: Cuña, Lanza o Portanaves. El casco no se cambia después.',
+    `Se construye entre todos en el astillero del Sistema Madre, en cuatro etapas (quilla, casco, motores y sistemas): ${String(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')} ¢ en total. Cada uno aporta lo que quiere, lo que sobra se devuelve y nadie ve cuánto ha puesto cada uno.`,
+    'Al botarla viaja hasta la alianza y se abren sus salas: el Hangar (cambiar de casco donde esté la alianza, con menos horas en el muelle), la Academia (más XP para la tripulación con contrato), la Astrometría (saltos de la alianza más cortos) y el Puente (la historia y la flota de la alianza).',
+    'A bordo tendrás tu oficial de enlace: eliges su tono y su nombre, y te cuenta en el chat de la alianza lo que pasa en la nave.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

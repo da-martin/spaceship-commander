@@ -150,7 +150,7 @@ export function roomNow(room, lv) {
   if (!lv) return room === 'hangar' ? 'Sin construir: los cascos solo se cambian en el Sistema Madre.' : 'Sin construir.';
   if (room === 'hangar') return `Cascos en cualquier sistema donde esté la alianza, con un ${pct(R.cut * lv)} % menos de tiempo en el muelle.`;
   if (room === 'academy') return `+${R.xp[lv - 1]} XP a cada tripulante con contrato por misión completa.`;
-  if (room === 'nav') return `Los saltos de la alianza duran un ${pct(R.jump[lv - 1])} % menos; con los Navegantes, hasta un ${pct(FLAGSHIP_JUMP_MAX)} %.`;
+  if (room === 'nav') return `Los saltos de la alianza duran un ${pct(R.jump[lv - 1])} % menos; sumado a los navegantes, hasta un ${pct(FLAGSHIP_JUMP_MAX)} %.`;
   return `Con ${BRIDGE_FURNITURE[lv - 1]}: la historia de la alianza, su flota y la nave.`;
 }
 // El nivel siguiente, en una línea; null al máximo.

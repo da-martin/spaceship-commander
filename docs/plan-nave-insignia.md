@@ -499,6 +499,10 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 - Novedad `flagship-2026-12` en `UPDATES`, que dice que el fundador de cada alianza puede encargar la nave insignia.
 - Repaso de textos, tildes y precios.
 - Actualizar `docs/ideas-gamificacion.md` (la idea 1 pasa a hecha) y `docs/pendientes.md` (E5).
+- **Hecho:**
+  - `FLAGSHIP_ON = true` y `"FLAGSHIP_ON": "1"`. La migración `0016_flagship.sql` ya está aplicada en producción. El atajo de `localStorage` para verla antes sigue, por si un día se vuelve a apagar.
+  - La novedad `flagship-2026-12`: el encargo, la obra, las salas y la oficial de enlace, sin nombrar Aquerón.
+  - Repaso de textos: «los navegantes» en minúscula, como en el resto del juego. Los precios no cambian: se afinan a los tres meses (ver «Pendiente de decidir»).
 
 ### Fase 8 — Opcional: Reclutamiento
 
