@@ -274,6 +274,26 @@ export const ADVANCE = 0.3, ADVANCE_FEE = 0.2;
 // Viajes a otros sistemas (docs/plan-viajes.md). Va a la par con la variable TRAVEL_ON
 // del Worker (wrangler.jsonc): sin ella, las rutas de viaje y de capítulo responden 404.
 export const TRAVEL_ON = true;
+// Nave insignia de la alianza (docs/plan-nave-insignia.md). Va a la par con la variable
+// FLAGSHIP_ON del Worker (wrangler.jsonc): sin ella, sus rutas responden 404 y la foto de la
+// alianza no la trae. Para verla antes: localStorage 'spaceship-commander:flagship' = '1'.
+export const FLAGSHIP_ON = false;
+// Los tres cascos que el fundador elige al encargarla. No se cambia después.
+export const FLAGSHIP_HULLS = {cuna:{name:'Cuña'}, lanza:{name:'Lanza'}, portanaves:{name:'Portanaves'}};
+// La obra, en orden, en el astillero del Sistema Madre: 5 000 ¢ en total.
+export const FLAGSHIP_BUILD = [{name:'Quilla',mc:800},{name:'Casco',mc:1600},{name:'Motores',mc:1400},{name:'Sistemas',mc:1200}];
+// Las salas, abiertas al botarla: `mc`, el precio de cada nivel (src/alliance.js los repite y
+// un test lo comprueba). Efectos por nivel: `cut`, el recorte del tiempo en el muelle (Hangar);
+// `xp`, XP a cada tripulante por misión completa (Academia); `jump`, el recorte de los saltos
+// de la alianza (Navegación), con el tope conjunto con los Navegantes. El Puente solo se ve.
+export const FLAGSHIP_ROOMS = {
+  hangar: {name:'Hangar',     the:'el Hangar',     mc:[1000,1800,2800,4000,5400], cut:0.1},
+  academy:{name:'Academia',   the:'la Academia',   mc:[1200,3000,6000], xp:[1,2,3]},
+  nav:    {name:'Navegación', the:'la Navegación', mc:[1500,3500,7000], jump:[0.05,0.10,0.15]},
+  bridge: {name:'Puente',     the:'el Puente',     mc:[500,1200,2500]},
+};
+export const FLAGSHIP_JUMP_MAX = 0.3;          // tope de la Navegación sumada a los Navegantes
+export const FLAGSHIP_GIVE = [50, 200, 500];   // lo que se ofrece aportar, además de «lo que falta»
 // Reputación dañada: días que dura si no puedes devolver un Anticipo al abandonar (docs/plan-anticipo.md).
 export const REP_DAYS = 3;
 // dificultad: ¢ por unidad de cuota (pay), material extra (mats) y probabilidad
@@ -317,7 +337,7 @@ export const TIER_PTS = 10, TIER_STEP = 0.2, TIER_MIN = 0.2, MARKED_DAYS = 7;
 // Solo los Megacréditos. Se guardan BOOKS_DAYS días, como la actividad de la nave.
 export const BOOKS = {
   in: {task:'Tareas', habit:'Hábitos', free:'Hábitos libres', mission:'Misiones', forster:'Protocolo Forster', sale:'Venta de material'},
-  out:{wages:'Sueldos', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal'}
+  out:{wages:'Sueldos', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal', flagship:'Nave insignia'}
 };
 export const BOOKS_DAYS = 30;
 export const BOOKS_WEEKS = 4;   // la previsión de cada día: media de ese día de la semana en las últimas 4 semanas

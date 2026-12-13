@@ -16,7 +16,7 @@ import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
 import { openAuthModal } from '../sync/auth.js';
 import { cloud } from '../sync/cloud.js';
 import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refreshPush } from '../sync/push.js';
-import { onShareSync, shareSync } from '../features/alliance-share.js';
+import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js';
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
@@ -614,6 +614,7 @@ async function act(path,body,done){
     if(res.error!=='network'&&res.error!=='throttled') await loadAlly();
   } else if(done) toast(done);
   followAlliance();
+  syncFlag();         // al salir o al disolver, la copia de la nave insignia se borra
   renderAlliance();
   return res.ok;
 }

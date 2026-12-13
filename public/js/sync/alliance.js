@@ -83,3 +83,10 @@ export const postShip=(ship)=>chatCall('/ship',jsonPost({ship}));
 export const postEvent=(ev)=>chatCall('/event',jsonPost(ev));
 // Las reparaciones de aliados que tu partida ya ha aplicado (core/allyrepair.js): el servidor las borra.
 export const ackRepairs=(ids)=>chatCall('/repair/ack',jsonPost({ids}));
+
+/* ---------- nave insignia (docs/plan-nave-insignia.md) ---------- */
+// Como allyAct: {ok:true, res} con la foto nueva adoptada, o {ok:false, error}.
+// En giveFlag, `res.given` son los ¢ aceptados (core/flagship.js devuelve el resto).
+export const orderFlag=(hull)=>allyAct('/flagship/order',{hull});
+export const giveFlag=(room,mc)=>allyAct('/flagship/give',{room,mc});
+export const nameFlag=(name)=>allyAct('/flagship/name',{name});

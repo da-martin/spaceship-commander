@@ -401,15 +401,16 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
   - `BOOKS.out.flagship`.
 - **`public/js/store.js`**: `normFlag`, `flag` dentro de `normShip`, `LOG_KINDS` con `flagship`.
 - **`public/js/core/flagship.js`** (nuevo, sin DOM)
-  - `flagBuilt()`, `flagLv(room)`, `flagTotal()`, `adoptFlag(snapshot)`.
-  - `hangarCut()`, `hangarHours(h)`, `hangarAway()`, `academyXp()`, `navFlagCut()`.
-  - `giveOpts(room)`, `payGive(mc)`, `settleGive(mc, got)`.
+  - `flagBuilt(now)`, `flagLv(room, now)`, `flagTotal()`, `flagFrom(flagship)`, `adoptFlag(snapshot)` (fase 2).
+  - `hangarCut()`, `hangarHours(h)`, `hangarAway()`, `academyXp()`, `navFlagCut()` (fase 3).
+  - `flagCost(room, lv)`, `flagMissing(flagship, room)`, `giveOpts(missing)`, `payGive(mc)`, `settleGive(mc, got)` (fase 2).
 - **`public/js/core/hulls.js`**: `refitBlock`, `hullQuote` y el precio de casa fuera del Sistema Madre.
 - **`public/js/core/refit.js`**: `backHours` con el Hangar.
 - **`public/js/core/missions.js`**: la Academia en `finishContract`; `portClosed` deja pasar el hangar en Aquerón.
 - **`public/js/core/travel.js`**: `navCut` con la sala de Navegación y el tope conjunto.
 - **`public/js/core/ship.js`**: la línea de la Academia en el informe.
-- **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`; `adoptFlag` en cada foto.
+- **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`.
+- **`public/js/features/alliance-share.js`**: `syncFlag`, que llama a `adoptFlag` con cada foto (y `ui/alliance-view.js` tras cada acción, para que salir o disolver borre la copia).
 - **`public/js/ui/flagship-view.js`** (nuevo): la sección, la ventana con scroll, las etapas, las tarjetas, las hojas y el Puente.
 - **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)` con los tres cascos (`FLAGSHIP_HULLS`: silueta, líneas y anclajes de cada uno), las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
 - **`public/js/ui/alliance-view.js`**: llama a la sección; los avisos de salir y disolver.
