@@ -15,15 +15,15 @@ Ideas para más adelante. Aún no son planes: cuando se decida hacer una, se esc
 
 En este orden, después de las rutas conocidas (`plan-rutas-conocidas.md`, ya hecho):
 
-### 1. Base propia en el Sistema Madre
+### 1. Nave insignia de la alianza
 
-Una estación que se amplía con ¢ y, como extra opcional, con materiales. Es algo que se ve crecer, da contenido al Sistema Madre y da un motivo para volver a casa.
+Antes era una base propia en el Sistema Madre; ahora es una nave grande de la alianza, que viaja con ella y se amplía con los ¢ que aporta cada miembro. Plan: `docs/plan-nave-insignia.md`.
 
-- Casi todo es del cliente, sin servidor: es la más barata de las tres.
-- **Riesgo:** que se convierta en otro multiplicador de ¢, el problema que ya se corrigió en Navegación y en el Anticipo. Mejor que dé otras cosas:
+- **Riesgo:** que se convierta en otro multiplicador de ¢, el problema que ya se corrigió en Navegación y en el Anticipo. Por eso da otras cosas:
+  - un hangar para cambiar de casco en cualquier sistema y más deprisa;
   - una academia donde entrene la tripulación;
-  - un hangar que abarate cambiar de casco;
-  - una sala de trofeos donde se vea lo conseguido en el resto del juego.
+  - un dique para reparar donde no hay astillero;
+  - un puente donde se vea lo conseguido por la alianza.
 
 ### 2. Operaciones de alianza repetibles
 
