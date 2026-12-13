@@ -208,13 +208,19 @@ test('las ventanas quedan dentro del casco', () => {
   }
 });
 
-test('cuña: cada etapa de la obra pone una parte que se ve', () => {
+test('cada etapa de la obra pone una parte del casco que se ve, también los motores', () => {
+  const ADDS = ['', 'quilla', 'casco', 'motores'];
+  for (const hull of HULLS) {
+    // las piezas de casco ya hechas (las que faltan van en discontinuo y sin el degradado)
+    const solid = (lv) => hullShapes(flagshipArt({ hull, rooms: rooms({ lv, pot: 50 }) })).length;
+    for (let lv = 2; lv <= 3; lv++) assert.ok(solid(lv) > solid(lv - 1), `${hull}: ${ADDS[lv]} no añade casco (${solid(lv - 1)} → ${solid(lv)})`);
+  }
+});
+
+test('cuña: la popa la ponen los motores', () => {
   const aft = /<polygon points="160,86 190,64 330,64 330,376 190,376 160,354"/;
   const at = (lv) => flagshipArt({ hull: 'cuna', rooms: rooms({ lv, pot: 50 }) });
-  // con el casco hecho, la popa (la sala de máquinas) aún falta; la ponen los motores
   assert.match(at(2).split('class="fs-ghost"').slice(1).join(''), /160,86 190,64/);
   assert.doesNotMatch(at(2), new RegExp(aft.source + ' fill='));
   assert.match(at(3), new RegExp(aft.source + ' fill="url'));
-  // y la quilla sola, antes del casco
-  assert.doesNotMatch(at(1), /fill="url\(#hullG-fs\)"/);
 });

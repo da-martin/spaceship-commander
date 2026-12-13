@@ -182,16 +182,19 @@ const HULLS = {
     const bays = [{ x: 840, y: 124, w: 220, h: 70, down: true }, { x: 840, y: 246, w: 220, h: 70, down: false }];
     return {
       span: [100, 1520],
-      engines: eng,
+      // la sala de máquinas llega con los motores
+      engines: {
+        shape: `<rect x="150" y="150" width="90" height="140" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2.4"/>${eng.shape}`,
+        deco: `${eng.deco}${panel(box(158, 158, 74, 56), 1)}${panel(box(158, 226, 74, 56), 2)}${soot(160, 220, 50, 80)}
+  ${vents(190, 168, 34, 20, 5)}${vents(166, 252, 34, 20, 5)}${patch(196, 238, 26, 18)}
+  ${rivetLine(160, 156, 230, 156, 7)}${rivetLine(160, 284, 230, 284, 7)}${rivetLine(156, 166, 156, 274, 8)}`,
+        glow: eng.glow,
+      },
       hull: {
-        shape: `<rect x="150" y="150" width="90" height="140" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2.4"/>
-  <path d="M270 204 L300 96 L340 96 L320 204 Z M270 236 L300 344 L340 344 L320 236 Z" ${MOD}/>
+        shape: `<path d="M270 204 L300 96 L340 96 L320 204 Z M270 236 L300 344 L340 344 L320 236 Z" ${MOD}/>
   <rect x="820" y="112" width="260" height="216" rx="8" fill="url(#hullG)" stroke="${A}" stroke-width="2.4"/>
   <polygon points="1330,220 1380,160 1510,220 1380,280" fill="url(#hullG)" stroke="${A}" stroke-width="2.4" stroke-linejoin="round"/>`,
-        deco: `${panel(box(158, 158, 74, 56), 1)}${panel(box(158, 226, 74, 56), 2)}${soot(160, 220, 50, 80)}
-  ${vents(190, 168, 34, 20, 5)}${vents(166, 252, 34, 20, 5)}${patch(196, 238, 26, 18)}
-  ${rivetLine(160, 156, 230, 156, 7)}${rivetLine(160, 284, 230, 284, 7)}${rivetLine(156, 166, 156, 274, 8)}
-  <path d="M290 150 L330 150 M282 180 L325 180 M290 290 L330 290 M282 260 L325 260" ${LINE}/>
+        deco: `<path d="M290 150 L330 150 M282 180 L325 180 M290 290 L330 290 M282 260 L325 260" ${LINE}/>
   ${panel(box(830, 198, 120, 44), 2)}${panel(box(950, 198, 120, 44), 0)}
   ${vents(840, 206, 70, 28, 9)}${stencil(1010, 226, 'NI-01', 14, 0.6)}
   ${rivetLine(828, 120, 828, 320, 14)}${rivetLine(1072, 120, 1072, 320, 14)}${patch(1036, 204, 28, 16)}
@@ -237,7 +240,10 @@ const HULLS = {
       [440, 146], [400, 136],
       [370, 112], [220, 104], [190, 104], [190, 142], [160, 156],   // góndola de motor y popa: caras rectas para las toberas
     ];
-    const out = [...top, ...mirror(top)].filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
+    // la popa con las góndolas (la sala de máquinas, que se hace con los motores) y el resto de la cubierta
+    const cut = top.findIndex(([x, y]) => x === 370 && y === 112);
+    const aft = [...top.slice(cut), ...mirror(top.slice(cut))];
+    const fore = [...top.slice(0, cut + 1), ...mirror(top.slice(0, cut + 1))].filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
     // las de fuera, a popa de las góndolas; las de dentro, pegadas al centro de la popa
     const eng = engines([160, 130, 130, 160], [123, 176, 264, 317], 30, 30);
     // las bahías se abren hacia fuera: las de arriba hacia arriba, las de abajo hacia abajo
@@ -245,29 +251,35 @@ const HULLS = {
       { x: 636, y: 96, w: 130, h: 48, down: true }, { x: 636, y: 296, w: 130, h: 48, down: false }];
     return {
       span: [100, 1520],
-      engines: eng,
+      engines: {
+        shape: `<polygon points="${pts(aft)}" fill="url(#deckG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>${eng.shape}`,
+        deco: `${eng.deco}<clipPath id="clipCe"><polygon points="${pts(aft)}"/></clipPath>
+  <g clip-path="url(#clipCe)">${panel(box(166, 130, 200, 180), 2)}${soot(168, 220, 80, 170)}${scratches([[220, 180, 14, 8]])}</g>
+  ${patch(300, 160, 32, 20)}${vents(200, 200, 40, 40, 6)}${warn(196, 136, 40)}${warn(196, 300, 40)}
+  <path d="M370 112 L220 104 M370 328 L220 336" stroke="${A}" stroke-width="1" stroke-opacity=".5"/>
+  <g ${MOD}><rect x="192" y="112" width="158" height="22" rx="8"/><rect x="192" y="306" width="158" height="22" rx="8"/></g>
+  ${vents(250, 116, 60, 14, 8)}${vents(250, 310, 60, 14, 8)}${rivetLine(200, 123, 344, 123, 2, 1.3)}${rivetLine(200, 317, 344, 317, 2, 1.3)}`,
+        glow: eng.glow,
+      },
       hull: {
-        shape: `<polygon points="${pts(out)}" fill="url(#deckG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,
-        deco: `<clipPath id="clipC"><polygon points="${pts(out)}"/></clipPath>
+        shape: `<polygon points="${pts(fore)}" fill="url(#deckG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,
+        deco: `<clipPath id="clipC"><polygon points="${pts(fore)}"/></clipPath>
   <g clip-path="url(#clipC)">
-    ${panel(box(166, 130, 200, 180), 2)}${panel(box(570, 150, 210, 56), 1)}${panel(box(800, 234, 180, 54), 3)}${panel(box(1000, 150, 240, 46), 0)}
+    ${panel(box(570, 150, 210, 56), 1)}${panel(box(800, 234, 180, 54), 3)}${panel(box(1000, 150, 240, 46), 0)}
     ${panel(box(410, 234, 190, 54), 0)}${panel(box(990, 244, 220, 44), 2)}${panel('M1256 170 L1440 206 L1256 206 Z', 3)}${panel('M1256 270 L1440 234 L1256 234 Z', 1)}
-    ${soot(168, 220, 80, 170)}${soot(1495, 220, 36, 16)}
-    ${scratches([[600, 170, 30, 2], [880, 260, 24, -2], [1060, 170, 18, 3], [460, 262, 26, 1], [220, 180, 14, 8]])}
+    ${soot(1495, 220, 36, 16)}
+    ${scratches([[600, 170, 30, 2], [880, 260, 24, -2], [1060, 170, 18, 3], [460, 262, 26, 1]])}
     ${stencil(1130, 280, '01', 44, 0.22)}
   </g>
   ${rivetLine(410, 153, 1240, 170, 34, 1.3)}${rivetLine(410, 287, 1240, 270, 34, 1.3)}
   ${rivetLine(566, 146, 566, 294, 10)}${rivetLine(1254, 168, 1254, 272, 7)}${rivetLine(404, 142, 404, 298, 10)}
-  ${patch(300, 160, 32, 20)}${patch(880, 250, 30, 18)}${patch(1180, 252, 24, 14)}${patch(600, 160, 26, 16)}
-  ${vents(440, 254, 52, 24, 7)}${vents(1200, 154, 40, 14, 6)}${vents(200, 200, 40, 40, 6)}
+  ${patch(880, 250, 30, 18)}${patch(1180, 252, 24, 14)}${patch(600, 160, 26, 16)}
+  ${vents(440, 254, 52, 24, 7)}${vents(1200, 154, 40, 14, 6)}
   ${pipe('M380 286 L610 286', [[420, 286], [520, 286], [590, 286]])}${pipe('M760 202 L1250 202', [[800, 202], [960, 202], [1120, 202], [1230, 202]])}
-  ${warn(196, 136, 40)}${warn(196, 300, 40)}
   <path d="M1110 96 L1050 150 M960 96 L940 150 M780 96 L740 150 M620 96 L640 150 M1110 344 L1050 290 M960 344 L940 290 M780 344 L740 290 M620 344 L640 290
     M400 150 L1250 168 M400 290 L1250 272 M1250 162 L1250 278 M560 140 L560 300 M400 136 L400 304" ${LINE}/>
   <path d="M430 262 L1180 186" stroke="${GL}" stroke-opacity=".08" stroke-width="26"/>
-  <path d="M370 112 L220 104 M370 328 L220 336" stroke="${A}" stroke-width="1" stroke-opacity=".5"/>
-  <g ${MOD}><rect x="192" y="112" width="158" height="22" rx="8"/><rect x="192" y="306" width="158" height="22" rx="8"/></g>
-  ${vents(250, 116, 60, 14, 8)}${vents(250, 310, 60, 14, 8)}${rivetLine(200, 123, 344, 123, 2, 1.3)}${rivetLine(200, 317, 344, 317, 2, 1.3)}`,
+`,
       },
       keel: {
         shape: `<polygon points="300,206 1300,212 1400,220 1300,228 300,234" fill="#1b2c47" stroke="#3f7f96" stroke-width="1.4"/>`,
