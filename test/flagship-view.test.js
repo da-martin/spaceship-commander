@@ -190,3 +190,13 @@ test('el encargo: pestañas de casco, un solo visor y el contrato de construcci�
   assert.match(html, /min-width:640px\)\{\.fs-win\.fs-pick\{height:auto;overflow-x:hidden\}/);
   assert.doesNotMatch(html, /\.fs-sm/);
 });
+
+// Aportar: el saldo va en su propio bloque, grande y en ámbar, para decidir cuánto poner sin buscarlo.
+test('Aportar: el saldo del jugador destaca en un bloque propio sobre las cantidades', async () => {
+  const fv = await src('js/ui/flagship-view.js');
+  const from = fv.indexOf("s.kind==='give'"), give = fv.slice(from, fv.indexOf("s.kind==='liaison'", from));
+  assert.match(give, /<span[^>]*data-fg-wallet[^>]*>\$\{mcTxt\(state\.wallet\.mc\)\}<\/span>/);
+  assert.match(give, /Tu saldo/);
+  assert.match(give, /text-xl[^"]*font-bold|font-bold[^"]*text-xl/);
+  assert.ok(give.indexOf('data-fg-wallet') < give.indexOf('data-fg-mc'), 'el saldo va antes que las cantidades');
+});
