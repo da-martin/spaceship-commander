@@ -297,7 +297,10 @@ export function paintSheet(){
     if(!opts.some(o=>o.mc===s.mc&&o.ok)) s.mc=opts.find(o=>o.ok)?.mc??null;
     label.textContent='Nave insignia'; title.textContent='Aportar';
     const w=giveWhat(f,s.room);
-    html=`<p class="text-sm text-slate-300 mt-3">Tienes ${mcTxt(state.wallet.mc)}. Lo que no haga falta se te devuelve.</p>
+    html=`<div class="flex items-baseline justify-between gap-3 rounded-lg border border-amber-700/60 bg-amber-950/30 px-3 py-2.5 mt-3">
+        <span class="text-sm text-slate-300">Tu saldo</span>
+        <span class="mono text-xl font-bold text-amber-300 whitespace-nowrap" data-fg-wallet>${mcTxt(state.wallet.mc)}</span></div>
+      <p class="text-xs text-slate-400 mt-1.5">Lo que no haga falta se te devuelve.</p>
       <div class="grid grid-cols-2 gap-2 mt-3" role="group" aria-label="Cuánto aportar">${opts.map(o=>`<button type="button" data-fg-mc="${o.mc}" aria-pressed="${s.mc===o.mc}" ${o.ok?'':'disabled'} class="${s.mc===o.mc?'btn-primary font-semibold':o.ok?btn:btn+' opacity-50 cursor-not-allowed'} h-11 rounded-lg text-sm">${o.all?'Lo que falta · ':''}${mcTxt(o.mc)}</button>`).join('')}</div>
       ${s.mc?`<p class="text-sm text-slate-200 mt-4">Aportar ${mcTxt(s.mc)} ${escapeHtml(w.to)} (${escapeHtml(w.step)}: faltan ${mcTxt(missing)}).</p>`:`<p class="text-sm text-amber-200 mt-4">No te llega para ninguna cantidad.</p>`}
       <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-3" ${s.mc?'':'disabled'}>Aportar${s.mc?' · '+mcTxt(s.mc):''}</button>
