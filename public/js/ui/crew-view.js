@@ -11,7 +11,7 @@ import { state } from '../store.js';
 import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
 import { btnCls } from './ship-view.js';
 import { openStarport } from './starport-view.js';
-import { addDays, dayParse, escapeHtml, fDate, todayStr, weekStart } from '../util.js';
+import { addDays, dayParse, escapeHtml, fDate, fmtN, todayStr, weekStart } from '../util.js';
 
 /* ---------- render: rango y tripulación ---------- */
 export const CREW_LV_CHIP=['border-slate-600 text-slate-300','border-cyan-700 text-cyan-300','border-amber-600 text-amber-300','border-violet-600 text-violet-300'];
@@ -28,7 +28,7 @@ function crewXp(m){
   const why=promoteBlock(m), cost=wageOf(L.wage), R=ROLES[m.role];
   return bar+`<div class="rounded-lg border border-amber-600 p-2.5 mt-2">
       <div class="text-sm text-amber-200">Listo para ascender a ${L.name}: ${R.desc(R.eff[m.lv],m.lv+1)}</div>
-      <button data-crew="promote" data-id="${m.id}" class="${btnCls(!why)} w-full mt-2" ${why?'disabled':''}>${why||`Ascender · ${cost} ¢ · sueldo ${cost} ¢/sem`}</button>
+      <button data-crew="promote" data-id="${m.id}" class="${btnCls(!why)} w-full mt-2" ${why?'disabled':''}>${why||`Ascender · ${fmtN(cost)} ¢ · sueldo ${fmtN(cost)} ¢/sem`}</button>
     </div>`;
 }
 // Su habilidad en las misiones sin plazo (fase E), para saberla antes de contratar.
@@ -69,7 +69,7 @@ function owedCard(m,fire){
   const R=ROLES[m.role], debt=debtOf(m), total=settleOf(m), ok=state.wallet.mc>=total;
   const leave=portOpen()?fire:`<button data-crew="cancel" data-id="${m.id}" class="px-2.5 py-2 rounded-lg text-sm ${m.cancel?'bg-slate-800 border border-amber-600 text-amber-200 hover:border-amber-400':'text-slate-400 hover:text-red-300 underline underline-offset-2'}">${m.cancel?'Mantener a bordo':'Despedir al volver'}</button>`;
   const status=m.cancel?`<span class="text-amber-300">Desembarca al volver ${portPrep('a')}, sin cobrar</span>`
-    :`<span class="text-red-300">Sin cobrar desde el ${fDate(addDays(m.until,1))} · no trabaja · deuda ${debt} ¢, sube ${dayWage(m)} ¢ al día</span>`;
+    :`<span class="text-red-300">Sin cobrar desde el ${fDate(addDays(m.until,1))} · no trabaja · deuda ${fmtN(debt)} ¢, sube ${fmtN(dayWage(m))} ¢ al día</span>`;
   return `<div class="rounded-xl border border-dashed ${m.cancel?'border-amber-600':'border-red-700'} bg-slate-900/70 p-3">
       <div class="flex items-start gap-3">
         ${roleTile(m.role)}
@@ -81,9 +81,9 @@ function owedCard(m,fire){
       <div class="text-sm mt-2 text-slate-400 line-through">${R.desc(R.eff[m.lv-1],m.lv)}</div>
       <div class="mono text-[11px] mt-1">${status}</div>
       <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-        <button data-crew="debt" data-id="${m.id}" class="${btnCls(ok)} flex-1" ${ok?'':'disabled'}>Pagar deuda y salario · ${total} ¢</button>${leave}
+        <button data-crew="debt" data-id="${m.id}" class="${btnCls(ok)} flex-1" ${ok?'':'disabled'}>Pagar deuda y salario · ${fmtN(total)} ¢</button>${leave}
       </div>
-      <div class="mono text-[11px] text-slate-400 mt-1">${debt} ¢ de deuda + ${wageOf(m.wage)} ¢ de la semana siguiente</div>
+      <div class="mono text-[11px] text-slate-400 mt-1">${fmtN(debt)} ¢ de deuda + ${fmtN(wageOf(m.wage))} ¢ de la semana siguiente</div>
     </div>`;
 }
 // Un cobro en riesgo por línea. Rojo: no llega ni con lo que sueles ganar
@@ -94,9 +94,9 @@ function payWarn(risks,tight){
   const when=(d)=>d===tom?'mañana':fDate(d);
   const red=risks.map(p=>`<li>${when(p.day)} · ${escapeHtml(p.name)} · ${p.due}&nbsp;¢ · faltan ${p.short}&nbsp;¢</li>`).join('');
   const amber=tight.map(p=>`<li>${when(p.day)} · ${escapeHtml(p.name)} · ${p.due}&nbsp;¢ · si antes ganas ${p.rely}&nbsp;¢</li>`).join('');
-  return `${risks.length?`<div class="text-red-300"><span class="block">Con el saldo de ahora (${state.wallet.mc}&nbsp;¢) y lo que sueles ganar no llega para ${risks.length>1?'estos sueldos':'este sueldo'}. Quien no cobre dejará de trabajar y acumulará deuda.</span>
+  return `${risks.length?`<div class="text-red-300"><span class="block">Con el saldo de ahora (${fmtN(state.wallet.mc)}&nbsp;¢) y lo que sueles ganar no llega para ${risks.length>1?'estos sueldos':'este sueldo'}. Quien no cobre dejará de trabajar y acumulará deuda.</span>
     <ul class="mt-1 space-y-0.5">${red}</ul></div>`:''}
-    ${tight.length?`<div class="${risks.length?'mt-2':''}"><span class="block">${risks.length?(tight.length>1?'Estos llegan':'Este llega'):`Con el saldo de ahora (${state.wallet.mc}&nbsp;¢) no llega, pero sí`} si ganas lo de siempre:</span>
+    ${tight.length?`<div class="${risks.length?'mt-2':''}"><span class="block">${risks.length?(tight.length>1?'Estos llegan':'Este llega'):`Con el saldo de ahora (${fmtN(state.wallet.mc)}&nbsp;¢) no llega, pero sí`} si ganas lo de siempre:</span>
     <ul class="mt-1 space-y-0.5">${amber}</ul></div>`:''}
     ${risks.length+tight.length>1&&need>0?`<span class="block mt-1">Para pagar a todos esta semana con el saldo de ahora faltan ${need}&nbsp;¢.</span>`:''}`;
 }
@@ -120,7 +120,7 @@ export function renderCrew(){
   }
   const wages=sh.crew.filter(m=>working(m)&&!m.cancel).reduce((a,m)=>a+wageOf(m.wage),0);
   const debts=sh.crew.reduce((a,m)=>a+debtOf(m),0);
-  document.getElementById('crewBerths').innerHTML=`· literas ${sh.crew.length}/${berths()}${wages?` · sueldos ${wages} ¢/sem`:''}${debts?` · deudas ${debts} ¢`:''}`;
+  document.getElementById('crewBerths').innerHTML=`· literas ${sh.crew.length}/${berths()}${wages?` · sueldos ${fmtN(wages)} ¢/sem`:''}${debts?` · deudas ${fmtN(debts)} ¢`:''}`;
   // Aviso de impago: los cobros de los próximos 7 días que no salen del saldo de ahora.
   const pays=payForecast(CREW_DAYS,incomeFn(incomeForecast()));
   const risks=pays.filter(p=>!p.ok), tight=pays.filter(p=>p.tight);
@@ -136,10 +136,10 @@ export function renderCrew(){
     if(m.owed) return owedCard(m,fire);
     const status=m.idle?`<span class="text-slate-400">Sin contrato · desembarca al volver ${portPrep('a')}</span>`
       :m.cancel?`<span class="text-amber-300">Contrato cancelado · se marcha el ${fDate(addDays(m.until,1))}</span>`
-      :riskOf[m.id]?.ok===false?`<span class="text-red-300">Próximo cobro: ${fDate(addDays(m.until,1))} · ${wageOf(m.wage)} ¢ · faltan ${riskOf[m.id].short}&nbsp;¢</span>`
-      :riskOf[m.id]?.tight?`<span class="text-amber-300">Próximo cobro: ${fDate(addDays(m.until,1))} · ${wageOf(m.wage)} ¢ · justo: depende de lo que ganes</span>`
-      :`<span class="text-slate-400">Próximo cobro: ${fDate(addDays(m.until,1))} · ${wageOf(m.wage)} ¢ · se renueva solo</span>`;
-    const main=m.idle?`<button data-crew="rehire" data-id="${m.id}" class="${btnCls(state.wallet.mc>=wageOf(m.wage))} flex-1" ${state.wallet.mc>=wageOf(m.wage)?'':'disabled'}>Recontratar ${CREW_DAYS} días · ${wageOf(m.wage)} ¢</button>`
+      :riskOf[m.id]?.ok===false?`<span class="text-red-300">Próximo cobro: ${fDate(addDays(m.until,1))} · ${fmtN(wageOf(m.wage))} ¢ · faltan ${riskOf[m.id].short}&nbsp;¢</span>`
+      :riskOf[m.id]?.tight?`<span class="text-amber-300">Próximo cobro: ${fDate(addDays(m.until,1))} · ${fmtN(wageOf(m.wage))} ¢ · justo: depende de lo que ganes</span>`
+      :`<span class="text-slate-400">Próximo cobro: ${fDate(addDays(m.until,1))} · ${fmtN(wageOf(m.wage))} ¢ · se renueva solo</span>`;
+    const main=m.idle?`<button data-crew="rehire" data-id="${m.id}" class="${btnCls(state.wallet.mc>=wageOf(m.wage))} flex-1" ${state.wallet.mc>=wageOf(m.wage)?'':'disabled'}>Recontratar ${CREW_DAYS} días · ${fmtN(wageOf(m.wage))} ¢</button>`
       :`<button data-crew="cancel" data-id="${m.id}" class="flex-1 px-2.5 py-2 rounded-lg text-sm bg-slate-800 border ${m.cancel?'border-amber-600 text-amber-200 hover:border-amber-400':'border-slate-700 text-slate-300 hover:border-slate-500'}">${m.cancel?'Mantener contrato':'Cancelar contrato'}</button>`;
     return `<div class="rounded-xl border ${m.idle?'border-slate-700 border-dashed':m.cancel?'border-amber-600':'border-slate-700'} bg-slate-900/70 p-3">
       <div class="flex items-start gap-3">
@@ -190,11 +190,11 @@ export function renderCands(){
           <div class="font-semibold leading-tight">${escapeHtml(x.name)}</div>
           <div class="flex flex-wrap items-center gap-1.5 mt-1"><span class="mono text-[11px] text-slate-300">${R.name}</span><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${CREW_LV_CHIP[x.lv-1]}">${L.name}</span></div>
         </div>
-        <span class="mono text-[11px] text-amber-300 shrink-0">${wageOf(L.wage)} ¢/sem</span>
+        <span class="mono text-[11px] text-amber-300 shrink-0">${fmtN(wageOf(L.wage))} ¢/sem</span>
       </div>
       <div class="text-sm text-cyan-200 mt-2">${R.desc(R.eff[x.lv-1],x.lv)}</div>
       ${abilityLine(x)}
-      <button data-crew="hire" data-id="${x.id}" class="${btnCls(!why)} w-full mt-2.5" ${why?'disabled':''}>${why||`Contratar · ${wageOf(L.wage)} ¢`}</button>
+      <button data-crew="hire" data-id="${x.id}" class="${btnCls(!why)} w-full mt-2.5" ${why?'disabled':''}>${why||`Contratar · ${fmtN(wageOf(L.wage))} ¢`}</button>
     </div>`;
   }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-4 text-center sm:col-span-2">Ya contrataste a todos los candidatos de esta semana.</div>';
   cand.onclick=crewAct;

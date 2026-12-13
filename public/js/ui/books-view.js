@@ -5,7 +5,7 @@
 import { CREW_LV, ROLES } from '../config.js';
 import { inName, outName, payDetail, weekPlan } from '../core/forecast.js';
 import { state } from '../store.js';
-import { addDays, escapeHtml, fDate, FDAY, dayParse, plural, todayStr } from '../util.js';
+import { FDAY, addDays, dayParse, escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { uiMode } from './mode.js';
 
 const C=(n)=>`${n}&nbsp;¢`;
@@ -74,8 +74,8 @@ function days(p){
       <div class="bk-date mono text-[13px] ${red?'text-red-300':'text-slate-200'}">${short(d.day)}</div>
       <div class="bk-bars" aria-hidden="true">${bar(d.inc.total,'bg-emerald-400')}${bar(d.out,'bg-amber-400')}${bar(d.unpaid,'bg-red-400')}</div>
       ${d.inc.none?`<span class="bk-num mono text-sm text-slate-500">—</span>`
-        :`<button type="button" data-bk="in" data-day="${d.day}" class="bk-num bk-btn mono text-sm text-emerald-300" aria-label="Entradas previstas el ${fDate(d.day)}: ${d.inc.total} ¢">${inTxt}</button>`}
-      ${has?`<button type="button" data-bk="out" data-day="${d.day}" class="bk-num bk-btn mono text-sm ${outCls}" aria-label="Gastos previstos el ${fDate(d.day)}: ${gasto} ¢">${gasto?`−${C(gasto)}`:'baja'}${red?' ⚠':''}</button>`
+        :`<button type="button" data-bk="in" data-day="${d.day}" class="bk-num bk-btn mono text-sm text-emerald-300" aria-label="Entradas previstas el ${fDate(d.day)}: ${fmtN(d.inc.total)} ¢">${inTxt}</button>`}
+      ${has?`<button type="button" data-bk="out" data-day="${d.day}" class="bk-num bk-btn mono text-sm ${outCls}" aria-label="Gastos previstos el ${fDate(d.day)}: ${fmtN(gasto)} ¢">${gasto?`−${C(gasto)}`:'baja'}${red?' ⚠':''}</button>`
         :`<span class="bk-num mono text-sm text-slate-500">—</span>`}
       <div class="bk-bal mono text-sm ${d.end<0?'text-red-300':'text-amber-200'}">${C(d.end)}</div>
     </div>`;

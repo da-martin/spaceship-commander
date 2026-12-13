@@ -12,7 +12,7 @@ import { render } from './commander.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
-import { escapeHtml, etaDays, fmtDate, uid } from '../util.js';
+import { escapeHtml, etaDays, fmtDate, fmtN, uid } from '../util.js';
 
 export function areaBadges(areas,max=2){
   areas=(areas||[]).filter(a=>AREAS.includes(a));
@@ -286,7 +286,7 @@ export function doneFoldEl(items,open,toggle,label,rowFn,extra=''){
 export function doneStripEl(hechos,size,t){
   const n=hechos.length, mc=hechos.reduce((a,h)=>a+(+h.g?.[t]?.mc||0),0);
   return doneFoldEl(hechos,view.todayDoneOpen,()=>{ view.todayDoneOpen=!view.todayDoneOpen; },`${n} ${n===1?'completado':'completados'}`,
-    x=>x.type?habitRowEl(x,size,t):taskRowEl(x,t,size),mc?`<span class="mono text-[11px] text-slate-400 ml-auto">+${mc} ¢ hoy</span>`:'');
+    x=>x.type?habitRowEl(x,size,t):taskRowEl(x,t,size),mc?`<span class="mono text-[11px] text-slate-400 ml-auto">+${fmtN(mc)} ¢ hoy</span>`:'');
 }
 // Una tarea. El atraso es ámbar, no rojo: el rojo queda para lo destructivo.
 // `stays`: la lista la enseña igual pasado el margen (filtro Completadas), así que no lleva mecha.

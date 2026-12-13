@@ -49,3 +49,15 @@ test('clampInt, efRound, plural y fDate', () => {
   assert.equal(plural(2, 'tarea', 'tareas'), '2 tareas');
   assert.match(fDate('2026-11-14'), /^sáb 14 nov/);
 });
+
+test('fmtN: miles con punto («1.600») y decimales con coma («2,5»), también con cuatro cifras', async () => {
+  const { fmtN, fmtEf } = await import('../public/js/util.js');
+  assert.equal(fmtN(1600), '1.600');
+  assert.equal(fmtN(1300), '1.300');
+  assert.equal(fmtN(12345), '12.345');
+  assert.equal(fmtN(999), '999');
+  assert.equal(fmtN(0), '0');
+  assert.equal(fmtN(2.5, 1), '2,5');
+  assert.equal(fmtN(1234.56, 2), '1.234,56');
+  assert.equal(fmtEf(1500.5), '1.500,5');
+});

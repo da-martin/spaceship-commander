@@ -5,11 +5,11 @@ import { hasTrait } from '../core/missions.js';
 import { entryPts, reactorOn, reactorPts, reactorState } from '../core/reactor.js';
 import { areaName, state } from '../store.js';
 import { releaseReactor, releaseReactorAll } from './actions.js';
-import { addDays, escapeHtml, fmtDate, todayStr } from '../util.js';
+import { addDays, escapeHtml, fmtDate, fmtN, todayStr } from '../util.js';
 
-const num=(v)=>(+v||0).toLocaleString('es-ES',{maximumFractionDigits:2});
+const num=(v)=>fmtN(+v||0,2);
 const ptsTxt=(v)=>`${num(v)} ${v===1?'pt':'pts'}`;
-const total=(v)=>{ const r=Math.round(v*10)/10; return `${r.toLocaleString('es-ES')} ${r===1?'pt':'pts'}`; };   // los totales, con una décima
+const total=(v)=>{ const r=Math.round(v*10)/10; return `${fmtN(r,2)} ${r===1?'pt':'pts'}`; };   // los totales, con una décima
 const KIND_TXT={task:'Tarea',acc:'Acción rápida',habit:'Hábito',free:'Hábito libre'};
 const dayTxt=(k,t)=>k===t?'hoy':k===addDays(t,-1)?'ayer':fmtDate(k);
 export const reactorName=()=>HULLS[state.ship.hull]?.reactor||'Reactor';

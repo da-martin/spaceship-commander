@@ -15,7 +15,7 @@ import { newRoute } from './route.js';
 import { perHead } from './chapters.js';
 import { MISSIONS } from '../missions.js';
 import { state } from '../store.js';
-import { addDays, dayParse, fDate, fmtEf, pick, todayStr, uid } from '../util.js';
+import { addDays, dayParse, fDate, fmtEf, fmtN, pick, todayStr, uid } from '../util.js';
 
 export const RECENT_MAX = 40;   // las últimas misiones que salieron en el tablón no vuelven a salir
 // El relato de un final ('win' | 'partial' | 'fail'). Las misiones de antes del
@@ -59,10 +59,10 @@ export function settleAdvance(n,{back=0,voluntary=true}={}){
   const b=state.ship.board, paid=Math.min(Math.max(0,n),state.wallet.mc), short=Math.max(0,n-paid);
   if(paid){ subW('mc',paid); spend(paid,'debt'); }
   if(short){ b.debt=(b.debt||0)+short; if(voluntary) damageRep(addDays(todayStr(),REP_DAYS-1)); }
-  logShip({kind:'mission',tone:short?'warn':'info',title:short?`Anticipo: devueltos ${back+paid} de ${back+n} ¢`:`Anticipo devuelto: ${back+n} ¢`,lines:[
-    ...(back?[`${back} ¢ descontados de la paga`]:[]),
-    ...(paid?[`${paid} ¢ del monedero`]:[]),
-    ...(short?[`Faltan ${short} ¢: quedan como deuda. Hasta saldarla no puedes aceptar misiones del tablón.`]:[]),
+  logShip({kind:'mission',tone:short?'warn':'info',title:short?`Anticipo: devueltos ${back+paid} de ${fmtN(back+n)} ¢`:`Anticipo devuelto: ${fmtN(back+n)} ¢`,lines:[
+    ...(back?[`${fmtN(back)} ¢ descontados de la paga`]:[]),
+    ...(paid?[`${fmtN(paid)} ¢ del monedero`]:[]),
+    ...(short?[`Faltan ${fmtN(short)} ¢: quedan como deuda. Hasta saldarla no puedes aceptar misiones del tablón.`]:[]),
     ...(short&&voluntary?[`Reputación dañada hasta el ${fDate(b.repUntil)}: la señal llega a la mitad.`]:[]),
   ]});
   return {paid,short};

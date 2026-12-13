@@ -14,7 +14,7 @@ import { yardMult } from '../core/shipyard.js';
 import { state } from '../store.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
 import { ally } from '../sync/alliance.js';
-import { escapeHtml } from '../util.js';
+import { escapeHtml, fmtN } from '../util.js';
 import { HULL_THUMB } from './hull-art.js';
 import { cancelHullChange, mountHull } from './actions.js';
 import { atTxt, leftTone, missionEndTxt, missionLeftTxt } from './ship-view.js';
@@ -43,12 +43,12 @@ const LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="
 /* ---------- los cascos del Astillero ---------- */
 // La especialidad, debajo del nombre (docs/plan-naves.md, fase 6).
 const spec=(id,dim=false)=>`<span class="mono text-[11px] ${dim?'text-slate-400':'text-slate-300'}">${escapeHtml(specTxt(id))}</span>`;
-const priceTxt=(q)=>`${q.mc} ¢ · ${dur(q.hours)}`;
+const priceTxt=(q)=>`${fmtN(q.mc)} ¢ · ${dur(q.hours)}`;
 const lockTxt=(l)=>l.kind==='rank'?`Llega a ${l.rank} · te faltan ${l.need} méritos`:`Acaba la historia ${sysPrep(sysOf(l.system),'de')}`;
 // El botón de montar, o lo que lo sustituye: «Faltan 580 ¢» o, con una votación abierta, desactivado.
 function mountBtn(id,wide){
   const why=refitBlock(id,{voting:allianceVoting()}), q=hullQuote(id);
-  if(why==='funds') return `<span class="mono text-[11px] text-slate-400 text-center ${wide?'py-2':'w-20'}">Faltan ${q.mc-state.wallet.mc} ¢</span>`;
+  if(why==='funds') return `<span class="mono text-[11px] text-slate-400 text-center ${wide?'py-2':'w-20'}">Faltan ${fmtN(q.mc-state.wallet.mc)} ¢</span>`;
   return `<button type="button" data-mount="${id}" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-semibold ${wide?'w-full':''}" ${why?'disabled':''} aria-label="Montar ${escapeHtml(HULLS[id].the)}">Montar</button>`;
 }
 function fleetCard(id){
@@ -77,7 +77,7 @@ function getRow(id){
         <span class="font-semibold text-slate-300">${H.name}</span>
         ${spec(id,true)}
         <span class="flex gap-1.5 items-start mono text-[11px] leading-snug text-slate-300">${LOCK}<span>${escapeHtml(lockTxt(l))}</span></span>
-        <span class="mono text-xs text-slate-400">${H.mc} ¢ · ${dur(hangarHours(REFIT_H.first))}</span>
+        <span class="mono text-xs text-slate-400">${fmtN(H.mc)} ¢ · ${dur(hangarHours(REFIT_H.first))}</span>
       </span>
     </li>`;
   const from=H.unlock.story?` · historia ${sysPrep(sysOf(H.unlock.story),'de')}`:'';
@@ -106,7 +106,7 @@ export function renderDock(){
     <div class="rounded-xl border border-slate-700 bg-slate-900 p-3 mb-4">
       <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ids.length}</span></div>
       <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-2" role="progressbar" aria-label="Colección de cascos" aria-valuenow="${owned.length}" aria-valuemin="0" aria-valuemax="${ids.length}"><div class="h-full rounded-full bg-cyan-400" style="width:${Math.round(owned.length/ids.length*100)}%"></div></div>
-      <div class="mono text-xs text-slate-400 mt-2">Saldo <span class="text-amber-300">¢ ${state.wallet.mc}</span></div>
+      <div class="mono text-xs text-slate-400 mt-2">Saldo <span class="text-amber-300">¢ ${fmtN(state.wallet.mc)}</span></div>
     </div>
     <div class="sys-label mb-2">Tu flota</div>
     <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">${owned.map(fleetCard).join('')}</ul>
@@ -171,11 +171,11 @@ export function paintDockSheet(){
     html=`
       <div class="flex items-center justify-center gap-3.5 mt-4">${hullThumb(state.ship.hull,96)}${ARROW('#67e8f9')}${hullThumb(id,96)}</div>
       <div class="mono text-[13px] rounded-lg border border-slate-700 bg-slate-900 p-3 mt-4 space-y-2">
-        ${row('Coste',`${q.mc} ¢`,'text-amber-300')}${row('Saldo después',`${state.wallet.mc-q.mc} ¢`)}
+        ${row('Coste',`${fmtN(q.mc)} ¢`,'text-amber-300')}${row('Saldo después',`${fmtN(state.wallet.mc-q.mc)} ¢`)}
         ${row('Tiempo',dur(q.hours))}${hangarTxt()?row('Hangar',`−${Math.round(hangarCut()*100)} %`,'text-cyan-200'):''}${row('Listo',atTxt(Date.now()+q.hours*36e5))}
       </div>
       <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en el muelle orbital no podrás aceptar misiones, viajar ni mejorar módulos. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'}. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
-      <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${q.mc} ¢</button>
+      <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${fmtN(q.mc)} ¢</button>
       <button type="button" data-ds-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
   } else {
     if(!isRefit(c)||c.back){ closeDockSheet(); return; }
@@ -187,7 +187,7 @@ export function paintDockSheet(){
       <div class="mono text-[13px] rounded-lg border border-slate-700 bg-slate-900 p-3 mt-4 space-y-2">
         ${row('Llevas',spanTxt(Date.now()-c.acceptedAt))}${row(`Vuelta ${hullPrep(c.from,'a')}`,`${h} h`,'text-amber-300')}${row('Se devuelve','0 ¢')}
       </div>
-      <p class="text-sm text-slate-300 leading-relaxed mt-4">Tardaremos ${h} h en volver a montar ${escapeHtml(F.the)}. No se devuelven los ¢: ${escapeHtml(T.the)} sigue en tu flota y podrás volver a montar ese casco más adelante por ${later} ¢ (${dur(REFIT_H.first)}).</p>
+      <p class="text-sm text-slate-300 leading-relaxed mt-4">Tardaremos ${h} h en volver a montar ${escapeHtml(F.the)}. No se devuelven los ¢: ${escapeHtml(T.the)} sigue en tu flota y podrás volver a montar ese casco más adelante por ${fmtN(later)} ¢ (${dur(REFIT_H.first)}).</p>
       <button type="button" data-ds-go class="w-full min-h-[48px] rounded-lg font-semibold mt-4 bg-amber-800 hover:bg-amber-700 text-white">Cancelar el cambio</button>
       <button type="button" data-ds-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Seguir con ${escapeHtml(T.the)}</button>`;
   }

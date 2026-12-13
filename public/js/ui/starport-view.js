@@ -17,7 +17,7 @@ import { renderCands } from './crew-view.js';
 import { dockOn, hullsOn, paintDockSheet, renderDock } from './dock-view.js';
 import { setMode, uiMode } from './mode.js';
 import { btnCls, condBar, effNow, walletHtml } from './ship-view.js';
-import { addDays, escapeHtml, todayStr } from '../util.js';
+import { addDays, escapeHtml, fmtN, todayStr } from '../util.js';
 
 /* ---------- pestañas: se recuerda la última abierta ---------- */
 export const PORTKEY='spaceship-commander:porttab';
@@ -101,13 +101,13 @@ function renderMarket(){
         <span class="mono text-[11px] px-1.5 py-0.5 rounded border ${r.chip}">${r.sym} ${r.name}</span>
         <span class="mono text-[11px] text-slate-400 ml-auto">tienes ${w[k]}</span>
       </div>
-      <div class="flex items-baseline gap-1.5 mt-1.5"><span class="text-xl font-bold">${p} ¢</span>${p<p0?`<span class="mono text-xs text-slate-400 line-through">${p0} ¢</span>`:''}<span class="mono text-xs ${p0>py?'text-red-300':p0<py?'text-emerald-300':'text-slate-400'}">${p0>py?'▲':p0<py?'▼':'='}</span><span class="mono text-[11px] ml-auto px-1.5 py-0.5 rounded-full ${tagCls}">${tagTxt}</span></div>
-      <div class="mono text-[11px] text-slate-400">ayer ${py} ¢ · venta ${sp} ¢ · <span class="${left?'':'text-amber-300'}">${left?`quedan ${left} hoy`:'agotado hoy'}</span></div>
-      <figure class="mt-2.5 rounded-lg border border-slate-800 bg-[#0a0f1a] px-2 pt-2 pb-1.5" role="img" aria-label="${r.name}: ${p0} ¢ hoy; en los últimos ${mRange} días, entre ${st.min} y ${st.max} ¢, media ${st.avg} ¢">
+      <div class="flex items-baseline gap-1.5 mt-1.5"><span class="text-xl font-bold">${fmtN(p)} ¢</span>${p<p0?`<span class="mono text-xs text-slate-400 line-through">${fmtN(p0)} ¢</span>`:''}<span class="mono text-xs ${p0>py?'text-red-300':p0<py?'text-emerald-300':'text-slate-400'}">${p0>py?'▲':p0<py?'▼':'='}</span><span class="mono text-[11px] ml-auto px-1.5 py-0.5 rounded-full ${tagCls}">${tagTxt}</span></div>
+      <div class="mono text-[11px] text-slate-400">ayer ${fmtN(py)} ¢ · venta ${fmtN(sp)} ¢ · <span class="${left?'':'text-amber-300'}">${left?`quedan ${left} hoy`:'agotado hoy'}</span></div>
+      <figure class="mt-2.5 rounded-lg border border-slate-800 bg-[#0a0f1a] px-2 pt-2 pb-1.5" role="img" aria-label="${r.name}: ${fmtN(p0)} ¢ hoy; en los últimos ${mRange} días, entre ${st.min} y ${fmtN(st.max)} ¢, media ${fmtN(st.avg)} ¢">
         ${sparkline(h,r.hex)}
         <figcaption class="mono text-[11px] text-slate-400 flex justify-between mt-1" aria-hidden="true"><span>hace ${mRange} días</span><span>hoy</span></figcaption>
       </figure>
-      <div class="mono text-[11px] text-slate-300 flex justify-between mt-1.5"><span>mín ${st.min} ¢</span><span>media ${st.avg} ¢</span><span>máx ${st.max} ¢</span></div>
+      <div class="mono text-[11px] text-slate-300 flex justify-between mt-1.5"><span>mín ${fmtN(st.min)} ¢</span><span>media ${fmtN(st.avg)} ¢</span><span>máx ${fmtN(st.max)} ¢</span></div>
       <div class="grid grid-cols-3 gap-1.5 mt-2">
         <button data-act="b1" class="${btnCls(can(1))} px-1" ${can(1)?'':'disabled'}>+1</button>
         <button data-act="b5" class="${btnCls(can(5))} px-1" ${can(5)?'':'disabled'}>+5</button>

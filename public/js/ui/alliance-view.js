@@ -19,7 +19,7 @@ import { cloud } from '../sync/cloud.js';
 import { askPush, dismissPushAsk, enablePush, onPush, push, PUSH_RESULT, refreshPush } from '../sync/push.js';
 import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js';
 import { openChronicle } from '../features/chronicle.js';
-import { escapeHtml, fDate, plural, todayStr } from '../util.js';
+import { escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
 import { flagPanel, initFlag, paintFlag, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
@@ -563,9 +563,9 @@ function healthHtml(card,m,canRepair){
 const canRepair=(m,card,me)=>m.id!==me&&!!card&&cardMissing(card)>0;
 function repairHtml(m,card){
   if(ui.repairFor!==m.id) return '';
-  const opts=allyRepairOpts(cardMissing(card)).map(o=>`<button type="button" data-ally="repair" data-id="${m.id}" data-pts="${o.pts}" class="${o.ok?'btn-primary font-medium h-11 px-3 rounded-lg text-sm':btn+' opacity-50 cursor-not-allowed'}" ${o.ok?'':'disabled'} aria-label="Reparar ${o.pts} puntos por ${o.mc} megacréditos">${o.all?'Todo · ':''}+${o.pts} pts · ${o.mc} ¢</button>`).join('');
+  const opts=allyRepairOpts(cardMissing(card)).map(o=>`<button type="button" data-ally="repair" data-id="${m.id}" data-pts="${o.pts}" class="${o.ok?'btn-primary font-medium h-11 px-3 rounded-lg text-sm':btn+' opacity-50 cursor-not-allowed'}" ${o.ok?'':'disabled'} aria-label="Reparar ${o.pts} puntos por ${o.mc} megacréditos">${o.all?'Todo · ':''}+${o.pts} pts · ${fmtN(o.mc)} ¢</button>`).join('');
   return `<span class="basis-full flex flex-col gap-2 rounded-lg border border-slate-700 p-3">
-        <span class="text-sm text-slate-300">Repara la nave de ${escapeHtml(m.name)}: primero se arreglan sus módulos más dañados. Cuesta lo mismo que reparar tu nave: tienes ${state.wallet.mc} ¢.</span>
+        <span class="text-sm text-slate-300">Repara la nave de ${escapeHtml(m.name)}: primero se arreglan sus módulos más dañados. Cuesta lo mismo que reparar tu nave: tienes ${fmtN(state.wallet.mc)} ¢.</span>
         <span class="flex flex-wrap gap-2">${opts}<button type="button" data-ally="repair-close" class="${btn}">Cancelar</button></span>
       </span>`;
 }
@@ -579,7 +579,7 @@ async function sendRepair(id,pts){
   ui.busy=false; ui.repairFor=null;
   const got=r.ok?Math.max(0,Math.min(pts,Math.floor(+r.res?.repaired||0))):0, mc=settleAllyRepair(pts,got);
   save(); render();
-  if(got) toast(`Has reparado la nave de ${m.name}: +${got} ${got===1?'punto':'puntos'} · ${mc} ¢`);
+  if(got) toast(`Has reparado la nave de ${m.name}: +${got} ${got===1?'punto':'puntos'} · ${fmtN(mc)} ¢`);
   else { toast(`${REPAIR_ERR[r.error]||ERR[r.error]||ERR.network} No se te cobra nada.`); if(r.error!=='network') await loadAlly(); }
   renderAlliance();
 }

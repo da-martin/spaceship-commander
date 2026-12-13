@@ -9,7 +9,7 @@ import { pendingTaps, reactorOn, stow, stowTap, unstow, unstowTap } from './reac
 import { addMissionEffort, eff, mod, onComplete, onUndo, undoMissionEffort, wear } from './ship.js';
 import { markDay, unmarkDay } from './tiers.js';
 import { state } from '../store.js';
-import { dayParse, fmtEf, todayStr } from '../util.js';
+import { dayParse, fmtEf, fmtN, todayStr } from '../util.js';
 
 /* ---------- rango y ventajas de la tripulación ---------- */
 export const rankIdx=(xp=state.cmd.xp)=>{ let i=0; while(i+1<RANKS.length&&xp>=RANKS[i+1][1]) i++; return i; };
@@ -36,7 +36,7 @@ export const wageOf=(base)=>Math.max(1,Math.round(base*(1-WAGE_CUT*eff('social')
 /* ---------- economía ---------- */
 export const addW=(k,n)=>{ state.wallet[k]+=n; };
 export const subW=(k,n)=>{ state.wallet[k]=Math.max(0,state.wallet[k]-n); };
-const num=(v)=>(+v||0).toLocaleString('es-ES',{maximumFractionDigits:2});
+const num=(v)=>fmtN(+v||0,2);
 // La recompensa se anuncia donde ocurrió, también fuera de la nave: era lo que
 // más se jugaba y lo único que no se veía desde donde se juega.
 // Con el valor rebajado si no es el 100 %, y el material: el que sale o cómo va su barra.
@@ -44,7 +44,7 @@ const num=(v)=>(+v||0).toLocaleString('es-ES',{maximumFractionDigits:2});
 // (docs/plan-tramos-material.md), para no mezclar el juego con la productividad.
 export function gainText(g){
   if(g.stowed) return `Al reactor · ${num(g.v)} ${g.v===1?'pt':'pts'}`;
-  const out=[`+${g.mc} ¢`];
+  const out=[`+${fmtN(g.mc)} ¢`];
   const mats=Object.entries(g.mats||{}).filter(([,n])=>n>0);
   if(mats.length) for(const [k,n] of mats) out.push(`+${n} ${RES[k].sym} ${RES[k].name}`);
   else for(const k of Object.keys(g.fill||{})) out.push(`${RES[k].name} ${num(state.ship.fill?.[k])}/1`);

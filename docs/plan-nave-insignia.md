@@ -53,7 +53,7 @@ Se construye en el astillero orbital del Sistema Madre, en cuatro etapas, cada u
 | Etapa | Coste | Qué se ve |
 |---|---:|---|
 | **Quilla** | 800 ¢ | La espina de la nave entre andamios ámbar |
-| **Casco** | 1 600 ¢ | Las placas del casco, aún sin luces |
+| **Casco** | 1.600 ¢ | Las placas del casco, aún sin luces |
 | **Motores** | 1 400 ¢ | Las toberas a popa, apagadas |
 | **Sistemas** | 1 200 ¢ | Luces, ventanas y el puente encendidos |
 | **Total** | **5 000 ¢** | |
@@ -226,7 +226,7 @@ El portanaves se rehízo en diciembre de 2026: el primero tenía los costados re
 
 La nave es demasiado larga para enseñarla entera en un móvil. En lugar de encogerla, se dibuja grande y se enseña en una **ventana cuadrada con scroll horizontal** (maqueta: `docs/bocetos/insignia-ventana.png`).
 
-- **El dibujo:** unas tres veces más ancho que alto (en los bocetos, 1 600 × 520). Dentro de la ventana se ve a la altura de la ventana, así que en un móvil se ve más o menos un tercio de la nave.
+- **El dibujo:** unas tres veces más ancho que alto (en los bocetos, 1.600 × 520). Dentro de la ventana se ve a la altura de la ventana, así que en un móvil se ve más o menos un tercio de la nave.
 - **La ventana:** cuadrada en el móvil (el ancho de la columna); en escritorio, más ancha que alta, y si cabe entera no hay scroll.
 - **Al abrir**, la ventana se centra en el hangar.
 - **Debajo**, una fila de botones con las salas (Astrometría, Academia, Hangar, Puente). Al tocar uno, la ventana se desplaza hasta esa sala. Tocar la tarjeta de una sala hace lo mismo.
@@ -282,7 +282,7 @@ Los demás miembros no ven la sección.
 1. **Cabecera:** el nombre y «En construcción».
 2. **La ventana del dibujo**, con la nave a medio construir.
 3. **Texto de entrada:** «Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.»
-4. **Las cuatro etapas** en una fila, con la que está en curso destacada, su barra («900 / 1 600 ¢») y el botón **Aportar**.
+4. **Las cuatro etapas** en una fila, con la que está en curso destacada, su barra («900 / 1.600 ¢») y el botón **Aportar**.
 
 **Botada, de camino a la alianza:** como «Botada» (abajo), con «De camino a Canopo · llega en 2 días 6 h» en la cabecera y la nave sola en el dibujo. Las tarjetas de las salas dicen que sus efectos empiezan al llegar.
 

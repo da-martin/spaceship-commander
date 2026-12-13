@@ -6,7 +6,7 @@ import { rankIdx, subW, wageOf } from './rewards.js';
 import { berths, berthsUsable, here, herePrep, mod } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { state } from '../store.js';
-import { addDays, dayParse, pick, todayStr, uid } from '../util.js';
+import { addDays, dayParse, fmtN, pick, todayStr, uid } from '../util.js';
 
 export function genCandidates(){
   const roles=here().roles.filter(r=>ROLES[r]).sort(()=>Math.random()-0.5).slice(0,CANDS_N);   // los roles de este sistema
@@ -60,7 +60,7 @@ export function gainCrewXp(members,n){
     if(!was&&xpReady(m)) ready.push(m);
   }
   if(ready.length) logShip({kind:'crew',tone:'win',title:ready.length>1?'Tripulantes listos para ascender':'Tripulante listo para ascender',
-    lines:ready.map(m=>`${m.name} puede ascender a ${nextLv(m).name.toLowerCase()} · ascenso y sueldo: ${wageOf(nextLv(m).wage)} ¢`)});
+    lines:ready.map(m=>`${m.name} puede ascender a ${nextLv(m).name.toLowerCase()} · ascenso y sueldo: ${fmtN(wageOf(nextLv(m).wage))} ¢`)});
   return got;
 }
 // Días de misión: cada 24 h desde que zarpó suman CREW_XP_DAY. Al terminar
@@ -119,7 +119,7 @@ export function crewPayroll(t){
     while(m.until<t){
       const due=wageOf(m.wage);
       if(!m.cancel&&state.wallet.mc>=due){ subW('mc',due); spend(due,'wages',t); paid+=due; m.until=addDays(m.until,CREW_DAYS); continue; }
-      if(!m.cancel){ m.owed=true; notes.push(`${m.name} no ha cobrado: deja de trabajar y su deuda sube ${dayWage(m)} ¢ al día hasta que le pagues o le despidas`); }
+      if(!m.cancel){ m.owed=true; notes.push(`${m.name} no ha cobrado: deja de trabajar y su deuda sube ${fmtN(dayWage(m))} ¢ al día hasta que le pagues o le despidas`); }
       else if(!portKept(sh.contract)||!here().port){ m.idle=true; notes.push(`${m.name} termina su contrato; sigue a bordo sin contrato hasta volver`); }
       else { m.gone=true; notes.push(`${m.name} termina su contrato y se marcha`); }
       break;

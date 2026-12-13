@@ -5,7 +5,7 @@ import { chip, fClock } from './focus.js';
 import { save, state } from '../store.js';
 import { inGame, paintSignalAlert } from '../ui/mode.js';
 import { toast } from '../ui/toast.js';
-import { addDays, escapeHtml, fDate, todayStr } from '../util.js';
+import { addDays, escapeHtml, fDate, fmtN, todayStr } from '../util.js';
 
 /* ---------- bitácora de a bordo e informes de misión ---------- */
 // Lo que la vista hace con cada entrada nueva (avisos de core/log.js). En la parte del
@@ -31,7 +31,7 @@ export const LOG_TONE={
 };
 export const LOG_KIND_TXT={mission:'MISIÓN',crew:'TRIPULACIÓN',wear:'DESGASTE',board:'TABLÓN',books:'CONTABILIDAD',travel:'SALTO',refit:'MUELLE',rank:'RANGO',vr:'VR TRAINING',settings:'AJUSTES',market:'MERCADO',reactor:'REACTOR',flagship:'INSIGNIA'};
 export const logDay=(d)=>d===todayStr()?'Hoy':d===addDays(todayStr(),-1)?'Ayer':fDate(d);
-export const rewChips=(r)=>!r?'':[chip(`+${r.mc} ¢`,RES.mc.chip),...Object.entries(r.mats||{}).filter(([k])=>RES[k]).map(([k,n])=>chip(`+${n} ${RES[k].sym} ${RES[k].name}`,RES[k].chip)),
+export const rewChips=(r)=>!r?'':[chip(`+${fmtN(r.mc)} ¢`,RES.mc.chip),...Object.entries(r.mats||{}).filter(([k])=>RES[k]).map(([k,n])=>chip(`+${n} ${RES[k].sym} ${RES[k].name}`,RES[k].chip)),
   ...(r.xp?[chip(`+${r.xp} méritos`,'border-slate-600 text-slate-300')]:[])].join('');
 // Un punto en el botón Spaceship mientras haya algo que no se ha visto; ámbar si es un informe.
 export function paintLog(){

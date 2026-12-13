@@ -29,7 +29,7 @@ import { refitArt } from './dock-art.js';
 import { renderReactor } from './reactor-view.js';
 import { openStarport } from './starport-view.js';
 import { setMode, uiMode } from './mode.js';
-import { addDays, dayParse, escapeHtml, fDate, fmtEf, todayStr } from '../util.js';
+import { addDays, dayParse, escapeHtml, fDate, fmtEf, fmtN, todayStr } from '../util.js';
 
 /* ---------- render: nave ---------- */
 export { condBar, condColor, SYS_ORDER } from './systems-list.js';
@@ -134,8 +134,8 @@ function paintModSheet(){
       <div class="flex h-2.5 mt-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label="Estado de ${def.name}" aria-valuenow="${m.cond}" aria-valuemin="0" aria-valuemax="100">
         <div class="h-full ${condBar(m.cond)}" style="width:${m.cond}%"></div>${hurt&&ok?`<div class="h-full bg-cyan-300/60" style="width:${q.pts}%"></div>`:''}
       </div>
-      ${hurt?`<p class="mono text-[11px] text-slate-400 mt-2.5 leading-relaxed">El desgaste reduce su bonus. Faltan ${miss} puntos: ${rc} ¢ para dejarlo al 100%.${ok&&q.pts<miss?` <span class="text-amber-300">Con tu saldo llegas al ${after}%.</span>`:''}</p>
-        <button type="button" data-ms-repair class="${btnCls(ok)} w-full mt-3 min-h-[48px] flex items-center justify-center gap-2" ${ok?'':'disabled'}>${WRENCH}<span>${!ok?`Reparar · ${rc} ¢`:q.pts<miss?`Reparar +${q.pts}% · ${q.mc} ¢`:`Reparar · ${q.mc} ¢`}</span></button>`
+      ${hurt?`<p class="mono text-[11px] text-slate-400 mt-2.5 leading-relaxed">El desgaste reduce su bonus. Faltan ${miss} puntos: ${fmtN(rc)} ¢ para dejarlo al 100%.${ok&&q.pts<miss?` <span class="text-amber-300">Con tu saldo llegas al ${after}%.</span>`:''}</p>
+        <button type="button" data-ms-repair class="${btnCls(ok)} w-full mt-3 min-h-[48px] flex items-center justify-center gap-2" ${ok?'':'disabled'}>${WRENCH}<span>${!ok?`Reparar · ${fmtN(rc)} ¢`:q.pts<miss?`Reparar +${q.pts}% · ${fmtN(q.mc)} ¢`:`Reparar · ${fmtN(q.mc)} ¢`}</span></button>`
       :'<p class="mono text-[11px] text-emerald-300 mt-2.5">En perfecto estado.</p>'}`;
   }
 
@@ -296,7 +296,7 @@ function relegBtn(c,o){
   return `<button data-ability="navigator" data-opt="${o.kind}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 px-2 py-1.5 text-sm">${LEG_KINDS[o.kind].name} <span class="mono text-[11px] text-slate-400">· ${what}</span></button>`;
 }
 // Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
-const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${q.mc} ¢ · al cobrar se descuentan ${q.due} ¢`; };
+const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${fmtN(q.mc)} ¢ · al cobrar se descuentan ${fmtN(q.due)} ¢`; };
 // Habilidades de la tripulación (fase E): una tarjeta por rol a bordo. Las apagadas y las ya
 // gastadas en esta misión, más tenues.
 function abilityBox(c){
@@ -377,11 +377,11 @@ export function renderMission(c){
     </div>
     ${groupBox(c)}
     ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-1">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
-    ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${c.advance.due} ¢</div>`:''}
+    ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${fmtN(c.advance.due)} ¢</div>`:''}
     ${routeBox(c)}
     ${beatBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2 · de 10 en 10 al día valen un 20 % menos',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${c.advance.due} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2 · de 10 en 10 al día valen un 20 % menos',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.
@@ -393,7 +393,7 @@ export function renderMission(c){
   el.querySelectorAll('[data-answer-ok]').forEach(bt=>bt.onclick=closeAnswer);
   el.querySelectorAll('[data-beat]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseBeat(+bt.dataset.beat),['ring-2','ring-violet-400']); });
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
-  const adv=c.advance?` · devuelves ${c.advance.due} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
+  const adv=c.advance?` · devuelves ${fmtN(c.advance.due)} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
   wireAbandon(el.querySelector('[data-act="abandon"]'),(isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago')+adv);
 }
 // Capítulo en grupo: lo que lleva cada uno (de la última foto de la alianza; lo tuyo, de tu partida).
@@ -431,7 +431,7 @@ export function signalEta(){ const h=(1-state.ship.board.signal)/signalRate(toda
 // línea de solo lectura del tablón para la vista de misión
 export function boardLine(){
   const b=state.ship.board, hoy=b.offers.filter(o=>o.expiresOn<=todayStr()).length;
-  return `Tablón: ${slotsUsed(b)}/${boardCap()}${hoy?` · ${hoy} ${hoy===1?'caduca':'caducan'} hoy`:''} · señal ${Math.floor(b.signal*100)}%${repDamaged()?` · reputación dañada (${repLeftTxt()})`:''}${advanceDebt()?` · deuda de ${advanceDebt()} ¢`:''}`;
+  return `Tablón: ${slotsUsed(b)}/${boardCap()}${hoy?` · ${hoy} ${hoy===1?'caduca':'caducan'} hoy`:''} · señal ${Math.floor(b.signal*100)}%${repDamaged()?` · reputación dañada (${repLeftTxt()})`:''}${advanceDebt()?` · deuda de ${fmtN(advanceDebt())} ¢`:''}`;
 }
 // barra de señal y barrido (se repinta sola cada minuto)
 export function paintSignal(){
@@ -453,11 +453,11 @@ export function paintSignal(){
     </div>
     ${rep?`<p class="mono text-[11px] text-amber-300 mt-2">Reputación dañada · ${repLeftTxt()}: la señal llega a la mitad.</p>`:''}
     ${debt?`<div class="flex flex-wrap items-center gap-2 mt-2 rounded-lg border border-red-800 bg-red-950/30 p-2">
-      <span class="mono text-[11px] text-red-300 flex-1 min-w-[10rem]">Deuda del anticipo: ${debt} ¢. Hasta saldarla no puedes aceptar misiones.</span>
-      <button id="btnDebt" class="${btnCls(payable>0)} px-3" ${payable>0?'':'disabled'}>${payable>=debt?`Saldar · ${debt} ¢`:payable>0?`Pagar ${payable} ¢`:'Sin ¢'}</button></div>`:''}
+      <span class="mono text-[11px] text-red-300 flex-1 min-w-[10rem]">Deuda del anticipo: ${fmtN(debt)} ¢. Hasta saldarla no puedes aceptar misiones.</span>
+      <button id="btnDebt" class="${btnCls(payable>0)} px-3" ${payable>0?'':'disabled'}>${payable>=debt?`Saldar · ${fmtN(debt)} ¢`:payable>0?`Pagar ${fmtN(payable)} ¢`:'Sin ¢'}</button></div>`:''}
     <div class="flex flex-wrap items-center gap-2 mt-2.5">
       <span class="mono text-[11px] text-slate-400 flex-1 min-w-[10rem]">${fmtNum(signalRate(todayStr()))} misiones al día · el barrido adelanta la próxima pagando lo que le falta a la barra</span>
-      <button id="btnSweep" class="${btnCls(ok)} px-3" ${ok?'':'disabled'}>${full?'Tablón lleno':`⌁ Barrido de señal · ${cost} ¢`}</button>
+      <button id="btnSweep" class="${btnCls(ok)} px-3" ${ok?'':'disabled'}>${full?'Tablón lleno':`⌁ Barrido de señal · ${fmtN(cost)} ¢`}</button>
     </div>`;
   if(ok) document.getElementById('btnSweep').onclick=sweep;
   if(debt&&payable>0) document.getElementById('btnDebt').onclick=payDebtNow;
@@ -466,7 +466,7 @@ export function paintSignal(){
 // El monedero: ¢ y cada material con su barra (core/material.js), 5 segmentos de 0,2. También en Starport.
 export function walletHtml(){
   const w=state.wallet, f=state.ship.fill||{};
-  const bar=(k)=>{ const v=f[k]||0, n=Math.floor(v*5+1e-9); return ` <span class="tracking-tighter" title="Barra de ${RES[k].name}: ${v.toLocaleString('es-ES',{maximumFractionDigits:2})}/1" aria-label="barra ${Math.round(v*100)} %">${'▰'.repeat(n)}<span class="text-slate-600">${'▱'.repeat(5-n)}</span></span>`; };
+  const bar=(k)=>{ const v=f[k]||0, n=Math.floor(v*5+1e-9); return ` <span class="tracking-tighter" title="Barra de ${RES[k].name}: ${fmtN(v,2)}/1" aria-label="barra ${Math.round(v*100)} %">${'▰'.repeat(n)}<span class="text-slate-600">${'▱'.repeat(5-n)}</span></span>`; };
   return Object.entries(RES).map(([k,r])=>`<span class="mono text-xs px-2 py-1 rounded border ${r.chip}">${r.sym} ${w[k]} <span class="text-slate-400">${r.name}</span>${k==='mc'?'':bar(k)}</span>`).join('');
 }
 
@@ -476,7 +476,7 @@ export function renderShip(){
   // El saldo y la misión solo se enseñan en la nave: fuera, la cabecera queda limpia.
   const chipEl=document.getElementById('shipChip');
   chipEl.style.display=uiMode==='ship'?'':'none';
-  chipEl.innerHTML=`¢ ${w.mc}${c?`<span class="hidden sm:inline text-cyan-300"> · ${escapeHtml(chipTxt(c))} · ${hasDeadline(c)?`<span data-mission-left="chip">${shortLeft(c)}</span>`:'sin plazo'}</span>`:''}`;
+  chipEl.innerHTML=`¢ ${fmtN(w.mc)}${c?`<span class="hidden sm:inline text-cyan-300"> · ${escapeHtml(chipTxt(c))} · ${hasDeadline(c)?`<span data-mission-left="chip">${shortLeft(c)}</span>`:'sin plazo'}</span>`:''}`;
   if(uiMode!=='ship') return;
 
   document.getElementById('walletBar').innerHTML=walletHtml();

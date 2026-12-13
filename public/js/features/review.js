@@ -6,7 +6,7 @@ import { checkHabit, grantTask, tapFree } from '../core/rewards.js';
 import { save, state } from '../store.js';
 import { render } from '../ui/commander.js';
 import { toast } from '../ui/toast.js';
-import { addDays, dayParse, escapeHtml, fDate, fmtDate, todayStr } from '../util.js';
+import { addDays, dayParse, escapeHtml, fDate, fmtDate, fmtN, todayStr } from '../util.js';
 
 /* ---------- repaso de ayer ---------- */
 // La primera vez de cada día (el tick de hoy sin hacer) se pregunta por lo de
@@ -101,7 +101,7 @@ export function answerReview(apply){
   }
   rv.done=todayStr(); closeReview();
   dailyTick(); render();
-  if(n) toast(reactorOn()?`${n} ${n===1?'cosa':'cosas'} al reactor · ${(Math.round(pts*100)/100).toLocaleString('es-ES')} pts`:`Ayer: ${n} ${n===1?'marcado':'marcados'} · +${mc} ¢`);
+  if(n) toast(reactorOn()?`${n} ${n===1?'cosa':'cosas'} al reactor · ${fmtN(Math.round(pts*100)/100,2)} pts`:`Ayer: ${n} ${n===1?'marcado':'marcados'} · +${fmtN(mc)} ¢`);
 }
 
 /* ---------- wiring: lo llama main.js al arrancar ---------- */
