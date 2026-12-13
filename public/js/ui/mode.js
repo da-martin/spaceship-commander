@@ -1,7 +1,8 @@
-/* Cambio de vista. Hay dos modos en la navegación: Commander (que incluye el
- * Protocolo Forster, 'focus') y Spaceship (con sus pestañas Nave, 'ship',
+/* Cambio de vista. Hay tres modos en la navegación: Commander (que incluye el
+ * Protocolo Forster, 'focus'), Spaceship (con sus pestañas Nave, 'ship',
  * Alianza, 'alliance', y VR Training, 'vr', y Contabilidad, 'books', si están
- * activadas en Ajustes).
+ * activadas en Ajustes) y Starbase, 'starbase': el puerto del sistema
+ * (astillero, mercado y tripulantes; ui/starbase-view.js).
  * uiMode sigue siendo la vista concreta. */
 import { pendingSignal } from '../core/beats.js';
 import { on } from '../core/events.js';
@@ -24,7 +25,7 @@ const STABKEY = 'spaceship-commander:stab';
 let shipTab = 'ship';
 try{ const t=localStorage.getItem(STABKEY); if(t==='alliance'||t==='vr'||t==='books') shipTab=t; }catch{}
 export const SHIP_TABS = ['ship','alliance','vr','books'];
-const navMode = (m) => SHIP_TABS.includes(m) ? 'ship' : 'commander';
+const navMode = (m) => m==='starbase' ? 'starbase' : SHIP_TABS.includes(m) ? 'ship' : 'commander';
 // Cuántas cosas esperan en el reactor, en el botón de Spaceship: solo con el reactor
 // y su contador encendidos (Ajustes), y si hay alguna.
 export function paintReactorCount(){
@@ -45,8 +46,9 @@ export function paintVRTab(){ document.getElementById('vrTab').classList.toggle(
 export function setMode(m){
   if(m==='vr'&&!state.settings.showVR) m='ship';
   if(m==='books'&&!state.settings.showLedger) m='ship';
-  uiMode=m; const ship=m==='ship', focus=m==='focus', alliance=m==='alliance', vr=m==='vr', books=m==='books';
-  document.getElementById('commander-view').classList.toggle('hidden',ship||focus||alliance||vr||books);
+  uiMode=m; const ship=m==='ship', focus=m==='focus', alliance=m==='alliance', vr=m==='vr', books=m==='books', base=m==='starbase';
+  document.getElementById('commander-view').classList.toggle('hidden',ship||focus||alliance||vr||books||base);
+  document.getElementById('starbase-view').classList.toggle('hidden',!base);
   document.getElementById('spaceship-view').classList.toggle('hidden',!ship);
   document.getElementById('focus-view').classList.toggle('hidden',!focus);
   document.getElementById('alliance-view').classList.toggle('hidden',!alliance);
@@ -59,7 +61,7 @@ export function setMode(m){
     b.className='relative px-3 py-2 text-sm rounded-md '+(on?'bg-cyan-700 text-white font-medium':'text-slate-300 hover:text-white');
     b.setAttribute('aria-pressed',String(on)); };
   const nm=navMode(m);
-  modeBtn('btnCommander',nm==='commander'); modeBtn('btnSpaceship',nm==='ship');
+  modeBtn('btnCommander',nm==='commander'); modeBtn('btnSpaceship',nm==='ship'); modeBtn('btnStarbase',nm==='starbase');
   document.querySelectorAll('#bottomNav .bnav').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===nm)));
   document.getElementById('shipTabs').classList.toggle('hidden',nm!=='ship');
   document.querySelectorAll('#shipTabs [data-stab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stab===m)));
@@ -76,16 +78,17 @@ export function setMode(m){
 
 /* ---------- wiring: lo llama main.js al arrancar ---------- */
 export function init(){
-  // Commander y Spaceship: en la cabecera (sm+) y en la barra inferior (móvil).
+  // Commander, Spaceship y Starbase: en la cabecera (sm+) y en la barra inferior (móvil).
   // Desde el Protocolo Forster, salir pasa por su aviso, que si no se perderían
   // las acciones rápidas. Pulsar el modo en el que ya estás saca de las semanas.
   const goMode=(nm)=>{
     if(nm===navMode(uiMode)){ if(view.weeksScreen) setWeeks(false); return; }
-    const m=nm==='ship'?shipTab:'commander';
+    const m=nm==='ship'?shipTab:nm==='starbase'?'starbase':'commander';
     uiMode==='focus' ? requestFocusExit(m) : setMode(m);
   };
   document.getElementById('btnCommander').onclick=()=>goMode('commander');
   document.getElementById('btnSpaceship').onclick=()=>goMode('ship');
+  document.getElementById('btnStarbase').onclick=()=>goMode('starbase');
   document.querySelectorAll('#bottomNav .bnav').forEach(b=>b.onclick=()=>goMode(b.dataset.mode));
   document.querySelectorAll('#shipTabs [data-stab]').forEach(b=>b.onclick=()=>{ if(b.dataset.stab!==uiMode){ setMode(b.dataset.stab); } });
   document.querySelectorAll('#cmdTabs [data-ctab]').forEach(b=>b.onclick=()=>{ view.cmdTab=b.dataset.ctab; render(); scrollTo(0,0); });

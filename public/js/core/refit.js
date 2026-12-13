@@ -1,8 +1,9 @@
 /* El muelle orbital (docs/plan-naves.md, fase 2): el cambio de casco.
  *
  * Es un contrato `kind: 'refit'` sin cuota, como el salto: mientras dura la nave
- * está fuera del sistema (sin tablón, mercado ni astillero) y no se puede
- * aceptar misiones ni viajar. Al empezar se paga y el casco nuevo queda
+ * está fuera del sistema (sin tablón ni astillero) y no se puede aceptar
+ * misiones ni viajar. El mercado y los tripulantes siguen abiertos
+ * (`port: true` en CONTRACT_KINDS, portOpen en core/missions.js). Al empezar se paga y el casco nuevo queda
  * comprado; al empezar llega un informe a la bitácora y, al cumplirse el plazo,
  * la nave sale con el casco nuevo puesto.
  *
@@ -70,7 +71,7 @@ export function tellRefit(){
   c.told=1;
   logShip({kind:'refit',big:true,tone:'warn',title:title(c),story:refitStory(c),
     lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
-      'Mientras la nave esté en el muelle orbital no hay tablón, mercado ni astillero, y no puedes aceptar misiones ni viajar.']});
+      'Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starbase.']});
 }
 
 // Cancela el cambio: la nave vuelve a montar su casco de antes. Devuelve las horas

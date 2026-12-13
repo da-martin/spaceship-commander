@@ -1,6 +1,6 @@
-/* Vista Spaceship: ilustración, sistemas, misión en curso, tablón y pestañas
- * del sistema en el que está la nave. */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MATS, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+/* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
+ * el mercado y los tripulantes del sistema están en Starbase (ui/starbase-view.js). */
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
@@ -14,19 +14,20 @@ import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
-import { buyLeft, buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, repairCost, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
+import { fmtCost, modCost, repairCost, repairQuote, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, buildMod, buyMat, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sellMat, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
-import { dockOn, paintDockSheet, refitChip, refitStatus, renderDock, renderRefit } from './dock-view.js';
+import { paintDockSheet, refitChip, refitStatus, renderRefit } from './dock-view.js';
 import { HULL_ART } from './hull-art.js';
 import { shipBackdrop } from './scene-art.js';
 import { condBar, shipSystems, WRENCH } from './systems-list.js';
 import { sceneOf, shipCard } from '../core/card.js';
 import { refitArt } from './dock-art.js';
 import { renderReactor } from './reactor-view.js';
+import { openStarbase } from './starbase-view.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, todayStr } from '../util.js';
 
@@ -102,7 +103,7 @@ function paintSystems(){
 
 /* ---------- ficha del módulo (#modSheet) ---------- */
 // La abre cualquier fila del esquema. Aquí se repara (en casa o en misión: reparar
-// no depende de dónde esté la nave) y desde aquí se va a mejorar al astillero.
+// no depende de dónde esté la nave) y desde aquí se va a mejorar al astillero, en Starbase.
 let sheetMod=null;
 export function openModSheet(k){
   sheetMod=k; paintModSheet();
@@ -153,13 +154,10 @@ function paintModSheet(){
     <div class="mt-4 rounded-xl border border-[#1f2a3d] bg-[#0b1322] p-3.5">${state_}</div>
     ${yard}`;
   body.querySelector('[data-ms-repair]:not([disabled])')?.addEventListener('click',()=>repairMod(k));
-  body.querySelector('[data-ms-yard]')?.addEventListener('click',()=>{
-    closeModSheet(); showHomeTab('yard',false);
-    document.getElementById('mod-'+k)?.scrollIntoView({behavior:'smooth',block:'center'});
-  });
+  body.querySelector('[data-ms-yard]')?.addEventListener('click',()=>{ closeModSheet(); openStarbase('yard','mod-'+k); });
 }
-// Lo que da el módulo ahora mismo, con su nivel y su desgaste.
-function effNow(k){
+// Lo que da el módulo ahora mismo, con su nivel y su desgaste (también en el astillero de Starbase).
+export function effNow(k){
   return {bridge:`${boardCap()} huecos en el tablón`,engines:`+${Math.round(ENGINE_PUSH*eff(k)*100)}% de avance en misión`,cargo:`+${Math.round(eff(k)*10)}% ¢ en misiones`,comms:`${fmtNum(baseSignal())} misiones/día`,
     quarters:`${berths()} literas`+(berthsUsable()<berths()?` · ${berths()-berthsUsable()} dañada${berths()-berthsUsable()>1?'s':''}`:''),
     spirit:`+${Math.round(XP_BONUS*eff(k)*100)}% de méritos`,social:`−${Math.round(WAGE_CUT*eff(k)*100)}% en los sueldos`,
@@ -170,57 +168,11 @@ export function init(){
   document.getElementById('modSheet').addEventListener('click',e=>{ if(e.target.id==='modSheet') closeModSheet(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModSheet(); });
 }
-// pestañas del Sistema Madre: se recuerda la última abierta
-export const HOMEKEY='spaceship-commander:home';
-export const HOME_TABS=['yard','market','missions','crew','dock'];   // dock: el Muelle, solo con los cascos (ui/dock-view.js)
-export let homeTab=(()=>{ try{ const t=localStorage.getItem(HOMEKEY); return HOME_TABS.includes(t)?t:'yard'; }catch{ return 'yard'; } })();
-export function showHomeTab(t,scroll=true){
-  homeTab=t; try{ localStorage.setItem(HOMEKEY,t); }catch{}
-  render();
-  if(scroll) document.getElementById('homePanel').scrollIntoView({behavior:'smooth',block:'start'});
-}
 // Con espacios duros: «quedan 2 h» salta de línea entero, nunca deja la «h» sola abajo.
 export function missionLeftTxt(c){
   const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5), m=Math.max(1,Math.ceil(ms/6e4));
   const t=h>48?`quedan ${Math.round(h/24)} días`:m>=60?`quedan ${h} h`:`quedan ${m} min`;   // 59 min 30 s: «quedan 1 h», no «60 min»
   return t.replaceAll(' ','\u00a0');
-}
-// un material que no se compra ni se vende en este sistema
-/* ---------- mercado: historial de precios ---------- */
-// Días que enseña el gráfico; cada uno lo elige para sí (no va en la partida).
-const MRANGEKEY='spaceship-commander:mrange', MRANGES=[7,14,30];
-let mRange=14;
-try{ const v=+localStorage.getItem(MRANGEKEY); if(MRANGES.includes(v)) mRange=v; }catch{}
-const PRICE_TAG={low:['barato hoy','text-emerald-300 bg-emerald-950/60'],mid:['precio normal','text-slate-300 bg-slate-800'],high:['caro hoy','text-orange-300 bg-orange-950/60']};
-// Línea de los precios con su área, la media discontinua, mín y máx marcados y hoy, más grande.
-function sparkline(h,color){
-  const W=300,H=64,P=6, min=Math.min(...h), max=Math.max(...h), avg=h.reduce((a,b)=>a+b,0)/h.length;
-  const y=(v)=>(P+(max===min?0.5:(max-v)/(max-min))*(H-2*P)).toFixed(1), x=(i)=>(i*W/(h.length-1)).toFixed(1);
-  const pts=h.map((v,i)=>x(i)+','+y(v)).join(' '), iMin=h.lastIndexOf(min), iMax=h.lastIndexOf(max);
-  const dot=(i,v)=>`<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="#0a0f1a" stroke="#94a3b8" stroke-width="1.25"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true" style="display:block;overflow:visible">
-    <line x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="#334155" stroke-dasharray="3 4"/>
-    <polygon points="0,${H} ${pts} ${W},${H}" fill="${color}" fill-opacity="0.12"/>
-    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
-    ${dot(iMin,min)}${dot(iMax,max)}
-    <circle cx="${W}" cy="${y(h[h.length-1])}" r="4" fill="${color}" stroke="#0a0f1a" stroke-width="2"/></svg>`;
-}
-function paintMarketRange(){
-  const g=document.getElementById('marketRange');
-  g.innerHTML=MRANGES.map(d=>`<button type="button" data-days="${d}" aria-pressed="${d===mRange}" class="mono h-9 rounded-md text-xs ${d===mRange?'bg-cyan-700 text-white font-semibold':'text-slate-300 hover:text-white'}">${d} días</button>`).join('');
-  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ mRange=+b.dataset.days; try{ localStorage.setItem(MRANGEKEY,String(mRange)); }catch{} renderShip(); });
-}
-
-function offSale(k,w){
-  const r=RES[k], el=document.createElement('div');
-  el.className='rounded-xl border border-dashed border-slate-700 bg-slate-900/70 p-3';
-  el.innerHTML=`
-    <div class="flex items-center gap-2">
-      <span class="mono text-[11px] px-1.5 py-0.5 rounded border ${r.chip}">${r.sym} ${r.name}</span>
-      <span class="mono text-[11px] text-slate-400 ml-auto">tienes ${w[k]}</span>
-    </div>
-    <div class="text-sm text-slate-400 mt-2">No se comercia ${herePrep('en')}</div>`;
-  return el;
 }
 export const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 export const missionEndTxt=(c)=>'hasta '+atTxt(c.endsAt);
@@ -511,6 +463,13 @@ export function paintSignal(){
   if(debt&&payable>0) document.getElementById('btnDebt').onclick=payDebtNow;
 }
 
+// El monedero: ¢ y cada material con su barra (core/material.js), 5 segmentos de 0,2. También en Starbase.
+export function walletHtml(){
+  const w=state.wallet, f=state.ship.fill||{};
+  const bar=(k)=>{ const v=f[k]||0, n=Math.floor(v*5+1e-9); return ` <span class="tracking-tighter" title="Barra de ${RES[k].name}: ${v.toLocaleString('es-ES',{maximumFractionDigits:2})}/1" aria-label="barra ${Math.round(v*100)} %">${'▰'.repeat(n)}<span class="text-slate-600">${'▱'.repeat(5-n)}</span></span>`; };
+  return Object.entries(RES).map(([k,r])=>`<span class="mono text-xs px-2 py-1 rounded border ${r.chip}">${r.sym} ${w[k]} <span class="text-slate-400">${r.name}</span>${k==='mc'?'':bar(k)}</span>`).join('');
+}
+
 export let lastShipArt='', shipArtRO=null;
 export function renderShip(){
   const sh=state.ship, c=sh.contract, w=state.wallet;
@@ -520,9 +479,7 @@ export function renderShip(){
   chipEl.innerHTML=`¢ ${w.mc}${c?`<span class="hidden sm:inline text-cyan-300"> · ${escapeHtml(chipTxt(c))} · ${hasDeadline(c)?`<span data-mission-left="chip">${shortLeft(c)}</span>`:'sin plazo'}</span>`:''}`;
   if(uiMode!=='ship') return;
 
-  // Cada material con su barra (core/material.js): 5 segmentos de 0,2.
-  const bar=(k)=>{ const f=sh.fill?.[k]||0, n=Math.floor(f*5+1e-9); return ` <span class="tracking-tighter" title="Barra de ${RES[k].name}: ${f.toLocaleString('es-ES',{maximumFractionDigits:2})}/1" aria-label="barra ${Math.round(f*100)} %">${'▰'.repeat(n)}<span class="text-slate-600">${'▱'.repeat(5-n)}</span></span>`; };
-  document.getElementById('walletBar').innerHTML=Object.entries(RES).map(([k,r])=>`<span class="mono text-xs px-2 py-1 rounded border ${r.chip}">${r.sym} ${w[k]} <span class="text-slate-400">${r.name}</span>${k==='mc'?'':bar(k)}</span>`).join('');
+  document.getElementById('walletBar').innerHTML=walletHtml();
   renderReactor();
 
   const titleEl=document.getElementById('shipTitle'); titleEl.textContent=sh.name||SHIP_NAME_DEFAULT; titleEl.title=titleEl.textContent;
@@ -562,25 +519,13 @@ export function renderShip(){
   // el sistema o la misión en curso
   const sys=here();
   document.getElementById('homeTitle').textContent='En '+sys.name;
-  document.getElementById('homeTabs').setAttribute('aria-label',sys.name);
   document.querySelectorAll('[data-sys]').forEach(e=>{ e.textContent=sys.art+sys.name; });
   document.getElementById('homeDock').classList.toggle('hidden',away);
   document.getElementById('homeMission').classList.toggle('hidden',!away);
   if(away) renderMission(c);
-  // el Muelle: una pestaña más, solo en el Sistema Madre y con los cascos encendidos
-  const dock=dockOn(), tabs=document.getElementById('homeTabs');
-  if(homeTab==='dock'&&!dock) homeTab='yard';
-  tabs.classList.toggle('grid-cols-2',!dock); tabs.classList.toggle('grid-cols-3',dock);
-  tabs.querySelector('[data-tab="dock"]').classList.toggle('hidden',!dock);
-  if(dock&&!away) renderDock();
-  paintDockSheet();
-  // Sin muelles (Aquerón): solo el tablón, sin pestañas, y una nota que lo explica.
-  // No se recuerda: al volver a puerto sigue la pestaña de antes.
-  const tab=sys.port?homeTab:'missions';
-  tabs.classList.toggle('hidden',!sys.port);
+  paintDockSheet();   // la hoja de cancelar el cambio de casco se abre desde aquí
+  // Sin puerto (Aquerón): una nota que lo explica encima del tablón.
   document.getElementById('homeNote').classList.toggle('hidden',sys.port);
-  document.querySelectorAll('#homeTabs [data-tab]').forEach(t=>{ const on=t.dataset.tab===tab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showHomeTab(t.dataset.tab,false); });
-  document.querySelectorAll('#homeDock [data-pane]').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==tab));
 
   // misiones
   const b=sh.board;
@@ -627,62 +572,4 @@ export function renderShip(){
     ol.appendChild(el);
   });
 
-  // módulos
-  const ml=document.getElementById('modList'); ml.innerHTML='';
-  for(const [k,def] of Object.entries(MODS)){
-    const m=mod(k), up=m.lv>0, closed=yardClosed(k), cost=modCost(k), ok=!closed&&cost&&canAfford(cost), effTxt=effNow(k);
-    const el=document.createElement('div'); el.id='mod-'+k;
-    el.className='rounded-xl border p-3 bg-slate-900/70 '+(!up?'border-slate-700':m.cond>=70?'border-emerald-800':m.cond>=35?'border-amber-700':'border-red-800');
-    el.innerHTML=`
-      <div class="flex items-center gap-2">
-        <span class="font-semibold text-sm">${def.name}</span>
-        <span class="mono text-[11px] px-1.5 py-0.5 rounded border ${def.kind==='area'?AREA_COLORS[def.area]:'border-slate-600 text-slate-300'}">${def.kind==='area'?escapeHtml(areaName(def.area)):'GENERAL'}</span>
-        <span class="mono text-[11px] ${m.lv>=5?'text-emerald-300':'text-slate-400'} ml-auto">${'●'.repeat(m.lv)}${'○'.repeat(5-m.lv)}</span>
-      </div>
-      <div class="mono text-[11px] text-slate-400 mt-1.5">${def.desc}${def.kind==='area'?' · opcional':''}</div>
-      ${up?`<div class="flex items-center gap-2 mt-2">
-        <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${condBar(m.cond)} rounded-full" style="width:${m.cond}%"></div></div>
-        <span class="mono text-[11px] text-slate-300">${m.cond}%</span>
-      </div>
-      <div class="mono text-[11px] text-cyan-200 mt-1">Ahora: ${effTxt}</div>`:''}
-      <div class="flex flex-col gap-1.5 mt-2.5">
-        ${m.lv<5&&closed?`<button data-act="build" class="${btnCls(false)}" disabled>No se mejora ${herePrep('en')}</button>`
-          :`<button data-act="build" class="${m.lv>=5?'px-2 py-2 rounded-lg text-sm font-semibold bg-emerald-900/40 text-emerald-300 cursor-default':btnCls(ok)}" ${m.lv>=5||!ok?'disabled':''}>${m.lv>=5?'MAX':`Mejorar · ${fmtCost(cost)}`}</button>`}
-      </div>`;
-    if(m.lv<5&&ok) el.querySelector('[data-act="build"]').onclick=()=>buildMod(k);
-    ml.appendChild(el);
-  }
-
-  // mercado
-  const mk=document.getElementById('marketList'); mk.innerHTML='';
-  const y=addDays(todayStr(),-1);
-  paintMarketRange();
-  for(const k of MATS){
-    if(!onSale(k)){ mk.appendChild(offSale(k,w)); continue; }
-    const r=RES[k], p0=priceOf(k), p=buyPrice(k), py=priceOf(k,y), sp=sellOf(k), left=buyLeft(k), can=(n)=>left>=n&&w.mc>=p*n;
-    const h=priceHistory(k,mRange+1), st=priceStats(h), [tagTxt,tagCls]=PRICE_TAG[st.tag];
-    const el=document.createElement('div');
-    el.className='rounded-xl border border-slate-700 bg-slate-900/70 p-3';
-    el.innerHTML=`
-      <div class="flex items-center gap-2">
-        <span class="mono text-[11px] px-1.5 py-0.5 rounded border ${r.chip}">${r.sym} ${r.name}</span>
-        <span class="mono text-[11px] text-slate-400 ml-auto">tienes ${w[k]}</span>
-      </div>
-      <div class="flex items-baseline gap-1.5 mt-1.5"><span class="text-xl font-bold">${p} ¢</span>${p<p0?`<span class="mono text-xs text-slate-400 line-through">${p0} ¢</span>`:''}<span class="mono text-xs ${p0>py?'text-red-300':p0<py?'text-emerald-300':'text-slate-400'}">${p0>py?'▲':p0<py?'▼':'='}</span><span class="mono text-[11px] ml-auto px-1.5 py-0.5 rounded-full ${tagCls}">${tagTxt}</span></div>
-      <div class="mono text-[11px] text-slate-400">ayer ${py} ¢ · venta ${sp} ¢ · <span class="${left?'':'text-amber-300'}">${left?`quedan ${left} hoy`:'agotado hoy'}</span></div>
-      <figure class="mt-2.5 rounded-lg border border-slate-800 bg-[#0a0f1a] px-2 pt-2 pb-1.5" role="img" aria-label="${r.name}: ${p0} ¢ hoy; en los últimos ${mRange} días, entre ${st.min} y ${st.max} ¢, media ${st.avg} ¢">
-        ${sparkline(h,r.hex)}
-        <figcaption class="mono text-[11px] text-slate-400 flex justify-between mt-1" aria-hidden="true"><span>hace ${mRange} días</span><span>hoy</span></figcaption>
-      </figure>
-      <div class="mono text-[11px] text-slate-300 flex justify-between mt-1.5"><span>mín ${st.min} ¢</span><span>media ${st.avg} ¢</span><span>máx ${st.max} ¢</span></div>
-      <div class="grid grid-cols-3 gap-1.5 mt-2">
-        <button data-act="b1" class="${btnCls(can(1))} px-1" ${can(1)?'':'disabled'}>+1</button>
-        <button data-act="b5" class="${btnCls(can(5))} px-1" ${can(5)?'':'disabled'}>+5</button>
-        <button data-act="s1" class="px-1 py-2 rounded-lg text-sm font-semibold ${w[k]>=1?'bg-slate-800 border border-slate-600 hover:border-amber-500':'bg-slate-800 text-slate-400 cursor-not-allowed'}" ${w[k]>=1?'':'disabled'}>Vender</button>
-      </div>`;
-    el.querySelector('[data-act="b1"]').onclick=()=>buyMat(k,1);
-    el.querySelector('[data-act="b5"]').onclick=()=>buyMat(k,5);
-    el.querySelector('[data-act="s1"]').onclick=()=>sellMat(k);
-    mk.appendChild(el);
-  }
 }

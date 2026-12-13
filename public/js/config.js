@@ -52,12 +52,16 @@ export const HABIT_TYPES = ['daily','weekly','monthly','free','neg'];
 export const XP_BONUS = 0.08, WAGE_CUT = 0.08, YARD_CUT = 0.10, SELFHEAL = 1;
 // tablón: las misiones llegan con la señal y esperan hasta que caducan (días contando el de llegada)
 export const BOARD_BASE = 3, SIGNAL_DAY = 1, SIGNAL_LV = 0.5, SWEEP_MC = 15, OFFER_TTL = [3,6], AGE_BONUS = 0.05;
-// Tipos de contrato. `away`: mientras dura estás fuera del sistema (sin tablón, mercado ni astillero).
+// Tipos de contrato. `away`: mientras dura estás fuera del sistema (sin tablón, mercado ni astillero; salvo `port`).
 // `deadline`: vence a una hora (endsAt); sin plazo, termina solo al reunir la cuota o al abandonarla.
 // `quota:false`: sin cuota (el salto y el cambio de casco en el muelle orbital): no suma avance,
 // no tiene habilidades, no se abandona y el tablón espera congelado.
-export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,deadline:false}, jump:{away:true,deadline:true,quota:false}, refit:{away:true,deadline:true,quota:false}};
+// `port:true`: aunque cuente como fuera, el puerto sigue abierto para el mercado y la
+// tripulación (el cambio de casco: la nave está en el muelle orbital del propio sistema).
+export const CONTRACT_KINDS = {run:{away:true,deadline:true}, open:{away:true,deadline:false}, jump:{away:true,deadline:true,quota:false}, refit:{away:true,deadline:true,quota:false,port:true}};
 export const isAway=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.away!==false;          // sin tipo conocido: fuera, por si acaso
+// El mercado y la tripulación siguen abiertos: atracado, o con un contrato que deja el puerto abierto.
+export const portKept=(c)=>!isAway(c)||CONTRACT_KINDS[c.kind]?.port===true;
 export const hasDeadline=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.deadline!==false;
 export const hasQuota=(c)=>!!c&&CONTRACT_KINDS[c.kind]?.quota!==false;
 // Misiones sin plazo (docs/plan-misiones.md): todas las del tablón. Su distancia
@@ -324,12 +328,12 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
 /* ---------- cascos (docs/plan-naves.md) ---------- */
-// La pestaña Muelle y los cascos se ven con HULLS_ON (encendido al acabar la fase 7 del plan).
+// Los cascos (en el Astillero de Starbase) se ven con HULLS_ON (encendido al acabar la fase 7 del plan).
 export const HULLS_ON = true;
 export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
 // `spec`: la especialidad, un tamaño (SIZES), dos temas o una dificultad (easy/normal/hard); da HULL_SPEC más ¢ al cobrar.
-// `secret`: no sale en el Muelle hasta desbloquearlo (el Yunque, premio de Aquerón).
+// `secret`: no sale en el Astillero hasta desbloquearlo (el Yunque, premio de Aquerón).
 export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
   halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
@@ -597,6 +601,13 @@ export const UPDATES = [
   {id:'ship-order-2026-12', kind:'settings', title:'Cambio en Spaceship: el esquema de la nave, primero', lines:[
     'En Spaceship, el esquema de la nave va ahora el primero y la situación táctica debajo.',
     'Si prefieres el orden de antes, enciende «Situación táctica arriba» en Ajustes › Spaceship.',
+  ]},
+  {id:'starbase-2026-12', kind:'settings', title:'Novedad: Starbase', lines:[
+    'Hay un tercer botón junto a Commander y Spaceship: Starbase, el puerto del sistema en el que está tu nave.',
+    'El astillero, el mercado y los tripulantes se han mudado allí. En Spaceship quedan la nave, el tablón de misiones o la misión en curso, la tripulación a bordo y la hoja de servicios.',
+    'El Muelle ya no es una pestaña aparte: los cascos están en el Astillero, debajo de los módulos.',
+    'Mientras cambias de casco, el mercado y los tripulantes siguen abiertos. El astillero vuelve cuando termina el cambio.',
+    'De misión, en un salto o en un sistema sin puerto, Starbase te lo dice y no deja comprar ni contratar.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

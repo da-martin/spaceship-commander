@@ -4,6 +4,8 @@
 
 Una estación propia en órbita, junto al Sistema Madre. Se construye con ¢, sala a sala, y se ve crecer. No produce ¢, no pide nada cada día y no sustituye al Muelle: es un sitio que se amplía y que enseña lo que ya has hecho.
 
+> **Pendiente (13/12/2026):** revisar este plan con la nueva pestaña **Starbase** (`docs/plan-starbase.md`). El panel del Sistema Madre con Astillero, Mercado, Misiones, Tripulantes y Muelle ya no existe: el astillero (con los cascos), el mercado y los tripulantes están en Starbase. Lo que aquí se dice de la «pestaña Base» y de la barra de seis pestañas está escrito para el panel de antes.
+
 > **Decisión pendiente (12/12/2026):** de quién es la Base. Este plan la describe como **personal**, pero queda por decidir si debe ser de la alianza o una mezcla de las dos. No se implementa hasta cerrarlo: la propiedad cambia el estado, los efectos y la parte del servidor.
 
 ## Qué es y qué no es

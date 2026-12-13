@@ -1,5 +1,5 @@
 /* Tripulación: candidatos, contratos semanales, sueldos, experiencia y ascensos. */
-import { CANDS_N, CREW_DAYS, crewName, isAway, CREW_FIRST, CREW_LAST, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, RANKS, ROLES } from '../config.js';
+import { CANDS_N, CREW_DAYS, crewName, portKept, CREW_FIRST, CREW_LAST, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, RANKS, ROLES } from '../config.js';
 import { spend } from './books.js';
 import { logShip } from './log.js';
 import { rankIdx, subW, wageOf } from './rewards.js';
@@ -110,7 +110,8 @@ export function payDebt(m,t=todayStr()){
 // Cobra cada semana vencida mientras haya saldo. Si no alcanza, el tripulante
 // no se va: queda con sueldo pendiente hasta que se le pague o se le despida.
 // Si el contrato estaba cancelado se marcha, salvo en misión: entonces sigue
-// a bordo sin contrato (ni deuda) hasta volver.
+// a bordo sin contrato (ni deuda) hasta volver. Cambiando de casco la nave está
+// en el puerto, así que se marcha como si estuviera atracada.
 export function crewPayroll(t){
   const sh=state.ship, notes=[]; let paid=0;
   for(const m of sh.crew){
@@ -119,7 +120,7 @@ export function crewPayroll(t){
       const due=wageOf(m.wage);
       if(!m.cancel&&state.wallet.mc>=due){ subW('mc',due); spend(due,'wages',t); paid+=due; m.until=addDays(m.until,CREW_DAYS); continue; }
       if(!m.cancel){ m.owed=true; notes.push(`${m.name} no ha cobrado: deja de trabajar y su deuda sube ${dayWage(m)} ¢ al día hasta que le pagues o le despidas`); }
-      else if(isAway(sh.contract)||!here().port){ m.idle=true; notes.push(`${m.name} termina su contrato; sigue a bordo sin contrato hasta volver`); }
+      else if(!portKept(sh.contract)||!here().port){ m.idle=true; notes.push(`${m.name} termina su contrato; sigue a bordo sin contrato hasta volver`); }
       else { m.gone=true; notes.push(`${m.name} termina su contrato y se marcha`); }
       break;
     }

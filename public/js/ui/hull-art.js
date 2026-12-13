@@ -39,7 +39,7 @@ const plate=(d,fill='#1b2c47',stroke='#3f7f96')=>`<path d="${d}" fill="${fill}" 
 const vent=(x,y,w,h,n=4)=>`<g fill="#0a1220" stroke="#2a4c68" stroke-width=".6">${Array.from({length:n},(_,i)=>`<rect x="${x}" y="${y+i*(h/n)}" width="${w}" height="${Math.max(1,h/n-1.2)}" rx="1"/>`).join('')}</g>`;
 const warn=(x,y,w)=>`<g fill="#f59e0b" fill-opacity=".6">${Array.from({length:Math.floor(w/8)},(_,i)=>`<rect x="${x+i*8}" y="${y}" width="4.5" height="4" rx=".7"/>`).join('')}</g>`;
 
-/* Miniaturas del Muelle (ui/dock-view.js): la silueta de cada casco, con las
+/* Miniaturas de los cascos (ui/dock-view.js): la silueta de cada casco, con las
  * mismas letras de color que sustituye hullThumb(). Una por casco del catálogo. */
 export const HULL_THUMB={
   faro:`<g transform="translate(150 150) scale(1.22) translate(-150 -144)">

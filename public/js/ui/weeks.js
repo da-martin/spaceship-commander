@@ -156,7 +156,7 @@ export function measureBars(){
 }
 export function applyWeeks(){
   measureBars();   // también aquí: no esperar al primer aviso del ResizeObserver
-  const wide=wideMQ.matches, ship=uiMode==='ship'||uiMode==='alliance'||uiMode==='vr', on=!ship&&(wide?weeksOpen:view.weeksScreen);
+  const wide=wideMQ.matches, ship=uiMode==='ship'||uiMode==='alliance'||uiMode==='vr'||uiMode==='starbase', on=!ship&&(wide?weeksOpen:view.weeksScreen);
   document.body.classList.toggle('weeks-open',on&&wide);
   document.body.classList.toggle('weeks-screen',on&&!wide);
   const full=!ship&&wide&&view.fullSec==='tasks'&&view.fullWeeks;

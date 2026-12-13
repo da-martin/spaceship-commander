@@ -1,4 +1,4 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, portKept, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
@@ -292,6 +292,16 @@ export const docked=()=>!isAway(state.ship.contract);
 // se vive como en misión: hay tablón, pero no mercado, astillero ni tripulantes nuevos,
 // y quien termina contrato sigue a bordo hasta volver al Sistema Madre.
 export const inPort=()=>docked()&&here().port;
+// Puerto abierto para el mercado y la tripulación (contratar, despedir, desembarcar): en
+// puerto o cambiando de casco en el muelle orbital. El astillero y el tablón siguen con inPort.
+export const portOpen=()=>portKept(state.ship.contract)&&here().port;
+// Por qué Starbase no se puede usar ahora: 'away' (en misión o en un salto), 'noport'
+// (en un sistema sin puerto, también de misión: se vuelve a él) o null si está abierto.
+export function portClosed(){
+  if(isJump(state.ship.contract)) return 'away';
+  if(!here().port) return 'noport';
+  return portOpen()?null:'away';
+}
 // Las misiones se abren con la Antena. La segunda condición evita dejar a nadie
 // tirado a mitad de una misión si llegara con la Antena sin mejorar.
 export const missionsUnlocked=()=>mod('comms').lv>=1||!!state.ship.contract;

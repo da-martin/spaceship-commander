@@ -15,6 +15,7 @@ import { paintReactorCount, paintSignalAlert, uiMode } from './mode.js';
 import { renderProjects } from './projects.js';
 import { doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl } from './rows.js';
 import { renderShip } from './ship-view.js';
+import { renderStarbase } from './starbase-view.js';
 import { toast } from './toast.js';
 import { renderBooks } from './books-view.js';
 import { view } from './view.js';
@@ -193,6 +194,7 @@ export function render(){
 
   scheduleRecent(t);
   renderShip();
+  renderStarbase();   // solo si está a la vista
   renderBooks();   // pinta la pestaña si está a la vista; el punto de aviso, siempre
   if(uiMode==='focus') renderFocus();
   renderWeeks();

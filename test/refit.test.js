@@ -4,9 +4,9 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { RANKS } from '../public/js/config.js';
 import { hasAbilities } from '../public/js/core/abilities.js';
-import { missionCrewXp } from '../public/js/core/crew.js';
+import { crewPayroll, missionCrewXp } from '../public/js/core/crew.js';
 import { hullQuote } from '../public/js/core/hulls.js';
-import { checkContractEnd, docked, tickBoard } from '../public/js/core/missions.js';
+import { checkContractEnd, docked, inPort, portOpen, tickBoard } from '../public/js/core/missions.js';
 import { backHours, cancelRefit, finishRefit, hullPrep, refitting, spanTxt, startRefit } from '../public/js/core/refit.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { followJump, startJump } from '../public/js/core/travel.js';
@@ -226,4 +226,36 @@ test('la partida guarda el cambio en curso y descarta uno que no cuadra', () => 
   const b2 = normShip(JSON.parse(JSON.stringify(s.ship))).contract;
   assert.equal(b2.back, true);
   assert.equal(b2.backH, 1);
+});
+
+// Starbase (docs/plan-starbase.md): con la nave en el muelle orbital el mercado y la
+// tripulación siguen abiertos; el astillero y el tablón, no.
+test('cambiando de casco el puerto sigue abierto para el mercado y la tripulación, no para el astillero', () => {
+  ready();
+  assert.equal(portOpen(), true);
+  startRefit('halcon');
+  assert.equal(docked(), false);
+  assert.equal(inPort(), false);     // astillero y tablón cerrados
+  assert.equal(portOpen(), true);    // mercado y tripulación abiertos
+  cancelRefit();
+  assert.equal(portOpen(), true);    // también en la vuelta al casco de antes
+});
+
+test('en misión, en un salto o sin puerto, el puerto está cerrado', () => {
+  const s = ready();
+  s.ship.contract = { kind: 'run', acceptedAt: Date.now(), endsAt: Date.now() + 24 * H };
+  assert.equal(portOpen(), false);
+  s.ship.contract = { kind: 'jump', to: 'zeta', acceptedAt: Date.now(), endsAt: Date.now() + 24 * H };
+  assert.equal(portOpen(), false);
+  s.ship.contract = null;
+  s.ship.system = 'aqueron';
+  assert.equal(portOpen(), false);
+});
+
+test('cambiando de casco, quien acaba un contrato cancelado se marcha como en puerto', () => {
+  const s = ready();
+  startRefit('halcon');
+  s.ship.crew = [{ id: 'm1', name: 'Lina Okafor', role: 'pilot', lv: 1, xp: 0, wage: 45, until: '2026-11-13', cancel: true, idle: false }];
+  crewPayroll('2026-11-14');
+  assert.equal(s.ship.crew.length, 0);
 });
