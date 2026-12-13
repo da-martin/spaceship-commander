@@ -163,6 +163,9 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
   for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
   assert.ok(txt.includes(`${String(FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} ¢`));
   assert.match(txt, /oficial de enlace/);
+  // lo que sobra de una etapa se devuelve; lo aportado, no (lo dice el contrato): que no choquen
+  assert.match(txt, /si pones más de lo que falta, se te devuelve el resto/);
+  assert.doesNotMatch(txt, /lo que sobra se devuelve/);
   assert.doesNotMatch(txt, /aquer|undefined|NaN/i);
 });
 

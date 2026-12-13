@@ -641,7 +641,7 @@ export const UPDATES = [
   ]},
   {id:'flagship-2026-12', kind:'flagship', title:'Novedad: la nave insignia de la alianza', lines:[
     'Cada alianza puede tener su nave insignia. La encarga el fundador en Spaceship › Alianza, eligiendo uno de tres cascos: Baluarte, Pica o Albatros. El casco no se cambia después.',
-    `Se construye entre todos en el astillero del Sistema Madre, en cuatro etapas (quilla, casco, motores y sistemas): ${String(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')} ¢ en total. Cada uno aporta lo que quiere, lo que sobra se devuelve y nadie ve cuánto ha puesto cada uno.`,
+    `Se construye entre todos en el astillero del Sistema Madre, en cuatro etapas (quilla, casco, motores y sistemas): ${String(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')} ¢ en total. Cada uno aporta lo que quiere; si pones más de lo que falta, se te devuelve el resto. Nadie ve cuánto ha puesto cada uno.`,
     'Al botarla viaja hasta la alianza y se abren sus salas: el Hangar (cambiar de casco donde esté la alianza, con menos horas en el muelle), la Academia (más XP para la tripulación con contrato), la Astrometría (saltos de la alianza más cortos) y el Puente (la historia y la flota de la alianza).',
     'A bordo tendrás tu oficial de enlace: eliges su tono y su nombre, y te cuenta en el chat de la alianza lo que pasa en la nave.',
   ]},
