@@ -17,7 +17,7 @@ En este orden, después de las rutas conocidas (`plan-rutas-conocidas.md`, ya he
 
 ### 1. Nave insignia de la alianza
 
-Antes era una base propia en el Sistema Madre; ahora es una nave grande de la alianza, que viaja con ella y se amplía con los ¢ que aporta cada miembro. Plan: `docs/plan-nave-insignia.md`.
+Antes era una base propia en el Sistema Madre; ahora es una nave grande de la alianza, que se construye entre todos, viaja con ella y se amplía con los ¢ que aporta cada miembro. Plan: `docs/plan-nave-insignia.md`.
 
 - **Riesgo:** que se convierta en otro multiplicador de ¢, el problema que ya se corrigió en Navegación y en el Anticipo. Por eso da otras cosas:
   - un hangar para cambiar de casco en cualquier sistema y más deprisa;
