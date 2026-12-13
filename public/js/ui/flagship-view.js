@@ -60,12 +60,10 @@ const bar=(pot,cost,label)=>{ const p=Math.min(100,Math.round(pot/cost*100));
       <span class="mono text-xs text-amber-200 whitespace-nowrap">${fmt(pot)} / ${mcTxt(cost)}</span>
     </div>`; };
 const pipsTxt=(lv,max)=>`<span class="mono text-[12px] tracking-[.2em] ${lv>=max?'text-emerald-300':'text-cyan-300'}" aria-label="Nivel ${lv} de ${max}">${'●'.repeat(lv)}${'○'.repeat(max-lv)}</span>`;
-// Lo que falta para llegar: «2 días 6 h», «5 h 20 min».
+// Lo que falta para llegar: «2 días 6 h», «5 h 20 min», sin partirse en dos líneas.
 function leftTxt(ms){
-  const h=Math.max(0,Math.ceil(ms/36e5));
-  if(h<24) return durTxt(ms);
-  const d=Math.floor(h/24), r=h%24;
-  return `${d} ${d===1?'día':'días'}${r?` ${r} h`:''}`;
+  const h=Math.max(0,Math.ceil(ms/36e5)), d=Math.floor(h/24), r=h%24;
+  return (h<24?durTxt(ms):`${d} ${d===1?'día':'días'}${r?` ${r} h`:''}`).replace(/ /g,'\u00a0');
 }
 // Las naves de los miembros, por orden de llegada a la alianza, con su tarjeta.
 const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt||0)).map(m=>({id:m.id,name:m.name,card:m.id===me?shipCard():cleanCard(m.ship)}));
@@ -81,7 +79,8 @@ function win(key,svg,{plate='',small=false}={}){
       ${plate}${hint}
     </div>`;
 }
-const plate=(name,sub)=>`<div class="absolute left-2 top-2 pointer-events-none rounded-md border border-cyan-900/80 bg-[#060b14]/85 px-2.5 py-1.5">
+// En obra y de camino va abajo: arriba está el rótulo del dibujo. Con la alianza, arriba: abajo va la escolta.
+const plate=(name,sub,low=false)=>`<div class="absolute left-2 ${low?'bottom-3':'top-2'} pointer-events-none rounded-md border border-cyan-900/80 bg-[#060b14]/85 px-2.5 py-1.5">
     <div class="text-sm font-semibold text-slate-100 break-words max-w-[14rem]">${escapeHtml(name)}</div>
     <div class="mono text-[11px] text-cyan-300">${sub}</div>
   </div>`;
@@ -165,7 +164,7 @@ function buildPanel(a,me){
   return `<section class="panel p-4 sm:p-5" id="flagSection">
       <div class="sys-label">Nave insignia</div>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3><span class="mono text-sm text-amber-300">En construcción</span></div>
-      ${win('ship',flagshipArt(f,{name,id:'fv'}),{plate:plate(name,st.kind==='project'?'Proyecto':'En construcción')})}
+      ${win('ship',flagshipArt(f,{name,id:'fv'}),{plate:plate(name,st.kind==='project'?'Proyecto':'En construcción',true)})}
       <p class="text-sm text-slate-300 mt-3">${INTRO_BUILD}</p>
       <ol class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3" aria-label="Las etapas de la obra">${stages}</ol>
       ${cur?`<div class="rounded-xl border border-amber-700/70 bg-amber-950/20 p-3 mt-3 flex flex-col gap-2">
@@ -188,7 +187,7 @@ function shipPanel(a,me,kind){
       <div class="sys-label">Nave insignia</div>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3>
         <span class="mono text-sm ${transit?'text-cyan-300':'text-slate-400'}">${where}</span><span class="mono text-sm text-slate-400">Nv. total ${total}/${FLAG_LV_MAX}</span></div>
-      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`)})}
+      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`,transit)})}
       <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Ir a una sala">${go}</div>
       ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando la nave llegue a la alianza.</p>`:''}
       <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>
