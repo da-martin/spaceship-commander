@@ -555,7 +555,6 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - **Las naves de los miembros escoltan** a la nave insignia y entran en su hangar cuando cambian de casco.
 - El nombre lo cambia el fundador.
 - La interfaz: una sección en Spaceship › Alianza, y los cascos en el Astillero de Starport donde esté la alianza.
-- **La voz:** una oficial de enlace por jugador, con cuatro tonos (sobria y cálida, militar y seca, con humor seco y solemne) y el nombre que cada uno elija.
 
 ## Pendiente de decidir
 
