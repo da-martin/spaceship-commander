@@ -18,8 +18,11 @@ Cada casco tiene su carácter (sus propias frases en la bitácora) y una especia
 | Bastión | Al acabar la historia de Canopo (`canopo`, homenaje a Dune) | Último capítulo de `story[]` del sistema |
 | Tridente | Al acabar la historia de Betelgeuse (`betelgeuse`, homenaje a Blade Runner) | Último capítulo de `story[]` del sistema |
 | Arca | Al acabar la historia de Zeta Reticuli (`zeta`, homenaje a Alien) | Último capítulo de `story[]` del sistema |
-| Halcón | Al llegar a Capitán de fragata (1500 XP en `RANKS`, `config.js`) | Rango del comandante |
+| Halcón | Al llegar a Capitán de corbeta (900 XP en `RANKS`, `config.js`) | Rango del comandante |
 | Sombra | Igual que el Halcón | Rango del comandante |
+| Dardo | Al llegar a Capitán de fragata (1500 XP en `RANKS`, `config.js`) | Rango del comandante |
+| Mantis | Igual que el Dardo | Rango del comandante |
+| Mula | Al llegar a Capitán de navío (2400 XP en `RANKS`, `config.js`) | Rango del comandante |
 
 Las historias son de toda la alianza (docs/plan-viajes.md), así que acabar una desbloquea su casco a cada miembro que la haya completado.
 
@@ -180,7 +183,7 @@ Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship
 
 | Cambio | Precio | Tiempo |
 |---|---|---|
-| Halcón o Sombra (por rango), la primera vez | 1000 ¢ | 1 día |
+| Halcón, Sombra, Dardo, Mantis o Mula (por rango), la primera vez | 1000 ¢ | 1 día |
 | Halo, Bastión, Tridente o Arca (por historia), la primera vez | 2000 ¢ | 1 día |
 | Montar un casco ya pagado que aún no has llevado (porque cancelaste su primer montaje) | 150 ¢ | 1 día |
 | Volver a un casco que ya has llevado (el Faro incluido) | 150 ¢ | 12 h |
@@ -207,12 +210,12 @@ De arriba abajo:
    - Uno que ya has llevado: «150 ¢ · 12 h» y **Montar**.
    - Uno pagado que aún no has llevado (porque cancelaste su primer montaje): «Sin estrenar», «150 ¢ · 1 día» y **Montar**.
 4. **Por conseguir:** los demás, en filas con una miniatura a la izquierda, en dos grupos:
-   - **Por rango:** Halcón y Sombra.
+   - **Por rango:** Halcón, Sombra, Dardo, Mantis y Mula.
    - **Por historia:** Halo, Bastión, Tridente y Arca.
 
    Cada fila, según su estado:
    - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («1000 ¢ · 1 día») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
-   - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de fragata · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
+   - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de corbeta · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
 
@@ -261,7 +264,7 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
 
 - **`HULLS` en `config.js`:** los siete cascos. Cada uno lleva:
   - el nombre;
-  - cómo se desbloquea: por rango (Capitán de fragata) o por historia (el sistema cuya historia hay que acabar);
+  - cómo se desbloquea: por rango (Capitán de corbeta, de fragata o de navío) o por historia (el sistema cuya historia hay que acabar);
   - el precio del primer montaje (1000 o 2000 ¢);
   - la especialidad: un tamaño (`short`/`long`) o dos temas.
 - **Partida (`normShip`, `store.js`):**

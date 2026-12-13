@@ -332,15 +332,15 @@ export const HULL_START = 'faro';
 // `secret`: no sale en el Muelle hasta desbloquearlo (el Yunque, premio de Aquerón).
 export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de corbeta'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de corbeta'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
   halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
   bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
   tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
   arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}, reactor:'Sala de Calderas'},
   mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
-  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
-  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
+  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
+  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Capitán de navío'},   mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
   yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
 };
 export const HULL_SPEC = 0.08;
@@ -486,17 +486,12 @@ export const UPDATES = [
     'Las señales en los puntos de ruta salen algo menos y sus efectos son más suaves.',
     'Las misiones que ya tengas en marcha no cambian.',
   ]},
-  {id:'hulls-2026-12', kind:'refit', title:'Novedad: el Muelle y los cascos', lines:[
-    'Tu nave ya puede cambiar de casco. La de siempre se llama Faro, y hay seis más: el Halcón, la Sombra, el Halo, el Bastión, el Tridente y el Arca.',
-    'El Halcón y la Sombra se desbloquean al llegar a Capitán de fragata. Los otros cuatro, al acabar la historia de su sistema: el Halo en el Umbral, el Bastión en Canopo, el Tridente en Betelgeuse y el Arca en Zeta Reticuli.',
-    'Se cambia en el Sistema Madre, en la pestaña nueva Muelle. La nave pasa 1 día en el muelle orbital la primera vez (12 h si vuelves a un casco que ya has llevado) y mientras tanto no hay misiones ni viajes.',
-    `Cada casco tiene su especialidad: +${Math.round(HULL_SPEC*100)} % de ¢ en las misiones sin plazo de un tamaño o de dos temas. El Faro es todoterreno.`,
-    'Los módulos y la tripulación se quedan como están. Y cada casco tiene su carácter: lo notarás en la bitácora.',
-  ]},
-  {id:'hulls-dardo-mantis-mula-2026-12', kind:'refit', title:'Novedad: nuevas naves', lines:[
-    'Mantis: al llegar a Capitán de fragata.',
-    'Dardo: al llegar a Capitán de navío.',
-    'Mula: al llegar a Comodoro.',
+  {id:'hulls-ranks-2026-12', kind:'refit', title:'Cambio en los cascos por rango', lines:[
+    'Los cascos de rango ahora se reparten en tres escalones, para que cada ascenso dé una nave nueva.',
+    'Halcón y Sombra: al llegar a Capitán de corbeta.',
+    'Dardo y Mantis: al llegar a Capitán de fragata.',
+    'Mula: al llegar a Capitán de navío.',
+    'Si ya tienes alguno de ellos, lo conservas: nadie pierde una nave.',
   ]},
   {id:'travel-2026-12', kind:'travel', title:'Novedad: viajes a otros sistemas', lines:[
     'Tu alianza ya puede salir del Sistema Madre y viajar a otros sistemas. Qué os espera allí, lo descubriréis al llegar.',
