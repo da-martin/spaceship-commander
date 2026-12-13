@@ -149,6 +149,29 @@ test('las salas tienen su sitio en el dibujo, y su miniatura en cada nivel', () 
   }
 });
 
+// Cada sala, sola: desde su <g class="fs-room" data-room="…"> hasta la siguiente (el Puente es la última).
+const roomOf = (svg, k) => svg.split('class="fs-room"').find((p) => p.startsWith(` data-room="${k}"`)) || '';
+const WARM = 'fill="#fcd34d"';
+const bigCircles = (s) => [...s.matchAll(/<circle [^>]*\br="([\d.]+)"/g)].filter((m) => +m[1] >= 10).length;
+test('la Academia y la Astrometría no se parecen: ventanas cálidas frente a telescopios', () => {
+  for (const hull of HULLS) {
+    const svg = flagshipArt(here(hull, all(5)));
+    const aca = roomOf(svg, 'academy'), nav = roomOf(svg, 'nav');
+    assert.ok(aca && nav, hull);
+    // la Academia es la única sala con luz cálida
+    assert.ok(aca.includes(WARM), `${hull}: la Academia sin ventanas cálidas`);
+    for (const k of ['hangar', 'nav', 'bridge']) assert.ok(!roomOf(svg, k).includes(WARM), `${hull}: ${k} con luz cálida`);
+    // la Astrometría, con telescopios (el parasol y la lente encendida) y sin platos redondos
+    assert.match(nav, /<ellipse [^>]*fill="#9fe7f5" fill-opacity=".8"/, `${hull}: sin lente`);
+    assert.equal(bigCircles(nav), 0, `${hull}: la Astrometría con platos redondos`);
+    // y fuera de la lanza (su Academia es el anillo), la Academia tampoco es un círculo
+    if (hull !== 'lanza') assert.equal(bigCircles(aca), 0, `${hull}: la Academia con cúpulas`);
+  }
+  // las miniaturas: ninguna de las dos es un círculo
+  for (const k of ['academy', 'nav']) assert.equal(bigCircles(roomThumb(k, 3)), 0, k);
+  assert.ok(roomThumb('academy', 3).includes(WARM));
+});
+
 // El borde de popa de un polígono a la altura `y`: la x más a la izquierda donde lo corta.
 function sternAt(poly, y) {
   let best = Infinity;

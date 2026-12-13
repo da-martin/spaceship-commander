@@ -209,7 +209,7 @@ Hay tres bocetos en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e
 | | Forma | Qué aporta | Qué pierde |
 |---|---|---|---|
 | **A · Cuña** | Una daga larga y escalonada, con la torre de mando a popa y una bahía de hangar en cada costado | Es la que más dice «nave insignia»: masa, amenaza y jerarquía | Las salas quedan apretadas en el centro; el hangar se ve poco |
-| **B · Lanza** | Una espina larga con las salas colgadas a lo largo: navegación, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
+| **B · Lanza** | Una espina larga con las salas colgadas a lo largo: astrometría, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
 | **C · Portanaves** | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
 
 **Los tres están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Los tres dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
@@ -468,6 +468,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
   - Al elegir casco, cada ventana enseña la nave terminada, con las salas al máximo: el proyecto en trazos discontinuos se veía muy poco en una ventana pequeña.
   - Los botones de las salas van en el orden en que salen en el dibujo, de popa a proa.
   - Starport: `hullsHere` (`core/hulls.js`) dice dónde se ven los cascos. En Aquerón, con el Hangar, sale solo la sección de cascos.
+  - La Academia y la Astrometría se parecían (cúpulas y antenas: círculos cian los dos). La Astrometría son ahora telescopios que apuntan a proa, con un panel de sensores, y la Academia, módulos con ventanas de luz cálida (en la lanza, su anillo lleva esas ventanas). Es la única sala con luz cálida. Las miniaturas de las tarjetas, igual: un telescopio y un módulo con ventanas.
   - **Falta en el Puente:** «los cascos desbloqueados entre todos». La tarjeta de cada nave (`core/card.js`) no dice qué cascos tiene cada uno; por ahora, la flota enseña el casco que lleva cada miembro.
 
 ### Fase 6 — La voz

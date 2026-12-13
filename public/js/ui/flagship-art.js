@@ -59,14 +59,32 @@ const nozzles = (x, ys, h, w) => ys.map((y, i) => `<rect x="${xOf(x, i)}" y="${y
 const nozzleDeco = (x, ys, h) => ys.map((y, i) => `<rect x="${xOf(x, i) + 4}" y="${y - h / 2 + 5}" width="4" height="${h - 10}" fill="${A}" fill-opacity=".5"/>`).join('');
 const exhaust = (x, ys, h) => ys.map((y, i) => `<ellipse class="fs-glow" cx="${xOf(x, i) - 26}" cy="${y}" rx="44" ry="${h / 2.2}" fill="url(#exhG)"/>`).join('');
 const engines = (x, ys, h = 34, w = 30) => ({ shape: nozzles(x, ys, h, w), deco: nozzleDeco(x, ys, h), glow: exhaust(x, ys, h) });
-// Una antena de sensores vista desde arriba (Astrometría): `shape` es el plato.
-const dishShape = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="#0e2233" stroke="${A}" stroke-width="1.8"/>`;
-const dishDeco = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr * 0.68}" fill="none" stroke="#3f7f96" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${rr * 0.36}" fill="none" stroke="#3f7f96" stroke-width="1"/>
-  <path d="M${x - rr * 0.7} ${y} L${x + rr * 0.7} ${y} M${x} ${y - rr * 0.7} L${x} ${y + rr * 0.7}" stroke="#2a4c68" stroke-width="1"/>
-  <circle cx="${x}" cy="${y}" r="${Math.max(3, rr * 0.12)}" fill="${GL}" fill-opacity=".7"/>`;
-const dish = (x, y, rr) => ({ shape: dishShape(x, y, rr), deco: dishDeco(x, y, rr) });
-// Una cúpula de la Academia.
-const dome = (x, y, r) => ({ shape: `<circle cx="${x}" cy="${y}" r="${r}" fill="#0e3a4a" stroke="${GL}" stroke-width="1.4"/>`, deco: `<circle cx="${x}" cy="${y}" r="${r * 0.55}" fill="${GL}" fill-opacity=".18"/>` });
+// Astrometría: un telescopio visto desde arriba, apuntando a proa (`len`: el largo del tubo, `w`:
+// su grosor). `shape` es el tubo con el parasol de la boca; `deco`, sus anillos, la montura, la
+// lente encendida y la línea de mira. Y un panel de sensores, en rejilla.
+const scopeShape = (x, y, len, w) => `<rect x="${x}" y="${y - w / 2}" width="${len}" height="${w}" rx="${(w * 0.3).toFixed(1)}" fill="#16273f" stroke="${A}" stroke-width="1.6"/><rect x="${x + len - 4}" y="${y - w / 2 - 3}" width="8" height="${w + 6}" rx="2" fill="#0e2233" stroke="${A}" stroke-width="1.6"/>`;
+const scopeDeco = (x, y, len, w) => `<path d="M${x + len * 0.3} ${y - w / 2} L${x + len * 0.3} ${y + w / 2} M${x + len * 0.55} ${y - w / 2} L${x + len * 0.55} ${y + w / 2}" stroke="#3f7f96" stroke-width="1.4"/>
+  <rect x="${x + len * 0.36}" y="${y - w * 0.22}" width="${len * 0.14}" height="${w * 0.44}" rx="1.5" fill="#0a1220" stroke="#2a4c68" stroke-width="1"/>
+  <ellipse cx="${x + len + 4}" cy="${y}" rx="2.2" ry="${w / 2 + 1}" fill="${GL}" fill-opacity=".8"/><ellipse cx="${x + len + 6}" cy="${y}" rx="7" ry="${w / 2 + 3}" fill="${GL}" fill-opacity=".12"/>
+  <path d="M${x + len + 10} ${y} L${x + len + 10 + Math.max(30, len * 0.5)} ${y}" stroke="${GL}" stroke-opacity=".3" stroke-width="1" stroke-dasharray="2 5"/>`;
+const scope = (x, y, len, w) => ({ shape: scopeShape(x, y, len, w), deco: scopeDeco(x, y, len, w) });
+const sensors = (x, y, w, h) => ({ shape: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#0e2233" stroke="${A}" stroke-width="1.6"/>`,
+  deco: `<path d="${[1, 2, 3].map((i) => `M${x + w * i / 4} ${y + 2} L${x + w * i / 4} ${y + h - 2} M${x + 2} ${y + h * i / 4} L${x + w - 2} ${y + h * i / 4}`).join(' ')}" stroke="#2a4c68" stroke-width="1"/>
+  <g fill="${GL}" fill-opacity=".6">${[[1, 1], [3, 2], [2, 3]].map(([i, j]) => `<circle cx="${x + w * i / 4}" cy="${y + h * j / 4}" r="1.6"/>`).join('')}</g>` });
+// Academia: un módulo habitado, con filas de ventanas de luz cálida (aulas y camarotes). Es la
+// única sala con luz cálida, para que se distinga de lejos.
+const WARM = '#fcd34d';
+function warmRows(x, y, w, h) {
+  let r = '';
+  for (let wy = y + 5; wy + 3.5 <= y + h - 4; wy += 8) for (let wx = x + 6; wx + 6 <= x + w - 5; wx += 10) r += `<rect x="${wx}" y="${wy}" width="6" height="3.5" rx=".8"/>`;
+  return `<g fill="${WARM}" fill-opacity=".75">${r}</g>`;
+}
+const school = (x, y, w, h) => ({ shape: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#13283c" stroke="${GL}" stroke-width="1.4"/>`,
+  deco: `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="4" fill="${WARM}" fill-opacity=".06"/>${warmRows(x, y, w, h)}` });
+// Dos piezas en una: su silueta y su detalle juntos.
+const both = (a, b) => ({ shape: a.shape + b.shape, deco: a.deco + b.deco });
+// Ventanas cálidas a lo largo de un anillo (la Academia de la lanza), saltando los radios.
+const ringLights = (cx, cy, r, n) => `<g fill="${WARM}" fill-opacity=".8">${Array.from({ length: n }, (_, i) => (i * 360 / n) % 90 === 0 ? '' : `<circle cx="${(cx + r * Math.cos(i * 2 * Math.PI / n)).toFixed(1)}" cy="${(cy + r * Math.sin(i * 2 * Math.PI / n)).toFixed(1)}" r="2.2"/>`).join('')}</g>`;
 // Una bahía del hangar: el hueco, sus marcas ámbar y los brazos de atraque.
 const bayShape = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#070d18" stroke="${A}" stroke-width="1.6"/>`;
 const arms = (x, y, w, down) => { const d = down ? 18 : -18, e = y; return `<path d="M${x + 20} ${e} L${x + 20} ${e + d} L${x + 40} ${e + d} M${x + w - 20} ${e} L${x + w - 20} ${e + d} L${x + w - 40} ${e + d}" stroke="#3f7f96" stroke-width="2" fill="none"/>`; };
@@ -150,7 +168,7 @@ const HULLS = {
   ${rivetLine(342, 84, 590, 104, 12)}${rivetLine(610, 114, 852, 138, 11)}${rivetLine(870, 150, 1072, 168, 9)}${rivetLine(1090, 178, 1292, 198, 9)}
   ${rivetLine(342, 356, 590, 336, 12)}${rivetLine(610, 326, 852, 302, 11)}${rivetLine(870, 290, 1072, 272, 9)}${rivetLine(1090, 262, 1292, 242, 9)}
   ${rivetLine(336, 84, 336, 172, 6)}${rivetLine(606, 112, 606, 184, 5)}${rivetLine(866, 146, 866, 190, 3)}${rivetLine(336, 268, 336, 356, 6)}${rivetLine(606, 256, 606, 328, 5)}${rivetLine(866, 250, 866, 294, 3)}
-  ${patch(432, 108, 34, 20)}${patch(1132, 180, 26, 13)}${patch(780, 284, 30, 18)}${patch(980, 244, 22, 14)}
+  ${patch(432, 108, 34, 20)}${patch(1132, 180, 26, 13)}${patch(700, 302, 26, 14)}${patch(980, 244, 22, 14)}
   ${vents(612, 316, 54, 14, 7)}${vents(1100, 252, 40, 10, 6)}
   ${pipe('M380 140 L650 152', [[430, 142], [530, 147], [620, 151]])}${pipe('M760 300 L852 292', [[800, 297]])}
   <path d="${tiers} M330 130 L1440 216 M330 310 L1440 224" ${LINE}/>`,
@@ -166,10 +184,9 @@ const HULLS = {
       bays,
       rooms: {
         hangar: { at: [965, 120], pieces: hangarPieces(bays) },
-        academy: { at: [700, 132], pieces: [{ min: 1, ...dome(700, 160, 20) }, { min: 2, ...dome(700, 280, 20) },
-          { min: 3, shape: `<circle cx="700" cy="160" r="27" fill="none" stroke="${GL}" stroke-width="1"/><circle cx="700" cy="280" r="27" fill="none" stroke="${GL}" stroke-width="1"/>`, deco: '' }] },
-        nav: { at: [495, 344], pieces: [{ min: 1, ...dish(470, 296, 24) }, { min: 2, shape: `<path d="M494 296 L514 296" stroke="#3f7f96" stroke-width="3"/>${dishShape(530, 296, 16)}`, deco: dishDeco(530, 296, 16) },
-          { min: 3, shape: `<circle cx="470" cy="296" r="32" fill="none" stroke="${A}" stroke-width="1"/>`, deco: `<circle cx="470" cy="296" r="32" fill="none" stroke="${A}" stroke-width="7" stroke-opacity=".12"/>` }] },
+        academy: { at: [714, 132], pieces: [{ min: 1, ...school(664, 144, 96, 30) }, { min: 2, ...school(664, 266, 96, 30) },
+          { min: 3, ...both(school(764, 148, 50, 24), school(764, 268, 50, 24)) }] },
+        nav: { at: [460, 352], pieces: [{ min: 1, ...scope(400, 300, 110, 22) }, { min: 2, ...scope(430, 270, 70, 14) }, { min: 3, ...sensors(352, 282, 36, 40) }] },
         bridge: { at: [320, 130], pieces: [{ min: 1, shape: `<rect x="250" y="176" width="120" height="88" rx="6" ${MOD}/>`, deco: '' },
           { min: 2, shape: `<rect x="300" y="140" width="40" height="160" rx="6" fill="#1b2c47" stroke="${A}" stroke-width="1.8"/>`, deco: `<rect x="306" y="150" width="28" height="12" rx="3" fill="${GL}" fill-opacity=".35"/><rect x="306" y="278" width="28" height="12" rx="3" fill="${GL}" fill-opacity=".35"/>` },
           { min: 3, shape: `<circle cx="320" cy="220" r="9" fill="#0e3a4a" stroke="${A}" stroke-width="1.4"/>`, deco: `<circle cx="320" cy="220" r="16" fill="${GL}" fill-opacity=".14"/>` }] },
@@ -216,13 +233,13 @@ const HULLS = {
       rooms: {
         hangar: { at: [950, 102], pieces: hangarPieces(bays) },
         academy: { at: [690, 132], pieces: [
-          { min: 1, shape: `<circle cx="690" cy="220" r="22" fill="#0e3a4a" stroke="${GL}" stroke-width="1.4"/>`, deco: `<circle cx="690" cy="220" r="12" fill="${GL}" fill-opacity=".2"/>` },
-          { min: 2, shape: `<circle cx="690" cy="220" r="74" fill="none" stroke="${A}" stroke-width="2"/><path d="M690 162 L690 198 M690 242 L690 278 M632 220 L668 220 M712 220 L748 220" stroke="#3f7f96" stroke-width="3"/>`, deco: '' },
-          { min: 3, shape: `<circle cx="690" cy="220" r="58" fill="none" stroke="#3f7f96" stroke-width="1.6"/>`, deco: `<circle cx="690" cy="220" r="74" fill="none" stroke="${A}" stroke-width="16" stroke-opacity=".18"/>` }] },
+          { min: 1, shape: `<circle cx="690" cy="220" r="22" fill="#13283c" stroke="${GL}" stroke-width="1.4"/>`, deco: `<circle cx="690" cy="220" r="12" fill="${WARM}" fill-opacity=".22"/>${ringLights(690, 220, 16, 8)}` },
+          { min: 2, shape: `<circle cx="690" cy="220" r="74" fill="none" stroke="${A}" stroke-width="2"/><path d="M690 162 L690 198 M690 242 L690 278 M632 220 L668 220 M712 220 L748 220" stroke="#3f7f96" stroke-width="3"/>`, deco: ringLights(690, 220, 74, 24) },
+          { min: 3, shape: `<circle cx="690" cy="220" r="58" fill="none" stroke="#3f7f96" stroke-width="1.6"/>`, deco: `<circle cx="690" cy="220" r="74" fill="none" stroke="${WARM}" stroke-width="14" stroke-opacity=".1"/>${ringLights(690, 220, 58, 20)}` }] },
         nav: { at: [480, 80], pieces: [
           { min: 1, shape: `<rect x="430" y="186" width="100" height="68" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2"/>`, deco: `${windows(442, 516, 216)}${rivetLine(438, 194, 522, 194, 7, 1.3)}${rivetLine(438, 246, 522, 246, 7, 1.3)}${vents(450, 226, 40, 12, 6)}` },
-          { min: 2, shape: `<path d="M480 190 L480 150" stroke="#3f7f96" stroke-width="4"/>${dishShape(480, 138, 44)}`, deco: dishDeco(480, 138, 44) },
-          { min: 3, shape: `<path d="M480 250 L480 290" stroke="#3f7f96" stroke-width="4"/>${dishShape(480, 302, 44)}`, deco: dishDeco(480, 302, 44) }] },
+          { min: 2, shape: `<path d="M470 186 L470 159" stroke="#3f7f96" stroke-width="4"/>${scopeShape(410, 146, 120, 26)}`, deco: scopeDeco(410, 146, 120, 26) },
+          { min: 3, shape: `<path d="M470 254 L470 281" stroke="#3f7f96" stroke-width="4"/>${scopeShape(410, 294, 120, 26)}`, deco: scopeDeco(410, 294, 120, 26) }] },
         bridge: { at: [1230, 160], pieces: [
           { min: 1, shape: `<rect x="1170" y="176" width="120" height="88" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2.2"/>`, deco: `${rivetLine(1178, 184, 1246, 184, 6, 1.3)}${rivetLine(1178, 256, 1246, 256, 6, 1.3)}${vents(1190, 212, 40, 16, 6)}` },
           { min: 2, shape: `<path d="M1250 188 L1282 196 L1282 244 L1250 252 Z" fill="${GL}" fill-opacity=".3" stroke="${GL}" stroke-width="1.2"/>`, deco: '' },
@@ -292,10 +309,8 @@ const HULLS = {
       bays,
       rooms: {
         hangar: { at: [870, 76], pieces: hangarPieces(bays) },
-        academy: { at: [690, 378], pieces: [{ min: 1, ...dome(660, 262, 20) }, { min: 2, ...dome(712, 268, 14) },
-          { min: 3, shape: `<circle cx="660" cy="262" r="27" fill="none" stroke="${GL}" stroke-width="1"/>`, deco: `<circle cx="712" cy="268" r="20" fill="none" stroke="${GL}" stroke-width="1" stroke-opacity=".6"/>` }] },
-        nav: { at: [1290, 300], pieces: [{ min: 1, ...dish(1290, 248, 18) }, { min: 2, ...dish(1220, 252, 12) },
-          { min: 3, shape: `<circle cx="1290" cy="248" r="26" fill="none" stroke="${A}" stroke-width="1"/>`, deco: `<circle cx="1290" cy="248" r="26" fill="none" stroke="${A}" stroke-width="7" stroke-opacity=".12"/>` }] },
+        academy: { at: [690, 378], pieces: [{ min: 1, ...school(620, 246, 80, 30) }, { min: 2, ...school(704, 250, 56, 26) }, { min: 3, ...school(764, 254, 32, 22) }] },
+        nav: { at: [1290, 300], pieces: [{ min: 1, ...scope(1232, 254, 66, 14) }, { min: 2, ...scope(1232, 186, 66, 14) }, { min: 3, ...sensors(1186, 210, 36, 22) }] },
         bridge: { at: [488, 112], pieces: [
           { min: 1, shape: `<polygon points="410,150 560,150 580,170 560,190 410,190 396,170" fill="#1b2c47" stroke="${A}" stroke-width="2"/>`, deco: windows(420, 500, 168) },
           { min: 2, shape: `<rect x="516" y="158" width="44" height="24" rx="4" fill="${GL}" fill-opacity=".3" stroke="${GL}" stroke-width="1.2"/>`, deco: '' },
@@ -312,9 +327,9 @@ export const roomAnchor = (hull, room) => PARTS[hull]?.rooms[room]?.at[0] ?? FLA
 
 // Los niveles de una sala, en puntitos bajo su etiqueta.
 const pips = (x, y, lv, max) => `<g>${Array.from({ length: max }, (_, i) => `<rect x="${x - max * 5 + i * 10 + 1}" y="${y}" width="7" height="4" rx="1" ${i < lv ? `fill="${A}"` : `fill="none" stroke="${A}" stroke-opacity=".5" stroke-dasharray="2 2"`}/>`).join('')}</g>`;
-function roomSvg(r, lv, max, name) {
+function roomSvg(k, r, lv, max, name) {
   const parts = r.pieces.map((p) => (lv >= p.min ? p.shape + p.deco : ghost(p.shape))).join('');
-  return `<g class="fs-room">${parts}${label(r.at[0], r.at[1], name.toUpperCase())}${pips(r.at[0], r.at[1] + 6, lv, max)}</g>`;
+  return `<g class="fs-room" data-room="${k}">${parts}${label(r.at[0], r.at[1], name.toUpperCase())}${pips(r.at[0], r.at[1] + 6, lv, max)}</g>`;
 }
 // Andamios ámbar de la obra, a lo largo de la nave.
 function scaffold([x0, x1]) {
@@ -396,7 +411,7 @@ export function flagshipArt(f, { name = '', escort = [], now = Date.now(), id = 
     part(P.engines, 3),
     part(P.hull, 2),
     part(P.keel, 1),
-    launched ? FLAG_ROOM_IDS.map((k) => roomSvg(P.rooms[k], lv[k], FLAGSHIP_ROOMS[k].mc.length, FLAGSHIP_ROOMS[k].name)).join('') : '',
+    launched ? FLAG_ROOM_IDS.map((k) => roomSvg(k, P.rooms[k], lv[k], FLAGSHIP_ROOMS[k].mc.length, FLAGSHIP_ROOMS[k].name)).join('') : '',
     launched ? P.systems : '',
   ].join('');
   const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : '';
@@ -415,8 +430,11 @@ ${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-
 /* ---------- las miniaturas de las salas (las tarjetas de la vista) ---------- */
 const ICONS = {
   hangar: (on) => `<rect x="10" y="18" width="44" height="28" rx="3" fill="${on ? '#070d18' : 'none'}" stroke="${A}" stroke-width="2"/><path d="M18 18 L18 26 L26 26 M46 18 L46 26 L38 26" stroke="#3f7f96" stroke-width="2" fill="none"/>`,
-  academy: (on) => `<circle cx="32" cy="32" r="16" fill="${on ? '#0e3a4a' : 'none'}" stroke="${GL}" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="${GL}" fill-opacity="${on ? 0.25 : 0}"/>`,
-  nav: (on) => `<circle cx="32" cy="30" r="16" fill="${on ? '#0e2233' : 'none'}" stroke="${A}" stroke-width="2"/><path d="M20 30 L44 30 M32 18 L32 42" stroke="#2a4c68" stroke-width="1.4"/><circle cx="32" cy="30" r="3" fill="${GL}"/>`,
+  // un módulo con ventanas cálidas
+  academy: (on) => `<rect x="11" y="16" width="42" height="28" rx="4" fill="${on ? '#13283c' : 'none'}" stroke="${GL}" stroke-width="2"/>${on ? warmRows(11, 16, 42, 28) : ''}`,
+  // un telescopio en su trípode, apuntando a dos estrellas
+  nav: (on) => `<g transform="rotate(-28 30 32)"><rect x="12" y="27" width="30" height="10" rx="3" fill="${on ? '#16273f' : 'none'}" stroke="${A}" stroke-width="2"/><rect x="40" y="24" width="6" height="16" rx="1.5" fill="${on ? '#0e2233' : 'none'}" stroke="${A}" stroke-width="2"/></g>
+  <path d="M28 36 L22 46 M28 36 L34 46" stroke="#3f7f96" stroke-width="2" fill="none"/>${on ? `<g fill="${GL}"><path d="M52 10 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z"/><circle cx="44" cy="8" r="1.3"/></g>` : ''}`,
   bridge: (on) => `<rect x="14" y="20" width="36" height="24" rx="5" fill="${on ? '#1b2c47' : 'none'}" stroke="${A}" stroke-width="2"/><rect x="36" y="26" width="10" height="12" rx="2" fill="${GL}" fill-opacity="${on ? 0.4 : 0}"/>`,
 };
 // La miniatura de una sala con su nivel en puntitos; a nivel 0, en trazos discontinuos.
