@@ -3,6 +3,7 @@
  * Alianza, 'alliance', y VR Training, 'vr', y Contabilidad, 'books', si están
  * activadas en Ajustes).
  * uiMode sigue siendo la vista concreta. */
+import { pendingSignal } from '../core/beats.js';
 import { on } from '../core/events.js';
 import { reactorBadge } from '../core/reactor.js';
 import { paintFocusClock, requestFocusExit } from '../features/focus.js';
@@ -29,6 +30,15 @@ const navMode = (m) => SHIP_TABS.includes(m) ? 'ship' : 'commander';
 export function paintReactorCount(){
   const n=reactorBadge();
   document.querySelectorAll('[data-reactor-count]').forEach(b=>{ b.classList.toggle('hidden',!n); b.textContent=n>99?'99+':String(n); });
+}
+// Una señal por contestar (core/beats.js, pendingSignal): «Señal» parpadea en el botón Spaceship
+// fuera de Spaceship y en la pestaña Nave desde las otras pestañas, hasta contestarla o perderla.
+export function paintSignalAlert(){
+  const on=!!pendingSignal(), inShip=SHIP_TABS.includes(uiMode);
+  document.querySelectorAll('[data-sigalert]').forEach(e=>{
+    const tab=e.closest('#shipTabs');
+    e.classList.toggle('hidden',!on||(tab?uiMode==='ship':inShip));
+  });
 }
 // La pestaña de VR Training solo existe con el ajuste activado.
 export function paintVRTab(){ document.getElementById('vrTab').classList.toggle('hidden',!state.settings.showVR); }

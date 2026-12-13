@@ -4,7 +4,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { HEAVY_P_ART, MISSION_BY_ID, ROLES, TRAIT_ROLL, TRAITS } from '../public/js/config.js';
 import { badTraits } from '../public/js/core/abilities.js';
-import { beatOpts, checkBeats, pendingBeat, resolveBeat } from '../public/js/core/beats.js';
+import { beatOpts, checkBeats, pendingBeat, pendingSignal, resolveBeat } from '../public/js/core/beats.js';
 import { answerOf, dismissAnswer } from '../public/js/core/route.js';
 import { followChapter, pointsToSend } from '../public/js/core/chapters.js';
 import { heavyP, hitOf, missionNight, rollTraits, shieldGap, traitMult } from '../public/js/core/missions.js';
@@ -200,6 +200,25 @@ test('una señal nueva sustituye al resultado de la anterior', () => {
   followChapter(snap({ n, quota: 180, story: { umbral: n - 1 }, crew: [['me', 0], ['u2', 120]] }), 'me');
   assert.equal(pendingBeat().title, 'Tormenta en el valle');
   assert.equal(answerOf(s.ship.contract, 'beat'), null);
+});
+
+test('la alerta «Señal» del botón Spaceship: encendida con una señal del capítulo por contestar, apagada al contestarla o perderla', () => {
+  ready();
+  assert.equal(pendingSignal(), null);   // sin misión
+  followChapter(snap(), 'me');
+  assert.equal(pendingSignal(), null);
+  followChapter(snap({ crew: [['me', 0], ['u2', 60]] }), 'me');
+  assert.equal(pendingSignal().title, 'Una montaña de agua');
+  resolveBeat(1);
+  assert.equal(pendingSignal(), null);
+  // el capítulo termina sin contestarla: se pierde y la alerta se apaga
+  const s = ready();
+  followChapter(snap(), 'me');
+  followChapter(snap({ crew: [['me', 0], ['u2', 60]] }), 'me');
+  assert.ok(pendingSignal());
+  followChapter(snap({ status: 'done', story: { umbral: 1 }, doneAt: Date.now(), crew: [['me', 0], ['u2', 120]] }), 'me');
+  assert.equal(s.ship.contract, null);
+  assert.equal(pendingSignal(), null);
 });
 
 test('la señal sin contestar se pierde al terminar; la que tocaría al terminar ya no llega', () => {
