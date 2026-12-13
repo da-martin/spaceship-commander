@@ -82,7 +82,7 @@ Al llenarse la última etapa, la nave sale del astillero. Lo que pasa después d
 **Dos momentos en la bitácora y el chat:**
 
 - **Al salir del astillero:** «La nave insignia ha salido del astillero del Sistema Madre» (y, si va de camino, «… rumbo a Canopo»). Informe grande en la bitácora de cada miembro.
-- **Al llegar a la alianza:** el momento grande. La escolta se forma y la oficial al mando se presenta (ver «La voz de la nave insignia»). Con la alianza en el Sistema Madre, los dos momentos son uno.
+- **Al llegar a la alianza:** el momento grande. La escolta se forma y la oficial de enlace de cada jugador se presenta (ver «La voz de la nave insignia»). Con la alianza en el Sistema Madre, los dos momentos son uno.
 
 ## Las salas
 
@@ -317,15 +317,28 @@ Los demás miembros no ven la sección.
 
 ## La voz de la nave insignia
 
-Una oficial al mando, con nombre propio, se presenta cuando la nave llega a la alianza y desde entonces comenta en el chat los momentos grandes, como las frases de cada casco (`core/voice.js`):
+No hay una comandante común a toda la alianza: **cada jugador tiene su propia oficial de enlace** en la nave insignia, con el tono y el nombre que elija. Habla en el chat de la alianza, debajo de los avisos de los momentos grandes, y solo la ve su jugador:
 
-- la llegada de la nave a la alianza;
-- una sala nueva o un nivel nuevo;
-- un miembro nuevo («Bahía tres asignada a la nave de Sierra»);
+- la llegada de la nave a la alianza (o su botadura, con la alianza en el Sistema Madre): se presenta;
+- una sala nueva o un nivel nuevo, y una frase propia cuando una sala llega a su último nivel;
+- un miembro nuevo («La nave de Sierra ya tiene su sitio en la formación»);
 - el final de la historia de un sistema;
-- la llegada a un sistema tras un salto.
+- la llegada a un sistema tras un salto (el aviso `trip_arrive`, nuevo en el servidor).
 
-Son mensajes del chat con `kind` propio, que el cliente pinta con su texto. Pocas frases y sin repetirse seguidas. **Pendiente:** su nombre y su tono; las frases van en `core/voice.js` o en un archivo hermano.
+**Cuatro tonos**, cada uno con un nombre que se propone y se puede cambiar (como mucho 20 caracteres):
+
+| Tono | Nombre propuesto | Ejemplo (un miembro nuevo) |
+|---|---|---|
+| Sobria y cálida | Irene | «La nave de Sierra ya tiene su sitio en la formación. Que se sienta en casa.» |
+| Militar y seca | Ibarra | «Nave de Sierra en formación. Asignación completada.» |
+| Con humor seco | Solano | «La nave de Sierra ya tiene sitio en la escolta. Procuren no rayar la pintura.» |
+| Solemne | Aldara | «Una nave más se une a la travesía. La de Sierra ocupa su lugar, y así queda escrito.» |
+
+- **El servidor no guarda frases**: guarda el aviso (`kind` y `body`) y cada cliente pinta la de su oficial (`core/liaison.js`). Si cambias de tono, los avisos de antes también cambian de voz.
+- **Las frases** salen del id del aviso, así que no cambian al repintar, y dos avisos seguidos del mismo momento no repiten frase.
+- **No marcan el género de quien habla**: cada uno pone el nombre que quiere. El tono solemne recuerda un ambiente ritual sin citar ninguna película.
+- **Solo habla** con la nave botada y con la alianza, y de lo que pasó desde la botadura.
+- **Elegirla**: la primera vez que ves la nave con la alianza se abre sola una hoja con los cuatro tonos (cada uno con su ejemplo) y el nombre. Hasta que la eliges habla la sobria y cálida, y la sección de la nave invita a elegirla. Después, la sección dice quién es y tiene un botón para cambiarla. Se guarda en la partida (`state.ship.liaison`) y se queda contigo aunque cambies de alianza.
 
 ## Estado y datos
 
@@ -415,7 +428,8 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
 - **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)` con los tres cascos (`FLAGSHIP_HULLS`: silueta, líneas y anclajes de cada uno), las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
 - **`public/js/ui/alliance-view.js`**: llama a la sección; los avisos de salir y disolver.
 - **`public/js/ui/starport-view.js`** y **`ui/dock-view.js`**: los cascos fuera de casa y en Aquerón.
-- **`public/js/ui/alliance-chat.js`**: pinta los mensajes nuevos (etapa, nivel, nombre, voz).
+- **`public/js/ui/alliance-chat.js`**: pinta los mensajes nuevos (etapa, nivel, nombre, la llegada de un salto) y, debajo, lo que dice tu oficial de enlace.
+- **`public/js/core/liaison.js`** (nuevo, sin DOM): la oficial de enlace, sus frases (`LIAISON_LINES`) y qué dice debajo de cada aviso (`liaisonSays`). `LIAISON_TONES` en `config.js` y `normLiaison` en `store.js`.
 - **`public/js/features/log.js`**: `LOG_KIND_TXT.flagship`.
 - **`public/tailwind.css`**: `npm run build:css` tras las clases nuevas.
 
@@ -473,7 +487,11 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 ### Fase 6 — La voz
 
-- La oficial al mando y sus frases. Tests como los de `voice.test.js`.
+- La oficial de enlace de cada jugador y sus frases. Tests como los de `voice.test.js`.
+- **Hecho** (`core/liaison.js`, tests en `test/liaison.test.js`):
+  - Cuatro tonos con seis momentos cada uno (presentación, sala nueva, sala al máximo, miembro nuevo, final de una historia y llegada de un salto).
+  - El servidor avisa de la llegada de un salto (`trip_arrive`) una sola vez, al poner los viajes al día (`settleTrips`).
+  - La hoja para elegirla en la sección de la nave insignia (no en el Puente: su cuadro solo sale con el Puente a nivel 1).
 
 ### Fase 7 — Encender
 
@@ -492,6 +510,7 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - **`test/flagship-server.test.js`** (nuevo, o dentro de los tests de alianza): la fase 1 y que los precios coinciden con `config.js`.
 - **`test/flagship-art.test.js`** (nuevo): la fase 4.
 - **`test/flagship-view.test.js`** (nuevo): la fase 5.
+- **`test/liaison.test.js`** (nuevo): la fase 6. La llegada de un salto en el chat, en **`test/trips.test.js`**.
 - **`test/refit.test.js`** y **`test/hulls.test.js`**: las horas y el precio con Hangar, y los cascos fuera de casa.
 - **`test/starport.test.js`**: los cascos en Aquerón con Hangar.
 - **`test/store.test.js`**: `normFlag` y partidas antiguas.
@@ -530,10 +549,10 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - **Las naves de los miembros escoltan** a la nave insignia y entran en su hangar cuando cambian de casco.
 - El nombre lo cambia el fundador.
 - La interfaz: una sección en Spaceship › Alianza, y los cascos en el Astillero de Starport donde esté la alianza.
+- **La voz:** una oficial de enlace por jugador, con cuatro tonos (sobria y cálida, militar y seca, con humor seco y solemne) y el nombre que cada uno elija.
 
 ## Pendiente de decidir
 
 - **Los precios**, con los ingresos reales a los tres meses.
-- **La oficial al mando:** nombre, tono y cuántas frases.
 - **El Puente:** cuánto se ve en cada nivel.
 - **Reclutamiento:** si entra y con qué números.
