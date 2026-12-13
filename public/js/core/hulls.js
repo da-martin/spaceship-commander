@@ -2,8 +2,9 @@
  * qué cuesta y cuánto tarda montar cada uno y si se puede empezar el cambio.
  * No guarda ni cambia nada: el cambio en sí (el muelle orbital) va aparte. */
 import { DIFFS, hasDeadline, HULL_REMOUNT_MC, HULL_SPEC, HULL_START, HULLS, RANKS, REFIT_H, SIZES } from '../config.js';
+import { hangarAway, hangarHours } from './flagship.js';
 import { rankIdx } from './rewards.js';
-import { canAfford, yardMult } from './shipyard.js';
+import { canAfford, craftMult, yardMult } from './shipyard.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS } from '../systems.js';
 
@@ -35,11 +36,14 @@ export const shownHulls=()=>Object.keys(HULLS).filter(id=>!HULLS[id].secret||!hu
 // - Sin pagar: su precio, y es su primer montaje.
 // - Pagado pero sin estrenar (se canceló su primer montaje): HULL_REMOUNT_MC, y sigue siendo el primero.
 // - Ya llevado: HULL_REMOUNT_MC y REFIT_H.worn.
-// Lo abarata el Taller, como todo lo del astillero.
+// Lo abarata el Taller, como todo lo del astillero. Con el Hangar de la nave insignia
+// (docs/plan-nave-insignia.md) tarda menos y, fuera del Sistema Madre, se paga lo de casa: el
+// hangar es de la alianza, no del puerto, así que el precio del astillero del sistema no cuenta.
 export function hullQuote(id){
   if(!Object.hasOwn(HULLS,id)||id===state.ship.hull) return null;
   const first=!woreHull(id), base=ownsHull(id)?HULL_REMOUNT_MC:HULLS[id].mc;
-  return {mc:Math.round(base*yardMult()),hours:first?REFIT_H.first:REFIT_H.worn,first};
+  const mult=state.ship.system===HOME?yardMult():craftMult()*SYSTEMS[HOME].yard.mult;
+  return {mc:Math.round(base*mult),hours:hangarHours(first?REFIT_H.first:REFIT_H.worn),first};
 }
 
 // Por qué no se puede empezar a montar `id`, o null si se puede.
@@ -48,7 +52,7 @@ export function refitBlock(id,{voting=false}={}){
   if(!Object.hasOwn(HULLS,id)) return 'unknown';
   if(id===state.ship.hull) return 'current';
   if(hullLock(id)) return 'locked';
-  if(state.ship.system!==HOME) return 'away';
+  if(state.ship.system!==HOME&&!hangarAway()) return 'away';   // fuera, solo con el Hangar
   if(state.ship.contract) return 'busy';
   if(voting) return 'voting';
   if(!canAfford({mc:hullQuote(id).mc})) return 'funds';
@@ -58,7 +62,7 @@ export const REFIT_WHY={
   unknown:'Ese casco no existe.',
   current:'Ya llevas ese casco.',
   locked:'Ese casco aún está bloqueado.',
-  away:'Los cascos solo se cambian en el Sistema Madre.',
+  away:'Los cascos solo se cambian en el Sistema Madre, o donde esté la alianza con el Hangar de la nave insignia.',
   busy:'Termina antes la misión o el salto en curso.',
   voting:'Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.',
   funds:'No tienes ¢ suficientes.',

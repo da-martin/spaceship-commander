@@ -16,6 +16,7 @@ import { HULLS, REFIT_BACK_MAX } from '../config.js';
 import { spend } from './books.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
+import { hangarHours } from './flagship.js';
 import { hullQuote, ownsHull, refitBlock } from './hulls.js';
 import { logShip } from './log.js';
 import { subW } from './rewards.js';
@@ -41,8 +42,8 @@ export function spanTxt(ms){
 }
 
 // Cuánto tardaría la vuelta si se cancela en `now`: las horas que lleva, redondeadas
-// hacia arriba, de 1 a REFIT_BACK_MAX.
-export const backHours=(c,now=Date.now())=>Math.min(REFIT_BACK_MAX,Math.max(1,Math.ceil(Math.max(0,now-c.acceptedAt)/H)));
+// hacia arriba, de 1 a REFIT_BACK_MAX (con el Hangar de la nave insignia, menos).
+export const backHours=(c,now=Date.now())=>Math.min(hangarHours(REFIT_BACK_MAX,now),Math.max(1,Math.ceil(Math.max(0,now-c.acceptedAt)/H)));
 
 // El relato del informe de salida: lo único que se cuenta mientras dura el cambio.
 const refitStory=(c)=>`Los remolcadores acercan la nave al muelle orbital. Los técnicos sueltan los módulos uno a uno y los brazos del anillo los sujetan mientras retiran las placas ${hullPrep(c.from,'de')}.`;
