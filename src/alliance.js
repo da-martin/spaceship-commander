@@ -39,6 +39,13 @@
  * hasta que la partida del otro la aplica y la confirma. La foto trae siempre
  * las tuyas pendientes (`repairs`), estés o no en una alianza.
  *
+ * Nave insignia (docs/plan-nave-insignia.md): el fundador la encarga eligiendo el
+ * casco, y los miembros la construyen con colectas (la obra en cuatro etapas y luego
+ * cada sala). Al botarla sale del Sistema Madre y, si la alianza está en otro sistema,
+ * hace el salto hasta ella; la llegada se anuncia sin relojes, en `settle`. Sus rutas
+ * responden 404 mientras la variable FLAGSHIP_ON del Worker no sea "1", y 503 sin la
+ * migración 0016.
+ *
  * Notificaciones push (src/push.js): un mensaje escrito y una propuesta de
  * viaje o de capítulo avisan a los demás miembros; una reparación, a quien la recibe. Se envían con
  * `ctx.waitUntil`: la respuesta no espera a los avisos.
@@ -334,6 +341,8 @@ async function overview(env, user) {
       chapter, chapters, mine: chapterOut(last.results[0]),
       // (sin la migración 0014 no se manda, y la partida no toca el suyo)
       ...(withEnding ? { endings: endingsOut(won.results[0]?.endings) } : {}),
+      // la nave insignia: null hasta que el fundador la encarga (sin FLAGSHIP_ON o sin la migración 0016, no se manda)
+      ...(trips && (await flagshipLive(env)) ? { flagship: await flagshipOf(env, mine.id) } : {}),
     },
     invites: [],
     repairs: await myRepairs(env, user.id),
@@ -420,6 +429,13 @@ export async function alliance(request, env, user, url, ctx) {
   if (path === '/chapter/progress') return chapterProgress(request, env, user);
   if (path === '/chapter/leave') return leaveChapter(request, env, user);
   if (path === '/decline') return decline(request, env, user);
+  if (path.startsWith('/flagship')) {
+    if (!flagshipOn(env)) return fail('not_found', 404);
+    if (!(await tripsReady(env)) || !(await flagshipReady(env))) return fail('not_ready', 503);
+    if (path === '/flagship/order') return flagOrder(request, env, user);
+    if (path === '/flagship/give') return flagGive(request, env, user);
+    if (path === '/flagship/name') return flagName(request, env, user);
+  }
   return fail('not_found', 404);
 }
 
@@ -632,10 +648,18 @@ const chapterById = (env, allianceId, id) =>
 const chapterBody = (t, names) => JSON.stringify({ s: t.to ?? t.system, c: t.chapter, ...(t.ending ? { e: t.ending } : {}), ...(names ? { n: names } : {}) });
 
 // Mira si la votación abierta ya está decidida y la resuelve; de paso, da por
-// llegado el salto que haya cumplido su plazo. Devuelve true si zarpó o se
-// canceló. Cada cambio de estado es condicional: si dos peticiones resuelven
-// a la vez, solo una escribe los avisos.
+// llegado el salto que haya cumplido su plazo y anuncia la llegada de la nave
+// insignia. Devuelve true si zarpó o se canceló. Cada cambio de estado es
+// condicional: si dos peticiones resuelven a la vez, solo una escribe los avisos.
+// La nave insignia va después: si la alianza zarpó con ella de camino, `sail` ya la
+// desvió y no llega aquí.
 async function settle(env, allianceId, now = Date.now()) {
+  const changed = await settleTrips(env, allianceId, now);
+  await flagTick(env, allianceId, now);
+  return changed;
+}
+
+async function settleTrips(env, allianceId, now) {
   await env.DB.prepare(`UPDATE alliance_trips SET status = 'done' WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at <= ?`).bind(allianceId, now).run();
   const ended = await chapterTick(env, allianceId, now);
   const trip = await openTrip(env, allianceId);
@@ -797,6 +821,8 @@ async function sail(env, allianceId, trip, stay, at, go = []) {
   await env.DB.batch([
     env.DB.prepare('UPDATE alliances SET system = ? WHERE id = ?').bind(trip.to, allianceId),
     notice(env, allianceId, 'trip_sail', null, trip.to),
+    // la nave insignia que iba de camino cambia de rumbo y llega con la alianza
+    ...((await flagshipLive(env)) ? [env.DB.prepare('UPDATE alliance_flagship SET arrives_at = ?, bound = ? WHERE alliance_id = ? AND arrives_at > ?').bind(arrives, trip.to, allianceId, at)] : []),
     ...stay.flatMap((id) => [
       env.DB.prepare('DELETE FROM alliance_members WHERE user_id = ? AND alliance_id = ?').bind(id, allianceId),
       notice(env, allianceId, 'trip_stay', id, trip.from),
@@ -1095,6 +1121,149 @@ async function setShip(request, env, user) {
     .run();
   if (!res.meta.changes) return fail('no_alliance', 409);
   return json({ ok: true });
+}
+
+/* ---------- la nave insignia (docs/plan-nave-insignia.md) ---------- */
+
+// Los cascos que puede elegir el fundador al encargarla. No se cambian después.
+export const FLAGSHIP_HULLS = ['cuna', 'lanza', 'portanaves'];
+// Lo que cuesta cada paso: las cuatro etapas de la obra ('build') y los niveles de cada
+// sala. Son los de public/js/config.js (un test lo comprueba).
+export const FLAGSHIP_COST = {
+  build: [800, 1600, 1400, 1200],
+  hangar: [1000, 1800, 2800, 4000, 5400],
+  academy: [1200, 3000, 6000],
+  nav: [1500, 3500, 7000],
+  bridge: [500, 1200, 2500],
+};
+const FLAG_ROOMS = Object.keys(FLAGSHIP_COST);
+const FLAG_STAGES = FLAGSHIP_COST.build.length;
+const GIVE_MAX = 1e5;             // tope de una aportación, por si acaso
+const FLAG_NAME_MAX = 20;         // como el nombre de una nave (SHIP_NAME_MAX)
+const FLAG_TRIES = 5;             // intentos si otra aportación cambia el bote a la vez
+
+const flagshipOn = (env) => env.FLAGSHIP_ON === '1';
+// ¿Está aplicada la migración 0016? Sin ella, la foto no trae la nave insignia y sus rutas
+// responden 503. Una vez lista, no se vuelve a mirar.
+const flagCol = new WeakSet();
+async function flagshipReady(env) {
+  if (flagCol.has(env.DB)) return true;
+  try { await env.DB.batch([env.DB.prepare('SELECT 1 FROM alliance_flagship LIMIT 0'), env.DB.prepare('SELECT 1 FROM alliance_flagship_rooms LIMIT 0')]); }
+  catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  flagCol.add(env.DB);
+  return true;
+}
+const flagshipLive = async (env) => flagshipOn(env) && (await flagshipReady(env));
+
+// La nave insignia de una alianza para la foto, o null si el fundador aún no la ha encargado.
+// `rooms` trae siempre la obra y las cuatro salas, a 0 las que nadie ha tocado.
+async function flagshipOf(env, allianceId) {
+  const [ship, rooms] = await env.DB.batch([
+    env.DB.prepare('SELECT hull, name, ordered_at AS orderedAt, launched_at AS launchedAt, arrives_at AS arrivesAt, bound FROM alliance_flagship WHERE alliance_id = ?').bind(allianceId),
+    env.DB.prepare('SELECT room, lv, pot FROM alliance_flagship_rooms WHERE alliance_id = ?').bind(allianceId),
+  ]);
+  const f = ship.results[0];
+  if (!f) return null;
+  const by = Object.fromEntries(rooms.results.map((x) => [x.room, { lv: x.lv, pot: x.pot }]));
+  return { ...f, rooms: Object.fromEntries(FLAG_ROOMS.map((k) => [k, by[k] ?? { lv: 0, pot: 0 }])) };
+}
+
+// Cuándo llega a la alianza (en `system`) una nave insignia que sale en `at` del astillero
+// del Sistema Madre: lo que dura su salto (por ruta conocida, knownDays) o, si la alianza
+// está saltando, lo último de las dos llegadas. null: ya está con ella.
+async function flagArrival(env, allianceId, system, at) {
+  const jump = await env.DB.prepare(`SELECT arrives_at AS arrivesAt FROM alliance_trips WHERE alliance_id = ? AND kind = 'trip' AND status = 'sailing' AND arrives_at > ?`).bind(allianceId, at).first();
+  let own = at;
+  if (system !== HOME) {
+    const isKnown = (await knownReady(env)) && (await routesOf(env, allianceId)).includes(routeOf(HOME, system));
+    own = at + jumpMs(isKnown ? knownDays(system) : jumpDays(HOME, system));
+  }
+  const arrives = Math.max(own, jump?.arrivesAt ?? 0);
+  return arrives > at ? arrives : null;
+}
+
+// La llegada de la nave insignia: si ya ha pasado su hora, el aviso del chat, una sola vez.
+async function flagTick(env, allianceId, now) {
+  if (!(await flagshipLive(env))) return;
+  const f = await env.DB.prepare('SELECT bound FROM alliance_flagship WHERE alliance_id = ? AND arrives_at <= ?').bind(allianceId, now).first();
+  if (!f) return;
+  const res = await env.DB.prepare('UPDATE alliance_flagship SET arrives_at = NULL WHERE alliance_id = ? AND arrives_at <= ?').bind(allianceId, now).run();
+  if (res.meta.changes) await notice(env, allianceId, 'flag_arrive', null, JSON.stringify({ s: f.bound })).run();
+}
+
+// {hull}: el fundador encarga la nave insignia, una sola vez.
+async function flagOrder(request, env, user) {
+  const hull = str((await readBody(request))?.hull);
+  if (!FLAGSHIP_HULLS.includes(hull)) return fail('bad_hull');
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  if (mine.founderId !== user.id) return fail('not_founder', 403);
+  const res = await env.DB.prepare('INSERT INTO alliance_flagship (alliance_id, hull, ordered_at) VALUES (?, ?, ?) ON CONFLICT(alliance_id) DO NOTHING')
+    .bind(mine.id, hull, Date.now()).run();
+  if (!res.meta.changes) return fail('already_ordered', 409);
+  await notice(env, mine.id, 'flag_order', user.id, hull).run();
+  return snapshot(env, user);
+}
+
+// {room, mc}: los ¢ que pagas en tu partida para el paso siguiente de la obra ('build') o
+// de una sala. Se acepta como mucho lo que falta; la respuesta es la foto con `given`, lo
+// aceptado, y tu partida devuelve el resto. Las etapas van en orden, y las salas esperan a
+// la botadura. Si el bote cambia a la vez por otra aportación, se vuelve a intentar.
+async function flagGive(request, env, user) {
+  const body = await readBody(request);
+  const room = str(body?.room), mc = body?.mc;
+  if (!FLAG_ROOMS.includes(room) || !(Number.isInteger(mc) && mc >= 1 && mc <= GIVE_MAX)) return fail('bad_request');
+  let mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  const now = Date.now();
+  // El sistema y el salto de la alianza al día: la botadura los necesita.
+  if (await settle(env, mine.id, now)) mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  const f = await flagshipOf(env, mine.id);
+  if (!f) return fail('no_flagship', 409);
+  if (room !== 'build' && f.rooms.build.lv < FLAG_STAGES) return fail('not_launched', 409);
+  await env.DB.prepare('INSERT INTO alliance_flagship_rooms (alliance_id, room) VALUES (?, ?) ON CONFLICT(alliance_id, room) DO NOTHING').bind(mine.id, room).run();
+  for (let i = 0; i < FLAG_TRIES; i++) {
+    const { lv, pot } = await env.DB.prepare('SELECT lv, pot FROM alliance_flagship_rooms WHERE alliance_id = ? AND room = ?').bind(mine.id, room).first();
+    const cost = FLAGSHIP_COST[room][lv];
+    if (cost === undefined) return fail('max_level', 409);
+    const got = Math.min(mc, cost - pot), full = pot + got >= cost;
+    const res = await env.DB.prepare('UPDATE alliance_flagship_rooms SET lv = ?, pot = ? WHERE alliance_id = ? AND room = ? AND lv = ? AND pot = ?')
+      .bind(full ? lv + 1 : lv, full ? 0 : pot + got, mine.id, room, lv, pot).run();
+    if (!res.meta.changes) continue;
+    if (full) await flagStep(env, mine, room, lv + 1, now);
+    return json({ ...(await overview(env, user)), given: got });
+  }
+  return fail('busy', 409);
+}
+
+// Un paso terminado: el aviso del chat y, con la última etapa, la botadura. La nave sale del
+// Sistema Madre hacia el sistema de la alianza (`bound`) y llega cuando diga flagArrival.
+async function flagStep(env, mine, room, lv, now) {
+  if (room !== 'build' || lv < FLAG_STAGES) return notice(env, mine.id, 'flag_level', null, JSON.stringify({ r: room, l: lv })).run();
+  const arrives = await flagArrival(env, mine.id, mine.system, now);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE alliance_flagship SET launched_at = ?, arrives_at = ?, bound = ? WHERE alliance_id = ? AND launched_at IS NULL').bind(now, arrives, mine.system, mine.id),
+    notice(env, mine.id, 'flag_launch', null, JSON.stringify({ s: mine.system, a: arrives })),
+  ]);
+}
+
+// {name}: el fundador la bautiza. Vacío o null vuelve al nombre por defecto.
+async function flagName(request, env, user) {
+  const body = await readBody(request);
+  if (body?.name !== null && typeof body?.name !== 'string') return fail('bad_request');
+  const name = cleanName(body.name ?? '');
+  if (name.length > FLAG_NAME_MAX) return fail('bad_name');
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  if (mine.founderId !== user.id) return fail('not_founder', 403);
+  const res = await env.DB.prepare('UPDATE alliance_flagship SET name = ? WHERE alliance_id = ?').bind(name || null, mine.id).run();
+  if (!res.meta.changes) return fail('no_flagship', 409);
+  await notice(env, mine.id, 'flag_name', user.id, name).run();
+  return snapshot(env, user);
 }
 
 /* ---------- reparar la nave de un aliado (docs/plan-impactos-tramos.md, fase 5) ---------- */
