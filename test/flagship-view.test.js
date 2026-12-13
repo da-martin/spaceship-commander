@@ -1,0 +1,126 @@
+// La vista de la nave insignia (docs/plan-nave-insignia.md, fase 5): qué parte de la sección ve
+// cada uno, los textos de las salas y del chat, los cascos fuera de casa con el Hangar y lo que
+// necesita la página (la hoja, la ventana con scroll y dónde va la sección).
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
+import { hullsHere } from '../public/js/core/hulls.js';
+import { clock, fresh, restore, seed } from './helpers.js';
+
+const T = new Date('2026-12-14T10:00:00').getTime(), H = 36e5;
+beforeEach(() => { clock('2026-12-14T10:00:00'); seed(); });
+afterEach(restore);
+
+const rooms = (o = {}) => ({ build: { lv: 0, pot: 0 }, hangar: { lv: 0, pot: 0 }, academy: { lv: 0, pot: 0 }, nav: { lv: 0, pot: 0 }, bridge: { lv: 0, pot: 0 }, ...o });
+const ship = (o = {}) => ({ hull: 'lanza', name: null, orderedAt: T - 9 * H, launchedAt: null, arrivesAt: null, bound: null, rooms: rooms(), ...o });
+// La alianza de la foto: Ana es la fundadora. Sin `flagship`, el servidor no la trae (FLAGSHIP_ON apagado).
+const ally = (o = {}) => ({ id: 'a1', name: 'Los Valientes', founderId: 'ana', system: 'madre', members: [{ id: 'ana' }, { id: 'luis' }], ...o });
+const src = (path) => readFile(new URL('../public/' + path, import.meta.url), 'utf8');
+
+test('antes del encargo, la sección solo sale al fundador', () => {
+  const a = ally({ flagship: null });
+  assert.equal(flagSection(a, 'ana', true), 'order');
+  assert.equal(flagSection(a, 'luis', true), null);
+});
+
+test('la sección no sale sin alianza, con FLAGSHIP_ON apagado ni si el servidor no trae la nave', () => {
+  assert.equal(flagSection(null, 'ana', true), null);
+  assert.equal(flagSection(ally({ flagship: ship() }), 'ana', false), null);
+  assert.equal(flagSection(ally({ flagship: null }), 'ana', false), null);
+  assert.equal(flagSection(ally(), 'ana', true), null);   // sin `flagship` en la foto
+});
+
+test('después del encargo la ven todos: en obra, de camino y con la alianza', () => {
+  const at = (f) => ['ana', 'luis'].map((me) => flagSection(ally({ flagship: f }), me, true));
+  assert.deepEqual(at(ship()), ['build', 'build']);
+  assert.deepEqual(at(ship({ rooms: rooms({ build: { lv: 3, pot: 900 } }) })), ['build', 'build']);
+  assert.deepEqual(at(ship({ launchedAt: T - H, arrivesAt: T + 2 * H, bound: 'canopo', rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['transit', 'transit']);
+  // llega a su hora aunque la foto aún diga la hora de llegada
+  assert.deepEqual(at(ship({ launchedAt: T - 9 * H, arrivesAt: T - H, bound: 'canopo', rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
+  assert.deepEqual(at(ship({ launchedAt: T - H, rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
+});
+
+test('el estado vacío no rompe: sin filas, el nombre por defecto y el nivel total a 0', () => {
+  const f = ship({ rooms: {} });
+  assert.equal(flagSection(ally({ flagship: f }), 'luis', true), 'build');
+  assert.equal(flagNameOf(f, 'Los Valientes'), 'Insignia de Los Valientes');
+  assert.equal(flagNameOf(ship({ name: 'Albatros' }), 'Los Valientes'), 'Albatros');
+  assert.equal(flagNameOf(null, ''), 'Insignia de la alianza');
+  assert.equal(flagLvTotal(f), 0);
+  assert.equal(flagLvTotal(null), 0);
+  assert.equal(FLAG_LV_MAX, 14);
+  assert.equal(flagLvTotal(ship({ rooms: rooms({ hangar: { lv: 2 }, academy: { lv: 1 }, nav: { lv: 9 }, bridge: { lv: 1 } }) })), 7);
+});
+
+test('cada sala dice lo que hace a su nivel y lo que hará al siguiente', () => {
+  for (const [k, R] of Object.entries(FLAGSHIP_ROOMS)) {
+    assert.match(roomNow(k, 0), /^Sin construir/, k);
+    for (let lv = 1; lv <= R.mc.length; lv++) assert.doesNotMatch(roomNow(k, lv), /undefined|NaN/, `${k} ${lv}`);
+    for (let lv = 0; lv < R.mc.length; lv++) assert.match(roomNext(k, lv), new RegExp(`^Nivel ${lv + 1}: `), `${k} ${lv}`);
+    assert.equal(roomNext(k, R.mc.length), null, `${k} al máximo`);
+  }
+  // los números salen de la tabla
+  assert.match(roomNow('hangar', 3), /30 % menos de tiempo/);
+  assert.match(roomNext('hangar', 0), /cascos en cualquier sistema/);
+  assert.match(roomNow('academy', 2), /\+2 XP/);
+  assert.match(roomNow('nav', 3), /15 % menos; con los Navegantes, hasta un 30 %/);
+  assert.match(roomNow('bridge', 3), /holograma/);
+});
+
+test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', () => {
+  assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha encargado una nave insignia de tipo portanaves' });
+  assert.equal(flagNotice('flag_level', '{"r":"build","l":2}').txt, 'La nave insignia ya tiene casco');
+  assert.equal(flagNotice('flag_level', '{"r":"hangar","l":2}').txt, 'La nave insignia estrena el Hangar, nivel 2');
+  assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
+  assert.equal(flagNotice('flag_launch', '{"s":"canopo","a":123}').txt, 'La nave insignia ha salido del astillero del Sistema Madre rumbo a Canopo');
+  assert.match(flagNotice('flag_arrive', '{"s":"canopo"}').txt, /ha llegado a la alianza, en Canopo$/);
+  assert.deepEqual(flagNotice('flag_name', 'Albatros', 'Ana'), { big: false, txt: 'Ana ha rebautizado la nave insignia: «Albatros»' });
+  assert.match(flagNotice('flag_name', '', 'Ana').txt, /su nombre de siempre/);
+  // lo que no es suyo, o viene roto, no rompe
+  assert.equal(flagNotice('trip_sail', 'canopo'), null);
+  assert.equal(flagNotice('text', 'hola'), null);
+  for (const k of ['flag_level', 'flag_launch', 'flag_arrive']) assert.doesNotMatch(flagNotice(k, '{roto').txt, /undefined|NaN/, k);
+  assert.match(flagNotice('flag_order', 'x', null).txt, /^Alguien .* desconocido$/);
+  for (const h of Object.keys(FLAGSHIP_HULLS)) assert.match(flagNotice('flag_order', h, 'Ana').txt, new RegExp(FLAGSHIP_HULLS[h].name.toLowerCase()));
+});
+
+test('los cascos salen fuera de casa solo con el Hangar, ya botada y con la alianza', () => {
+  const s = fresh();
+  assert.equal(hullsHere(), true);                      // en el Sistema Madre, siempre
+  for (const sys of ['canopo', 'aqueron']) {
+    s.ship.system = sys;
+    s.ship.flag = null;
+    assert.equal(hullsHere(), false, `${sys} sin nave insignia`);
+    s.ship.flag = { built: true, arrivesAt: null, lv: { hangar: 0, academy: 3, nav: 3, bridge: 3 } };
+    assert.equal(hullsHere(), false, `${sys} sin Hangar`);
+    s.ship.flag.lv.hangar = 1;
+    assert.equal(hullsHere(), true, `${sys} con Hangar`);
+    s.ship.flag.arrivesAt = T + H;
+    assert.equal(hullsHere(), false, `${sys}: de camino aún no`);
+    assert.equal(hullsHere(T + 2 * H), true, `${sys}: al llegar, sí`);
+    s.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 1, academy: 0, nav: 0, bridge: 0 } };
+    assert.equal(hullsHere(), false, `${sys}: sin botar no`);
+  }
+});
+
+test('la página: la hoja, la ventana con scroll, la sección en su sitio y los avisos de salir', async () => {
+  const html = await src('index.html');
+  for (const id of ['flagSheet', 'fgLabel', 'fgTitle', 'fgBody', 'fgClose', 'yardMods']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /\.fs-win\{[^}]*touch-action:pan-x pan-y/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow\{animation:none\}/);
+  const view = await src('js/ui/alliance-view.js');
+  // debajo de los miembros y encima de la historia y los viajes
+  const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
+  const at = (s) => { const i = panel.indexOf(s); assert.ok(i > 0, s); return i; };
+  assert.ok(at('Miembros') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
+  assert.match(panel, /FLAG_LEAVE_TXT/);
+  assert.match(panel, /FLAG_DISBAND_TXT/);
+  assert.match(FLAG_LEAVE_TXT, /se queda con la alianza\. Dejarás de tener sus ventajas/);
+  assert.match(FLAG_DISBAND_TXT, /desaparece/);
+  // el chat pinta los avisos de la nave y, al verlos, vuelve a pedir la foto
+  const chat = await src('js/ui/alliance-chat.js');
+  assert.match(chat, /flagNotice\(m\.kind,m\.body,m\.name\)/);
+  assert.match(chat, /\(trip\|chapter\|story\|flag\)_/);
+});

@@ -8,7 +8,7 @@
  *
  * Aportar es como reparar la nave de un aliado (core/allyrepair.js): pagas en tu partida, el
  * servidor acepta como mucho lo que falta y la partida devuelve el resto. */
-import { FLAGSHIP_BUILD, FLAGSHIP_GIVE, FLAGSHIP_ROOMS } from '../config.js';
+import { FLAGSHIP_BUILD, FLAGSHIP_GIVE, FLAGSHIP_HULLS, FLAGSHIP_JUMP_MAX, FLAGSHIP_ROOMS } from '../config.js';
 import { spend, unspend } from './books.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
@@ -121,3 +121,71 @@ export function settleGive(mc, got) {
   state.cmd.stats.flagGiven += got;
   return got;
 }
+
+/* ---------- lo que enseña la vista (fase 5) ---------- */
+// Qué parte de la sección ve quien mira (`me`, su id) con la alianza `a` de la foto:
+// - null: nada. Sin la función (`on`), sin alianza, sin nave en la foto (el servidor no la
+//   trae) o, antes del encargo, si no eres el fundador: los demás no ven ni un aviso.
+// - 'order': el fundador elige el casco y la encarga.
+// - 'build': en obra; 'transit': botada y de camino; 'here': con la alianza.
+export function flagSection(a, me, on, now = Date.now()) {
+  if (!on || !a || a.flagship === undefined) return null;
+  const f = a.flagship;
+  if (!f) return a.founderId === me ? 'order' : null;
+  if (f.launchedAt == null) return 'build';
+  return f.arrivesAt > now ? 'transit' : 'here';
+}
+// El nombre que se enseña: el que le puso el fundador o «Insignia de» y el de la alianza.
+export const flagNameOf = (f, allianceName) => f?.name || `Insignia de ${allianceName || 'la alianza'}`;
+// El nivel total de las salas, de FLAG_LV_MAX: «Nv. total 5/14».
+export const FLAG_LV_MAX = FLAG_ROOMS.reduce((n, k) => n + FLAGSHIP_ROOMS[k].mc.length, 0);
+export const flagLvTotal = (f) => FLAG_ROOMS.reduce((n, k) => n + Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0))), 0);
+
+// Lo que hace cada sala a un nivel, para sus tarjetas. El Puente solo cambia el mueble.
+const BRIDGE_FURNITURE = ['una mesa de mapas', 'una pared de pantallas', 'un holograma de la nave insignia'];
+const pct = (x) => Math.round(x * 100);
+export function roomNow(room, lv) {
+  const R = FLAGSHIP_ROOMS[room];
+  if (!R) return '';
+  if (!lv) return room === 'hangar' ? 'Sin construir: los cascos solo se cambian en el Sistema Madre.' : 'Sin construir.';
+  if (room === 'hangar') return `Cascos en cualquier sistema, también en Aquerón, con un ${pct(R.cut * lv)} % menos de tiempo en el muelle.`;
+  if (room === 'academy') return `+${R.xp[lv - 1]} XP a cada tripulante con contrato por misión completa.`;
+  if (room === 'nav') return `Los saltos de la alianza duran un ${pct(R.jump[lv - 1])} % menos; con los Navegantes, hasta un ${pct(FLAGSHIP_JUMP_MAX)} %.`;
+  return `Con ${BRIDGE_FURNITURE[lv - 1]}: la historia de la alianza, su flota y la nave.`;
+}
+// El nivel siguiente, en una línea; null al máximo.
+export function roomNext(room, lv) {
+  const R = FLAGSHIP_ROOMS[room];
+  if (!R || lv >= R.mc.length) return null;
+  const n = lv + 1;
+  const what = room === 'hangar' ? (n === 1 ? `cascos en cualquier sistema y un ${pct(R.cut)} % menos de tiempo en el muelle` : `un ${pct(R.cut * n)} % menos de tiempo en el muelle`)
+    : room === 'academy' ? `+${R.xp[n - 1]} XP por misión completa`
+    : room === 'nav' ? `saltos un ${pct(R.jump[n - 1])} % más cortos`
+    : BRIDGE_FURNITURE[n - 1];
+  return `Nivel ${n}: ${what}.`;
+}
+
+// Los avisos del chat de la nave insignia (src/alliance.js, `notice`), en texto plano: quien
+// pinta escapa. {txt, big}; null si no es de la nave insignia. `name`: quien lo hizo.
+const STAGE_DONE = ['quilla', 'casco', 'motores'];
+export function flagNotice(kind, body, name) {
+  if (!/^flag_/.test(kind || '')) return null;
+  let b = {}; try { b = JSON.parse(body) || {}; } catch { b = {}; }
+  const who = name || 'Alguien';
+  switch (kind) {
+    case 'flag_order': return { big: true, txt: `${who} ha encargado una nave insignia de tipo ${(FLAGSHIP_HULLS[body]?.name || 'desconocido').toLowerCase()}` };
+    case 'flag_level': {
+      const l = Math.floor(+b.l || 0);
+      if (b.r === 'build') return { big: true, txt: STAGE_DONE[l - 1] ? `La nave insignia ya tiene ${STAGE_DONE[l - 1]}` : 'La obra de la nave insignia avanza' };
+      const R = FLAGSHIP_ROOMS[b.r];
+      return { big: true, txt: R ? `La nave insignia estrena ${R.the}, nivel ${l}` : 'La nave insignia estrena una sala' };
+    }
+    case 'flag_launch': return { big: true, txt: `La nave insignia ha salido del astillero del Sistema Madre${b.a && b.s ? ` rumbo ${sysPrep(sysOf(b.s), 'a')}` : ''}` };
+    case 'flag_arrive': return { big: true, txt: `La nave insignia ha llegado a la alianza${b.s ? `, ${sysPrep(sysOf(b.s), 'en')}` : ''}` };
+    case 'flag_name': return { big: false, txt: body ? `${who} ha rebautizado la nave insignia: «${body}»` : `${who} ha devuelto a la nave insignia su nombre de siempre` };
+    default: return null;
+  }
+}
+// Lo que avisan las hojas de salir y de disolver si la alianza tiene nave insignia.
+export const FLAG_LEAVE_TXT = 'La nave insignia se queda con la alianza. Dejarás de tener sus ventajas.';
+export const FLAG_DISBAND_TXT = 'La nave insignia desaparece con ella.';

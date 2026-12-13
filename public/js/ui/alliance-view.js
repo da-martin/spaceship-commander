@@ -7,7 +7,7 @@ import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '..
 import { cardHealth, cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
-import { navFlagLv } from '../core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, navFlagLv } from '../core/flagship.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
 import { allianceTarget, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
@@ -21,6 +21,7 @@ import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js'
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
+import { flagPanel, initFlag, paintFlag, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
 import { condBar, shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
@@ -124,6 +125,8 @@ function paintBody(){
   }
   if(ally.status!=='ready'){ body.innerHTML=note('Cargando…'); return; }
   body.innerHTML=ally.data.alliance?alliancePanel(ally.data.alliance):lobby(ally.data.invites);
+  paintFlag();    // la ventana de la nave insignia vuelve a donde estaba
+  paintSheet();   // y su hoja abierta, con la foto nueva
   const q=document.getElementById('allySearch');
   if(q){ q.value=ui.q; paintResults(); }
 }
@@ -154,7 +157,7 @@ function lobby(invites){
 }
 
 function alliancePanel(a){
-  const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max;
+  const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max, flag=!!a.flagship;
   // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron.
   const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship), fix=canRepair(m,card,me);
     return `<li class="${row}">
@@ -191,6 +194,7 @@ function alliancePanel(a){
       <ul class="mt-3 space-y-2">${members}</ul>
       ${pending}
     </section>
+    ${flagPanel(a,me)}
     ${TRAVEL_ON&&!sailing(a)&&!a.trip&&!a.chapter?storyPanel(a):''}
     ${TRAVEL_ON&&!sailing(a)&&!a.trip?tripPanel(a):''}
     <section class="panel p-4 sm:p-5">
@@ -198,8 +202,8 @@ function alliancePanel(a){
       ${invite}
     </section>
     <section class="flex flex-wrap items-center justify-end gap-2">
-      ${confirmBtns('leave','Salir de la alianza',a.members.length===1?'Eres el último: la alianza desaparecerá. ¿Salir?':founder?'El cargo de fundador pasará al más antiguo. ¿Salir?':'¿Salir de la alianza?')}
-      ${founder&&a.members.length>1?confirmBtns('disband','Disolver','Se disolverá para todos. ¿Seguro?'):''}
+      ${confirmBtns('leave','Salir de la alianza',a.members.length===1?`Eres el último: la alianza desaparecerá.${flag?' '+FLAG_DISBAND_TXT:''} ¿Salir?`:`${flag?FLAG_LEAVE_TXT+' ':''}${founder?'El cargo de fundador pasará al más antiguo. ¿Salir?':'¿Salir de la alianza?'}`)}
+      ${founder&&a.members.length>1?confirmBtns('disband','Disolver',`Se disolverá para todos.${flag?' '+FLAG_DISBAND_TXT:''} ¿Seguro?`):''}
     </section>`;
 }
 
@@ -655,6 +659,7 @@ export function init(){
   setInterval(()=>{ if(cloud.user&&!document.hidden) refreshAlliance(); },BG_POLL_MS);
   onShareSync(syncChapter);
   onPush(()=>{ if(uiMode==='alliance') renderAlliance(); });   // la tarjeta de avisos aparece o se va
+  initFlag(body,{ rerender:renderAlliance, reload:loadAlly });
   initChat(body,{
     onGone:()=>{ toast('Ya no estás en esa alianza'); refreshAlliance(); },   // expulsado o disuelta
     onRoster:refreshAlliance,                                                // alguien ha entrado o salido

@@ -80,6 +80,23 @@
   .f-habit{color:#6ee7b7;background:#0b211c;border:1.5px solid #065f46;border-radius:999px}
   .f-task{color:#7dd3fc;background:#0c1f33;border:1.5px solid #0e7490;border-radius:6px}
   .f-acc{color:#e2e8f0;border:1.5px dashed #64748b;border-radius:6px}
+  /* nave insignia (ui/flagship-view.js): la ventana con scroll horizontal, cuadrada en el móvil */
+  .fs-win{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;aspect-ratio:1/1;max-height:440px;border-radius:10px;border:1px solid #1f2a3d;background:#060b14;scrollbar-width:thin;scrollbar-color:#1f3b52 transparent}
+  @media (min-width:640px){.fs-win{aspect-ratio:2/1}}
+  .fs-win.fs-sm{aspect-ratio:auto;height:180px}
+  .fs-win:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+  .fs-win>svg{display:block;height:100%;width:auto;max-width:none}
+  .fs-edge{position:absolute;top:1px;bottom:1px;width:40px;pointer-events:none;opacity:0;transition:opacity .2s}
+  .fs-edge-l{left:1px;border-radius:10px 0 0 10px;background:linear-gradient(90deg,#060b14,transparent)}
+  .fs-edge-r{right:1px;border-radius:0 10px 10px 0;background:linear-gradient(270deg,#060b14,transparent)}
+  .fs-edge.on{opacity:1}
+  .fs-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);pointer-events:none;font:11px "JetBrains Mono",monospace;letter-spacing:.12em;color:#a5f3fc;background:rgba(6,11,20,.85);border:1px solid #155e75;border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .fs-esc{animation:fs-bob 6s ease-in-out infinite}
+  .fs-esc:nth-of-type(2n){animation-delay:-3s}
+  .fs-glow{animation:fs-glow 2.4s ease-in-out infinite}
+  @keyframes fs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes fs-glow{0%,100%{opacity:.7}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.fs-esc,.fs-glow{animation:none}}
   /* holograma de la lista de viajes (ui/holo-art.js); --c es el color del sistema */
   .holo{position:relative;overflow:hidden;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 27%,transparent);background:#060c18}
   .holo-bg{position:absolute;inset:0;width:100%;height:100%}
@@ -608,9 +625,11 @@
             <p class="text-sm text-cyan-100 flex-1 min-w-[12rem]">La nave está en el muelle orbital cambiando de casco. Los módulos y los cascos vuelven cuando termine. El mercado y los tripulantes siguen abiertos.</p>
             <button type="button" id="yardRefitGo" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">Ver el cambio</button>
           </div>
+          <div id="yardMods">
           <div class="sys-label mb-2">Módulos</div>
           <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Construye y mejora módulos. El descuido los desgasta y reduce su bonus; completar hábitos y tareas repara poco a poco el módulo de su área, y para reparar cualquiera al momento basta tocarlo en el esquema de la nave.</p>
           <div id="modList" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+          </div>
           <div id="hullsBox" class="hidden mt-6 pt-5 border-t border-slate-800">
             <div class="sys-label mb-2">Cascos</div>
             <div id="dockPane"></div>
@@ -826,6 +845,20 @@
       <button id="dsClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
     </div>
     <div id="dsBody"></div>
+  </div>
+</div>
+
+<!-- NAVE INSIGNIA: encargar, aportar y rebautizar (ui/flagship-view.js). Como la hoja del muelle. -->
+<div id="flagSheet" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="fgTitle" class="panel w-full sm:max-w-md p-5 pb-7 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start gap-2">
+      <div class="min-w-0 flex-1">
+        <div id="fgLabel" class="sys-label"></div>
+        <h3 id="fgTitle" class="text-xl font-bold mt-1.5"></h3>
+      </div>
+      <button id="fgClose" type="button" aria-label="Cerrar" class="w-11 h-11 -mt-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-white grid place-items-center shrink-0">✕</button>
+    </div>
+    <div id="fgBody"></div>
   </div>
 </div>
 

@@ -6,6 +6,7 @@
  * vista enseña un aviso. Cambiando de casco el puerto sigue abierto (portOpen):
  * hay mercado y tripulantes, pero el astillero espera a que termine el cambio. */
 import { AREA_COLORS, MATS, MODS, RES } from '../config.js';
+import { hangarAway } from '../core/flagship.js';
 import { inPort, portClosed } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
 import { herePrep, mod } from '../core/ship.js';
@@ -13,7 +14,7 @@ import { buyLeft, buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, p
 import { areaName, state } from '../store.js';
 import { buildMod, buyMat, sellMat } from './actions.js';
 import { renderCands } from './crew-view.js';
-import { dockOn, paintDockSheet, renderDock } from './dock-view.js';
+import { dockOn, hullsOn, paintDockSheet, renderDock } from './dock-view.js';
 import { setMode, uiMode } from './mode.js';
 import { btnCls, condBar, effNow, walletHtml } from './ship-view.js';
 import { addDays, escapeHtml, todayStr } from '../util.js';
@@ -44,7 +45,10 @@ export function openStarport(t='yard',focusId=null){
 const CLOSED_TXT={
   away:'Estás fuera del puerto. Vuelve a puerto para usar el astillero, el mercado y los tripulantes.',
   noport:'Aquí no hay puerto. Viaja a otro sistema con puerto para usar el astillero, el mercado y los tripulantes.',
+  hangar:'Aquí no hay puerto, pero el hangar de la nave insignia está abierto: puedes cambiar de casco. El mercado y los tripulantes siguen cerrados.',
 };
+// Sin puerto pero con el Hangar de la nave insignia (Aquerón): Starport enseña solo los cascos.
+const hangarOnly=()=>portClosed()==='noport'&&hullsOn()&&hangarAway()&&(!state.ship.contract||refitting());
 
 /* ---------- mercado: historial de precios ---------- */
 // Días que enseña el gráfico; cada uno lo elige para sí (no va en la partida).
@@ -118,7 +122,8 @@ function renderMarket(){
 
 /* ---------- astillero: módulos y cascos ---------- */
 function renderYard(){
-  const refit=refitting(), open=inPort();   // cambiando de casco el astillero espera
+  const only=hangarOnly(), refit=refitting(), open=inPort()||(only&&!state.ship.contract);   // cambiando de casco el astillero espera
+  document.getElementById('yardMods').classList.toggle('hidden',only);
   document.getElementById('yardRefit').classList.toggle('hidden',!refit);
   const ml=document.getElementById('modList'); ml.innerHTML='';
   for(const [k,def] of Object.entries(MODS)){
@@ -145,7 +150,7 @@ function renderYard(){
     if(m.lv<5&&ok) el.querySelector('[data-act="build"]').onclick=()=>buildMod(k);
     ml.appendChild(el);
   }
-  // Los cascos: solo en el Sistema Madre, con los cascos encendidos y la nave fuera del muelle.
+  // Los cascos: en el Sistema Madre o con el Hangar de la nave insignia, con los cascos encendidos y la nave fuera del muelle.
   const hulls=dockOn()&&open;
   document.getElementById('hullsBox').classList.toggle('hidden',!hulls);
   if(hulls) renderDock();
@@ -156,10 +161,20 @@ export function renderStarport(){
   if(uiMode!=='starport') return;
   document.getElementById('portWallet').innerHTML=walletHtml();
   document.getElementById('portTitle').textContent='Puerto '+herePrep('de');
-  const why=portClosed();
-  document.getElementById('portShut').classList.toggle('hidden',!why);
+  const only=hangarOnly(), why=only?null:portClosed();
+  document.getElementById('portShut').classList.toggle('hidden',!why&&!only);
   document.getElementById('portBody').classList.toggle('hidden',!!why);
+  document.getElementById('portTabs').classList.toggle('hidden',only);
   paintDockSheet();   // la hoja de montar un casco se abre desde aquí
+  if(only){
+    document.getElementById('portTitle').textContent=herePrep('En');
+    document.getElementById('portShutText').textContent=CLOSED_TXT.hangar;
+    document.getElementById('portToShip').classList.add('hidden');
+    document.querySelectorAll('#portBody [data-portpane]').forEach(p=>p.classList.toggle('hidden',p.dataset.portpane!=='yard'));
+    renderYard();
+    return;
+  }
+  document.getElementById('portToShip').classList.remove('hidden');
   if(why){
     document.getElementById('portTitle').textContent=why==='noport'?herePrep('En'):'Fuera del puerto';
     document.getElementById('portShutText').textContent=CLOSED_TXT[why];

@@ -46,6 +46,10 @@ export function hullQuote(id){
   return {mc:Math.round(base*mult),hours:hangarHours(first?REFIT_H.first:REFIT_H.worn),first};
 }
 
+// ¿Se pueden cambiar los cascos donde está la nave? En el Sistema Madre o, con el Hangar de
+// la nave insignia, en cualquier sistema (también en Aquerón, sin puerto).
+export const hullsHere=(now)=>state.ship.system===HOME||hangarAway(now);
+
 // Por qué no se puede empezar a montar `id`, o null si se puede.
 // `voting`: la alianza tiene un viaje en votación (lo sabe la vista, no el núcleo).
 export function refitBlock(id,{voting=false}={}){

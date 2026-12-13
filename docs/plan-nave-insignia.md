@@ -463,6 +463,12 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 - Los mensajes nuevos del chat.
 - `npm run build:css`.
 - Tests: antes del encargo, la sección solo sale al fundador; la sección no sale sin alianza ni con `FLAGSHIP_ON` apagado; el estado vacío no rompe; antes de botar solo salen las etapas; los cascos salen fuera de casa solo con Hangar.
+- **Hecho** (`ui/flagship-view.js`, tests en `test/flagship-view.test.js`):
+  - Qué parte ve cada uno lo decide `flagSection` (`core/flagship.js`). Los textos de las salas (`roomNow`, `roomNext`) y los avisos del chat (`flagNotice`) también están en el núcleo, para poder probarlos.
+  - Al elegir casco, cada ventana enseña la nave terminada, con las salas al máximo: el proyecto en trazos discontinuos se veía muy poco en una ventana pequeña.
+  - Los botones de las salas van en el orden en que salen en el dibujo, de popa a proa.
+  - Starport: `hullsHere` (`core/hulls.js`) dice dónde se ven los cascos. En Aquerón, con el Hangar, sale solo la sección de cascos.
+  - **Falta en el Puente:** «los cascos desbloqueados entre todos». La tarjeta de cada nave (`core/card.js`) no dice qué cascos tiene cada uno; por ahora, la flota enseña el casco que lleva cada miembro.
 
 ### Fase 6 — La voz
 
@@ -484,6 +490,7 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - **`test/flagship.test.js`** (nuevo): las fases 2 y 3.
 - **`test/flagship-server.test.js`** (nuevo, o dentro de los tests de alianza): la fase 1 y que los precios coinciden con `config.js`.
 - **`test/flagship-art.test.js`** (nuevo): la fase 4.
+- **`test/flagship-view.test.js`** (nuevo): la fase 5.
 - **`test/refit.test.js`** y **`test/hulls.test.js`**: las horas y el precio con Hangar, y los cascos fuera de casa.
 - **`test/starport.test.js`**: los cascos en Aquerón con Hangar.
 - **`test/store.test.js`**: `normFlag` y partidas antiguas.

@@ -1,0 +1,359 @@
+/* La nave insignia en Spaceship › Alianza (docs/plan-nave-insignia.md, fase 5): una sección
+ * debajo de los miembros, con el dibujo (ui/flagship-art.js) en una ventana con scroll, la obra
+ * o las salas, el Puente y las hojas de encargar, aportar y rebautizar.
+ *
+ * Qué se ve lo decide core/flagship.js (flagSection): antes del encargo, solo el fundador.
+ * Se ve con FLAGSHIP_ON o, para probarla antes, con localStorage
+ * 'spaceship-commander:flagship' = '1' (y el servidor con FLAGSHIP_ON = "1"). */
+import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS } from '../config.js';
+import { cleanCard, shipCard } from '../core/card.js';
+import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagLvTotal, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
+import { save, state } from '../store.js';
+import { HOME, SYSTEMS, durTxt, sysOf, sysPrep } from '../systems.js';
+import { ally, giveFlag, nameFlag, orderFlag } from '../sync/alliance.js';
+import { cloud } from '../sync/cloud.js';
+import { syncFlag } from '../features/alliance-share.js';
+import { escapeHtml, fDate, todayStr } from '../util.js';
+import { FLAG_W, flagStage, flagshipArt, roomAnchor, roomThumb } from './flagship-art.js';
+import { render } from './commander.js';
+import { toast } from './toast.js';
+
+const PREVIEW='spaceship-commander:flagship', HINTKEY='spaceship-commander:flag-swipe';
+export const flagshipOn=()=>{ if(FLAGSHIP_ON) return true; try{ return localStorage.getItem(PREVIEW)==='1'; }catch{ return false; } };
+
+const ERR={
+  bad_hull:'Ese casco no existe.',
+  already_ordered:'La nave insignia ya está encargada.',
+  no_flagship:'La alianza aún no tiene nave insignia.',
+  not_launched:'Las salas se abren al botar la nave.',
+  max_level:'Eso ya está al máximo.',
+  busy:'Otro aliado estaba aportando a la vez. Inténtalo de nuevo.',
+  bad_name:'El nombre no puede pasar de 20 caracteres.',
+  not_founder:'Solo el fundador puede hacer eso.',
+  not_ready:'La nave insignia aún no está preparada en el servidor.',
+  no_alliance:'Ya no estás en esa alianza.',
+  bad_request:'No se pudo hacer. Inténtalo de nuevo.',
+  network:'No se pudo conectar. Inténtalo de nuevo.',
+};
+// Una línea de cada casco para elegirlo (docs/plan-nave-insignia.md, «El casco»).
+const HULL_LINE={
+  cuna:'Una daga larga y escalonada, con la torre de mando a popa y una bahía de hangar en cada costado.',
+  lanza:'Una espina larga con las salas colgadas a lo largo y una punta de lanza.',
+  portanaves:'Dos alas de hangar con las bahías abiertas hacia fuera, la cubierta en ángulo y la proa afilada.',
+};
+const INTRO_BUILD='Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.';
+const FOOT='Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ventajas son para todos los miembros.';
+
+// Lo que solo vive mientras miras la vista: el casco elegido antes de encargar, la hoja abierta
+// ({kind:'order'} | {kind:'give', room, mc} | {kind:'name'}), el scroll de cada ventana y si
+// ya se ha centrado en el hangar.
+const ui={ pick:null, sheet:null, busy:false, scroll:{} };
+let hooks={ rerender:()=>{}, reload:async()=>{} };
+
+const btn='px-3 h-11 rounded-lg text-sm bg-slate-800 border border-slate-700 text-slate-200 hover:border-cyan-600';
+// «1 600»: con espacio fino también en los de cuatro cifras, como en el plan.
+const fmt=(n)=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');
+const mcTxt=(n)=>`${fmt(n)} ¢`;
+const bar=(pot,cost,label)=>{ const p=Math.min(100,Math.round(pot/cost*100));
+  return `<div class="flex items-center gap-2">
+      <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="${escapeHtml(label)}" aria-valuenow="${pot}" aria-valuemin="0" aria-valuemax="${cost}"><div class="h-full bg-amber-400 rounded-full" style="width:${p}%"></div></div>
+      <span class="mono text-xs text-amber-200 whitespace-nowrap">${fmt(pot)} / ${mcTxt(cost)}</span>
+    </div>`; };
+const pipsTxt=(lv,max)=>`<span class="mono text-[12px] tracking-[.2em] ${lv>=max?'text-emerald-300':'text-cyan-300'}" aria-label="Nivel ${lv} de ${max}">${'●'.repeat(lv)}${'○'.repeat(max-lv)}</span>`;
+// Lo que falta para llegar: «2 días 6 h», «5 h 20 min».
+function leftTxt(ms){
+  const h=Math.max(0,Math.ceil(ms/36e5));
+  if(h<24) return durTxt(ms);
+  const d=Math.floor(h/24), r=h%24;
+  return `${d} ${d===1?'día':'días'}${r?` ${r} h`:''}`;
+}
+// Las naves de los miembros, por orden de llegada a la alianza, con su tarjeta.
+const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt||0)).map(m=>({id:m.id,name:m.name,card:m.id===me?shipCard():cleanCard(m.ship)}));
+
+/* ---------- la ventana con scroll ---------- */
+// `key`: qué ventana es (el scroll se recuerda entre repintados). `plate`: la placa fija.
+function win(key,svg,{plate='',small=false}={}){
+  let hint='';
+  try{ if(!small&&!localStorage.getItem(HINTKEY)) hint=`<div class="fs-hint" data-fshint aria-hidden="true">Desliza para recorrer la nave</div>`; }catch{}
+  return `<div class="relative mt-3">
+      <div class="fs-win${small?' fs-sm':''}" data-fswin="${key}" tabindex="0" role="group" aria-label="Dibujo de la nave insignia. Desliza o usa las flechas para recorrerla.">${svg}</div>
+      <div class="fs-edge fs-edge-l" aria-hidden="true"></div><div class="fs-edge fs-edge-r" aria-hidden="true"></div>
+      ${plate}${hint}
+    </div>`;
+}
+const plate=(name,sub)=>`<div class="absolute left-2 top-2 pointer-events-none rounded-md border border-cyan-900/80 bg-[#060b14]/85 px-2.5 py-1.5">
+    <div class="text-sm font-semibold text-slate-100 break-words max-w-[14rem]">${escapeHtml(name)}</div>
+    <div class="mono text-[11px] text-cyan-300">${sub}</div>
+  </div>`;
+const reduced=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch{ return false; } };
+// Lleva la ventana a la x del dibujo `x` (en unidades del lienzo), centrada.
+function scrollToX(el,x,smooth=true){
+  const svg=el.querySelector('svg'); if(!svg) return;
+  const k=svg.getBoundingClientRect().width/FLAG_W;
+  el.scrollTo({left:Math.max(0,x*k-el.clientWidth/2),behavior:smooth&&!reduced()?'smooth':'auto'});
+}
+// Los degradados de los bordes: solo donde queda nave por ver.
+function edges(el){
+  const box=el.parentElement, max=el.scrollWidth-el.clientWidth;
+  box.querySelector('.fs-edge-l')?.classList.toggle('on',el.scrollLeft>4);
+  box.querySelector('.fs-edge-r')?.classList.toggle('on',el.scrollLeft<max-4);
+}
+
+// Tras pintar la vista: cada ventana vuelve a donde estaba o, la primera vez, se centra en el hangar.
+// Con la vista oculta no hay medidas: se deja para el siguiente repintado.
+export function paintFlag(){
+  const a=ally.data?.alliance, hull=a?.flagship?.hull;
+  document.querySelectorAll('[data-fswin]').forEach(el=>{
+    if(!el.clientWidth) return;
+    const key=el.dataset.fswin, h=key.startsWith('pick:')?key.slice(5):hull;
+    if(ui.scroll[key]!=null) el.scrollLeft=ui.scroll[key];
+    else{ scrollToX(el,roomAnchor(h,'hangar'),false); ui.scroll[key]=el.scrollLeft; }
+    edges(el);
+  });
+}
+
+/* ---------- la sección ---------- */
+export function flagPanel(a,me){
+  const kind=flagSection(a,me,flagshipOn());
+  if(!kind) return '';
+  if(kind==='order') return orderPanel(a);
+  return kind==='build'?buildPanel(a,me):shipPanel(a,me,kind);
+}
+const founderOf=(a,me)=>a.founderId===me;
+function footer(a,me){
+  const given=state.cmd.stats.flagGiven||0;
+  return `<div class="flex flex-wrap items-center gap-2 mt-4">
+      ${given?`<span class="text-sm text-slate-300">Has aportado ${mcTxt(given)} a la nave insignia.</span>`:''}
+      ${founderOf(a,me)&&a.flagship?`<button type="button" data-flag="name" class="${btn} ml-auto">Rebautizar</button>`:''}
+    </div>
+    <p class="text-slate-400 text-xs mt-3">${FOOT}</p>`;
+}
+
+// Antes del encargo (solo el fundador): los tres cascos, cada uno en su ventana.
+function orderPanel(a){
+  const cards=Object.keys(FLAGSHIP_HULLS).map(h=>{
+    // terminada y con las salas al máximo: así es como quedará
+    const full=Object.fromEntries(FLAG_ROOMS.map(k=>[k,{lv:FLAGSHIP_ROOMS[k].mc.length,pot:0}]));
+    const on=ui.pick===h, art=flagshipArt({hull:h,launchedAt:1,arrivesAt:null,rooms:{build:{lv:4,pot:0},...full}},{name:FLAGSHIP_HULLS[h].name,id:'pick'+h});
+    return `<li class="rounded-xl border ${on?'border-cyan-500 bg-cyan-950/20':'border-slate-700 bg-slate-900'} p-3">
+        <div class="flex flex-wrap items-center gap-2"><span class="font-semibold">${FLAGSHIP_HULLS[h].name}</span>
+          <button type="button" data-flag="pick" data-hull="${h}" aria-pressed="${on}" class="${on?'btn-primary font-medium h-11 px-3.5 rounded-lg text-sm':btn} ml-auto">${on?'Elegido':'Elegir'}</button></div>
+        <p class="text-sm text-slate-300 mt-1">${HULL_LINE[h]}</p>
+        ${win('pick:'+h,art,{small:true})}
+      </li>`;
+  }).join('');
+  return `<section class="panel p-4 sm:p-5" id="flagSection">
+      <div class="sys-label">Nave insignia</div>
+      <p class="text-sm text-slate-300 mt-2">Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.</p>
+      <ul class="mt-3 space-y-3">${cards}</ul>
+      <button type="button" data-flag="order" class="btn-primary h-11 px-4 rounded-lg text-sm font-medium mt-4" ${ui.pick?'':'disabled'}>Encargar la nave</button>
+      <p class="text-slate-400 text-xs mt-3">Los demás miembros la verán cuando la encargues. ${FOOT}</p>
+    </section>`;
+}
+
+// En obra: la nave entre andamios, las cuatro etapas y el bote de la que está en curso.
+function buildPanel(a,me){
+  const f=a.flagship, name=flagNameOf(f,a.name), b=f.rooms.build, st=flagStage(f);
+  const stages=FLAGSHIP_BUILD.map((s,i)=>{
+    const done=i<b.lv, cur=i===b.lv;
+    return `<li class="rounded-lg border px-2.5 py-2 ${done?'border-emerald-800 bg-emerald-950/20':cur?'border-amber-600 bg-amber-950/30':'border-slate-800 bg-slate-900/60'}" ${cur?'aria-current="step"':''}>
+        <div class="text-sm font-semibold ${done?'text-emerald-200':cur?'text-amber-100':'text-slate-400'}">${done?'✓ ':''}${s.name}</div>
+        <div class="mono text-[11px] ${done?'text-emerald-300':cur?'text-amber-300':'text-slate-500'}">${done?'Hecha':mcTxt(s.mc)}</div>
+      </li>`;
+  }).join('');
+  const cur=FLAGSHIP_BUILD[b.lv], cost=flagCost('build',b.lv);
+  return `<section class="panel p-4 sm:p-5" id="flagSection">
+      <div class="sys-label">Nave insignia</div>
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3><span class="mono text-sm text-amber-300">En construcción</span></div>
+      ${win('ship',flagshipArt(f,{name,id:'fv'}),{plate:plate(name,st.kind==='project'?'Proyecto':'En construcción')})}
+      <p class="text-sm text-slate-300 mt-3">${INTRO_BUILD}</p>
+      <ol class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3" aria-label="Las etapas de la obra">${stages}</ol>
+      ${cur?`<div class="rounded-xl border border-amber-700/70 bg-amber-950/20 p-3 mt-3 flex flex-col gap-2">
+        <div class="text-sm text-amber-100">Etapa en curso: <span class="font-semibold">${cur.name}</span> · en el astillero del Sistema Madre</div>
+        ${bar(b.pot,cost,'Bote de la etapa '+cur.name)}
+        <button type="button" data-flag="give" data-room="build" class="btn-primary h-11 px-4 rounded-lg text-sm font-medium self-start">Aportar</button>
+      </div>`:''}
+      ${footer(a,me)}
+    </section>`;
+}
+
+// Botada: de camino o con la alianza. La ventana con los botones de las salas, sus tarjetas y el Puente.
+function shipPanel(a,me,kind){
+  const f=a.flagship, name=flagNameOf(f,a.name), total=flagLvTotal(f), transit=kind==='transit';
+  const where=transit?`De camino ${escapeHtml(sysPrep(sysOf(f.bound),'a'))} · llega en ${leftTxt(f.arrivesAt-Date.now())}`:escapeHtml(cap(sysPrep(sysOf(a.system),'en')));
+  const order=FLAG_ROOMS.slice().sort((x,y)=>roomAnchor(f.hull,x)-roomAnchor(f.hull,y));
+  const go=order.map(k=>`<button type="button" data-flag="goto" data-room="${k}" class="${btn}">${FLAGSHIP_ROOMS[k].name}</button>`).join('');
+  const cards=order.map(k=>roomCard(f,k,transit)).join('');
+  return `<section class="panel p-4 sm:p-5" id="flagSection">
+      <div class="sys-label">Nave insignia</div>
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3>
+        <span class="mono text-sm ${transit?'text-cyan-300':'text-slate-400'}">${where}</span><span class="mono text-sm text-slate-400">Nv. total ${total}/${FLAG_LV_MAX}</span></div>
+      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`)})}
+      <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Ir a una sala">${go}</div>
+      ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando la nave llegue a la alianza.</p>`:''}
+      <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>
+      ${f.rooms.bridge.lv>0?bridgeBox(a,me,f):''}
+      ${footer(a,me)}
+    </section>`;
+}
+const cap=(s)=>s[0].toUpperCase()+s.slice(1);
+function roomCard(f,k,transit){
+  const R=FLAGSHIP_ROOMS[k], r=f.rooms[k], max=R.mc.length, next=roomNext(k,r.lv), cost=flagCost(k,r.lv);
+  return `<li class="rounded-xl border border-slate-700 bg-slate-900 p-3 flex flex-col gap-2" data-flag="goto" data-room="${k}">
+      <div class="flex items-center gap-3">
+        <span class="shrink-0 rounded-lg bg-[#060b14] border border-slate-800" aria-hidden="true">${roomThumb(k,r.lv,48)}</span>
+        <span class="min-w-0 flex flex-col"><span class="font-semibold">${R.name}</span>${pipsTxt(r.lv,max)}</span>
+      </div>
+      <p class="text-sm text-slate-300">${roomNow(k,r.lv)}</p>
+      ${next?`<p class="mono text-[11px] text-cyan-200">${next}</p>`:''}
+      ${transit&&k!=='bridge'?`<p class="mono text-[11px] text-amber-200">Empieza a contar cuando llegue.</p>`:''}
+      ${cost==null?`<span class="mono text-xs text-emerald-300 mt-auto">Al máximo</span>`
+        :`<div class="mt-auto flex flex-col gap-2">${bar(r.pot,cost,`Bote de ${R.the}, nivel ${r.lv+1}`)}<button type="button" data-flag="give" data-room="${k}" class="btn-primary h-11 px-4 rounded-lg text-sm font-medium self-start">Aportar</button></div>`}
+    </li>`;
+}
+
+// El Puente, plegado: la historia de la alianza, su flota y la nave. Solo se mira.
+function bridgeBox(a,me,f){
+  const done=Object.values(SYSTEMS).filter(s=>{ const total=Math.max(s.story?.length||0,s.finale||0); return total&&(a.story?.[s.id]||0)>=total; });
+  const story=done.length?done.map(s=>{ const e=a.endings?.[s.id], ver=e&&s.endings?.find(x=>x.ending===e);
+    return `<li>${escapeHtml(cap(s.art+s.name))}: historia completada${ver?` con «${escapeHtml(ver.title)}»`:''}</li>`; }).join('')
+    :'<li class="text-slate-400">Aún no habéis terminado la historia de ningún sistema.</li>';
+  const routes=(a.routes||[]).filter(id=>SYSTEMS[id]&&id!==HOME).map(id=>sysOf(id).name);
+  const fleet=escortOf(a,me).map(m=>`<li>${escapeHtml(m.name)}: ${escapeHtml(HULLS[m.card?.hull]?.name||'sin datos')}${m.id===me?' <span class="mono text-[10px] text-cyan-300">TÚ</span>':''}</li>`).join('');
+  const rooms=FLAG_ROOMS.map(k=>`${FLAGSHIP_ROOMS[k].name} ${f.rooms[k].lv}`).join(' · ');
+  const spent=FLAG_ROOMS.reduce((n,k)=>n+FLAGSHIP_ROOMS[k].mc.slice(0,f.rooms[k].lv).reduce((x,y)=>x+y,0),0);
+  const build=FLAGSHIP_BUILD.reduce((n,s)=>n+s.mc,0);
+  return `<details class="rounded-xl border border-cyan-900/70 bg-[#0b1322] mt-3">
+      <summary class="cursor-pointer select-none min-h-[44px] flex items-center px-3 text-sm font-semibold text-cyan-200">El Puente: la historia, la flota y la nave</summary>
+      <div class="px-3 pb-3 grid sm:grid-cols-3 gap-3 text-sm text-slate-300">
+        <div><div class="sys-label mb-1">La historia</div><ul class="space-y-1">${story}</ul>
+          <p class="mt-2 text-[13px]">${routes.length?`Rutas conocidas: ${escapeHtml(routes.join(', '))}.`:'Aún no conocéis ninguna ruta.'}</p></div>
+        <div><div class="sys-label mb-1">La flota</div><ul class="space-y-1">${fleet}</ul></div>
+        <div><div class="sys-label mb-1">La nave</div>
+          <p>Botada el ${escapeHtml(fDate(todayStr(new Date(f.launchedAt))))}.</p>
+          <p class="mt-1">${rooms}.</p>
+          <p class="mt-1">Construirla costó ${mcTxt(build)}; en las salas lleváis ${mcTxt(spent)}.</p></div>
+      </div>
+    </details>`;
+}
+
+/* ---------- las hojas: encargar, aportar y rebautizar (#flagSheet) ---------- */
+const sheetEl=()=>document.getElementById('flagSheet');
+function openSheet(s){ ui.sheet=s; paintSheet(); sheetEl()?.classList.remove('hidden'); sheetEl()?.querySelector('[data-fg-go],input')?.focus(); }
+function closeSheet(){ if(!ui.sheet) return; ui.sheet=null; sheetEl()?.classList.add('hidden'); }
+// A qué va lo que aportas: {to: «a la obra» o «al Hangar», step: «Casco» o «nivel 2»}.
+const giveWhat=(f,room)=>room==='build'?{to:'a la obra',step:FLAGSHIP_BUILD[f.rooms.build.lv]?.name||''}
+  :{to:FLAGSHIP_ROOMS[room].the.replace(/^el /,'al ').replace(/^la /,'a la '),step:`nivel ${f.rooms[room].lv+1}`};
+export function paintSheet(){
+  const s=ui.sheet; if(!s) return;
+  const a=ally.data?.alliance, f=a?.flagship, label=document.getElementById('fgLabel'), title=document.getElementById('fgTitle'), body=document.getElementById('fgBody');
+  if(!label||!body) return;
+  let html;
+  if(s.kind==='order'){
+    if(!a||f||!FLAGSHIP_HULLS[s.hull]){ closeSheet(); return; }
+    label.textContent='Nave insignia'; title.textContent='Encargar la nave';
+    html=`<p class="text-sm text-slate-300 leading-relaxed mt-3">Encargar una nave insignia de tipo ${FLAGSHIP_HULLS[s.hull].name.toLowerCase()}. El casco no se podrá cambiar.</p>
+      <p class="text-sm text-slate-400 leading-relaxed mt-2">Se construye en el astillero del Sistema Madre, en cuatro etapas: ${mcTxt(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0))} entre todos. El chat lo anunciará a la alianza.</p>
+      <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Encargar la nave</button>
+      <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
+  } else if(s.kind==='give'){
+    const missing=flagMissing(f,s.room), opts=giveOpts(missing);
+    if(!opts.length){ closeSheet(); return; }
+    if(!opts.some(o=>o.mc===s.mc&&o.ok)) s.mc=opts.find(o=>o.ok)?.mc??null;
+    label.textContent='Nave insignia'; title.textContent='Aportar';
+    const w=giveWhat(f,s.room);
+    html=`<p class="text-sm text-slate-300 mt-3">Tienes ${mcTxt(state.wallet.mc)}. Lo que no haga falta se te devuelve.</p>
+      <div class="grid grid-cols-2 gap-2 mt-3" role="group" aria-label="Cuánto aportar">${opts.map(o=>`<button type="button" data-fg-mc="${o.mc}" aria-pressed="${s.mc===o.mc}" ${o.ok?'':'disabled'} class="${s.mc===o.mc?'btn-primary font-semibold':o.ok?btn:btn+' opacity-50 cursor-not-allowed'} h-11 rounded-lg text-sm">${o.all?'Lo que falta · ':''}${mcTxt(o.mc)}</button>`).join('')}</div>
+      ${s.mc?`<p class="text-sm text-slate-200 mt-4">Aportar ${mcTxt(s.mc)} ${escapeHtml(w.to)} (${escapeHtml(w.step)}: faltan ${mcTxt(missing)}).</p>`:`<p class="text-sm text-amber-200 mt-4">No te llega para ninguna cantidad.</p>`}
+      <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-3" ${s.mc?'':'disabled'}>Aportar${s.mc?' · '+mcTxt(s.mc):''}</button>
+      <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>
+      <p class="text-slate-400 text-xs mt-3">${FOOT}</p>`;
+  } else {
+    if(!f){ closeSheet(); return; }
+    label.textContent='Nave insignia'; title.textContent='Rebautizar';
+    html=`<form data-fg-form class="mt-3">
+        <label for="fgName" class="text-sm text-slate-300">El nombre de la nave insignia. Vacío, vuelve a «${escapeHtml(flagNameOf(null,a.name))}».</label>
+        <input id="fgName" type="text" maxlength="20" autocomplete="off" value="${escapeHtml(f.name||'')}" class="w-full h-11 px-3 mt-2 rounded-lg bg-slate-900 border border-slate-700 text-sm">
+        <button type="submit" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Guardar</button>
+        <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>
+      </form>`;
+  }
+  body.innerHTML=html;
+}
+
+async function doOrder(hull){
+  if(ui.busy) return;
+  ui.busy=true; closeSheet();
+  const r=await orderFlag(hull);
+  ui.busy=false;
+  if(r.ok){ ui.pick=null; toast('Nave insignia encargada ✓'); }
+  else { toast(ERR[r.error]||ERR.network); if(r.error!=='network') await hooks.reload(); }
+  syncFlag(); hooks.rerender();
+}
+// Pagas en tu partida, el servidor acepta como mucho lo que falta y se devuelve el resto (core/flagship.js).
+async function doGive(room,mc){
+  if(ui.busy) return;
+  const f=ally.data?.alliance?.flagship, to=f?giveWhat(f,room).to:'a la nave insignia';
+  if(payGive(mc)==null){ toast('No te llega el dinero'); return paintSheet(); }
+  save(); closeSheet();
+  ui.busy=true;
+  const r=await giveFlag(room,mc);
+  ui.busy=false;
+  const got=settleGive(mc,r.ok?r.res?.given:0);
+  save(); render();
+  if(got) toast(`Has aportado ${mcTxt(got)} ${to}${got<mc?` · se te devuelven ${mcTxt(mc-got)}`:''}`,'win');
+  else { toast(`${ERR[r.error]||ERR.network} No se te cobra nada.`); if(r.error!=='network') await hooks.reload(); }
+  syncFlag(); hooks.rerender();
+}
+async function doName(name){
+  if(ui.busy) return;
+  ui.busy=true; closeSheet();
+  const r=await nameFlag(name.trim()||null);
+  ui.busy=false;
+  if(r.ok) toast('Nave insignia rebautizada ✓');
+  else { toast(ERR[r.error]||ERR.network); if(r.error!=='network') await hooks.reload(); }
+  hooks.rerender();
+}
+
+/* ---------- wiring: lo llama ui/alliance-view.js al arrancar ---------- */
+// `rerender`: repintar la vista de alianza; `reload`: volver a pedir la foto.
+export function initFlag(body,h){
+  hooks={...hooks,...h};
+  body.addEventListener('click',e=>{
+    const b=e.target.closest('[data-flag]'); if(!b) return;
+    const k=b.dataset.flag, room=b.dataset.room;
+    if(k==='pick'){ ui.pick=b.dataset.hull; return hooks.rerender(); }
+    if(k==='order'&&ui.pick) return openSheet({kind:'order',hull:ui.pick});
+    if(k==='give') return openSheet({kind:'give',room,mc:null});
+    if(k==='name') return openSheet({kind:'name'});
+    if(k==='goto'){ const el=body.querySelector('[data-fswin="ship"]'), hull=ally.data?.alliance?.flagship?.hull; if(el&&hull){ scrollToX(el,roomAnchor(hull,room)); el.focus({preventScroll:true}); } }
+  });
+  // El scroll de cada ventana se recuerda para el siguiente repintado; el primero quita el aviso.
+  body.addEventListener('scroll',e=>{
+    const el=e.target; if(!(el instanceof Element)||!el.dataset.fswin) return;
+    ui.scroll[el.dataset.fswin]=el.scrollLeft; edges(el);
+    const hint=el.parentElement.querySelector('[data-fshint]');
+    if(hint){ hint.remove(); try{ localStorage.setItem(HINTKEY,'1'); }catch{} }
+  },true);
+  // Teclado: con la ventana enfocada, las flechas la mueven.
+  body.addEventListener('keydown',e=>{
+    const el=e.target; if(!(el instanceof Element)||!el.dataset.fswin) return;
+    const d={ArrowLeft:-1,ArrowRight:1}[e.key]; if(!d) return;
+    e.preventDefault();
+    el.scrollBy({left:d*Math.max(80,el.clientWidth/3),behavior:reduced()?'auto':'smooth'});
+  });
+  const sh=sheetEl(); if(!sh) return;
+  document.getElementById('fgClose').onclick=closeSheet;
+  sh.addEventListener('click',e=>{
+    if(e.target.id==='flagSheet') return closeSheet();
+    const s=ui.sheet; if(!s) return;
+    const mc=e.target.closest('[data-fg-mc]');
+    if(mc&&!mc.disabled){ s.mc=+mc.dataset.fgMc; return paintSheet(); }
+    if(e.target.closest('[data-fg-no]')) return closeSheet();
+    const go=e.target.closest('[data-fg-go]'); if(!go||go.type==='submit') return;
+    if(s.kind==='order') doOrder(s.hull);
+    else if(s.kind==='give'&&s.mc) doGive(s.room,s.mc);
+  });
+  sh.addEventListener('submit',e=>{ e.preventDefault(); if(ui.sheet?.kind==='name') doName(document.getElementById('fgName').value); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+}
