@@ -360,6 +360,7 @@ state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0
 ## Dónde va en el código
 
 - **`migrations/0016_flagship.sql`**: las dos tablas.
+- **`wrangler.jsonc`**: la variable `FLAGSHIP_ON` (sin `"1"` hasta la fase 7), con su comentario junto al de `TRAVEL_ON`.
 - **`src/alliance.js`**: `FLAGSHIP_ROOMS`, `flagshipReady`, las rutas, `flagship` en la foto y la Navegación en `sail`.
 - **`public/js/config.js`**
   - `FLAGSHIP_ON` (falso durante las fases).
@@ -388,9 +389,14 @@ state.ship.flag = { built: false, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0
 
 ## Fases
 
-Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, apagado hasta la última fase. Para verla antes, el truco de siempre: `localStorage.setItem('spaceship-commander:flagship','1')` y recargar.
+Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptores, apagados hasta la última fase:
 
-### Fase 0 — Los tres cascos
+- **En el cliente**, `FLAGSHIP_ON` en `config.js`. Para verla antes, el truco de siempre: `localStorage.setItem('spaceship-commander:flagship','1')` y recargar.
+- **En el servidor**, la variable `FLAGSHIP_ON` de `wrangler.jsonc`, como `TRAVEL_ON` con los viajes: sin `"1"`, las rutas `/flagship/*` responden 404 y la foto no trae `flagship`. Así las rutas no quedan abiertas en producción antes de tiempo, aunque la migración ya esté aplicada.
+
+**El orden:** el dibujo de los tres cascos («En paralelo») no bloquea las fases 1 a 3, que no dependen de él. Tiene que estar antes de la fase 4.
+
+### En paralelo — Los tres cascos
 
 - Pasar los tres bocetos a dibujos completos: las cuatro etapas de construcción, el sitio de cada sala y los de la escolta. Si se alarga, se puede salir con un casco y añadir los otros dos después: el selector funciona igual con uno.
 
@@ -430,7 +436,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de `FLAGSHIP_ON`, 
 
 ### Fase 7 — Encender
 
-- `FLAGSHIP_ON = true` y la migración en producción (`docs/despliegue.md`).
+- `FLAGSHIP_ON = true` en `config.js`, `"FLAGSHIP_ON": "1"` en `wrangler.jsonc` y la migración en producción (`docs/despliegue.md`).
 - Novedad `flagship-2026-12` en `UPDATES`, que dice que el fundador de cada alianza puede encargar la nave insignia.
 - Repaso de textos, tildes y precios.
 - Actualizar `docs/ideas-gamificacion.md` (la idea 1 pasa a hecha) y `docs/pendientes.md` (E5).
