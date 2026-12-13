@@ -47,9 +47,11 @@ function ship(id, x, y, s = 0.28, glow = true, op = 1) {
   return `${glow ? `<ellipse class="fs-glow" cx="${x - 150 * s - 10}" cy="${y}" rx="16" ry="5" fill="url(#exhG)"/>` : ''}<g transform="translate(${x} ${y}) rotate(90) scale(${s}) translate(-150 -150)"${op < 1 ? ` opacity="${op}"` : ''}>${art}</g>`;
 }
 // Toberas (shape) y su brillo, que solo se enciende con los sistemas.
-const nozzles = (x, ys, h, w) => ys.map((y) => `<rect x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="4" ${MOD}/>`).join('');
-const nozzleDeco = (x, ys, h) => ys.map((y) => `<rect x="${x + 4}" y="${y - h / 2 + 5}" width="4" height="${h - 10}" fill="${A}" fill-opacity=".5"/>`).join('');
-const exhaust = (x, ys, h) => ys.map((y) => `<ellipse class="fs-glow" cx="${x - 26}" cy="${y}" rx="44" ry="${h / 2.2}" fill="url(#exhG)"/>`).join('');
+// `x`: dónde empieza cada tobera, la misma para todas o una por tobera (para pegarlas a una popa que no es recta).
+const xOf = (x, i) => (Array.isArray(x) ? x[i] : x);
+const nozzles = (x, ys, h, w) => ys.map((y, i) => `<rect x="${xOf(x, i)}" y="${y - h / 2}" width="${w}" height="${h}" rx="4" ${MOD}/>`).join('');
+const nozzleDeco = (x, ys, h) => ys.map((y, i) => `<rect x="${xOf(x, i) + 4}" y="${y - h / 2 + 5}" width="4" height="${h - 10}" fill="${A}" fill-opacity=".5"/>`).join('');
+const exhaust = (x, ys, h) => ys.map((y, i) => `<ellipse class="fs-glow" cx="${xOf(x, i) - 26}" cy="${y}" rx="44" ry="${h / 2.2}" fill="url(#exhG)"/>`).join('');
 const engines = (x, ys, h = 34, w = 30) => ({ shape: nozzles(x, ys, h, w), deco: nozzleDeco(x, ys, h), glow: exhaust(x, ys, h) });
 // Una antena de sensores vista desde arriba (Navegación): `shape` es el plato.
 const dishShape = (x, y, rr) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="#0e2233" stroke="${A}" stroke-width="1.8"/>`;
@@ -219,10 +221,11 @@ const HULLS = {
       [890, 130], [850, 130],
       [830, 112], [780, 96], [620, 96], [590, 118], [560, 140],
       [440, 146], [400, 136],
-      [370, 112], [220, 104], [190, 118], [180, 150], [160, 170],
+      [370, 112], [220, 104], [190, 104], [190, 142], [160, 156],   // góndola de motor y popa: caras rectas para las toberas
     ];
     const out = [...top, ...mirror(top)].filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
-    const eng = engines(110, [123, 176, 264, 317], 30, 30);
+    // las de fuera, a popa de las góndolas; las de dentro, pegadas al centro de la popa
+    const eng = engines([160, 130, 130, 160], [123, 176, 264, 317], 30, 30);
     // las bahías se abren hacia fuera: las de arriba hacia arriba, las de abajo hacia abajo
     const bays = [{ x: 976, y: 96, w: 124, h: 48, down: true }, { x: 976, y: 296, w: 124, h: 48, down: false },
       { x: 636, y: 96, w: 130, h: 48, down: true }, { x: 636, y: 296, w: 130, h: 48, down: false }];
@@ -244,13 +247,13 @@ const HULLS = {
   ${patch(300, 160, 32, 20)}${patch(880, 250, 30, 18)}${patch(1180, 252, 24, 14)}${patch(600, 160, 26, 16)}
   ${vents(440, 254, 52, 24, 7)}${vents(1200, 154, 40, 14, 6)}${vents(200, 200, 40, 40, 6)}
   ${pipe('M380 286 L610 286', [[420, 286], [520, 286], [590, 286]])}${pipe('M760 202 L1250 202', [[800, 202], [960, 202], [1120, 202], [1230, 202]])}
-  ${warn(172, 136, 40)}${warn(172, 300, 40)}
+  ${warn(196, 136, 40)}${warn(196, 300, 40)}
   <path d="M1110 96 L1050 150 M960 96 L940 150 M780 96 L740 150 M620 96 L640 150 M1110 344 L1050 290 M960 344 L940 290 M780 344 L740 290 M620 344 L640 290
     M400 150 L1250 168 M400 290 L1250 272 M1250 162 L1250 278 M560 140 L560 300 M400 136 L400 304" ${LINE}/>
   <path d="M430 262 L1180 186" stroke="${GL}" stroke-opacity=".08" stroke-width="26"/>
   <path d="M370 112 L220 104 M370 328 L220 336" stroke="${A}" stroke-width="1" stroke-opacity=".5"/>
-  <g ${MOD}><rect x="230" y="112" width="120" height="22" rx="8"/><rect x="230" y="306" width="120" height="22" rx="8"/></g>
-  ${vents(250, 116, 60, 14, 8)}${vents(250, 310, 60, 14, 8)}${rivetLine(236, 123, 344, 123, 2, 1.3)}${rivetLine(236, 317, 344, 317, 2, 1.3)}`,
+  <g ${MOD}><rect x="192" y="112" width="158" height="22" rx="8"/><rect x="192" y="306" width="158" height="22" rx="8"/></g>
+  ${vents(250, 116, 60, 14, 8)}${vents(250, 310, 60, 14, 8)}${rivetLine(200, 123, 344, 123, 2, 1.3)}${rivetLine(200, 317, 344, 317, 2, 1.3)}`,
       },
       keel: {
         shape: `<polygon points="300,206 1300,212 1400,220 1300,228 300,234" fill="#1b2c47" stroke="#3f7f96" stroke-width="1.4"/>`,

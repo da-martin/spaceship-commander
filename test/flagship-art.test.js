@@ -148,3 +148,27 @@ test('las salas tienen su sitio en el dibujo, y su miniatura en cada nivel', () 
     assert.equal(count(t, new RegExp(`fill="#4fd0e8"`, 'g')), lv, `${k} ${lv}: puntitos`);
   }
 });
+
+// El borde de popa de un polígono a la altura `y`: la x más a la izquierda donde lo corta.
+function sternAt(poly, y) {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length];
+    if ((y < Math.min(y0, y1)) || (y > Math.max(y0, y1)) || y0 === y1) continue;
+    best = Math.min(best, x0 + (x1 - x0) * (y - y0) / (y1 - y0));
+  }
+  return best;
+}
+test('portanaves: las toberas van pegadas a la popa en toda su altura, y las de fuera, a popa de las góndolas', () => {
+  const svg = flagshipArt(here('portanaves'));
+  const poly = svg.match(/<polygon points="([^"]+)" fill="url\(#deckG-fs\)"/)[1].split(' ').map((p) => p.split(',').map(Number)).map(([x, y]) => [x, y - 0]);
+  const noz = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="30" height="30" rx="4"/g)].map((m) => [+m[1], +m[2]]);
+  assert.equal(noz.length, 4);
+  for (const [x, y] of noz) for (const yy of [y + 1, y + 15, y + 29]) assert.ok(Math.abs(sternAt(poly, yy) - (x + 30)) < 0.5, `tobera en y=${y}: hueco a la altura ${yy}`);
+  // las góndolas (y=112 y y=306, de 22 de alto) tienen una tobera justo detrás, centrada
+  for (const gy of [112, 306]) {
+    const g = svg.match(new RegExp(`<rect x="([\\d.]+)" y="${gy}" width="([\\d.]+)" height="22" rx="8"`));
+    assert.ok(g, `góndola en y=${gy}`);
+    assert.ok(noz.some(([x, y]) => y + 15 === gy + 11 && +g[1] - (x + 30) <= 2), `tobera de la góndola en y=${gy}`);
+  }
+});
