@@ -1,4 +1,4 @@
-// Starbase (docs/plan-starbase.md): el puerto del sistema como tercer modo, junto a
+// Starport (docs/plan-starport.md): el puerto del sistema como tercer modo, junto a
 // Commander y Spaceship. Astillero (módulos y cascos), mercado y tripulantes.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ test('en Aquerón no hay puerto, también de misión; saliendo de allí en un sa
   assert.equal(portClosed(), 'away');
 });
 
-test('cambiando de casco Starbase sigue abierta', () => {
+test('cambiando de casco Starport sigue abierta', () => {
   const s = fresh({ wallet: { mc: 2000 } });
   s.cmd.xp = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
   assert.ok(startRefit('halcon'));
@@ -46,29 +46,44 @@ test('cambiando de casco Starbase sigue abierta', () => {
   assert.equal(portOpen(), true);
 });
 
-test('Starbase es un modo más: se recuerda al abrir y el ajuste de Commander también manda', () => {
-  assert.equal(startMode('starbase', { startCommander: false }), 'starbase');
-  assert.equal(startMode('starbase', { startCommander: true }), 'commander');
-  assert.equal(resumeMode('starbase', { startCommander: true }, 120e3), 'commander');
+test('Starport es un modo más: se recuerda al abrir y el ajuste de Commander también manda', () => {
+  assert.equal(startMode('starport', { startCommander: false }), 'starport');
+  assert.equal(startMode('starport', { startCommander: true }), 'commander');
+  assert.equal(resumeMode('starport', { startCommander: true }, 120e3), 'commander');
 });
 
-test('HTML: el botón Starbase está en la cabecera y en la barra inferior', async () => {
+test('HTML: el botón Starport está en la cabecera y en la barra inferior', async () => {
   const src = await html();
-  assert.ok(block(src, 'navToggle', '</div>').includes('id="btnStarbase"'));
-  assert.ok(block(src, 'bottomNav', '</nav>').includes('data-mode="starbase"'));
+  assert.ok(block(src, 'navToggle', '</div>').includes('id="btnStarport"'));
+  assert.ok(block(src, 'bottomNav', '</nav>').includes('data-mode="starport"'));
 });
 
-test('HTML: astillero (con los cascos), mercado y tripulantes están en Starbase, no en Spaceship', async () => {
+test('HTML: astillero (con los cascos), mercado y tripulantes están en Starport, no en Spaceship', async () => {
   const src = await html();
-  const sb = block(src, 'starbase-view', '</main>'), ship = block(src, 'spaceship-view', '</main>');
+  const sb = block(src, 'starport-view', '</main>'), ship = block(src, 'spaceship-view', '</main>');
   for (const id of ['modList', 'dockPane', 'marketList', 'marketRange', 'candList', 'crewBoardNote']) {
-    assert.ok(sb.includes(`id="${id}"`), `${id} en Starbase`);
+    assert.ok(sb.includes(`id="${id}"`), `${id} en Starport`);
     assert.ok(!ship.includes(`id="${id}"`), `${id} fuera de Spaceship`);
   }
   // Una pestaña por sección: el Muelle ya no es una aparte, va dentro del Astillero.
-  assert.deepEqual([...sb.matchAll(/data-sbtab="(\w+)"/g)].map((m) => m[1]), ['yard', 'market', 'crew']);
+  assert.deepEqual([...sb.matchAll(/data-porttab="(\w+)"/g)].map((m) => m[1]), ['yard', 'market', 'crew']);
   assert.ok(!src.includes('data-tab="dock"'));
   assert.ok(!src.includes('id="homeTabs"'));
   // En Spaceship quedan el tablón y la tripulación a bordo.
   for (const id of ['signalBox', 'offerList', 'crewList']) assert.ok(ship.includes(`id="${id}"`), id);
+});
+
+// Los informes y avisos de la bitácora salen en toda la parte del juego, nunca en Commander.
+test('la parte del juego: Spaceship con sus pestañas y Starport; Commander y el Protocolo Forster, no', async () => {
+  const { gameView } = await import('../public/js/store.js');
+  for (const m of ['ship', 'alliance', 'vr', 'books', 'starport']) assert.equal(gameView(m), true, m);
+  for (const m of ['commander', 'focus', null, 'basura']) assert.equal(gameView(m), false, String(m));
+});
+
+test('la bitácora decide con gameView, no solo con la pestaña Nave', async () => {
+  const src = await readFile(new URL('../public/js/features/log.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /uiMode\s*===?\s*'ship'/);
+  assert.match(src, /inGame\(\)/);
+  const mode = await readFile(new URL('../public/js/ui/mode.js', import.meta.url), 'utf8');
+  assert.match(mode, /inGame = \(m=uiMode\) => gameView\(m\)/);
 });

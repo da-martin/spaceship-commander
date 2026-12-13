@@ -328,7 +328,7 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
 /* ---------- cascos (docs/plan-naves.md) ---------- */
-// Los cascos (en el Astillero de Starbase) se ven con HULLS_ON (encendido al acabar la fase 7 del plan).
+// Los cascos (en el Astillero de Starport) se ven con HULLS_ON (encendido al acabar la fase 7 del plan).
 export const HULLS_ON = true;
 export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
@@ -602,12 +602,13 @@ export const UPDATES = [
     'En Spaceship, el esquema de la nave va ahora el primero y la situación táctica debajo.',
     'Si prefieres el orden de antes, enciende «Situación táctica arriba» en Ajustes › Spaceship.',
   ]},
-  {id:'starbase-2026-12', kind:'settings', title:'Novedad: Starbase', lines:[
-    'Hay un tercer botón junto a Commander y Spaceship: Starbase, el puerto del sistema en el que está tu nave.',
+  {id:'starport-2026-12', kind:'settings', title:'Novedad: Starport', lines:[
+    'Hay un tercer botón junto a Commander y Spaceship: Starport, el puerto del sistema en el que está tu nave.',
     'El astillero, el mercado y los tripulantes se han mudado allí. En Spaceship quedan la nave, el tablón de misiones o la misión en curso, la tripulación a bordo y la hoja de servicios.',
     'El Muelle ya no es una pestaña aparte: los cascos están en el Astillero, debajo de los módulos.',
     'Mientras cambias de casco, el mercado y los tripulantes siguen abiertos. El astillero vuelve cuando termina el cambio.',
-    'De misión, en un salto o en un sistema sin puerto, Starbase te lo dice y no deja comprar ni contratar.',
+    'De misión, en un salto o en un sistema sin puerto, Starport te lo dice y no deja comprar ni contratar.',
+    'Los informes de misión, de salto y del muelle salen ahora en cualquier pestaña de Spaceship y en Starport, no solo en Nave. En Commander siguen esperando a que vuelvas.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

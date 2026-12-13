@@ -1,5 +1,5 @@
 /* Los cascos del Sistema Madre (docs/plan-naves.md, fase 3), en el Astillero de
- * Starbase (ui/starbase-view.js): los que tienes y los que puedes conseguir, la
+ * Starport (ui/starport-view.js): los que tienes y los que puedes conseguir, la
  * hoja para montar uno, el panel de la nave en el muelle orbital (en la situación
  * táctica de Spaceship) y la hoja para cancelar el cambio.
  *
@@ -132,7 +132,7 @@ export function renderRefit(c,el){
       </div>
       ${back?'':`<button type="button" data-refit-cancel class="w-full h-11 mt-3 rounded-lg border border-amber-700 text-amber-300 hover:border-amber-500 text-sm font-semibold">Cancelar el cambio</button>`}
     </div>
-    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'} en Starbase. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>`;
+    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'} en Starport. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>`;
   el.querySelector('[data-refit-cancel]')?.addEventListener('click',()=>openDockSheet({kind:'cancel'}));
 }
 // La línea de estado y el chip de la cabecera.

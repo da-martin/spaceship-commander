@@ -228,7 +228,7 @@ test('la partida guarda el cambio en curso y descarta uno que no cuadra', () => 
   assert.equal(b2.backH, 1);
 });
 
-// Starbase (docs/plan-starbase.md): con la nave en el muelle orbital el mercado y la
+// Starport (docs/plan-starport.md): con la nave en el muelle orbital el mercado y la
 // tripulación siguen abiertos; el astillero y el tablón, no.
 test('cambiando de casco el puerto sigue abierto para el mercado y la tripulación, no para el astillero', () => {
   ready();

@@ -295,7 +295,7 @@ export const inPort=()=>docked()&&here().port;
 // Puerto abierto para el mercado y la tripulación (contratar, despedir, desembarcar): en
 // puerto o cambiando de casco en el muelle orbital. El astillero y el tablón siguen con inPort.
 export const portOpen=()=>portKept(state.ship.contract)&&here().port;
-// Por qué Starbase no se puede usar ahora: 'away' (en misión o en un salto), 'noport'
+// Por qué Starport no se puede usar ahora: 'away' (en misión o en un salto), 'noport'
 // (en un sistema sin puerto, también de misión: se vuelve a él) o null si está abierto.
 export function portClosed(){
   if(isJump(state.ship.contract)) return 'away';

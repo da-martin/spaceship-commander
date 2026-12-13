@@ -1,5 +1,5 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
- * el mercado y los tripulantes del sistema están en Starbase (ui/starbase-view.js). */
+ * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
 import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
@@ -27,7 +27,7 @@ import { condBar, shipSystems, WRENCH } from './systems-list.js';
 import { sceneOf, shipCard } from '../core/card.js';
 import { refitArt } from './dock-art.js';
 import { renderReactor } from './reactor-view.js';
-import { openStarbase } from './starbase-view.js';
+import { openStarport } from './starport-view.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, todayStr } from '../util.js';
 
@@ -103,7 +103,7 @@ function paintSystems(){
 
 /* ---------- ficha del módulo (#modSheet) ---------- */
 // La abre cualquier fila del esquema. Aquí se repara (en casa o en misión: reparar
-// no depende de dónde esté la nave) y desde aquí se va a mejorar al astillero, en Starbase.
+// no depende de dónde esté la nave) y desde aquí se va a mejorar al astillero, en Starport.
 let sheetMod=null;
 export function openModSheet(k){
   sheetMod=k; paintModSheet();
@@ -154,9 +154,9 @@ function paintModSheet(){
     <div class="mt-4 rounded-xl border border-[#1f2a3d] bg-[#0b1322] p-3.5">${state_}</div>
     ${yard}`;
   body.querySelector('[data-ms-repair]:not([disabled])')?.addEventListener('click',()=>repairMod(k));
-  body.querySelector('[data-ms-yard]')?.addEventListener('click',()=>{ closeModSheet(); openStarbase('yard','mod-'+k); });
+  body.querySelector('[data-ms-yard]')?.addEventListener('click',()=>{ closeModSheet(); openStarport('yard','mod-'+k); });
 }
-// Lo que da el módulo ahora mismo, con su nivel y su desgaste (también en el astillero de Starbase).
+// Lo que da el módulo ahora mismo, con su nivel y su desgaste (también en el astillero de Starport).
 export function effNow(k){
   return {bridge:`${boardCap()} huecos en el tablón`,engines:`+${Math.round(ENGINE_PUSH*eff(k)*100)}% de avance en misión`,cargo:`+${Math.round(eff(k)*10)}% ¢ en misiones`,comms:`${fmtNum(baseSignal())} misiones/día`,
     quarters:`${berths()} literas`+(berthsUsable()<berths()?` · ${berths()-berthsUsable()} dañada${berths()-berthsUsable()>1?'s':''}`:''),
@@ -463,7 +463,7 @@ export function paintSignal(){
   if(debt&&payable>0) document.getElementById('btnDebt').onclick=payDebtNow;
 }
 
-// El monedero: ¢ y cada material con su barra (core/material.js), 5 segmentos de 0,2. También en Starbase.
+// El monedero: ¢ y cada material con su barra (core/material.js), 5 segmentos de 0,2. También en Starport.
 export function walletHtml(){
   const w=state.wallet, f=state.ship.fill||{};
   const bar=(k)=>{ const v=f[k]||0, n=Math.floor(v*5+1e-9); return ` <span class="tracking-tighter" title="Barra de ${RES[k].name}: ${v.toLocaleString('es-ES',{maximumFractionDigits:2})}/1" aria-label="barra ${Math.round(v*100)} %">${'▰'.repeat(n)}<span class="text-slate-600">${'▱'.repeat(5-n)}</span></span>`; };

@@ -71,7 +71,7 @@ export function tellRefit(){
   c.told=1;
   logShip({kind:'refit',big:true,tone:'warn',title:title(c),story:refitStory(c),
     lines:[`Pagas ${c.paid} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
-      'Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starbase.']});
+      'Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starport.']});
 }
 
 // Cancela el cambio: la nave vuelve a montar su casco de antes. Devuelve las horas

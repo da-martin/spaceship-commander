@@ -1,5 +1,5 @@
 /* Hoja de servicios: rango y tripulación. La tripulación a bordo se pinta en
- * Spaceship (renderCrew); los candidatos de la semana, en Starbase (renderCands). */
+ * Spaceship (renderCrew); los candidatos de la semana, en Starport (renderCands). */
 import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
@@ -10,7 +10,7 @@ import { berths, berthsUsable, portPrep } from '../core/ship.js';
 import { state } from '../store.js';
 import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
 import { btnCls } from './ship-view.js';
-import { openStarbase } from './starbase-view.js';
+import { openStarport } from './starport-view.js';
 import { addDays, dayParse, escapeHtml, fDate, todayStr, weekStart } from '../util.js';
 
 /* ---------- render: rango y tripulación ---------- */
@@ -105,7 +105,7 @@ const lockedHint=()=>`<p class="sm:col-span-2 mono text-[11px] text-slate-400 bo
 function crewAct(e){
   const b=e.target.closest('[data-crew]'); if(!b||b.disabled) return; const id=b.dataset.id, a=b.dataset.crew;
   if(a==='rename') startRename(id); else if(a==='rename-cancel') cancelRename(); else
-  if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') openStarbase('crew');
+  if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') openStarport('crew');
 }
 export function renderCrew(){
   const sh=state.ship;
@@ -169,18 +169,18 @@ export function renderCrew(){
   if(takeRenameFocus()) inp?.select();   // al abrirlo, todo seleccionado: lo que escribas lo sustituye
   else if(hadFocus&&inp){ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }
 }
-// Los candidatos de la semana, en Starbase, con las literas ocupadas para saber si cabe alguien más.
+// Los candidatos de la semana, en Starport, con las literas ocupadas para saber si cabe alguien más.
 export function renderCands(){
   const sh=state.ship, cand=document.getElementById('candList');
   if(!crewUnlocked()){
     document.getElementById('crewBoardNote').textContent='';
-    document.getElementById('sbBerths').textContent='';
+    document.getElementById('portBerths').textContent='';
     cand.innerHTML=lockedHint();
     return;
   }
   const nextSun=addDays(sh.crewBoard.week||weekStart(),7), dn=Math.round((dayParse(nextSun)-dayParse(todayStr()))/864e5);
   document.getElementById('crewBoardNote').textContent=`· nuevos el ${fDate(nextSun)} (en ${dn} ${dn===1?'día':'días'})`;
-  document.getElementById('sbBerths').textContent=`Literas ocupadas: ${sh.crew.length}/${berths()}`;
+  document.getElementById('portBerths').textContent=`Literas ocupadas: ${sh.crew.length}/${berths()}`;
   cand.innerHTML=sh.crewBoard.cands.map(x=>{
     const R=ROLES[x.role], L=CREW_LV[x.lv-1], why=hireBlock(x);
     return `<div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3">

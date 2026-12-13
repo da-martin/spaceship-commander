@@ -1,4 +1,4 @@
-/* Vista Starbase (docs/plan-starbase.md): el puerto del sistema en el que está la
+/* Vista Starport (docs/plan-starport.md): el puerto del sistema en el que está la
  * nave. Tres pestañas: Astillero (los módulos y, en el Sistema Madre, los cascos),
  * Mercado y Tripulantes. La nave, el tablón y la misión en curso siguen en Spaceship.
  *
@@ -19,24 +19,24 @@ import { btnCls, condBar, effNow, walletHtml } from './ship-view.js';
 import { addDays, escapeHtml, todayStr } from '../util.js';
 
 /* ---------- pestañas: se recuerda la última abierta ---------- */
-export const SBKEY='spaceship-commander:sbtab';
-export const SB_TABS=['yard','market','crew'];
+export const PORTKEY='spaceship-commander:porttab';
+export const PORT_TABS=['yard','market','crew'];
 // La pestaña guardada; si no hay, la que se usaba en el panel del Sistema Madre de antes
 // (el Muelle ahora vive dentro del Astillero).
 export function savedTab(get){
-  const t=get(SBKEY); if(SB_TABS.includes(t)) return t;
+  const t=get(PORTKEY); if(PORT_TABS.includes(t)) return t;
   const old=get('spaceship-commander:home');
-  return old==='dock'?'yard':SB_TABS.includes(old)?old:'yard';
+  return old==='dock'?'yard':PORT_TABS.includes(old)?old:'yard';
 }
-let sbTab=(()=>{ try{ return savedTab(k=>localStorage.getItem(k)); }catch{ return 'yard'; } })();
+let portTab=(()=>{ try{ return savedTab(k=>localStorage.getItem(k)); }catch{ return 'yard'; } })();
 function showTab(t){
-  sbTab=t; try{ localStorage.setItem(SBKEY,t); }catch{}
-  renderStarbase();
+  portTab=t; try{ localStorage.setItem(PORTKEY,t); }catch{}
+  renderStarport();
 }
-// Abre Starbase en una pestaña y, si se pide, lleva a un elemento (la tarjeta de un módulo).
-export function openStarbase(t='yard',focusId=null){
-  if(SB_TABS.includes(t)){ sbTab=t; try{ localStorage.setItem(SBKEY,t); }catch{} }
-  if(uiMode==='starbase') renderStarbase(); else setMode('starbase');
+// Abre Starport en una pestaña y, si se pide, lleva a un elemento (la tarjeta de un módulo).
+export function openStarport(t='yard',focusId=null){
+  if(PORT_TABS.includes(t)){ portTab=t; try{ localStorage.setItem(PORTKEY,t); }catch{} }
+  if(uiMode==='starport') renderStarport(); else setMode('starport');
   if(focusId) document.getElementById(focusId)?.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
@@ -68,7 +68,7 @@ function sparkline(h,color){
 function paintMarketRange(){
   const g=document.getElementById('marketRange');
   g.innerHTML=MRANGES.map(d=>`<button type="button" data-days="${d}" aria-pressed="${d===mRange}" class="mono h-9 rounded-md text-xs ${d===mRange?'bg-cyan-700 text-white font-semibold':'text-slate-300 hover:text-white'}">${d} días</button>`).join('');
-  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ mRange=+b.dataset.days; try{ localStorage.setItem(MRANGEKEY,String(mRange)); }catch{} renderStarbase(); });
+  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ mRange=+b.dataset.days; try{ localStorage.setItem(MRANGEKEY,String(mRange)); }catch{} renderStarport(); });
 }
 // un material que no se compra ni se vende en este sistema
 function offSale(k,w){
@@ -152,21 +152,21 @@ function renderYard(){
 }
 
 /* ---------- render ---------- */
-export function renderStarbase(){
-  if(uiMode!=='starbase') return;
-  document.getElementById('sbWallet').innerHTML=walletHtml();
-  document.getElementById('sbTitle').textContent='Puerto '+herePrep('de');
+export function renderStarport(){
+  if(uiMode!=='starport') return;
+  document.getElementById('portWallet').innerHTML=walletHtml();
+  document.getElementById('portTitle').textContent='Puerto '+herePrep('de');
   const why=portClosed();
-  document.getElementById('sbClosed').classList.toggle('hidden',!why);
-  document.getElementById('sbOpen').classList.toggle('hidden',!!why);
+  document.getElementById('portShut').classList.toggle('hidden',!why);
+  document.getElementById('portBody').classList.toggle('hidden',!!why);
   paintDockSheet();   // la hoja de montar un casco se abre desde aquí
   if(why){
-    document.getElementById('sbTitle').textContent=why==='noport'?herePrep('En'):'Fuera del puerto';
-    document.getElementById('sbClosedText').textContent=CLOSED_TXT[why];
+    document.getElementById('portTitle').textContent=why==='noport'?herePrep('En'):'Fuera del puerto';
+    document.getElementById('portShutText').textContent=CLOSED_TXT[why];
     return;
   }
-  document.querySelectorAll('#sbTabs [data-sbtab]').forEach(t=>{ const on=t.dataset.sbtab===sbTab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showTab(t.dataset.sbtab); });
-  document.querySelectorAll('#sbOpen [data-sbpane]').forEach(p=>p.classList.toggle('hidden',p.dataset.sbpane!==sbTab));
+  document.querySelectorAll('#portTabs [data-porttab]').forEach(t=>{ const on=t.dataset.porttab===portTab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showTab(t.dataset.porttab); });
+  document.querySelectorAll('#portBody [data-portpane]').forEach(p=>p.classList.toggle('hidden',p.dataset.portpane!==portTab));
   renderYard();
   renderMarket();
   renderCands();
@@ -174,6 +174,6 @@ export function renderStarbase(){
 
 /* ---------- wiring: lo llama main.js al arrancar ---------- */
 export function init(){
-  document.getElementById('sbToShip').onclick=()=>setMode('ship');
+  document.getElementById('portToShip').onclick=()=>setMode('ship');
   document.getElementById('yardRefitGo').onclick=()=>{ setMode('ship'); document.getElementById('homePanel')?.scrollIntoView({behavior:'smooth',block:'start'}); };
 }

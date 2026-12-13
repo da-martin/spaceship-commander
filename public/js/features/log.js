@@ -3,19 +3,20 @@ import { RES } from '../config.js';
 import { logText } from '../core/log.js';
 import { chip, fClock } from './focus.js';
 import { save, state } from '../store.js';
-import { paintSignalAlert, uiMode } from '../ui/mode.js';
+import { inGame, paintSignalAlert } from '../ui/mode.js';
 import { toast } from '../ui/toast.js';
 import { addDays, escapeHtml, fDate, todayStr } from '../util.js';
 
 /* ---------- bitácora de a bordo e informes de misión ---------- */
-// Lo que la vista hace con cada entrada nueva (avisos de core/log.js). Dentro de
-// Spaceship lo pequeño se da por leído y sale como aviso; lo grande abre su informe.
+// Lo que la vista hace con cada entrada nueva (avisos de core/log.js). En la parte del
+// juego (Spaceship y Starport, inGame) lo pequeño se da por leído y sale como aviso; lo
+// grande abre su informe. En Commander no sale nada de la gamificación: espera a que vuelvas.
 // Como el de llegada, el aviso se toca para abrir la bitácora.
 // Lo que llega ya visto (el ascenso, que se anuncia por su cuenta) no repite aviso.
-export function onLog(e){ if(uiMode==='ship'&&!e.big&&!e.seen){ e.seen=e.read=true; toast(logText(e),undefined,openLog); } }
-// Las novedades del juego no esperan a Spaceship: su ventana sale donde estés.
+export function onLog(e){ if(inGame()&&!e.big&&!e.seen){ e.seen=e.read=true; toast(logText(e),undefined,openLog); } }
+// Las novedades del juego no esperan a la parte del juego: su ventana sale donde estés.
 // Una señal que llega o se pierde también se anuncia aquí: la alerta del botón Spaceship se repinta.
-export function onLogged(e){ if(e.big&&(e.upd||uiMode==='ship')) openReport(); else paintLog(); paintSignalAlert(); }
+export function onLogged(e){ if(e.big&&(e.upd||inGame())) openReport(); else paintLog(); paintSignalAlert(); }
 export const LOG_TONE={
   win: {label:'text-amber-300', edge:'border-amber-600', panel:'#92400e', ring:'bg-amber-950/60 border-amber-500 text-amber-300', btn:'bg-[#b45309] hover:bg-[#c2410c] border-amber-500',
         icon:'<polyline points="20 6 9 17 4 12"/>'},
@@ -35,10 +36,10 @@ export const rewChips=(r)=>!r?'':[chip(`+${r.mc} ¢`,RES.mc.chip),...Object.entr
 // Un punto en el botón Spaceship mientras haya algo que no se ha visto; ámbar si es un informe.
 export function paintLog(){
   const L=state.ship.log, unseen=L.filter(e=>!e.seen), big=unseen.some(e=>e.big), unread=L.filter(e=>!e.read).length;
-  document.querySelectorAll('[data-logdot]').forEach(d=>{ d.classList.toggle('hidden',!unseen.length||uiMode==='ship'); d.style.background=big?'#fbbf24':'#22d3ee'; });
+  document.querySelectorAll('[data-logdot]').forEach(d=>{ d.classList.toggle('hidden',!unseen.length||inGame()); d.style.background=big?'#fbbf24':'#22d3ee'; });
   const n=document.getElementById('miLogCount'); n.textContent=unread; n.classList.toggle('hidden',!unread);
 }
-// Al entrar en la nave: primero los informes, uno a uno; lo pequeño se resume en un aviso.
+// Al entrar en la parte del juego: primero los informes, uno a uno; lo pequeño se resume en un aviso.
 export function shipArrive(){
   const L=state.ship.log, fresh=L.filter(e=>!e.seen&&!e.big);
   if(!L.some(e=>!e.seen)) return;
@@ -53,8 +54,8 @@ export function announceLog(fresh){
   paintLog();
 }
 export let rpOpen=null;
-// Informes por leer que pueden salir ya: fuera de Spaceship, solo las novedades.
-const pendingReports=()=>state.ship.log.filter(e=>e.big&&!e.read&&(e.upd||uiMode==='ship'));
+// Informes por leer que pueden salir ya: en Commander, solo las novedades.
+const pendingReports=()=>state.ship.log.filter(e=>e.big&&!e.read&&(e.upd||inGame()));
 export function openReport(){
   const pend=pendingReports(), e=pend[0];
   if(!e) return;
@@ -87,8 +88,8 @@ export function acceptReport(){
   save();
   if(pendingReports().length){ openReport(); return; }
   document.getElementById('reportModal').classList.add('hidden');
-  // fuera de Spaceship (tras una novedad) lo pequeño espera a la llegada a la nave
-  if(uiMode==='ship') announceLog(state.ship.log.filter(x=>!x.big&&!x.read)); else paintLog();
+  // en Commander (tras una novedad) lo pequeño espera a la vuelta a la parte del juego
+  if(inGame()) announceLog(state.ship.log.filter(x=>!x.big&&!x.read)); else paintLog();
 }
 // La bitácora se pinta con lo no leído resaltado y, al abrirla, todo queda leído.
 export function openLog(){
