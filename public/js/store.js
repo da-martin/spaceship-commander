@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -36,6 +36,16 @@ export function normHulls(s){
   const hull=Object.hasOwn(HULLS,s?.hull??'')?s.hull:HULL_START, src=s?.hulls&&typeof s.hulls==='object'?s.hulls:{}, hulls={};
   for(const k of Object.keys(HULLS)) if(Object.hasOwn(src,k)||k===HULL_START||k===hull) hulls[k]={worn:k===HULL_START||k===hull||!!src[k]?.worn};
   return {hull,hulls};
+}
+// Nave insignia de la alianza (docs/plan-nave-insignia.md): la copia de la foto de la alianza
+// que guarda la partida para que sus efectos funcionen sin conexión. `built`: botada;
+// `arrivesAt`: de camino, cuándo llega (null: ya está con la alianza); `lv`: el nivel de cada
+// sala, dentro de su tope. null sin alianza, sin nave encargada y en las partidas de antes.
+export function normFlag(x){
+  if(!x||typeof x!=='object') return null;
+  const at=+x.arrivesAt, lv={};
+  for(const [k,r] of Object.entries(FLAGSHIP_ROOMS)) lv[k]=clampInt(x.lv?.[k],0,r.mc.length,0);
+  return {built:x.built===true,arrivesAt:Number.isFinite(at)&&at>0?at:null,lv};
 }
 export function normShip(s){
   const modules={};
@@ -196,6 +206,8 @@ export function normShip(s){
     log:normLog(s?.log),
     books:normBooks(s?.books),
     updates:(Array.isArray(s?.updates)?s.updates:[]).filter(x=>typeof x==='string').slice(-100),
+    // la copia de la nave insignia de tu alianza (core/flagship.js); null sin alianza o sin nave
+    flag:normFlag(s?.flag),
     // reparaciones de aliados ya aplicadas (core/allyrepair.js): sus id, las últimas 50
     allyRepairs:[...new Set(Array.isArray(s?.allyRepairs)?s.allyRepairs.filter(x=>Number.isInteger(x)&&x>0):[])].slice(-50),
     recentMissions:(Array.isArray(s?.recentMissions)?s.recentMissions:[]).filter(id=>typeof id==='string'&&MISSION_BY_ID[id]).slice(-RECENT_MAX)
@@ -244,7 +256,7 @@ export function seedChronicle(sh){
 // La bitácora va en la partida —y en la nube— para que lo que pasó mientras
 // no mirabas sobreviva a recargar. `seen`: ya se avisó al entrar en la nave;
 // `read`: ya se abrió en la bitácora (o se aceptó, si es un informe).
-export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor'], LOG_TONES=['win','warn','bad','info'];
+export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor','flagship'], LOG_TONES=['win','warn','bad','info'];
 // Novedades retiradas: si ya llegaron a una partida, se borran de su bitácora.
 export const WITHDRAWN_UPDATES=['Novedad: capítulos de Aquerón con reglas y señales'];
 export function normLog(a){
@@ -369,7 +381,7 @@ export function normFill(x){
   return o;
 }
 // contadores de la hoja de servicios que no se pueden deducir del historial (empiezan en 0 en partidas antiguas)
-export function normStats(x){ const d={missions:0,rounds:0,hires:0,tasksPast:0,allyRepaired:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
+export function normStats(x){ const d={missions:0,rounds:0,hires:0,tasksPast:0,allyRepaired:0,flagGiven:0}; if(x) for(const k of Object.keys(d)) d[k]=clampInt(x[k],0,1e6,0); return d; }
 // Usa los valores de antes de las dificultades (tarea 10, hábito 5): solo corre
 // una vez, en partidas que aún no tenían méritos.
 export function retroXP(st){

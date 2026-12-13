@@ -2,6 +2,7 @@
 // colecta, la botadura, el viaje hasta la alianza y el nombre.
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { FLAGSHIP_BUILD, FLAGSHIP_HULLS as GAME_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
 import { FLAGSHIP_COST, FLAGSHIP_HULLS } from '../src/alliance.js';
 import { server } from './server.js';
 
@@ -21,6 +22,13 @@ async function launch(p) {
   for (let i = 0; i < FLAGSHIP_COST.build.length; i++) r = await p.post('/flagship/give', { room: 'build', mc: 5000 });
   return r;
 }
+
+test('los precios y los cascos del servidor son los del juego', () => {
+  assert.deepEqual(FLAGSHIP_COST.build, FLAGSHIP_BUILD.map((b) => b.mc));
+  assert.deepEqual(Object.keys(FLAGSHIP_COST).filter((k) => k !== 'build'), Object.keys(FLAGSHIP_ROOMS));
+  for (const [k, r] of Object.entries(FLAGSHIP_ROOMS)) assert.deepEqual(FLAGSHIP_COST[k], r.mc, k);
+  assert.deepEqual(FLAGSHIP_HULLS, Object.keys(GAME_HULLS));
+});
 
 test('precios: la obra cuesta 5 000 ¢ y las cuatro salas, 41 400 ¢; el Hangar tiene cinco niveles', () => {
   assert.equal(sum(FLAGSHIP_COST.build), 5000);
