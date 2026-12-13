@@ -406,7 +406,7 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
   - `flagCost(room, lv)`, `flagMissing(flagship, room)`, `giveOpts(missing)`, `payGive(mc)`, `settleGive(mc, got)` (fase 2).
 - **`public/js/core/hulls.js`**: `refitBlock`, `hullQuote` y el precio de casa fuera del Sistema Madre.
 - **`public/js/core/refit.js`**: `backHours` con el Hangar.
-- **`public/js/core/missions.js`**: la Academia en `finishContract`; `portClosed` deja pasar el hangar en Aquerón.
+- **`public/js/core/missions.js`**: la Academia en `finishContract`. `portClosed` no cambia: en Aquerón el mercado y la tripulación siguen cerrados, y la vista (fase 5) enseña el hangar de la nave insignia aparte (`hangarAway`).
 - **`public/js/core/travel.js`**: `navCut` con la sala de Navegación y el tope conjunto.
 - **`public/js/core/ship.js`**: la línea de la Academia en el informe.
 - **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`.
@@ -447,6 +447,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 ### Fase 3 — Los efectos
 
 - Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Navegación en `sail` y en `core/travel.js`.
+- Lo que ve el jugador de cada efecto (los cascos fuera de casa en Starport y en el muelle, `dockOn` en `ui/dock-view.js`) va en la fase 5. En esta fase solo cambian las reglas, la línea de la Academia en el informe de la misión y la de Navegación en la tarjeta del viaje.
 - Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; los saltos con −5/−10/−15 %, sumados a los Navegantes y con el tope del 30 %, también por ruta conocida; el servidor y el cliente dan la misma llegada; nada de esto sin alianza ni sin botar.
 
 ### Fase 4 — El dibujo

@@ -80,7 +80,11 @@ export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS
 // según su mejor navegante (`nav` de su tarjeta, de 1 a 4), con un tope. Los mismos números y
 // la misma suma que public/js/config.js y core/travel.js (un test lo comprueba).
 export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
-export const navCut = (navs) => Math.min(NAV_JUMP_MAX, navs.reduce((a, n) => a + (NAV_JUMP[n - 1] || 0), 0));
+// La sala de Navegación de la nave insignia (`room`, su nivel) suma su recorte, con un tope
+// conjunto (docs/plan-nave-insignia.md). Los de public/js/config.js (FLAGSHIP_ROOMS.nav.jump).
+export const FLAG_NAV = [0.05, 0.1, 0.15], FLAG_NAV_MAX = 0.3;
+export const navCut = (navs, room = 0) =>
+  Math.min(FLAG_NAV_MAX, Math.min(NAV_JUMP_MAX, navs.reduce((a, n) => a + (NAV_JUMP[n - 1] || 0), 0)) + (FLAG_NAV[room - 1] || 0));
 // Lo que dura un salto de `days` días con el recorte `cut`, redondeado al minuto.
 export const jumpMs = (days, cut = 0) => Math.round((days * DAY * (1 - cut)) / 6e4) * 6e4;
 // Rutas conocidas (docs/plan-rutas-conocidas.md): una ruta une el Sistema Madre con otro
@@ -805,13 +809,14 @@ async function chapterTickOne(env, allianceId, ch, now) {
 // Zarpa: la alianza pasa a estar en el destino y quien no dijo que sí (`stay`)
 // se queda en el sistema de origen, fuera de la alianza. El fundador nunca está
 // entre ellos (sin su sí no se zarpa); `heir` queda por si acaso. Los navegantes de
-// las naves que van (`go`, según su última tarjeta) acortan el salto de todos. Por una ruta
-// que la alianza ya conoce (ida y vuelta hechas), el salto dura knownDays.
+// las naves que van (`go`, según su última tarjeta) acortan el salto de todos, y también la sala
+// de Navegación de la nave insignia si ya está con la alianza. Por una ruta que la alianza ya
+// conoce (ida y vuelta hechas), el salto dura knownDays.
 async function sail(env, allianceId, trip, stay, at, go = []) {
   const ships = go.length
     ? (await env.DB.prepare(`SELECT ship FROM alliance_members WHERE alliance_id = ? AND user_id IN (${go.map(() => '?').join(', ')})`).bind(allianceId, ...go).all()).results
     : [];
-  const cut = navCut(ships.map((r) => parseShip(r.ship)?.nav).filter((n) => Number.isInteger(n)));
+  const cut = navCut(ships.map((r) => parseShip(r.ship)?.nav).filter((n) => Number.isInteger(n)), await flagNavLv(env, allianceId, at));
   const withKnown = await knownReady(env), route = routeOf(trip.from, trip.to);
   const isKnown = withKnown && (await routesOf(env, allianceId)).includes(route);
   const arrives = at + jumpMs(isKnown ? knownDays(route) : jumpDays(trip.from, trip.to), cut);
@@ -1183,6 +1188,17 @@ async function flagArrival(env, allianceId, system, at) {
   }
   const arrives = Math.max(own, jump?.arrivesAt ?? 0);
   return arrives > at ? arrives : null;
+}
+
+// El nivel de la sala de Navegación que cuenta al zarpar en `at`: el de una nave insignia botada
+// y ya con la alianza (sin hora de llegada, o ya pasada). 0 si no.
+async function flagNavLv(env, allianceId, at) {
+  if (!(await flagshipLive(env))) return 0;
+  const r = await env.DB.prepare(
+    `SELECT r.lv FROM alliance_flagship f JOIN alliance_flagship_rooms r ON r.alliance_id = f.alliance_id AND r.room = 'nav'
+      WHERE f.alliance_id = ? AND f.launched_at IS NOT NULL AND (f.arrives_at IS NULL OR f.arrives_at <= ?)`
+  ).bind(allianceId, at).first();
+  return r?.lv || 0;
 }
 
 // La llegada de la nave insignia: si ya ha pasado su hora, el aviso del chat, una sola vez.

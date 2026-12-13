@@ -14,7 +14,7 @@
  * Nadie llega aquí mientras TRAVEL_ON sea false. Lo lanza la alianza (fase 4):
  * followJump aplica el salto que votó, y joinAlliance lleva al que entra hasta
  * donde está ella. */
-import { hasQuota, NAV_JUMP, NAV_JUMP_MAX } from '../config.js';
+import { FLAGSHIP_JUMP_MAX, FLAGSHIP_ROOMS, hasQuota, NAV_JUMP, NAV_JUMP_MAX } from '../config.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { emit } from './events.js';
 import { chronicle } from './chronicle.js';
@@ -27,9 +27,10 @@ import { fmtEf, todayStr, uid } from '../util.js';
 
 export const isJump=(c)=>c?.kind==='jump';
 // Navegación (docs/plan-navegacion.md, fase 3): lo que acortan el salto los navegantes de las
-// naves que zarpan (`navs`, el nivel del mejor de cada una), con tope. La misma suma que
-// navCut en src/alliance.js, que fija la llegada de la alianza.
-export const navCut=(navs)=>Math.min(NAV_JUMP_MAX,navs.reduce((a,n)=>a+(NAV_JUMP[n-1]||0),0));
+// naves que zarpan (`navs`, el nivel del mejor de cada una), con tope. Con la sala de Navegación
+// de la nave insignia (`room`, su nivel; docs/plan-nave-insignia.md) se suma su recorte, con un
+// tope conjunto. La misma suma que navCut en src/alliance.js, que fija la llegada de la alianza.
+export const navCut=(navs,room=0)=>Math.min(FLAGSHIP_JUMP_MAX,Math.min(NAV_JUMP_MAX,navs.reduce((a,n)=>a+(NAV_JUMP[n-1]||0),0))+(FLAGSHIP_ROOMS.nav.jump[room-1]||0));
 const DAY=864e5, MIN=6e4;
 // Lo que se ahorra en un salto que dura `ms` (sin Navegación) con el recorte `cut`, redondeado al minuto.
 export const navSavedMs=(ms,cut)=>Math.round(ms*cut/MIN)*MIN;

@@ -1,12 +1,13 @@
 /* Vista Alliance: tu alianza, su chat, sus miembros y las invitaciones.
  * No cuelga de render(): se pinta sola cuando cambia lo suyo, para no borrar
  * lo que se está escribiendo en el buscador cada vez que el juego repinta. */
-import { CREW_LV, HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
+import { CREW_LV, FLAGSHIP_ROOMS, HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
 import { cardHealth, cleanCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
+import { navFlagLv } from '../core/flagship.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
 import { allianceTarget, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
@@ -257,12 +258,15 @@ const voteTag={yes:tag('SÍ','border-emerald-700 text-emerald-300'),no:tag('NO',
 
 // Navegación (docs/plan-navegacion.md, fase 3): lo que acortarían el salto los navegantes de la
 // alianza si zarpan todos, con quién lo aporta. Vacío si no hay ninguno.
+// Con la sala de Navegación de la nave insignia (ya con la alianza), su recorte se suma.
 function navLine(a,t){
-  const me=cloud.user.id, navs=a.members.map(m=>({m,nav:(m.id===me?shipCard():cleanCard(m.ship))?.nav||0})).filter(x=>x.nav);
-  const saved=navSavedMs(jumpRoute(t.from,t.to,a.routes||[])?.ms||0,navCut(navs.map(x=>x.nav)));
+  const me=cloud.user.id, navs=a.members.map(m=>({m,nav:(m.id===me?shipCard():cleanCard(m.ship))?.nav||0})).filter(x=>x.nav), room=navFlagLv();
+  const saved=navSavedMs(jumpRoute(t.from,t.to,a.routes||[])?.ms||0,navCut(navs.map(x=>x.nav),room));
   if(!saved) return '';
   const list=navs.map(x=>`${escapeHtml(x.m.name)} (${CREW_LV[x.nav-1].name})`), who=list.length>1?list.slice(0,-1).join(', ')+' y '+list.at(-1):list[0];
-  return `<p class="text-[12px] text-cyan-300 mt-2">Navegación: si zarpáis todos, llegaréis ${savedTxt(saved)} antes, con los navegantes de ${who}. Solo cuentan las naves que zarpan.</p>`;
+  const flag=room?`la sala de Navegación de la nave insignia (−${Math.round(FLAGSHIP_ROOMS.nav.jump[room-1]*100)} %)`:'';
+  const by=[who&&`los navegantes de ${who}`,flag].filter(Boolean).join(' y ');
+  return `<p class="text-[12px] text-cyan-300 mt-2">Navegación: si zarpáis todos, llegaréis ${savedTxt(saved)} antes, con ${by}.${who?' Solo cuentan las naves que zarpan.':''}</p>`;
 }
 
 function tripPanel(a){

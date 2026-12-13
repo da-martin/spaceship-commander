@@ -9,7 +9,8 @@ import { addDays, hash01, todayStr } from '../util.js';
 
 // Taller: abarata todo lo que se paga en el astillero, su propia mejora incluida.
 // El sistema también: cada astillero tiene sus precios.
-export const yardMult=()=>(1-YARD_CUT*eff('craft'))*here().yard.mult;
+export const craftMult=()=>1-YARD_CUT*eff('craft');
+export const yardMult=()=>craftMult()*here().yard.mult;
 // módulos que no se pueden mejorar en este sistema (sí reparar)
 export const yardClosed=(k)=>here().yard.closed.includes(k);
 // Solo los de área piden material; los generales se pagan íntegros en ¢.

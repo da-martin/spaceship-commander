@@ -1,5 +1,6 @@
 import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, portKept, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
-import { missionCrewXp, returnHome } from './crew.js';
+import { gainCrewXp, missionCrewXp, returnHome } from './crew.js';
+import { academyXp } from './flagship.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
@@ -36,6 +37,10 @@ export function finishContract(frac){
   addW('mc',p.mc); earn(p.mc,'mission');
   for(const [k,n] of Object.entries(c.reward.mats||{})){ const q=Math.floor(n*frac); if(q){ addW(k,q); p.mats[k]=q; } }
   missionCrewXp(c,true);
+  // Academia de la nave insignia: solo al completar una misión normal (no un capítulo, un
+  // salto ni el muelle orbital), XP para cada tripulante con contrato.
+  const ax=frac>=1&&hasQuota(c)&&!c.story&&!c.group?academyXp():0;
+  if(ax&&gainCrewXp(state.ship.crew,ax).length) p.academy=ax;
   state.ship.contract=null;
   if(due){ p.advance=due; settleAdvance(due-back,{back}); }
   return p;

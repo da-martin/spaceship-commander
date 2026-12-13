@@ -13,7 +13,7 @@ import { spend, unspend } from './books.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
 import { state } from '../store.js';
-import { sysOf, sysPrep } from '../systems.js';
+import { HOME, sysOf, sysPrep } from '../systems.js';
 
 export const FLAG_ROOMS = Object.keys(FLAGSHIP_ROOMS);
 
@@ -27,6 +27,22 @@ export function flagBuilt(now = Date.now()) {
 }
 // El nivel de una sala que cuenta para sus efectos: 0 sin botar o de camino.
 export const flagLv = (room, now) => (flagBuilt(now) ? state.ship.flag.lv[room] || 0 : 0);
+/* ---------- los efectos (fase 3) ---------- */
+// Hangar: el recorte del tiempo en el muelle orbital (0,1 por nivel).
+export const hangarCut = (now) => FLAGSHIP_ROOMS.hangar.cut * flagLv('hangar', now);
+// Unas horas en el muelle con el Hangar: redondeadas a la hora, con un mínimo de 1.
+export function hangarHours(h, now) {
+  const cut = hangarCut(now);
+  return cut > 0 ? Math.max(1, Math.round(h * (1 - cut))) : h;
+}
+// Con el Hangar a nivel 1, los cascos se cambian fuera del Sistema Madre: en el hangar de la
+// nave insignia, donde esté la alianza (también en Aquerón, sin puerto).
+export const hangarAway = (now) => state.ship.system !== HOME && flagLv('hangar', now) >= 1;
+// Academia: la XP de más para cada tripulante con contrato al completar una misión.
+export const academyXp = (now) => FLAGSHIP_ROOMS.academy.xp[flagLv('academy', now) - 1] || 0;
+// Navegación: el nivel que recorta los saltos de la alianza (core/travel.js, navCut).
+export const navFlagLv = (now) => flagLv('nav', now);
+
 // Lo que lleva invertido la nave según la copia: la obra, si está botada, y los niveles de las salas.
 export function flagTotal() {
   const f = state.ship.flag;
