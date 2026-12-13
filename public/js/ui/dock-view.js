@@ -1,6 +1,7 @@
-/* La pestaña Muelle del Sistema Madre (docs/plan-naves.md, fase 3): los cascos
- * que tienes y los que puedes conseguir, la hoja para montar uno, el panel de
- * la nave en el muelle orbital y la hoja para cancelar el cambio.
+/* Los cascos del Sistema Madre (docs/plan-naves.md, fase 3), en el Astillero de
+ * Starport (ui/starport-view.js): los que tienes y los que puedes conseguir, la
+ * hoja para montar uno, el panel de la nave en el muelle orbital (en la situación
+ * táctica de Spaceship) y la hoja para cancelar el cambio.
  *
  * Se ve con HULLS_ON o, para probarla antes, con localStorage
  * 'spaceship-commander:hulls' = '1'. */
@@ -19,7 +20,7 @@ import { atTxt, leftTone, missionEndTxt, missionLeftTxt } from './ship-view.js';
 
 const PREVIEW='spaceship-commander:hulls';
 export const hullsOn=()=>{ if(HULLS_ON) return true; try{ return localStorage.getItem(PREVIEW)==='1'; }catch{ return false; } };
-// La pestaña solo existe en el Sistema Madre.
+// Los cascos solo se cambian en el Sistema Madre.
 export const dockOn=()=>hullsOn()&&state.ship.system===HOME;
 // Un viaje o un capítulo de la alianza en votación: no se empieza ningún cambio.
 export const allianceVoting=()=>TRAVEL_ON&&!!ally.data?.alliance?.trip;
@@ -36,7 +37,7 @@ export function hullThumb(id,size=64,locked=false){
 const ARROW=(color)=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 const LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="shrink-0 mt-px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
-/* ---------- la pestaña ---------- */
+/* ---------- los cascos del Astillero ---------- */
 // La especialidad, debajo del nombre (docs/plan-naves.md, fase 6).
 const spec=(id,dim=false)=>`<span class="mono text-[11px] ${dim?'text-slate-400':'text-slate-300'}">${escapeHtml(specTxt(id))}</span>`;
 const priceTxt=(q)=>`${q.mc} ¢ · ${dur(q.hours)}`;
@@ -131,7 +132,7 @@ export function renderRefit(c,el){
       </div>
       ${back?'':`<button type="button" data-refit-cancel class="w-full h-11 mt-3 rounded-lg border border-amber-700 text-amber-300 hover:border-amber-500 text-sm font-semibold">Cancelar el cambio</button>`}
     </div>
-    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Mientras la nave esté en el muelle orbital no hay tablón, mercado ni astillero, y no puedes aceptar misiones ni viajar. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>`;
+    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'} en Starport. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>`;
   el.querySelector('[data-refit-cancel]')?.addEventListener('click',()=>openDockSheet({kind:'cancel'}));
 }
 // La línea de estado y el chip de la cabecera.
@@ -167,7 +168,7 @@ export function paintDockSheet(){
         ${row('Coste',`${q.mc} ¢`,'text-amber-300')}${row('Saldo después',`${state.wallet.mc-q.mc} ¢`)}
         ${row('Tiempo',dur(q.hours))}${row('Listo',atTxt(Date.now()+q.hours*36e5))}
       </div>
-      <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en el muelle orbital no podrás aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
+      <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en el muelle orbital no podrás aceptar misiones, viajar ni mejorar módulos. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'}. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
       <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${q.mc} ¢</button>
       <button type="button" data-ds-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
   } else {

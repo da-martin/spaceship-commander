@@ -4,7 +4,7 @@ import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSIO
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
-import { advanceDebt, armShield, contractFrom, docked, inPort, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
+import { advanceDebt, armShield, contractFrom, docked, inPort, portOpen, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
@@ -24,7 +24,7 @@ import { view } from './view.js';
 import { addDays, fDate, fmtEf, todayStr, uid } from '../util.js';
 /* ---------- tripulación ---------- */
 export function hireCrew(id){
-  if(!inPort()||!crewUnlocked()) return;
+  if(!portOpen()||!crewUnlocked()) return;
   const sh=state.ship, x=sh.crewBoard.cands.find(c=>c.id===id); if(!x) return;
   const why=hireBlock(x); if(why){ toast(why); return; }
   const wage=CREW_LV[x.lv-1].wage, paid=wageOf(wage);
@@ -66,7 +66,7 @@ export function rehireCrew(id){
 }
 export let crewReleasing=null;   // primer toque de «Despedir ya» pide confirmación
 export function releaseCrew(id){
-  if(!inPort()) return;
+  if(!portOpen()) return;
   if(crewReleasing!==id){ crewReleasing=id; render(); return; }
   const m=state.ship.crew.find(c=>c.id===id); crewReleasing=null; if(!m) return;
   state.ship.crew=state.ship.crew.filter(c=>c.id!==id);
@@ -231,7 +231,7 @@ export function repairMod(k){
   subW('mc',q.mc); spend(q.mc,'repair'); m.cond+=q.pts; save(); render(); toast(`${MODS[k].name} reparado +${q.pts}%`);
 }
 export function buyMat(k,n){
-  if(!inPort()) return;
+  if(!portOpen()) return;
   const r=buyCore(k,n);
   if(r.why==='mc'){ toast('Recursos insuficientes'); return; }
   if(r.why==='left'){ toast(`Hoy solo quedan ${buyLeft(k)} de ${RES[k].name} a la venta aquí`); return; }
@@ -239,7 +239,7 @@ export function buyMat(k,n){
   save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${r.mc} ¢`);
 }
 export function sellMat(k){
-  if(state.wallet[k]<1||!inPort()||!onSale(k)) return;
+  if(state.wallet[k]<1||!portOpen()||!onSale(k)) return;
   const p=sellOf(k); subW(k,1); addW('mc',p); earn(p,'sale'); save(); render(); toast(`−1 ${RES[k].sym} · +${p} ¢`);
 }
 

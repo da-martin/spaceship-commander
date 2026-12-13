@@ -275,10 +275,15 @@ export function normFocus(f){
 // Contabilidad se llamó showBooks y salió encendida; ahora es showLedger y empieza
 // apagada: el nombre viejo se descarta, así que se apaga también en las partidas de antes.
 // Vista con la que arranca la app: la última guardada, o siempre Commander si el ajuste lo pide.
-export const START_VIEWS = ['focus', 'ship', 'alliance', 'vr', 'books'];
+// La parte del juego: Spaceship (Nave, Alianza, VR Training, Contabilidad) y Starport.
+// Solo ahí salen los informes y los avisos de la bitácora; en Commander y en el
+// Protocolo Forster no aparece nada de la gamificación (features/log.js).
+export const GAME_VIEWS = ['ship', 'alliance', 'vr', 'books', 'starport'];
+export const gameView = (m) => GAME_VIEWS.includes(m);
+export const START_VIEWS = ['focus', ...GAME_VIEWS];
 export function startMode(saved, settings){ return !settings?.startCommander && START_VIEWS.includes(saved) ? saved : 'commander'; }
 // Al volver del segundo plano tras RESUME_MS fuera, el ajuste también manda: de
-// cualquier pestaña de Spaceship se vuelve a Commander. El Protocolo Forster no
+// cualquier pestaña de Spaceship o de Starport se vuelve a Commander. El Protocolo Forster no
 // se toca (salir de él pasa por su aviso) y una visita corta, tampoco.
 export const RESUME_MS = 60e3;
 export function resumeMode(mode, settings, awayMs){ return settings?.startCommander && awayMs>=RESUME_MS && START_VIEWS.includes(mode) && mode!=='focus' ? 'commander' : null; }

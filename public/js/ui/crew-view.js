@@ -1,14 +1,16 @@
-/* Hoja de servicios: rango y tripulación. */
+/* Hoja de servicios: rango y tripulación. La tripulación a bordo se pinta en
+ * Spaceship (renderCrew); los candidatos de la semana, en Starport (renderCands). */
 import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
 import { daysDone } from '../core/habits.js';
-import { inPort, missionsUnlocked } from '../core/missions.js';
+import { missionsUnlocked, portOpen } from '../core/missions.js';
 import { rankIdx, wageOf } from '../core/rewards.js';
 import { berths, berthsUsable, portPrep } from '../core/ship.js';
 import { state } from '../store.js';
 import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
-import { btnCls, showHomeTab } from './ship-view.js';
+import { btnCls } from './ship-view.js';
+import { openStarport } from './starport-view.js';
 import { addDays, dayParse, escapeHtml, fDate, todayStr, weekStart } from '../util.js';
 
 /* ---------- render: rango y tripulación ---------- */
@@ -65,7 +67,7 @@ function nameRow(m){
 // Se le paga, o se le despide: ya en el sistema, o al volver si estás de misión.
 function owedCard(m,fire){
   const R=ROLES[m.role], debt=debtOf(m), total=settleOf(m), ok=state.wallet.mc>=total;
-  const leave=inPort()?fire:`<button data-crew="cancel" data-id="${m.id}" class="px-2.5 py-2 rounded-lg text-sm ${m.cancel?'bg-slate-800 border border-amber-600 text-amber-200 hover:border-amber-400':'text-slate-400 hover:text-red-300 underline underline-offset-2'}">${m.cancel?'Mantener a bordo':'Despedir al volver'}</button>`;
+  const leave=portOpen()?fire:`<button data-crew="cancel" data-id="${m.id}" class="px-2.5 py-2 rounded-lg text-sm ${m.cancel?'bg-slate-800 border border-amber-600 text-amber-200 hover:border-amber-400':'text-slate-400 hover:text-red-300 underline underline-offset-2'}">${m.cancel?'Mantener a bordo':'Despedir al volver'}</button>`;
   const status=m.cancel?`<span class="text-amber-300">Desembarca al volver ${portPrep('a')}, sin cobrar</span>`
     :`<span class="text-red-300">Sin cobrar desde el ${fDate(addDays(m.until,1))} · no trabaja · deuda ${debt} ¢, sube ${dayWage(m)} ¢ al día</span>`;
   return `<div class="rounded-xl border border-dashed ${m.cancel?'border-amber-600':'border-red-700'} bg-slate-900/70 p-3">
@@ -98,18 +100,22 @@ function payWarn(risks,tight){
     <ul class="mt-1 space-y-0.5">${amber}</ul></div>`:''}
     ${risks.length+tight.length>1&&need>0?`<span class="block mt-1">Para pagar a todos esta semana con el saldo de ahora faltan ${need}&nbsp;¢.</span>`:''}`;
 }
+const lockedHint=()=>`<p class="sm:col-span-2 mono text-[11px] text-slate-400 border border-dashed border-slate-700 rounded-lg px-3 py-3 text-center">${crewHint()}</p>`;
+// Lo que hacen los botones de las fichas, a bordo y entre los candidatos.
+function crewAct(e){
+  const b=e.target.closest('[data-crew]'); if(!b||b.disabled) return; const id=b.dataset.id, a=b.dataset.crew;
+  if(a==='rename') startRename(id); else if(a==='rename-cancel') cancelRename(); else
+  if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') openStarport('crew');
+}
 export function renderCrew(){
   const sh=state.ship;
   // Bloqueada: se rellenan los mismos destinos con la pista y se sale antes de
-  // cablear los clics. El marcado no se borra porque abajo se escribe en cinco
+  // cablear los clics. El marcado no se borra porque abajo se escribe en tres
   // ids sin comprobar que existan.
   if(!crewUnlocked()){
-    const pista=`<p class="sm:col-span-2 mono text-[11px] text-slate-400 border border-dashed border-slate-700 rounded-lg px-3 py-3 text-center">${crewHint()}</p>`;
     document.getElementById('crewBerths').innerHTML='';
     document.getElementById('crewWarn').classList.add('hidden');
-    document.getElementById('crewList').innerHTML=pista;
-    document.getElementById('crewBoardNote').textContent='';
-    document.getElementById('candList').innerHTML=pista;
+    document.getElementById('crewList').innerHTML=lockedHint();
     return;
   }
   const wages=sh.crew.filter(m=>working(m)&&!m.cancel).reduce((a,m)=>a+wageOf(m.wage),0);
@@ -122,7 +128,7 @@ export function renderCrew(){
   const riskOf={}; for(const p of pays) riskOf[p.id]??=p;
   const cw=document.getElementById('crewWarn'); cw.classList.toggle('hidden',!risks.length&&!tight.length);
   cw.innerHTML=risks.length||tight.length?payWarn(risks,tight):'';
-  const cl=document.getElementById('crewList'), home=inPort();
+  const cl=document.getElementById('crewList'), home=portOpen();
   const hadFocus=!!document.activeElement?.closest?.('#crewList [data-rename]');   // se escribía en el nombre
   cl.innerHTML=sh.crew.map(m=>{
     const R=ROLES[m.role], conf=crewReleasing===m.id;
@@ -151,12 +157,30 @@ export function renderCrew(){
     </div>`;
   }).join('')+Array.from({length:Math.max(0,berths()-sh.crew.length)},(_,i)=>sh.crew.length+i>=berthsUsable()
     ?`<div class="rounded-xl border border-dashed border-red-900 p-3 grid place-items-center text-center text-sm text-slate-400 min-h-[120px]">Litera dañada · repara los Camarotes</div>`
-    :inPort()
+    :portOpen()
     ?`<button type="button" data-crew="board" class="rounded-xl border border-dashed border-slate-700 hover:border-cyan-600 p-3 grid place-items-center text-sm text-slate-400 hover:text-cyan-300 min-h-[120px]">Litera libre · ver candidatos</button>`
     :`<div class="rounded-xl border border-dashed border-slate-700 p-3 grid place-items-center text-sm text-slate-400 min-h-[120px]">Litera libre · contrata al volver ${portPrep('a')}</div>`).join('');
+  cl.onclick=crewAct;
+  // el nombre nuevo: Intro guarda, Escape cancela; lo escrito sobrevive a un render
+  cl.onsubmit=(e)=>{ const f=e.target.closest('[data-rename]'); if(!f) return; e.preventDefault(); saveRename(f.dataset.rename,f.elements.n.value); };
+  cl.oninput=(e)=>{ if(e.target.closest('[data-rename]')) draftRename(e.target.value); };
+  cl.onkeydown=(e)=>{ if(e.key==='Escape'&&e.target.closest('[data-rename]')) cancelRename(); };
+  const inp=cl.querySelector('[data-rename] input');
+  if(takeRenameFocus()) inp?.select();   // al abrirlo, todo seleccionado: lo que escribas lo sustituye
+  else if(hadFocus&&inp){ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }
+}
+// Los candidatos de la semana, en Starport, con las literas ocupadas para saber si cabe alguien más.
+export function renderCands(){
+  const sh=state.ship, cand=document.getElementById('candList');
+  if(!crewUnlocked()){
+    document.getElementById('crewBoardNote').textContent='';
+    document.getElementById('portBerths').textContent='';
+    cand.innerHTML=lockedHint();
+    return;
+  }
   const nextSun=addDays(sh.crewBoard.week||weekStart(),7), dn=Math.round((dayParse(nextSun)-dayParse(todayStr()))/864e5);
   document.getElementById('crewBoardNote').textContent=`· nuevos el ${fDate(nextSun)} (en ${dn} ${dn===1?'día':'días'})`;
-  const cand=document.getElementById('candList');
+  document.getElementById('portBerths').textContent=`Literas ocupadas: ${sh.crew.length}/${berths()}`;
   cand.innerHTML=sh.crewBoard.cands.map(x=>{
     const R=ROLES[x.role], L=CREW_LV[x.lv-1], why=hireBlock(x);
     return `<div class="rounded-xl border border-slate-700 bg-slate-900/70 p-3">
@@ -173,15 +197,5 @@ export function renderCrew(){
       <button data-crew="hire" data-id="${x.id}" class="${btnCls(!why)} w-full mt-2.5" ${why?'disabled':''}>${why||`Contratar · ${wageOf(L.wage)} ¢`}</button>
     </div>`;
   }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-4 text-center sm:col-span-2">Ya contrataste a todos los candidatos de esta semana.</div>';
-  const act=(e)=>{ const b=e.target.closest('[data-crew]'); if(!b||b.disabled) return; const id=b.dataset.id, a=b.dataset.crew;
-    if(a==='rename') startRename(id); else if(a==='rename-cancel') cancelRename(); else
-    if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') showHomeTab('crew'); };
-  cl.onclick=act; cand.onclick=act;
-  // el nombre nuevo: Intro guarda, Escape cancela; lo escrito sobrevive a un render
-  cl.onsubmit=(e)=>{ const f=e.target.closest('[data-rename]'); if(!f) return; e.preventDefault(); saveRename(f.dataset.rename,f.elements.n.value); };
-  cl.oninput=(e)=>{ if(e.target.closest('[data-rename]')) draftRename(e.target.value); };
-  cl.onkeydown=(e)=>{ if(e.key==='Escape'&&e.target.closest('[data-rename]')) cancelRename(); };
-  const inp=cl.querySelector('[data-rename] input');
-  if(takeRenameFocus()) inp?.select();   // al abrirlo, todo seleccionado: lo que escribas lo sustituye
-  else if(hadFocus&&inp){ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }
+  cand.onclick=crewAct;
 }

@@ -28,7 +28,7 @@ export function hullLock(id){
 }
 export const hullUnlocked=(id)=>Object.hasOwn(HULLS,id)&&!hullLock(id);
 
-// Los cascos que salen en el Muelle: los secretos (el Yunque) solo al desbloquearlos.
+// Los cascos que salen en el Astillero: los secretos (el Yunque) solo al desbloquearlos.
 export const shownHulls=()=>Object.keys(HULLS).filter(id=>!HULLS[id].secret||!hullLock(id));
 
 // Lo que cuesta montar `id` ahora: {mc, hours, first}. null si es el que llevas.
