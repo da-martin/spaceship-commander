@@ -7,7 +7,8 @@
  * 'spaceship-commander:hulls' = '1'. */
 import { HULL_REMOUNT_MC, HULLS, HULLS_ON, REFIT_H, TRAVEL_ON } from '../config.js';
 import { crewUnlocked } from '../core/crew.js';
-import { hullLock, hullQuote, ownsHull, refitBlock, shownHulls, specTxt, woreHull } from '../core/hulls.js';
+import { hangarCut, hangarHours } from '../core/flagship.js';
+import { hullLock, hullQuote, hullsHere, ownsHull, refitBlock, shownHulls, specTxt, woreHull } from '../core/hulls.js';
 import { backHours, hullPrep, isRefit, spanTxt } from '../core/refit.js';
 import { yardMult } from '../core/shipyard.js';
 import { state } from '../store.js';
@@ -20,8 +21,10 @@ import { atTxt, leftTone, missionEndTxt, missionLeftTxt } from './ship-view.js';
 
 const PREVIEW='spaceship-commander:hulls';
 export const hullsOn=()=>{ if(HULLS_ON) return true; try{ return localStorage.getItem(PREVIEW)==='1'; }catch{ return false; } };
-// Los cascos solo se cambian en el Sistema Madre.
-export const dockOn=()=>hullsOn()&&state.ship.system===HOME;
+// Los cascos se cambian en el Sistema Madre o, con el Hangar de la nave insignia, donde esté la alianza.
+export const dockOn=()=>hullsOn()&&hullsHere();
+// El Hangar de la nave insignia, cuando cuenta: «Hangar de la nave insignia: −30 % de tiempo».
+const hangarTxt=()=>{ const c=hangarCut(); return c>0?`Hangar de la nave insignia: −${Math.round(c*100)} % de tiempo`:''; };
 // Un viaje o un capítulo de la alianza en votación: no se empieza ningún cambio.
 export const allianceVoting=()=>TRAVEL_ON&&!!ally.data?.alliance?.trip;
 
@@ -74,7 +77,7 @@ function getRow(id){
         <span class="font-semibold text-slate-300">${H.name}</span>
         ${spec(id,true)}
         <span class="flex gap-1.5 items-start mono text-[11px] leading-snug text-slate-300">${LOCK}<span>${escapeHtml(lockTxt(l))}</span></span>
-        <span class="mono text-xs text-slate-400">${H.mc} ¢ · ${dur(REFIT_H.first)}</span>
+        <span class="mono text-xs text-slate-400">${H.mc} ¢ · ${dur(hangarHours(REFIT_H.first))}</span>
       </span>
     </li>`;
   const from=H.unlock.story?` · historia ${sysPrep(sysOf(H.unlock.story),'de')}`:'';
@@ -94,8 +97,11 @@ export function renderDock(){
   const ids=shownHulls(), owned=ids.filter(ownsHull), rest=ids.filter(id=>!ownsHull(id));
   const byRank=rest.filter(id=>HULLS[id].unlock.rank), byStory=rest.filter(id=>HULLS[id].unlock.story);
   const group=(t,ids)=>ids.length?`<div class="mono text-xs text-slate-400 mt-3 mb-2">${t}</div><ul class="grid lg:grid-cols-2 gap-2">${ids.map(getRow).join('')}</ul>`:'';
+  const away=state.ship.system!==HOME, hang=hangarTxt();
   el.innerHTML=`
-    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda un día, o medio si vuelves a un casco que ya has llevado.</p>
+    ${away?'<p class="mono text-[11px] tracking-[.15em] uppercase text-cyan-300 mb-2">En el hangar de la nave insignia</p>':''}
+    ${hang?`<p class="text-sm text-cyan-200 border border-cyan-800/70 bg-cyan-950/30 rounded-lg p-3 mb-3">${hang}. ${away?'El precio es el del Sistema Madre.':''}</p>`:''}
+    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en ${away?'el hangar de la nave insignia':'el muelle orbital'} y tarda un día, o medio si vuelves a un casco que ya has llevado${hang?', menos con el Hangar':''}.</p>
     ${allianceVoting()?'<p class="text-sm text-amber-200 border border-amber-700/70 bg-amber-950/30 rounded-lg p-3 mb-3">Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.</p>':''}
     <div class="rounded-xl border border-slate-700 bg-slate-900 p-3 mb-4">
       <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ids.length}</span></div>
@@ -166,7 +172,7 @@ export function paintDockSheet(){
       <div class="flex items-center justify-center gap-3.5 mt-4">${hullThumb(state.ship.hull,96)}${ARROW('#67e8f9')}${hullThumb(id,96)}</div>
       <div class="mono text-[13px] rounded-lg border border-slate-700 bg-slate-900 p-3 mt-4 space-y-2">
         ${row('Coste',`${q.mc} ¢`,'text-amber-300')}${row('Saldo después',`${state.wallet.mc-q.mc} ¢`)}
-        ${row('Tiempo',dur(q.hours))}${row('Listo',atTxt(Date.now()+q.hours*36e5))}
+        ${row('Tiempo',dur(q.hours))}${hangarTxt()?row('Hangar',`−${Math.round(hangarCut()*100)} %`,'text-cyan-200'):''}${row('Listo',atTxt(Date.now()+q.hours*36e5))}
       </div>
       <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en el muelle orbital no podrás aceptar misiones, viajar ni mejorar módulos. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'}. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
       <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${q.mc} ¢</button>

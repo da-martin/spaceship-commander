@@ -2,6 +2,7 @@
  * cada pocos segundos. La lista se va completando sin repintarse entera, para
  * no mover el desplazamiento ni borrar lo que se está escribiendo. */
 import { RANKS } from '../config.js';
+import { flagNotice } from '../core/flagship.js';
 import { SYSTEMS, sysOf, sysPrep } from '../systems.js';
 import { ally, fetchMessages, markRead, sendMessage } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
@@ -103,6 +104,11 @@ function msgHtml(m,prev){
     const pts=Math.max(0,Math.floor(+b.pts||0));
     return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-emerald-300 my-2">✚ ${name} ha reparado la nave de ${escapeHtml(String(b.to||'un aliado'))}${pts?` · +${pts} ${pts===1?'punto':'puntos'}`:''}</div>`;
   }
+  // La nave insignia (docs/plan-nave-insignia.md): el encargo, cada etapa y cada sala, la botadura y la llegada destacan.
+  const fl=flagNotice(m.kind,m.body,m.name);
+  if(fl) return fl.big
+    ? `${day}<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border border-cyan-700 bg-cyan-950/40 text-cyan-100 break-words">◈ ${escapeHtml(fl.txt)}</div></div>`
+    : `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${escapeHtml(fl.txt)}</div>`;
   if(m.kind!=='text')
     return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${name} ${NOTICE[m.kind]||''}</div>`;
   // Seguidos de la misma persona: el nombre solo va en el primero.
@@ -187,7 +193,7 @@ function append(fresh){
   el.innerHTML=listHtml();
   if(stick) toBottom(el); else el.scrollTop=top;
   if(stick) seen();
-  if(fresh.some(m=>NOTICE[m.kind]||m.kind==='repair'||/^(trip|chapter|story)_/.test(m.kind))) onRoster();   // quién está, cómo va un viaje o un capítulo, o una reparación que aplicar
+  if(fresh.some(m=>NOTICE[m.kind]||m.kind==='repair'||/^(trip|chapter|story|flag)_/.test(m.kind))) onRoster();   // quién está, cómo va un viaje, un capítulo o la nave insignia, o una reparación que aplicar
 }
 async function loadOlder(){
   if(chat.busy||!chat.msgs.length) return;
