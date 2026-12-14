@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CREW_XP_DAY } from '../public/js/config.js';
 import { checkContractEnd, contractFrom, docked, onAccepted, slotsUsed, tickBoard } from '../public/js/core/missions.js';
 import { addEffort } from '../public/js/core/ship.js';
-import { allianceTarget, arrive, followJump, joinAlliance, jumping, proposedByMe, startJump } from '../public/js/core/travel.js';
+import { allianceTarget, allyPhase, arrive, followJump, joinAlliance, jumping, proposedByMe, startJump } from '../public/js/core/travel.js';
 import { normShip, normState } from '../public/js/store.js';
 import { followChapter } from '../public/js/core/chapters.js';
 import { HOME, SYSTEMS, canJump, jumpDays, jumpRoute, routeText } from '../public/js/systems.js';
@@ -395,6 +395,26 @@ test('rutas conocidas: el salto de la alianza toma `known` y la llegada del serv
   s.ship.contract = null; s.ship.trip = null; s.ship.system = HOME;
   const c2 = followJump(jumpOf({ id: 't2' }), T() - 30 * 24 * H);
   assert.equal(c2.known, undefined);
+});
+
+// Lo que de la vista de la alianza depende de la hora: cambia al llegar, aunque la foto no cambie.
+test('allyPhase: el salto en curso y la nave insignia de camino; cambia al llegar', () => {
+  const now = Date.now(), jump = { id: 't1', to: 'canopo', departedAt: now - H, arrivesAt: now + H };
+  const quiet = allyPhase({ system: 'canopo', jump: { ...jump, arrivesAt: now - 1 } }, now);
+  assert.equal(allyPhase({ system: 'canopo', jump }, now), 'jump:t1|');
+  assert.equal(quiet, '|');
+  assert.equal(allyPhase({ system: 'canopo', jump }, now + H), quiet);   // la misma foto, una hora después
+  assert.equal(allyPhase({ system: 'madre', jump: null }, now), '|');
+  assert.equal(allyPhase(null, now), '|');
+  // otro salto (otro id) no se confunde con el anterior
+  assert.notEqual(allyPhase({ jump: { ...jump, id: 't2' } }, now), allyPhase({ jump }, now));
+  // la nave insignia: de camino cuenta; en obra o ya llegada, no
+  const flag = (o) => ({ launchedAt: now - 9 * H, arrivesAt: null, ...o });
+  assert.equal(allyPhase({ flagship: flag({ arrivesAt: now + H }) }, now), '|flag');
+  assert.equal(allyPhase({ flagship: flag({ arrivesAt: now + H }) }, now + H), '|');
+  assert.equal(allyPhase({ flagship: flag({ arrivesAt: now - H }) }, now), '|');
+  assert.equal(allyPhase({ flagship: flag({ launchedAt: null, arrivesAt: now + H }) }, now), '|');
+  assert.equal(allyPhase({ jump, flagship: flag({ arrivesAt: now + H }) }, now), 'jump:t1|flag');
 });
 
 test('rutas conocidas: el rodeo es corto solo si las dos rutas son conocidas', () => {

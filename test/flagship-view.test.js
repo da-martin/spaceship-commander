@@ -5,7 +5,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, UPDATES } from '../public/js/config.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagJump, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagJump, flagLvTotal, flagWhereTxt, leftTxt, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
 import { hullsHere } from '../public/js/core/hulls.js';
 import { clock, fresh, restore, seed } from './helpers.js';
 
@@ -57,6 +57,37 @@ test('el salto de la alianza con la nave insignia: solo con ella ya allí y mien
   assert.equal(flagJump(ally({ jump }), T), null);
   // la que acaba de llegar (arrivesAt ya pasado) sí salta con la alianza
   assert.equal(flagJump(ally({ flagship: { ...launched, arrivesAt: T - H }, jump }), T).to, 'canopo');
+});
+
+test('la cabecera: de camino, saltando con la alianza o en su sistema; la cuenta atrás baja con la hora', () => {
+  const launched = ship({ launchedAt: T - 9 * H, rooms: rooms({ build: { lv: 4, pot: 0 } }) });
+  const jump = { id: 't1', from: 'madre', to: 'canopo', departedAt: T - H, arrivesAt: T + 30 * H };
+  const nb = (s) => s.replace(/\u00a0/g, ' ');
+  const a = ally({ system: 'canopo', flagship: launched, jump });
+  assert.equal(nb(flagWhereTxt(a, T)), 'Saltando a Canopo · llega en 1 día 6 h');
+  assert.equal(nb(flagWhereTxt(a, T + 25 * H)), 'Saltando a Canopo · llega en 5 h');
+  assert.equal(nb(flagWhereTxt(a, T + 29.5 * H)), 'Saltando a Canopo · llega en 30 min');
+  // al llegar, en el sistema (el de la alianza ya era el destino desde que zarpó)
+  assert.equal(flagWhereTxt(a, T + 30 * H), 'En Canopo');
+  assert.equal(flagWhereTxt(ally({ flagship: launched }), T), 'En el Sistema Madre');
+  // de camino a la alianza: su destino y su llegada, aunque la alianza también salte
+  const transit = ally({ system: 'canopo', jump, flagship: { ...launched, arrivesAt: T + 2 * H, bound: 'canopo' } });
+  assert.equal(nb(flagWhereTxt(transit, T)), 'De camino a Canopo · llega en 2 h');
+  // sin partirse en dos líneas, y nunca en negativo
+  assert.doesNotMatch(leftTxt(30 * H), / /);
+  assert.equal(nb(leftTxt(-H)), nb(leftTxt(0)));
+});
+
+test('la vista se repinta al llegar un salto, aunque la foto no cambie, y la cuenta atrás baja cada minuto', async () => {
+  const view = await src('js/ui/alliance-view.js'), flag = await src('js/ui/flagship-view.js');
+  assert.match(view, /setInterval\(tickAlliance,60000\)/);
+  assert.match(view, /ui\.phase=allyPhase\(ally\.data\.alliance\)/);           // lo que se pintó
+  const tick = view.slice(view.indexOf('function tickAlliance'), view.indexOf('// Entrar en la vista'));
+  assert.match(tick, /if\(allyPhase\(ally\.data\.alliance\)!==ui\.phase\) renderAlliance\(\);\s*else paintFlagClock\(\);/);
+  assert.match(tick, /uiMode!=='alliance'/);                                         // solo con la vista a la vista
+  assert.match(view, /\} else tickAlliance\(\);/);                                    // y al volver a la app
+  assert.match(flag, /data-flag-where>\$\{where\}/);
+  assert.match(flag, /export function paintFlagClock\(\)\{[^]*?flagWhereTxt\(a\)/);
 });
 
 test('el estado vacío no rompe: sin filas, el nombre por defecto y el nivel total a 0', () => {

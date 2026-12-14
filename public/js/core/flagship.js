@@ -13,7 +13,7 @@ import { spend, unspend } from './books.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
 import { state } from '../store.js';
-import { HOME, sysOf, sysPrep } from '../systems.js';
+import { HOME, durTxt, sysOf, sysPrep } from '../systems.js';
 
 export const FLAG_ROOMS = Object.keys(FLAGSHIP_ROOMS);
 
@@ -142,6 +142,21 @@ export function flagJump(a, now = Date.now()) {
   const f = a?.flagship, j = a?.jump;
   if (!f || f.launchedAt == null || f.arrivesAt > now) return null;
   return j && typeof j.to === 'string' && Number.isFinite(j.arrivesAt) && j.arrivesAt > now ? { to: j.to, arrivesAt: j.arrivesAt } : null;
+}
+// Lo que falta para llegar: «2 días 6 h», «5 h 20 min», sin partirse en dos líneas.
+export function leftTxt(ms) {
+  const h = Math.max(0, Math.ceil(ms / 36e5)), d = Math.floor(h / 24), r = h % 24;
+  return (h < 24 ? durTxt(ms) : `${d} ${d === 1 ? 'día' : 'días'}${r ? ` ${r} h` : ''}`).replace(/ /g, '\u00a0');
+}
+// Dónde está la nave insignia ya botada, para la cabecera de su sección (texto sin escapar): de
+// camino a la alianza, saltando con ella o en su sistema. La vista lo vuelve a pedir cada minuto,
+// para que la cuenta atrás baje mientras se mira (ui/alliance-view.js, tickAlliance).
+export function flagWhereTxt(a, now = Date.now()) {
+  const f = a.flagship, j = flagJump(a, now);
+  if (f.arrivesAt > now) return `De camino ${sysPrep(sysOf(f.bound), 'a')} · llega en ${leftTxt(f.arrivesAt - now)}`;
+  if (j) return `Saltando ${sysPrep(sysOf(j.to), 'a')} · llega en ${leftTxt(j.arrivesAt - now)}`;
+  const t = sysPrep(sysOf(a.system), 'en');
+  return t[0].toUpperCase() + t.slice(1);
 }
 // El nombre que se enseña: el que le puso el fundador o «Insignia de» y el de la alianza.
 export const flagNameOf = (f, allianceName) => f?.name || `Insignia de ${allianceName || 'la alianza'}`;

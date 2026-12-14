@@ -150,6 +150,14 @@ export function followJump(j,joinedAt){
 // propuesta antigua en la que cambió el voto se vota como cualquiera.
 export const proposedByMe=(t,me)=>!!t&&t.proposedBy===me&&t.votes?.[me]==='yes';
 
+// Lo que de la vista de la alianza `a` depende de la hora y no de la foto: si está saltando (el
+// túnel de la nave insignia, sin viajes ni historia que proponer) y si su nave insignia va de
+// camino. Cambia al llegar, aunque la foto siga igual: entonces la vista se vuelve a pintar
+// (ui/alliance-view.js, tickAlliance).
+export const allyPhase=(a,now=Date.now())=>[
+  a?.jump&&a.jump.arrivesAt>now?'jump:'+a.jump.id:'',
+  a?.flagship&&a.flagship.launchedAt!=null&&a.flagship.arrivesAt>now?'flag':'',
+].join('|');
 // Adónde hay que ir para estar con la alianza `a` (de la foto, o de una
 // invitación): su destino si está en pleno salto; si no, su sistema.
 export const allianceTarget=(a,now=Date.now())=>a.jump&&a.jump.arrivesAt>now?a.jump.to:a.bound||a.system;
