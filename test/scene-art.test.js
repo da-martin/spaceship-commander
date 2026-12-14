@@ -33,6 +33,16 @@ test('en órbita la nave avanza: la superficie del planeta pasa por debajo y las
   }
 });
 
+// Una regla más específica que pone otra animación (.tun.fast) gana a `.tun{animation:none}`: con
+// «reducir movimiento», las estelas rápidas del salto seguían moviéndose. Vale para todas las hojas.
+test('con «reducir movimiento» no queda nada animado: tampoco lo que cambia de animación con dos clases', () => {
+  const reduced = [...html.matchAll(/@media \(prefers-reduced-motion:reduce\)\{([^{]+)\{animation:none\}/g)].flatMap((m) => m[1].split(','));
+  for (const c of ['.tun', '.tun.fast', '.jcore']) assert.ok(reduced.includes(c), c);
+  const renamed = [...html.matchAll(/(\.[a-z][\w-]*\.[a-z][\w-]*)\{[^}]*animation-name:/g)].map((m) => m[1]);
+  assert.ok(renamed.includes('.tun.fast') && renamed.includes('.fs-tun.fs-fast'), renamed.join(' '));
+  for (const c of renamed) assert.ok(reduced.includes(c), `${c} se sigue animando con «reducir movimiento»`);
+});
+
 test('las capas de la órbita están animadas en index.html y se paran con «reducir movimiento»', () => {
   assert.match(html, /\.orb-ground\{animation:warp \d+s linear infinite\}/);
   assert.match(html, /\.orb-stars\{animation:warp \d+s linear infinite\}/);

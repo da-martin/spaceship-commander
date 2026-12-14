@@ -4,13 +4,13 @@
 import { CREW_LV, FLAGSHIP_ROOMS, HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
-import { cardHealth, cleanCard, shipCard } from '../core/card.js';
+import { cardHealth, cleanCard, liveCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, navFlagLv } from '../core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, flagSection, navFlagLv } from '../core/flagship.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
-import { allianceTarget, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
+import { allianceTarget, allyPhase, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
 import { save, state } from '../store.js';
 import { destinations, durTxt, jumpRoute, marketMult, routeOf, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
@@ -21,8 +21,11 @@ import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js'
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
-import { flagPanel, initFlag, paintFlag, paintSheet } from './flagship-view.js';
+import { canManage, membersHead, showKick } from './alliance-manage.js';
+import { ALLYTABKEY, allianceLayout, savedAllyTab } from './alliance-tabs.js';
+import { flagPanel, flagshipOn, initFlag, paintFlag, paintFlagClock, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
+import { tabKey } from './tabkeys.js';
 import { condBar, shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
@@ -58,7 +61,10 @@ const REPAIR_ERR={ not_ready:'Las reparaciones entre aliados aún no están prep
 // Lo que solo vive mientras miras la vista: la confirmación pendiente
 // ('leave' | 'disband' | 'kick:<id>'), el buscador y sus resultados.
 // `known`: ya se sabe si hay sesión (al arrancar aún no).
-const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0 };
+// `tab`: la pestaña abierta (ui/alliance-tabs.js), la última que se eligió. `manage`: el
+// fundador está gestionando los miembros (ui/alliance-manage.js): sale «Expulsar».
+const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0, phase:'', manage:false,
+  tab:savedAllyTab(k=>localStorage.getItem(k)) };
 const BG_POLL_MS=30000;
 const resetSearch=()=>{ clearTimeout(ui.searchTimer); ui.q=''; ui.results=null; ui.searchErr=null; ui.searchSeq++; };
 
@@ -86,23 +92,39 @@ function voteRow(t,me,yes,going){
 const founderRule=(a,t,me,what)=>a.founderId!==me?`Sin el sí del fundador no hay ${what}. `:proposedByMe(t,me)?'':`Tienes la última palabra: si votas que no, no hay ${what}. `;
 
 // El punto avisa de invitaciones o de mensajes sin leer. Dentro de la vista
-// sobra: lo estás viendo.
+// sobra: lo estás viendo. Si no estás en la pestaña Chat, el aviso va en ella.
 function paintDots(){
   const d=ally.data, n=!d?0:d.alliance?(uiMode==='alliance'?0:d.alliance.unread):d.invites.length;
   document.querySelectorAll('[data-allydot]').forEach(e=>e.classList.toggle('hidden',!n));
+  const unread=!!d?.alliance?.unread;
+  document.querySelectorAll('[data-allytabdot]').forEach(e=>e.classList.toggle('hidden',!unread||e.closest('[data-allytab]')?.getAttribute('aria-selected')==='true'));
+}
+
+// Salir del modo de gestionar miembros, con la confirmación de expulsar que hubiera a medias.
+function endManage(){ ui.manage=false; if(ui.confirm?.startsWith('kick:')) ui.confirm=null; }
+
+// Abrir una pestaña: se recuerda para la próxima vez. `focus`: el foco va a la pestaña
+// (al elegirla con el teclado o tocándola, para no perderlo al repintar).
+export function showAllyTab(t,focus=false){
+  ui.tab=t; try{ localStorage.setItem(ALLYTABKEY,t); }catch{}
+  endManage();   // al volver a Miembros, las filas están limpias
+  if(uiMode!=='alliance') return;
+  renderAlliance();
+  if(focus) document.querySelector(`[data-allytab="${t}"]`)?.focus();
 }
 
 export function renderAlliance(){
   paintDots();
   if(uiMode!=='alliance'){ syncChat(); return; }   // sin vista solo se entera de si sigue habiendo alianza
-  // Repintar no debe sacarte del campo en el que estás escribiendo.
-  const focus=document.activeElement&&['chatInput','allySearch'].includes(document.activeElement.id)?document.activeElement.id:null;
+  // Repintar no debe sacarte del campo en el que estás escribiendo, ni de la pestaña.
+  const act=document.activeElement, focus=act&&['chatInput','allySearch'].includes(act.id)?act.id:null, tab=act?.dataset?.allytab;
   keepChatScroll();
   paintBody();
-  syncChat();   // monta el chat si hay alianza a la vista; si no, lo para
+  syncChat();   // monta el chat si hay alianza y su pestaña a la vista; si no, lo para
   paintDots();  // el chat acaba de marcar como leído lo que se ve
   const f=focus&&document.getElementById(focus);
   if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); }
+  if(tab) document.querySelector(`[data-allytab="${tab}"]`)?.focus();
 }
 function paintBody(){
   const body=document.getElementById('allianceBody');
@@ -125,6 +147,7 @@ function paintBody(){
   }
   if(ally.status!=='ready'){ body.innerHTML=note('Cargando…'); return; }
   body.innerHTML=ally.data.alliance?alliancePanel(ally.data.alliance):lobby(ally.data.invites);
+  ui.phase=allyPhase(ally.data.alliance);   // lo que dependía de la hora al pintar (tickAlliance)
   paintFlag();    // la ventana de la nave insignia vuelve a donde estaba
   paintSheet();   // y su hoja abierta, con la foto nueva
   const q=document.getElementById('allySearch');
@@ -158,15 +181,17 @@ function lobby(invites){
 
 function alliancePanel(a){
   const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max, flag=!!a.flagship;
-  // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron.
-  const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship), fix=canRepair(m,card,me);
+  if(!canManage(a,me)) ui.manage=false;   // ya no eres el fundador, o no queda nadie más
+  // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron,
+  // al día con la foto (liveCard: el salto o el capítulo que ya terminó con su app cerrada).
+  const members=a.members.map(m=>{ const card=m.id===me?shipCard():liveCard(cleanCard(m.ship),m,a), fix=canRepair(m,card,me);
     return `<li class="${row}">
       ${card?shipThumb(card,m.id):''}
       <span class="min-w-0 flex-1 basis-24 flex flex-col gap-1">
         <span class="flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
         ${card?shipLines(card)+healthHtml(card,m,fix):''}
       </span>
-      ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
+      ${showKick(a,me,m.id,ui.manage)?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
       ${fix?repairHtml(m,card):''}
     </li>`; }).join('');
   const pending=a.invites.length?`<div class="sys-label mt-5">Invitaciones pendientes</div>
@@ -178,7 +203,9 @@ function alliancePanel(a){
     ? `<p class="text-slate-400 text-sm mt-3">La alianza está completa.</p>`
     : `<input id="allySearch" type="search" maxlength="24" placeholder="Nombre del comandante (mínimo 3 letras)" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Buscar comandantes por nombre" class="w-full h-11 px-3 mt-3 rounded-lg bg-slate-900 border border-slate-700 text-sm">
        <div id="allyResults" class="mt-2" aria-live="polite"></div>`;
-  return `<section class="panel corner p-4 sm:p-5">
+  // Encima de las pestañas (ui/alliance-tabs.js): la cabecera y lo que pide tu voto o está
+  // en marcha, el viaje y el capítulo, para que no se quede en una pestaña que no miras.
+  const top=`<section class="panel corner p-4 sm:p-5">
       <div class="sys-label">Alianza</div>
       <div class="flex flex-wrap items-end gap-x-3 gap-y-1 mt-1.5">
         <h2 class="text-2xl sm:text-3xl font-bold leading-none break-words min-w-0">${escapeHtml(a.name)}</h2>
@@ -186,25 +213,37 @@ function alliancePanel(a){
       </div>
     </section>
     ${TRAVEL_ON&&(sailing(a)||a.trip)?tripPanel(a):''}
-    ${TRAVEL_ON&&a.chapter?chapterPanel(a):''}
-    ${chatPanel()}
-    ${pushCard()}
-    <section class="panel p-4 sm:p-5">
-      <div class="sys-label">Miembros</div>
+    ${TRAVEL_ON&&a.chapter?chapterPanel(a):''}`;
+  const panes={
+    chat:()=>chatPanel()+pushCard(),
+    members:()=>`<section class="panel p-4 sm:p-5">
+      ${membersHead(a,me,ui.manage)}
       <ul class="mt-3 space-y-2">${members}</ul>
       ${pending}
     </section>
-    ${flagPanel(a,me)}
-    ${TRAVEL_ON&&!sailing(a)&&!a.trip&&!a.chapter?storyPanel(a):''}
-    ${TRAVEL_ON&&!sailing(a)&&!a.trip?tripPanel(a):''}
     <section class="panel p-4 sm:p-5">
       <div class="sys-label">Invitar</div>
       ${invite}
-    </section>
-    <section class="flex flex-wrap items-center justify-end gap-2">
+    </section>`,
+    // Sin nave insignia que ver (aún sin encargar y no eres el fundador), la pestaña no sale.
+    flag:flagSection(a,me,flagshipOn())?()=>flagPanel(a,me):null,
+    route:TRAVEL_ON?()=>routePane(a):null,
+  };
+  const foot=`<section class="flex flex-wrap items-center justify-end gap-2">
       ${confirmBtns('leave','Salir de la alianza',a.members.length===1?`Eres el último: la alianza desaparecerá.${flag?' '+FLAG_DISBAND_TXT:''} ¿Salir?`:`${flag?FLAG_LEAVE_TXT+' ':''}${founder?'El cargo de fundador pasará al más antiguo. ¿Salir?':'¿Salir de la alianza?'}`)}
       ${founder&&a.members.length>1?confirmBtns('disband','Disolver',`Se disolverá para todos.${flag?' '+FLAG_DISBAND_TXT:''} ¿Seguro?`):''}
     </section>`;
+  return allianceLayout({top,panes,foot,tab:ui.tab,unread:!!a.unread});
+}
+
+// La pestaña Rumbo: la historia del sistema y los viajes. Con un salto o una votación en
+// curso no se puede proponer nada, y lo que hay está encima de las pestañas: lo dice.
+function routePane(a){
+  const say=(txt)=>`<section class="panel p-4 sm:p-5"><div class="sys-label">Rumbo</div><p class="text-slate-400 text-sm mt-2">${txt}</p></section>`;
+  const j=sailing(a);
+  if(j) return say(`La alianza está saltando ${escapeHtml(sysPrep(sysOf(j.to),'a'))}. Al llegar podréis proponer capítulos y viajes.`);
+  if(a.trip) return say('Hay una votación abierta, arriba. Cuando se cierre podréis proponer otro capítulo o viaje.');
+  return (a.chapter?'':storyPanel(a))+tripPanel(a)||say('Desde aquí no hay ningún viaje que proponer.');
 }
 
 /* ---------- notificaciones push (docs/plan-notificaciones.md) ---------- */
@@ -328,14 +367,17 @@ function tripPanel(a){
     </section>`;
 }
 
+// La nota de la tarjeta de la señal fuera del Sistema Madre.
+const SIGNAL_AWAY='Desde aquí el escáner la capta, pero el salto solo sale del Sistema Madre.';
 // La señal de Aquerón (core/aqueron.js): una tarjeta más en la lista de destinos,
 // que se descubre con las pistas; el dibujo también (ui/holo-art.js). Las
 // lecturas del escáner van siempre debajo del nombre, en el mismo sitio en todas
 // las etapas. Con las cuatro pistas ya dice cuánto dura el salto y se puede proponer.
+// Fuera del Sistema Madre (`away`) se ve igual, con una nota y sin botón: el salto sale de allí.
 function signalCard(s,from,solo,routes=[]){
   if(!s) return '';
   const id=s.n<CLUES_NEEDED?'aqueron-'+s.n:'aqueron', h=holoOf(id);
-  const salto=s.jump?lenLabel(from,s.id,routes):'salto '+s.salto;
+  const salto=s.jump&&!s.away?lenLabel(from,s.id,routes):'salto '+s.salto;
   return `<li class="holo" style="--c:${h.c}">${holoScene(id)}
       <div class="relative flex flex-col gap-3 p-4">
         <div>
@@ -345,7 +387,8 @@ function signalCard(s,from,solo,routes=[]){
         <div class="holo-read self-start">${escapeHtml('señal'.padEnd(13)+s.senal)+'\n'+escapeHtml('coordenadas'.padEnd(13)+s.coords)}</div>
         ${s.quote?`<p class="holo-desc italic">«${escapeHtml(s.quote)}»</p>`:''}
         <p class="holo-desc">${escapeHtml(s.desc)}</p>
-        ${s.jump&&!jumping()&&!refitting()?`<div class="flex"><span class="ml-auto">${confirmBtns('trip:'+s.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span></div>`:''}
+        ${s.away?`<p class="text-[12px] text-cyan-200">${SIGNAL_AWAY}</p>`:''}
+        ${s.jump&&!s.away&&!jumping()&&!refitting()?`<div class="flex"><span class="ml-auto">${confirmBtns('trip:'+s.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span></div>`:''}
       </div>
     </li>`;
 }
@@ -627,6 +670,16 @@ async function act(path,body,done){
   return res.ok;
 }
 
+// Cada minuto, con la vista a la vista: al llegar un salto (el de la alianza o el de la nave
+// insignia que iba de camino) la vista se vuelve a pintar entera aunque la foto no cambie: el
+// túnel se va, la cabecera dice dónde estáis, vuelven los viajes y las miniaturas se ponen al día
+// (liveCard). Si no, solo baja la cuenta atrás de la nave insignia.
+function tickAlliance(){
+  if(uiMode!=='alliance'||document.hidden||ally.status!=='ready'||!ally.data?.alliance) return;
+  if(allyPhase(ally.data.alliance)!==ui.phase) renderAlliance();
+  else paintFlagClock();
+}
+
 // Entrar en la vista, volver a la app o cambiar de cuenta: se pide la foto y
 // se repinta solo si cambió, para no pisar el buscador.
 export async function refreshAlliance(){
@@ -643,7 +696,7 @@ export async function refreshAlliance(){
     renderAlliance();
     // Los resultados dicen quién está invitado o dentro: con la foto nueva ya no valen.
     const q=ui.q.trim(); if(q.length>=3&&document.getElementById('allySearch')) runSearch(q,++ui.searchSeq);
-  }
+  } else tickAlliance();   // la foto es la misma, pero quizá ya habéis llegado (al volver a la app)
 }
 
 // Al entrar en la vista: primero lo que ya se sabe, y de fondo lo que haya cambiado.
@@ -657,12 +710,20 @@ export function init(){
   // La foto de la alianza se mira de vez en cuando: fuera de la vista, para el
   // punto de aviso; dentro, para ver cómo van las naves de los demás. El chat va aparte.
   setInterval(()=>{ if(cloud.user&&!document.hidden) refreshAlliance(); },BG_POLL_MS);
+  setInterval(tickAlliance,60000);
   onShareSync(syncChapter);
   onPush(()=>{ if(uiMode==='alliance') renderAlliance(); });   // la tarjeta de avisos aparece o se va
   initFlag(body,{ rerender:renderAlliance, reload:loadAlly });
   initChat(body,{
     onGone:()=>{ toast('Ya no estás en esa alianza'); refreshAlliance(); },   // expulsado o disuelta
     onRoster:refreshAlliance,                                                // alguien ha entrado o salido
+  });
+  // Las pestañas: tocándolas o, con el foco en una, con las flechas, Inicio y Fin.
+  body.addEventListener('click',e=>{ const t=e.target.closest('[data-allytab]'); if(t) showAllyTab(t.dataset.allytab,true); });
+  body.addEventListener('keydown',e=>{
+    const t=e.target instanceof Element&&e.target.closest('[data-allytab]'); if(!t) return;
+    const ids=[...body.querySelectorAll('[data-allytab]')].map(x=>x.dataset.allytab), next=tabKey(t.dataset.allytab,e.key,ids);
+    if(next){ e.preventDefault(); showAllyTab(next,true); }
   });
   body.addEventListener('click',async e=>{
     const b=e.target.closest('[data-ally]'); if(!b) return;
@@ -672,6 +733,7 @@ export function init(){
     if(a==='chronicle') return openChronicle(id);
     if(a==='push-on'){ const r=await enablePush(); toast(PUSH_RESULT[r]||PUSH_RESULT.error); if(r!=='on') dismissPushAsk(); return renderAlliance(); }
     if(a==='push-later'){ dismissPushAsk(); return renderAlliance(); }
+    if(a==='manage'){ if(ui.manage) endManage(); else ui.manage=true; renderAlliance(); return document.querySelector('[data-ally="manage"]')?.focus(); }
     if(a==='ask'){ ui.confirm=b.dataset.key; return renderAlliance(); }
     if(a==='no'){ ui.confirm=null; return renderAlliance(); }
     if(a==='yes'){

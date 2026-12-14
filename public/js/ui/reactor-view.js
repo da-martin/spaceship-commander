@@ -5,6 +5,7 @@ import { hasTrait } from '../core/missions.js';
 import { entryPts, reactorOn, reactorPts, reactorState } from '../core/reactor.js';
 import { areaName, state } from '../store.js';
 import { releaseReactor, releaseReactorAll } from './actions.js';
+import { wireConfirm } from './confirm.js';
 import { addDays, escapeHtml, fmtDate, fmtN, todayStr } from '../util.js';
 
 const num=(v)=>fmtN(+v||0,2);
@@ -52,7 +53,8 @@ export function renderReactor(){
     ${n?`<div class="relative mt-2"><div id="rxList" class="rx-list">${L.map(e=>row(e,t)).join('')}</div>${n>3?'<div class="rx-fade" aria-hidden="true"></div>':''}</div>
     <p class="mono text-[11px] text-slate-400 mt-2">${note}</p>`
     :'<p class="text-sm text-slate-400 mt-3">Reactor vacío. Lo que marques en Commander se guarda aquí hasta que lo liberes.</p>'}`;
-  box.querySelector('#rxAll')?.addEventListener('click',releaseReactorAll);
+  // Liberar todo no se deshace y cuándo liberar es la gracia del reactor: pide un segundo toque con el total.
+  const all=box.querySelector('#rxAll'); if(all) wireConfirm(all,`¿Liberar ${total(pts)}?`,releaseReactorAll,['ring-2','ring-amber-400'],false,4000);
   box.querySelectorAll('[data-rx]').forEach(b=>b.addEventListener('click',()=>releaseReactor(b.dataset.rx)));
   fitList();
 }

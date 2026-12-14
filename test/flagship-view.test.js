@@ -5,7 +5,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, UPDATES } from '../public/js/config.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagJump, flagLvTotal, flagWhereTxt, leftTxt, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
 import { hullsHere } from '../public/js/core/hulls.js';
 import { clock, fresh, restore, seed } from './helpers.js';
 
@@ -40,6 +40,58 @@ test('después del encargo la ven todos: en obra, de camino y con la alianza', (
   // llega a su hora aunque la foto aún diga la hora de llegada
   assert.deepEqual(at(ship({ launchedAt: T - 9 * H, arrivesAt: T - H, bound: 'canopo', rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
   assert.deepEqual(at(ship({ launchedAt: T - H, rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
+});
+
+test('el salto de la alianza con la nave insignia: solo con ella ya allí y mientras dura', () => {
+  const launched = ship({ launchedAt: T - 9 * H, rooms: rooms({ build: { lv: 4, pot: 0 } }) });
+  const jump = { id: 't1', from: 'madre', to: 'canopo', departedAt: T - H, arrivesAt: T + 30 * H };
+  // la alianza ya tiene como sistema el destino desde que zarpa: la cabecera dice «Saltando a…»
+  assert.deepEqual(flagJump(ally({ system: 'canopo', flagship: launched, jump }), T), { to: 'canopo', arrivesAt: T + 30 * H });
+  assert.equal(flagJump(ally({ system: 'canopo', flagship: launched, jump: { ...jump, arrivesAt: T } }), T), null);   // ya llegó
+  assert.equal(flagJump(ally({ flagship: launched, jump: null }), T), null);
+  assert.equal(flagJump(ally({ flagship: launched }), T), null);
+  // de camino (lo dice su `bound`), en obra o sin nave: nada
+  assert.equal(flagJump(ally({ flagship: { ...launched, arrivesAt: T + 30 * H, bound: 'canopo' }, jump }), T), null);
+  assert.equal(flagJump(ally({ flagship: ship(), jump }), T), null);
+  assert.equal(flagJump(ally({ flagship: null, jump }), T), null);
+  assert.equal(flagJump(ally({ jump }), T), null);
+  // la que acaba de llegar (arrivesAt ya pasado) sí salta con la alianza
+  assert.equal(flagJump(ally({ flagship: { ...launched, arrivesAt: T - H }, jump }), T).to, 'canopo');
+});
+
+test('la cabecera: de camino, saltando con la alianza o en su sistema; la cuenta atrás baja con la hora', () => {
+  const launched = ship({ launchedAt: T - 9 * H, rooms: rooms({ build: { lv: 4, pot: 0 } }) });
+  const jump = { id: 't1', from: 'madre', to: 'canopo', departedAt: T - H, arrivesAt: T + 30 * H };
+  const nb = (s) => s.replace(/\u00a0/g, ' ');
+  const a = ally({ system: 'canopo', flagship: launched, jump });
+  assert.equal(nb(flagWhereTxt(a, T)), 'Saltando a Canopo · llega en 1 día 6 h');
+  assert.equal(nb(flagWhereTxt(a, T + 25 * H)), 'Saltando a Canopo · llega en 5 h');
+  assert.equal(nb(flagWhereTxt(a, T + 29.5 * H)), 'Saltando a Canopo · llega en 30 min');
+  // al llegar, en el sistema (el de la alianza ya era el destino desde que zarpó)
+  assert.equal(flagWhereTxt(a, T + 30 * H), 'En Canopo');
+  assert.equal(flagWhereTxt(ally({ flagship: launched }), T), 'En el Sistema Madre');
+  // de camino a la alianza: su destino y su llegada, aunque la alianza también salte
+  const transit = ally({ system: 'canopo', jump, flagship: { ...launched, arrivesAt: T + 2 * H, bound: 'canopo' } });
+  assert.equal(nb(flagWhereTxt(transit, T)), 'De camino a Canopo · llega en 2 h');
+  // la alianza salta al Sistema Madre con la nave de camino: la nave no viaja, la espera en el astillero
+  const home = ally({ system: 'madre', jump: { ...jump, from: 'umbral', to: 'madre' }, flagship: { ...launched, arrivesAt: T + 30 * H, bound: 'madre' } });
+  assert.equal(nb(flagWhereTxt(home, T)), 'En el astillero del Sistema Madre · la alianza llega en 1 día 6 h');
+  assert.equal(flagWhereTxt(home, T + 30 * H), 'En el Sistema Madre');
+  // sin partirse en dos líneas, y nunca en negativo
+  assert.doesNotMatch(leftTxt(30 * H), / /);
+  assert.equal(nb(leftTxt(-H)), nb(leftTxt(0)));
+});
+
+test('la vista se repinta al llegar un salto, aunque la foto no cambie, y la cuenta atrás baja cada minuto', async () => {
+  const view = await src('js/ui/alliance-view.js'), flag = await src('js/ui/flagship-view.js');
+  assert.match(view, /setInterval\(tickAlliance,60000\)/);
+  assert.match(view, /ui\.phase=allyPhase\(ally\.data\.alliance\)/);           // lo que se pintó
+  const tick = view.slice(view.indexOf('function tickAlliance'), view.indexOf('// Entrar en la vista'));
+  assert.match(tick, /if\(allyPhase\(ally\.data\.alliance\)!==ui\.phase\) renderAlliance\(\);\s*else paintFlagClock\(\);/);
+  assert.match(tick, /uiMode!=='alliance'/);                                         // solo con la vista a la vista
+  assert.match(view, /\} else tickAlliance\(\);/);                                    // y al volver a la app
+  assert.match(flag, /data-flag-where>\$\{where\}/);
+  assert.match(flag, /export function paintFlagClock\(\)\{[^]*?flagWhereTxt\(a\)/);
 });
 
 test('el estado vacío no rompe: sin filas, el nombre por defecto y el nivel total a 0', () => {
@@ -98,6 +150,9 @@ test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', 
   assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
   assert.equal(flagNotice('flag_launch', '{"s":"canopo","a":123}').txt, 'La nave insignia ha salido del astillero del Sistema Madre rumbo a Canopo');
   assert.match(flagNotice('flag_arrive', '{"s":"canopo"}').txt, /ha llegado a la alianza, en Canopo$/);
+  // botada con la alianza saltando hacia el Sistema Madre: la espera allí, no va «rumbo al Sistema Madre»
+  assert.equal(flagNotice('flag_launch', '{"s":"madre","a":123}').txt, 'La nave insignia ha salido del astillero del Sistema Madre y espera a la alianza');
+  assert.equal(flagNotice('flag_arrive', '{"s":"madre"}').txt, 'La alianza ha llegado al Sistema Madre, donde la esperaba la nave insignia');
   assert.deepEqual(flagNotice('flag_name', 'Albatros', 'Ana'), { big: false, txt: 'Ana ha rebautizado la nave insignia: «Albatros»' });
   assert.match(flagNotice('flag_name', '', 'Ana').txt, /su nombre de siempre/);
   // lo que no es suyo, o viene roto, no rompe
@@ -131,12 +186,13 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   const html = await src('index.html');
   for (const id of ['flagSheet', 'fgLabel', 'fgTitle', 'fgBody', 'fgClose', 'yardMods']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /\.fs-win\{[^}]*touch-action:pan-x pan-y/);
-  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow\{animation:none\}/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow,\.fs-tun,\.fs-tun\.fs-fast,\.fs-jcore\{animation:none\}\.fs-tun\{opacity:[.\d]+;transform:/);
+  for (const k of ['fs-tun', 'fs-tun-fast']) assert.match(html, new RegExp(`@keyframes ${k}\\{`), k);
   const view = await src('js/ui/alliance-view.js');
-  // debajo de los miembros y encima de la historia y los viajes
+  // en su pestaña, Insignia, entre Miembros y Rumbo (la historia y los viajes)
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
   const at = (s) => { const i = panel.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('Miembros') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
+  assert.ok(at('membersHead(a,me,ui.manage)') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
   assert.match(panel, /FLAG_LEAVE_TXT/);
   assert.match(panel, /FLAG_DISBAND_TXT/);
   assert.match(FLAG_LEAVE_TXT, /se queda con la alianza\. Dejarás de tener sus ventajas/);

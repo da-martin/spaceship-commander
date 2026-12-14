@@ -6,11 +6,11 @@
  * Se ve con FLAGSHIP_ON o, para probarla antes, con localStorage
  * 'spaceship-commander:flagship' = '1' (y el servidor con FLAGSHIP_ON = "1"). */
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS, LIAISON_NAME_MAX, LIAISON_TONES } from '../config.js';
-import { cleanCard, shipCard } from '../core/card.js';
+import { cleanCard, liveCard, shipCard } from '../core/card.js';
 import { LIAISON_LINES, liaisonOf, setLiaison } from '../core/liaison.js';
-import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagLvTotal, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
+import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagJump, flagWaits, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
 import { save, state } from '../store.js';
-import { HOME, SYSTEMS, durTxt, sysOf, sysPrep } from '../systems.js';
+import { HOME, SYSTEMS, sysOf } from '../systems.js';
 import { ally, giveFlag, nameFlag, orderFlag } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { syncFlag } from '../features/alliance-share.js';
@@ -61,13 +61,8 @@ const bar=(pot,cost,label)=>{ const p=Math.min(100,Math.round(pot/cost*100));
       <span class="mono text-xs text-amber-200 whitespace-nowrap">${fmt(pot)} / ${mcTxt(cost)}</span>
     </div>`; };
 const pipsTxt=(lv,max)=>`<span class="mono text-[12px] tracking-[.2em] ${lv>=max?'text-emerald-300':'text-cyan-300'}" aria-label="Nivel ${lv} de ${max}">${'●'.repeat(lv)}${'○'.repeat(max-lv)}</span>`;
-// Lo que falta para llegar: «2 días 6 h», «5 h 20 min», sin partirse en dos líneas.
-function leftTxt(ms){
-  const h=Math.max(0,Math.ceil(ms/36e5)), d=Math.floor(h/24), r=h%24;
-  return (h<24?durTxt(ms):`${d} ${d===1?'día':'días'}${r?` ${r} h`:''}`).replace(/ /g,'\u00a0');
-}
-// Las naves de los miembros, por orden de llegada a la alianza, con su tarjeta.
-const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt||0)).map(m=>({id:m.id,name:m.name,card:m.id===me?shipCard():cleanCard(m.ship)}));
+// Las naves de los miembros, por orden de llegada a la alianza, con su tarjeta (al día con la foto: liveCard).
+const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt||0)).map(m=>({id:m.id,name:m.name,card:m.id===me?shipCard():liveCard(cleanCard(m.ship),m,a)}));
 
 /* ---------- la ventana con scroll ---------- */
 // `key`: qué ventana es (el scroll se recuerda entre repintados). `plate`: la placa fija.
@@ -117,6 +112,13 @@ export function paintFlag(){
     let asked=true; try{ asked=localStorage.getItem(ASKKEY)==='1'; localStorage.setItem(ASKKEY,'1'); }catch{}
     if(!asked) openLiaison();
   }
+}
+
+// Cada minuto (ui/alliance-view.js, tickAlliance): la cuenta atrás de la cabecera baja sin repintar
+// la sección. La llegada sí la repinta entera (el túnel se va): eso lo decide allyPhase.
+export function paintFlagClock(){
+  const el=document.querySelector('[data-flag-where]'), a=ally.data?.alliance;
+  if(el&&a?.flagship) el.textContent=flagWhereTxt(a);
 }
 
 /* ---------- la sección ---------- */
@@ -191,18 +193,19 @@ function buildPanel(a,me){
 
 // Botada: de camino o con la alianza. La ventana con los botones de las salas, sus tarjetas y el Puente.
 function shipPanel(a,me,kind){
-  const f=a.flagship, name=flagNameOf(f,a.name), total=flagLvTotal(f), transit=kind==='transit';
-  const where=transit?`De camino ${escapeHtml(sysPrep(sysOf(f.bound),'a'))} · llega en ${leftTxt(f.arrivesAt-Date.now())}`:escapeHtml(cap(sysPrep(sysOf(a.system),'en')));
+  const f=a.flagship, name=flagNameOf(f,a.name), total=flagLvTotal(f), transit=kind==='transit', jump=transit?null:flagJump(a);
+  // De camino a la alianza, saltando con ella (el sistema de la alianza ya es el destino desde que zarpa) o allí.
+  const where=escapeHtml(flagWhereTxt(a));
   const order=FLAG_ROOMS.slice().sort((x,y)=>roomAnchor(f.hull,x)-roomAnchor(f.hull,y));
   const go=order.map(k=>`<button type="button" data-flag="goto" data-room="${k}" class="${btn}">${FLAGSHIP_ROOMS[k].name}</button>`).join('');
   const cards=order.map(k=>roomCard(f,k,transit)).join('');
   return `<section class="panel p-4 sm:p-5" id="flagSection">
       <div class="sys-label">Nave insignia</div>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3>
-        <span class="mono text-sm ${transit?'text-cyan-300':'text-slate-400'}">${where}</span><span class="mono text-sm text-slate-400">Nv. total ${total}/${FLAG_LV_MAX}</span></div>
-      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`,transit)})}
+        <span class="mono text-sm ${transit||jump?'text-cyan-300':'text-slate-400'}" data-flag-where>${where}</span><span class="mono text-sm text-slate-400">Nv. total ${total}/${FLAG_LV_MAX}</span></div>
+      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),jump,id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`,transit||!!jump)})}
       <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Ir a una sala">${go}</div>
-      ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando la nave llegue a la alianza.</p>`:''}
+      ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando ${flagWaits(f)?'la alianza llegue al Sistema Madre':'la nave llegue a la alianza'}.</p>`:''}
       <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>
       ${f.rooms.bridge.lv>0?bridgeBox(a,me,f):''}
       ${transit?'':liaisonRow(name)}

@@ -59,3 +59,24 @@ export function cleanCard(x){
   }
   return card;
 }
+
+// La tarjeta de otro miembro `m` (ya limpia: cleanCard) puesta al día con la foto de la alianza `a`.
+// La publica su dueño desde su partida, y el salto o el capítulo solo terminan allí, al abrir la
+// app: con ella cerrada, la tarjeta se queda saltando o en órbita aunque ya hayan acabado. Lo que
+// la foto deja saber se corrige:
+// - el salto de la alianza ya ha llegado, iba a ese destino y el miembro ya estaba al zarpar
+//   (como en followJump, core/travel.js): está en ese sistema. El salto propio para reunirse con
+//   la alianza no lleva horas en la tarjeta, así que ese se deja como está;
+// - en órbita sin ir en ningún capítulo en curso de la alianza (terminó, se canceló o lo dejó):
+//   está en el sistema.
+export function liveCard(card,m,a,now=Date.now()){
+  if(!card||!m||!a) return card;
+  const j=a.jump;
+  if(card.scene==='jump'&&j&&card.to===j.to&&Number.isFinite(j.arrivesAt)&&j.arrivesAt<=now&&!(m.joinedAt>j.departedAt)){
+    const {to,...rest}=card;
+    return {...rest,system:to,scene:'home'};
+  }
+  if(card.scene==='orbit'&&Array.isArray(a.chapters)&&!a.chapters.some(ch=>Array.isArray(ch?.crew)&&ch.crew.some(x=>x.id===m.id&&!x.left)))
+    return {...card,scene:'home'};
+  return card;
+}

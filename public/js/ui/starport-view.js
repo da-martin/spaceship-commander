@@ -17,6 +17,7 @@ import { renderCands } from './crew-view.js';
 import { dockOn, hullsOn, paintDockSheet, renderDock } from './dock-view.js';
 import { setMode, uiMode } from './mode.js';
 import { btnCls, condBar, effNow, walletHtml } from './ship-view.js';
+import { tabKey } from './tabkeys.js';
 import { addDays, escapeHtml, fmtN, todayStr } from '../util.js';
 
 /* ---------- pestañas: se recuerda la última abierta ---------- */
@@ -189,6 +190,15 @@ export function renderStarport(){
 
 /* ---------- wiring: lo llama main.js al arrancar ---------- */
 export function init(){
+  // Las pestañas con el teclado (ui/tabkeys.js): solo la abierta se alcanza con el
+  // tabulador; desde ella, las flechas, Inicio y Fin abren otra y le llevan el foco.
+  const tabs=document.getElementById('portTabs');
+  tabs.addEventListener('keydown',e=>{
+    const t=e.target instanceof Element&&e.target.closest('[data-porttab]'); if(!t) return;
+    const next=tabKey(t.dataset.porttab,e.key,PORT_TABS); if(!next) return;
+    e.preventDefault(); showTab(next);
+    tabs.querySelector(`[data-porttab="${next}"]`)?.focus();
+  });
   document.getElementById('portToShip').onclick=()=>setMode('ship');
   document.getElementById('yardRefitGo').onclick=()=>{ setMode('ship'); document.getElementById('homePanel')?.scrollIntoView({behavior:'smooth',block:'start'}); };
 }

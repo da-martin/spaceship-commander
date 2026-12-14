@@ -135,6 +135,12 @@ test('bitácora: la botadura y la primera vez de cada sala, como informe; los de
   s.ship.flag = flagFrom(ship());
   adoptFlag(snap(ship({ launchedAt: T, bound: 'madre', rooms: rooms({ build: { lv: 4, pot: 0 } }) })));
   assert.deepEqual(logs()[0].slice(2), ['Sale del astillero del Sistema Madre y ya está con la alianza.', 'Ya se pueden construir sus salas.']);
+  // botada en el umbral y la alianza ya salta al Sistema Madre (la foto llega después del salto):
+  // no sale «rumbo al Sistema Madre», espera allí a la alianza
+  s.ship.log = [];
+  s.ship.flag = flagFrom(ship());
+  adoptFlag(snap(ship({ launchedAt: T, arrivesAt: T + 30 * H, bound: 'madre', rooms: rooms({ build: { lv: 4, pot: 0 } }) })));
+  assert.deepEqual(logs()[0].slice(2), ['Sale del astillero y espera en el Sistema Madre a que llegue la alianza.', 'Ya se pueden construir sus salas.']);
 });
 
 test('los precios de las salas: el Hangar con cinco niveles y las demás con tres', () => {

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
-import { FLAG_ROOM_IDS, FLAG_W, flagStage, flagshipArt, roomAnchor, roomThumb } from '../public/js/ui/flagship-art.js';
+import { FLAG_ROOM_IDS, FLAG_W, TUN_X, TUN_Y, flagStage, flagshipArt, roomAnchor, roomThumb } from '../public/js/ui/flagship-art.js';
 
 const HULLS = Object.keys(FLAGSHIP_HULLS);
 const rooms = (build, o = {}) => ({ build, hangar: { lv: 0, pot: 0 }, academy: { lv: 0, pot: 0 }, nav: { lv: 0, pot: 0 }, bridge: { lv: 0, pot: 0 }, ...o });
@@ -55,6 +55,18 @@ test('cada casco en cada etapa: SVG bien formado, su etiqueta y en trazos discon
     assert.match(t, />DE CAMINO A CANOPO</);
     assert.doesNotMatch(t, /fs-esc|ANA/);
     assert.match(ariaOf(t), /de camino a Canopo/);
+    assert.match(t, /stroke-opacity="\.18"/);                                     // con estelas
+  }
+});
+
+test('con destino el Sistema Madre no viaja: espera a la alianza en el astillero, sin estelas', () => {
+  for (const hull of HULLS) {
+    const w = flagshipArt({ hull, launchedAt: 1, arrivesAt: Date.now() + 864e5, bound: 'madre', rooms: rooms({ lv: 4, pot: 0 }) }, { name: 'Albatros' });
+    wellFormed(w, `${hull} esperando`);
+    assert.match(w, />EN EL ASTILLERO · ESPERA A LA ALIANZA</);
+    assert.doesNotMatch(w, /DE CAMINO|stroke-opacity="\.18"/);
+    assert.match(ariaOf(w), /en el astillero del Sistema Madre, esperando a la alianza/);
+    assert.doesNotMatch(ariaOf(w), /de camino/);
   }
 });
 
@@ -109,6 +121,49 @@ test('la escolta: cada escena en su sitio, y el aria-label lo cuenta', () => {
     const jump = flagshipArt(here(hull), { escort: [{ name: 'Ana', card: card('halcon', 'jump', { to: 'zeta' }) }, { name: 'Luis', card: card('dardo', 'jump', { to: 'zeta' }) }] });
     assert.equal(count(jump, /class="fs-esc"/g), 2);
     assert.match(jump, /translate\(820 72\)/);
+  }
+});
+
+test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y la escolta en formación cerrada', () => {
+  const escort = [{ name: 'Ana', card: card('halcon', 'jump', { to: 'canopo' }) }, { name: 'Luis', card: card('dardo', 'home') }];
+  for (const hull of HULLS) {
+    const still = flagshipArt(here(hull), { name: 'Albatros', escort });
+    const svg = flagshipArt(here(hull), { name: 'Albatros', escort, jump: { to: 'canopo', arrivesAt: Date.now() + 864e5 } });
+    wellFormed(svg, `${hull} saltando`);
+    assert.match(svg, />SALTANDO A CANOPO</);
+    assert.match(svg, /fill="#67e8f9">SALTANDO/);   // cian, como de camino
+    // el túnel: el núcleo delante de la proa, el halo violeta y las estelas hacia la popa (no las rayas de «de camino»)
+    assert.equal(count(svg, /class="fs-tun"/g), 90, hull);
+    assert.equal(count(svg, /class="fs-tun fs-fast"/g), 28, hull);
+    assert.equal(count(svg, /class="fs-jcore"/g), 2, hull);
+    assert.match(svg, /fill="url\(#fsTunG-fs\)"/);
+    assert.doesNotMatch(svg, /stroke-opacity="\.18"/);
+    const tunnel = svg.slice(svg.indexOf('class="fs-tunnel"'), svg.indexOf('class="fs-jcore"'));
+    const angles = [...tunnel.matchAll(/translate\((\d+) (\d+)\) rotate\(([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3]]);
+    assert.equal(angles.length, 118);
+    assert.ok(angles.every(([x, y, a]) => x === TUN_X && y === TUN_Y && a >= 164 && a <= 196), `${hull}: hacia la popa`);
+    assert.ok(TUN_X > 1520 && TUN_X < FLAG_W, 'delante de la proa, dentro del lienzo');
+    // el túnel va detrás de la nave: antes del casco
+    assert.ok(svg.indexOf('class="fs-tunnel"') < svg.indexOf('class="fs-glow"'), `${hull}: detrás de la nave`);
+    assert.doesNotMatch(still, /fs-tun|fs-jcore|fsTun/);
+    assert.match(ariaOf(svg), /^Nave insignia Albatros, saltando a Canopo: /);
+    assert.equal(count(svg, /class="fs-esc"/g), 2);
+    // formación cerrada aunque la tarjeta de Luis aún no diga que salta (abrió la app antes de zarpar)
+    assert.match(svg, /translate\(820 72\)/);
+    assert.match(svg, /translate\(880 456\)/);
+    const homeOnly = flagshipArt(here(hull), { escort: [{ name: 'Luis', card: card('dardo', 'home') }], jump: { to: 'canopo' } });
+    assert.match(homeOnly, /translate\(820 72\)/);
+    // de camino manda lo suyo: el salto de la alianza no cambia el letrero
+    const t = flagshipArt({ hull, launchedAt: 1, arrivesAt: Date.now() + 864e5, bound: 'canopo', rooms: rooms({ lv: 4, pot: 0 }) }, { jump: { to: 'zeta' } });
+    assert.match(t, />DE CAMINO A CANOPO</);
+    assert.doesNotMatch(t, /SALTANDO|fs-tun|fsTun/);
+    assert.match(t, /stroke-opacity="\.18"/);   // de camino, sus estelas de siempre
+    // dos dibujos en la página: los ids del túnel no se repiten
+    const a = flagshipArt(here(hull), { jump: { to: 'canopo' }, id: 'a' }), b = flagshipArt(here(hull), { jump: { to: 'canopo' }, id: 'b' });
+    const ids = (x) => [...x.matchAll(/id="(fsTun[^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(ids(a), ['fsTunG-a', 'fsTunS0-a', 'fsTunS1-a', 'fsTunS2-a']);
+    assert.ok(ids(b).every((i) => !ids(a).includes(i)));
+    assert.doesNotMatch(a, /url\(#fsTun[GS]\d?\)/);   // todas las referencias llevan el sufijo
   }
 });
 

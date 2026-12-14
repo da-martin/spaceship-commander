@@ -14,7 +14,7 @@ import { load, resumeMode, save, setState, startMode, state } from './store.js';
 import { syncCrew } from './rpg/roster.js';
 import { cloud, CLOUDKEY, hydrate, initCloud, pushState, readLink, schedulePush } from './sync/cloud.js';
 import { initPush } from './sync/push.js';
-import { allianceBoot, init as initUiAllianceView, refreshAlliance } from './ui/alliance-view.js';
+import { allianceBoot, init as initUiAllianceView, refreshAlliance, showAllyTab } from './ui/alliance-view.js';
 import { render } from './ui/commander.js';
 import { setMode, UIKEY, uiMode } from './ui/mode.js';
 import { init as initUiShipView, paintMissionLeft, paintSignal, renderShip } from './ui/ship-view.js';
@@ -24,6 +24,7 @@ import { toast } from './ui/toast.js';
 import { init as initUiModal } from './ui/modal.js';
 import { init as initUiCommander } from './ui/commander.js';
 import { init as initFeaturesSaves } from './features/saves.js';
+import { init as initFeaturesDev } from './features/dev.js';
 import { init as initUiSettings } from './ui/settings.js';
 import { init as initIntegrationsTaskheroModal } from './integrations/taskhero-modal.js';
 import { init as initIntegrationsTaskhero } from './integrations/taskhero.js';
@@ -68,6 +69,7 @@ initUiDockView();
 initUiStarport();
 initUiCommander();
 initFeaturesSaves();
+initFeaturesDev();
 initUiSettings();
 initIntegrationsTaskheroModal();
 initIntegrationsTaskhero();
@@ -95,15 +97,17 @@ addEventListener('storage',e=>{
 dailyTick();
 { const m=localStorage.getItem(UIKEY); setMode(startMode(m,state.settings)); }
 // Al tocar una notificación de la alianza (sw.js): sin la app abierta llega
-// como ?vista=alianza; con ella abierta, como mensaje del service worker.
+// como ?vista=alianza; con ella abierta, como mensaje del service worker. Se abre
+// en la pestaña Chat: allí está el mensaje, y una votación sale en todas.
 if(new URLSearchParams(location.search).get('vista')==='alianza'){
   history.replaceState(null,'',location.pathname+location.hash);
+  showAllyTab('chat');
   setMode('alliance');
 }
 // Tocar la notificación también trae la app al frente: lo que pide manda sobre el
 // «Empezar siempre en Commander» de abajo, llegue antes o después.
 let askedAt=0;
-const openAlliance=()=>{ askedAt=Date.now(); if(uiMode!=='alliance') setMode('alliance'); };
+const openAlliance=()=>{ askedAt=Date.now(); showAllyTab('chat'); if(uiMode!=='alliance') setMode('alliance'); };
 navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.open==='alliance') openAlliance(); });
 // En el APK de Android los avisos llegan por FCM (sync/push.js): tocar uno abre la
 // alianza; con la app abierta Android no lo enseña, así que sale como aviso de la app.

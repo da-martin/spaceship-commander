@@ -52,8 +52,15 @@ export function signal(story=state.ship.story,day=todayStr(),ending=state.ship?.
   const af=n>=CLUES_NEEDED&&AQUERON.after[ending]||null, {intro,drift,...over}=af||{};
   return {...s,...over,id:AQUERON.id,n,coords:coords(n,day,!!drift),quote:quote?AQUERON.quote:null,jump:n>=CLUES_NEEDED,ending:af?ending:null};
 }
-// La señal sale en la lista de destinos solo en el Sistema Madre, el único desde el que se salta a otro sistema.
-export const signalFrom=(system,story=state.ship.story,ending)=>system===HOME?signal(story,todayStr(),ending):null;
+// La señal en la lista de destinos: sale en cualquier sistema menos en Aquerón, para que se
+// vea en cuanto la bitácora la anuncia (las pistas llegan siempre lejos del Sistema Madre).
+// `away`: fuera del Sistema Madre, el único desde el que se salta a otro sistema; allí la
+// tarjeta no se puede proponer, aunque ya estén las cuatro pistas.
+export function signalFrom(system,story=state.ship.story,ending){
+  if(system===AQUERON.id) return null;
+  const s=signal(story,todayStr(),ending);
+  return s&&{...s,away:system!==HOME};
+}
 
 // Con una pista nueva, la entrada de la bitácora de cada etapa a la que llega la
 // señal, en orden. `state.ship.clues` guarda la última contada: si la historia

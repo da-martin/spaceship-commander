@@ -58,6 +58,7 @@
   .switch:focus-visible::before{outline:2px solid #22d3ee;outline-offset:2px}
   .gear-menu button.danger{color:#fca5a5}
   .gear-menu button.danger:hover{background:#3b1212}
+  .gear-menu button.danger[data-sure]{background:#3b1212;color:#fecaca;font-weight:600}   /* esperando el segundo toque (ui/confirm.js) */
   .acc-chev{transition:transform .15s}
   .proj-chev{transition:transform .15s}
   #projBox.open .proj-chev{transform:rotate(90deg)}
@@ -67,6 +68,9 @@
   .home-tab{padding:.4rem .75rem;border-radius:.375rem;font-size:.875rem;color:#cbd5e1}
   .home-tab:hover{color:#fff;background:#1e293b}
   .home-tab[aria-selected="true"]{background:#155e75;color:#fff;font-weight:600}
+  /* Las cuatro pestañas de la Alianza (ui/alliance-tabs.js) caben en un móvil de 320 px */
+  [data-allytab].home-tab{padding-left:.25rem;padding-right:.25rem}
+  @media (max-width:359px){ [data-allytab].home-tab{font-size:.8125rem} }
   /* Protocolo Forster */
   .fphase{color:#cbd5e1}.fphase:hover{color:#fff}.fphase.on{background:#0e7490;color:#fff;font-weight:500}
   /* cada fase con su color: Preparar ámbar (el del punto), Trabajar cian */
@@ -97,7 +101,14 @@
   .fs-glow{animation:fs-glow 2.4s ease-in-out infinite}
   @keyframes fs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
   @keyframes fs-glow{0%,100%{opacity:.7}50%{opacity:1}}
-  @media (prefers-reduced-motion:reduce){.fs-esc,.fs-glow{animation:none}}
+  /* el túnel del salto en la nave insignia (jumpTunnel en ui/flagship-art.js): como .tun, a lo ancho de 1600 */
+  .fs-tun{transform-box:fill-box;transform-origin:0 50%;animation:fs-tun 2s cubic-bezier(.55,0,1,.45) infinite;opacity:0}
+  @keyframes fs-tun{0%{transform:translateX(20px) scaleX(6);opacity:0}25%{opacity:1}100%{transform:translateX(1650px) scaleX(420);opacity:.3}}
+  .fs-tun.fs-fast{animation-name:fs-tun-fast;animation-timing-function:cubic-bezier(.6,0,1,.4)}
+  @keyframes fs-tun-fast{0%{transform:translateX(30px) scaleX(8);opacity:0}30%{opacity:1}100%{transform:translateX(1700px) scaleX(650);opacity:.5}}
+  .fs-jcore{transform-box:fill-box;transform-origin:center;animation:jcore 2.4s ease-in-out infinite}
+  /* .fs-tun.fs-fast también: si no, su animation-name (más específico) la vuelve a animar */
+  @media (prefers-reduced-motion:reduce){.fs-esc,.fs-glow,.fs-tun,.fs-tun.fs-fast,.fs-jcore{animation:none}.fs-tun{opacity:.22;transform:translateX(60px) scaleX(1500)}}
   /* holograma de la lista de viajes (ui/holo-art.js); --c es el color del sistema */
   .holo{position:relative;overflow:hidden;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 27%,transparent);background:#060c18}
   .holo-bg{position:absolute;inset:0;width:100%;height:100%}
@@ -284,7 +295,8 @@
   @keyframes dk-glow{from{transform:scale(.7)}to{transform:scale(1.25)}}
   .dk-spark{animation:dk-spark .4s ease-out infinite}
   @keyframes dk-spark{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
-  @media (prefers-reduced-motion:reduce){.warp,.orb-ground,.orb-stars,.tun,.jcore,.dk-bob,.dk-slide,.dk-flow,.dk-drones,.dk-blink,.dk-weld,.dk-beam,.dk-glow,.dk-spark{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
+  /* .tun.fast también: si no, su animation-name (más específico) vuelve a animar las estelas rápidas */
+  @media (prefers-reduced-motion:reduce){.warp,.orb-ground,.orb-stars,.tun,.tun.fast,.jcore,.dk-bob,.dk-slide,.dk-flow,.dk-drones,.dk-blink,.dk-weld,.dk-beam,.dk-glow,.dk-spark{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
   /* Próximas 13 semanas. En lg+ es un panel a la derecha que entra
      deslizándose desde el borde, y solo #views le deja sitio con padding: las
      vistas se recentran sin tocar su max-w y la cabecera no se mueve.
@@ -616,12 +628,12 @@
     </div>
     <div id="portBody">
       <div id="portTabs" role="tablist" aria-label="Puerto" class="grid grid-cols-3 sm:flex gap-1 mt-3 p-1 rounded-lg bg-slate-900 border border-slate-700">
-        <button type="button" role="tab" data-porttab="yard" class="home-tab">Astillero</button>
-        <button type="button" role="tab" data-porttab="market" class="home-tab">Mercado</button>
-        <button type="button" role="tab" data-porttab="crew" class="home-tab">Tripulantes</button>
+        <button type="button" role="tab" id="portTab-yard" aria-controls="portPane-yard" data-porttab="yard" class="home-tab">Astillero</button>
+        <button type="button" role="tab" id="portTab-market" aria-controls="portPane-market" data-porttab="market" class="home-tab">Mercado</button>
+        <button type="button" role="tab" id="portTab-crew" aria-controls="portPane-crew" data-porttab="crew" class="home-tab">Tripulantes</button>
       </div>
       <div class="mt-4">
-        <div data-portpane="yard" role="tabpanel">
+        <div id="portPane-yard" data-portpane="yard" role="tabpanel" aria-labelledby="portTab-yard">
           <div id="yardRefit" class="hidden flex flex-wrap items-center gap-2 rounded-lg border border-cyan-800 bg-cyan-950/30 p-3 mb-4">
             <p class="text-sm text-cyan-100 flex-1 min-w-[12rem]">La nave está en el muelle orbital cambiando de casco. Los módulos y los cascos vuelven cuando termine. El mercado y los tripulantes siguen abiertos.</p>
             <button type="button" id="yardRefitGo" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">Ver el cambio</button>
@@ -636,12 +648,12 @@
             <div id="dockPane"></div>
           </div>
         </div>
-        <div data-portpane="market" role="tabpanel" class="hidden">
+        <div id="portPane-market" data-portpane="market" role="tabpanel" aria-labelledby="portTab-market" class="hidden">
           <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Los precios cambian cada día. Venta al 50% del precio de compra.</p>
           <div id="marketRange" role="group" aria-label="Periodo del gráfico de precios" class="grid grid-cols-3 gap-1 p-1 mb-3 rounded-lg border border-[#1f2a3d] bg-[#0d1526] sm:max-w-xs"></div>
           <div id="marketList" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
         </div>
-        <div data-portpane="crew" role="tabpanel" class="hidden">
+        <div id="portPane-crew" data-portpane="crew" role="tabpanel" aria-labelledby="portTab-crew" class="hidden">
           <div class="flex flex-wrap items-baseline gap-x-2 mb-3"><span class="sys-label">Candidatos de la semana</span><span id="crewBoardNote" class="mono text-[11px] text-slate-400"></span><span id="portBerths" class="mono text-[11px] text-slate-300 sm:ml-auto"></span></div>
           <div id="candList" class="grid sm:grid-cols-2 gap-3"></div>
         </div>
@@ -978,6 +990,13 @@
         </div>
       </div>
     </div>
+    <div id="modalDiscard" class="hidden mt-5 rounded-lg border border-amber-700 bg-amber-950/30 px-3 py-2" role="alert">
+      <div class="text-sm text-amber-200">Tienes cambios sin guardar. ¿Descartarlos?</div>
+      <div class="flex gap-2 mt-2">
+        <button id="modalKeep" class="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm">Seguir editando</button>
+        <button id="modalDiscardOk" class="flex-1 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold">Descartar</button>
+      </div>
+    </div>
     <div class="flex gap-2 mt-5">
       <button id="modalCancel" class="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm">Cancelar</button>
       <button id="modalSave" class="flex-1 px-3 py-2 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white text-sm font-medium">Guardar</button>
@@ -1017,7 +1036,56 @@
 
     <div id="undoRow" class="hidden mt-4 pt-3 border-t border-slate-800">
       <button id="btnUndoLoad" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-amber-500 text-sm text-amber-200"></button>
+      <div id="undoPreview" class="hidden mt-3"></div>
     </div>
+
+    <!-- solo tras abrir la app con ?dev=1 (features/dev.js) -->
+    <div id="devRow" class="hidden mt-4 pt-3 border-t border-slate-800">
+      <button id="btnDevOpen" class="w-full px-3 py-2 rounded-lg border border-dashed border-slate-700 hover:border-amber-500 text-sm text-slate-400">🧪 Solo para pruebas</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODO PRUEBAS (features/dev.js, core/dev.js) -->
+<div id="devModal" class="hidden fixed inset-0 z-50 overflow-y-auto p-4 bg-black/70 backdrop-blur-sm">
+  <div class="panel w-full max-w-md p-5 mx-auto my-8">
+    <div class="flex items-start gap-2">
+      <div>
+        <div class="sys-label">Partida // Modo pruebas</div>
+        <h3 class="text-lg font-bold mt-1">🧪 Solo para pruebas</h3>
+      </div>
+      <button id="devClose" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-sm">✕</button>
+    </div>
+    <p class="text-xs text-amber-200 border border-amber-700 bg-amber-950/30 rounded-lg px-3 py-2 mt-2 mb-4">Cambia la partida sin jugar. Cada cambio queda en la bitácora y, con la sesión iniciada, se sube a la nube. Antes del primer cambio se guarda una copia: «Deshacer última carga» en Guardar / cargar vuelve a como estaba.</p>
+
+    <div class="sys-label mb-2">Créditos</div>
+    <div class="flex gap-2">
+      <input id="devMc" type="number" min="0" step="1" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 mono text-sm outline-none focus:border-cyan-600">
+      <button id="btnDevMc" class="px-3 py-2 rounded-lg btn-primary text-sm font-medium">Poner</button>
+    </div>
+    <div id="devMcNow" class="mono text-[11px] text-slate-400 mt-1.5"></div>
+
+    <div class="border-t border-slate-800 my-4"></div>
+
+    <div class="sys-label mb-2">Reactor</div>
+    <div class="flex gap-2">
+      <input id="devPts" type="text" inputmode="decimal" placeholder="Puntos" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 mono text-sm outline-none focus:border-cyan-600">
+      <button id="btnDevPts" class="px-3 py-2 rounded-lg btn-primary text-sm font-medium">Añadir</button>
+    </div>
+    <div id="devRxNow" class="mono text-[11px] text-slate-400 mt-1.5"></div>
+    <p class="mono text-[11px] text-slate-500 mt-1">Se añade como «Ajuste de pruebas», con fecha de hoy. Al liberarlo paga como una tarea normal de esos puntos.</p>
+    <button id="btnDevEmpty" class="mt-2 w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-red-500 text-sm text-red-200">Vaciar el reactor (sin pagar)</button>
+
+    <div class="border-t border-slate-800 my-4"></div>
+
+    <div class="sys-label mb-2">Salto</div>
+    <button id="btnDevJump" class="w-full btn-primary px-3 py-2 rounded-lg text-sm font-medium">Finalizar salto inmediatamente</button>
+    <div id="devJumpNow" class="mono text-[11px] text-slate-400 mt-1.5"></div>
+    <p class="mono text-[11px] text-slate-500 mt-1">La nave llega ya, como al cumplirse el plazo. En un salto de la alianza solo cambia tu partida: el servidor sigue con su hora.</p>
+
+    <div id="devMsg" class="hidden mt-3 text-sm text-red-300 border border-red-900 bg-red-950/30 rounded-lg px-3 py-2"></div>
+
+    <button id="devBack" class="mt-4 w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm">← Volver a Guardar / cargar</button>
   </div>
 </div>
 
