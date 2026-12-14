@@ -8,7 +8,7 @@
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS, LIAISON_NAME_MAX, LIAISON_TONES } from '../config.js';
 import { cleanCard, liveCard, shipCard } from '../core/card.js';
 import { LIAISON_LINES, liaisonOf, setLiaison } from '../core/liaison.js';
-import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagJump, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
+import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagJump, flagWaits, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
 import { save, state } from '../store.js';
 import { HOME, SYSTEMS, sysOf } from '../systems.js';
 import { ally, giveFlag, nameFlag, orderFlag } from '../sync/alliance.js';
@@ -205,7 +205,7 @@ function shipPanel(a,me,kind){
         <span class="mono text-sm ${transit||jump?'text-cyan-300':'text-slate-400'}" data-flag-where>${where}</span><span class="mono text-sm text-slate-400">Nv. total ${total}/${FLAG_LV_MAX}</span></div>
       ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),jump,id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`,transit||!!jump)})}
       <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Ir a una sala">${go}</div>
-      ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando la nave llegue a la alianza.</p>`:''}
+      ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando ${flagWaits(f)?'la alianza llegue al Sistema Madre':'la nave llegue a la alianza'}.</p>`:''}
       <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>
       ${f.rooms.bridge.lv>0?bridgeBox(a,me,f):''}
       ${transit?'':liaisonRow(name)}

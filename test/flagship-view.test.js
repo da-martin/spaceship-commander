@@ -73,6 +73,10 @@ test('la cabecera: de camino, saltando con la alianza o en su sistema; la cuenta
   // de camino a la alianza: su destino y su llegada, aunque la alianza también salte
   const transit = ally({ system: 'canopo', jump, flagship: { ...launched, arrivesAt: T + 2 * H, bound: 'canopo' } });
   assert.equal(nb(flagWhereTxt(transit, T)), 'De camino a Canopo · llega en 2 h');
+  // la alianza salta al Sistema Madre con la nave de camino: la nave no viaja, la espera en el astillero
+  const home = ally({ system: 'madre', jump: { ...jump, from: 'umbral', to: 'madre' }, flagship: { ...launched, arrivesAt: T + 30 * H, bound: 'madre' } });
+  assert.equal(nb(flagWhereTxt(home, T)), 'En el astillero del Sistema Madre · la alianza llega en 1 día 6 h');
+  assert.equal(flagWhereTxt(home, T + 30 * H), 'En el Sistema Madre');
   // sin partirse en dos líneas, y nunca en negativo
   assert.doesNotMatch(leftTxt(30 * H), / /);
   assert.equal(nb(leftTxt(-H)), nb(leftTxt(0)));
@@ -146,6 +150,9 @@ test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', 
   assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
   assert.equal(flagNotice('flag_launch', '{"s":"canopo","a":123}').txt, 'La nave insignia ha salido del astillero del Sistema Madre rumbo a Canopo');
   assert.match(flagNotice('flag_arrive', '{"s":"canopo"}').txt, /ha llegado a la alianza, en Canopo$/);
+  // botada con la alianza saltando hacia el Sistema Madre: la espera allí, no va «rumbo al Sistema Madre»
+  assert.equal(flagNotice('flag_launch', '{"s":"madre","a":123}').txt, 'La nave insignia ha salido del astillero del Sistema Madre y espera a la alianza');
+  assert.equal(flagNotice('flag_arrive', '{"s":"madre"}').txt, 'La alianza ha llegado al Sistema Madre, donde la esperaba la nave insignia');
   assert.deepEqual(flagNotice('flag_name', 'Albatros', 'Ana'), { big: false, txt: 'Ana ha rebautizado la nave insignia: «Albatros»' });
   assert.match(flagNotice('flag_name', '', 'Ana').txt, /su nombre de siempre/);
   // lo que no es suyo, o viene roto, no rompe
