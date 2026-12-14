@@ -90,7 +90,9 @@ const when=(t)=>Number.isFinite(+t)&&+t>0?+t:Date.now();
 
 // Sales al capítulo: la misión en curso se cancela sin penalización (se cobra
 // la parte hecha, como al zarpar) y su relato de entrada va a la bitácora.
-function depart(ch,me){
+// `back`: vuelves a un capítulo del que tu partida te sacó sin que el servidor
+// lo supiera (rejoin): con lo que ya habías aportado y sin repetir la salida.
+function depart(ch,me,back=false){
   const sh=state.ship, now=new Date(ch.departedAt), lines=[];
   let rew=null;
   const c=sh.contract;
@@ -102,12 +104,28 @@ function depart(ch,me){
   const on=(ch.crew||[]).filter(m=>!m.left).length, per=on>0&&ch.quota>0?Math.round(ch.quota/on):undefined;
   const k=chapterContract(ch.system,ch.chapter,ch.id,ch.quota,now,per,ch.ending||null); if(!k) return null;
   k.crew=crewOf(ch,me);
+  if(back) resume(k,ch,me);
   sh.contract=k;
   const m=MISSION_BY_ID[k.mid];
+  if(back){
+    logShip({kind:'mission',big:true,tone:'info',title:`De vuelta al capítulo ${ch.chapter}: ${m.title}`,rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,
+      lines:[...lines,`La alianza te seguía contando en el capítulo: vuelves con ${fmtEf(k.progress)} puntos aportados. Reunís ${ch.quota} puntos entre todos.`,...ruleLines(k)]});
+    return k;
+  }
   chronicle({k:'go',sys:ch.system,n:ch.chapter,at:when(ch.departedAt),crew:ch.crew.filter(x=>x.id!==me).map(x=>String(x.name||'')),...(ch.ending?{e:ch.ending}:{})});
   logShip({kind:'mission',big:true,tone:'info',title:`Capítulo ${ch.chapter}: ${m.title}`,story:m.brief||null,rew:rew&&(rew.mc||Object.keys(rew.mats).length)?rew:null,
     lines:[...lines,`La alianza sale en grupo: ${ch.crew.map(x=>x.name).join(', ')}. Reunís ${ch.quota} puntos entre todos.`,...ruleLines(k)]});
   return k;
+}
+
+// Al volver: lo tuyo es lo que ya sabe el servidor (si empezara de cero, el próximo envío
+// lo bajaría), y lo que ya quedó atrás en la barra no se repite: las señales pasadas no
+// llegan y los impactos pasados se cuentan como llegados, sin daño (core/strikes.js).
+function resume(k,ch,me){
+  k.progress=Math.max(0,+ch.crew.find(m=>m.id===me)?.points||0);
+  delete k.struck;
+  const evs=MISSION_BY_ID[k.mid]?.events;
+  if(evs&&Number.isInteger(k.beats)) k.beats=evs.filter(e=>missionTotal(k)>=e.at*k.quota-1e-9).length;
 }
 
 // La regla de historia del capítulo, para la bitácora al salir.
@@ -161,6 +179,7 @@ function noteEnding(a){
 export function dropChapter(why){
   const sh=state.ship, c=sh.contract; if(!isGroup(c)) return false;
   sh.contract=null;
+  sh.quit=c.group;   // terminado para ti: no se vuelve a él (follow)
   // el Anticipo se devuelve igual, pero sin daño a la reputación: no siempre ha dependido de ti
   if(c.advance) settleAdvance(c.advance.due,{voluntary:false});
   const m=MISSION_BY_ID[c.mid];
@@ -169,7 +188,8 @@ export function dropChapter(why){
 }
 
 // Aplica a tu partida la foto de la alianza (`a`, con `story` y `mine`); `me`
-// es tu id. Devuelve qué pasó: 'go' (sales), 'done' (terminado y cobrado),
+// es tu id. Devuelve qué pasó: 'go' (sales), 'back' (vuelves a uno del que tu partida te
+// había sacado), 'done' (terminado y cobrado),
 // 'cancel' o 'gone' (se acabó sin cobrar), 'quota' (cambió la barra), 'story'
 // (solo la historia, o una pista nueva de Aquerón) o null. La pista, si la hay,
 // va a la bitácora después del capítulo que la trae.
@@ -199,8 +219,15 @@ function follow(a,me){
     sh.chapter=ch.id;
     if(mine&&!mine.left&&ch.status!=='cancelled'&&depart(ch,me)) out='go';
   }
+  // La vuelta: ya saliste a este capítulo y no tienes su contrato, pero el servidor te sigue
+  // contando y no lo has dejado tú (`quit`). Pasaba cuando una foto vieja te sacaba (abajo).
+  else if(ch&&sh.chapter===ch.id&&sh.quit!==ch.id&&ch.status==='sailing'&&mine&&!mine.left
+    &&(sh.story[ch.system]||0)<ch.chapter&&!busy(sh.contract)&&!isGroup(sh.contract)&&depart(ch,me,true)) out='back';
   const c=sh.contract; if(!isGroup(c)) return out;
-  if(!ch||ch.id!==c.group||!mine||mine.left){ dropChapter('Ya no vas en el capítulo de la alianza.'); return 'gone'; }
+  // Una foto de antes de salir a tu capítulo no dice nada de él: la de otro dispositivo que
+  // aún no se había puesto al día, o una respuesta lenta. Se espera a la siguiente.
+  if(!ch||ch.id!==c.group&&!(+ch.departedAt>c.acceptedAt)) return out;
+  if(ch.id!==c.group||!mine||mine.left){ dropChapter('Ya no vas en el capítulo de la alianza.'); return 'gone'; }
   if(ch.status==='cancelled'){ dropChapter('Todos lo han abandonado: el capítulo se cancela.'); return 'cancel'; }
   if(ch.status==='lost'){ lose(c,ch); return 'lost'; }
   const crew=crewOf(ch,me);

@@ -158,7 +158,7 @@ export async function abandonContract(){
     const res=await allyAct('/chapter/leave',{tripId:c.group});
     if(!res.ok&&res.error!=='not_crew'){ toast(LEAVE_ERR[res.error]||LEAVE_ERR.network); return; }
     if(state.ship.contract!==c) return;   // mientras tanto llegó otra cosa
-    state.ship.chapter=c.group;
+    state.ship.chapter=c.group; state.ship.quit=c.group;   // lo dejas tú: no se vuelve a él (core/chapters.js)
   }
   tickBoard();
   state.ship.contract=null;

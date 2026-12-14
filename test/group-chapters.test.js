@@ -163,6 +163,89 @@ test('se acaba sin cobrar si abandonan todos, si te sacan del capítulo o si sal
   assert.deepEqual(s.ship.story, {});
 });
 
+// Con varios dispositivos, la foto de la alianza de uno puede ser de antes de que saliera el
+// capítulo que la partida (bajada de la nube) ya lleva. Antes te sacaba del capítulo sin avisar al
+// servidor («Ya no vas en el capítulo de la alianza») y no se volvía a entrar: el servidor te
+// seguía contando, pero tu partida se quedaba en el sistema y tus puntos no se enviaban.
+test('una foto de antes de salir al capítulo no te saca de él', () => {
+  const s = ready();
+  s.ship.story = { zeta: 1 };
+  followChapter(snap({ n: 2, id: 't2', story: { zeta: 1 } }), 'me');
+  assert.equal(s.ship.contract.group, 't2');
+  const old = snap({ n: 1, id: 't1', status: 'done', story: { zeta: 1 }, departedAt: Date.now() - 3 * 24 * H, doneAt: Date.now() - 24 * H });
+  assert.equal(followChapter(old, 'me'), null);
+  assert.equal(s.ship.contract?.group, 't2');
+  assert.equal(followChapter({ story: { zeta: 1 }, mine: null }, 'me'), null);   // de antes de su primer capítulo
+  assert.equal(s.ship.contract?.group, 't2');
+  assert.ok(!s.ship.log.some((e) => /abandonado/.test(e.title)));
+  // uno que salió después del tuyo sí lo termina
+  assert.equal(followChapter(snap({ n: 3, id: 't3', story: { zeta: 2 }, departedAt: Date.now() + H }), 'me'), 'gone');
+});
+
+// La partida que se quedó atascada: el capítulo 6 del Umbral, ya aplicado y sin su contrato.
+const umbral6 = ({ points = 0, status = 'sailing', left = [] } = {}) => ({
+  story: { umbral: 5 },
+  mine: { id: 't6', system: 'umbral', chapter: 6, quota: 120, status, departedAt: Date.now() - 24 * H, doneAt: null,
+    crew: [['me', points], ['u2', 40]].map(([id, p]) => ({ id, name: id === 'me' ? 'Ana' : 'Bea', points: p, left: left.includes(id) })) },
+});
+const stuck = () => {
+  const s = ready();
+  Object.assign(s.ship, { system: 'umbral', story: { umbral: 5 }, chapter: 't6', contract: null });
+  return s;
+};
+
+test('si tu partida te sacó y el servidor te sigue contando, vuelves al capítulo con lo tuyo', () => {
+  const s = stuck();
+  const mc = s.wallet.mc, done = s.ship.chronicle.length;
+  assert.equal(followChapter(umbral6({ points: 25 }), 'me'), 'back');
+  const c = s.ship.contract;
+  assert.equal(c.group, 't6');
+  assert.equal(c.mid, 'um-h06');
+  assert.equal(c.progress, 25);                        // lo que ya sabe el servidor: no se baja a 0 al enviar
+  assert.equal(missionTotal(c), 65);
+  assert.equal(pointsToSend(umbral6({ points: 25 }), 'me'), null);
+  assert.equal(c.beats, 1);                            // la señal de la mitad ya quedó atrás: no llega
+  assert.equal(c.beat, undefined);
+  assert.equal(c.hits, 0);                             // los impactos de atrás, sin daño
+  assert.equal(s.wallet.mc, mc);
+  assert.equal(s.ship.chronicle.length, done);         // la salida no se repite en la crónica
+  assert.equal(s.ship.log.at(-1).title, 'De vuelta al capítulo 6: La cuenta atrás');
+  assert.equal(followChapter(umbral6({ points: 25 }), 'me'), null);   // ya dentro
+  delete c.traits;   // sin la regla del capítulo (Cada pulso cuenta): aquí solo se mira lo que se envía
+  addEffort(5);
+  assert.deepEqual(pointsToSend(umbral6({ points: 25 }), 'me'), { tripId: 't6', points: 30 });
+});
+
+test('al volver, la misión del tablón aceptada mientras tanto se cancela cobrando la parte hecha', () => {
+  const s = stuck();
+  s.ship.contract = contractFrom(run());
+  s.ship.contract.progress = 15;
+  const mc = s.wallet.mc;
+  assert.equal(followChapter(umbral6(), 'me'), 'back');
+  assert.equal(s.ship.contract.group, 't6');
+  assert.ok(s.wallet.mc > mc);
+  assert.ok(s.ship.log.at(-1).lines.some((l) => /cancelada/.test(l)));
+});
+
+test('no se vuelve a un capítulo que dejaste, que se canceló, que ya no te cuenta o que terminó', () => {
+  let s = stuck();
+  s.ship.quit = 't6';                                  // lo abandonaste tú
+  assert.equal(followChapter(umbral6(), 'me'), null);
+  assert.equal(s.ship.contract, null);
+  s = stuck();
+  assert.equal(followChapter(umbral6({ left: ['me'] }), 'me'), null);
+  assert.equal(followChapter(umbral6({ status: 'cancelled' }), 'me'), null);
+  assert.equal(followChapter({ ...umbral6(), story: { umbral: 6 } }, 'me'), 'story');
+  assert.equal(s.ship.contract, null);
+  // y lo que termina el capítulo para ti lo apunta: una foto vieja después no te mete otra vez
+  s = stuck();
+  followChapter(umbral6(), 'me');
+  assert.equal(followChapter(umbral6({ status: 'cancelled' }), 'me'), 'cancel');
+  assert.equal(s.ship.quit, 't6');
+  assert.equal(followChapter(umbral6(), 'me'), null);
+  assert.equal(s.ship.contract, null);
+});
+
 test('la partida guarda el capítulo en grupo y el último aplicado', () => {
   const s = ready();
   followChapter(snap({ crew: [['me', 0], ['u2', 7]] }), 'me');
@@ -173,6 +256,8 @@ test('la partida guarda el capítulo en grupo y el último aplicado', () => {
   assert.equal(sh.contract.quota, 120);
   assert.deepEqual(sh.contract.crew, s.ship.contract.crew);
   assert.equal(normShip({ chapter: 5 }).chapter, null);
+  assert.equal(normShip({ quit: 't1' }).quit, 't1');
+  assert.equal(normShip({ quit: 5 }).quit, null);
   const bad = normShip(JSON.parse(JSON.stringify({ ...s.ship, contract: { ...s.ship.contract, crew: [{ name: 3 }, null, { name: 'X', points: 'n' }] } })));
   assert.deepEqual(bad.contract.crew, []);
 });
