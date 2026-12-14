@@ -6,7 +6,7 @@
  * Se ve con FLAGSHIP_ON o, para probarla antes, con localStorage
  * 'spaceship-commander:flagship' = '1' (y el servidor con FLAGSHIP_ON = "1"). */
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS, LIAISON_NAME_MAX, LIAISON_TONES } from '../config.js';
-import { cleanCard, shipCard } from '../core/card.js';
+import { cleanCard, liveCard, shipCard } from '../core/card.js';
 import { LIAISON_LINES, liaisonOf, setLiaison } from '../core/liaison.js';
 import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagLvTotal, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
 import { save, state } from '../store.js';
@@ -66,8 +66,8 @@ function leftTxt(ms){
   const h=Math.max(0,Math.ceil(ms/36e5)), d=Math.floor(h/24), r=h%24;
   return (h<24?durTxt(ms):`${d} ${d===1?'día':'días'}${r?` ${r} h`:''}`).replace(/ /g,'\u00a0');
 }
-// Las naves de los miembros, por orden de llegada a la alianza, con su tarjeta.
-const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt||0)).map(m=>({id:m.id,name:m.name,card:m.id===me?shipCard():cleanCard(m.ship)}));
+// Las naves de los miembros, por orden de llegada a la alianza, con su tarjeta (al día con la foto: liveCard).
+const escortOf=(a,me)=>a.members.slice().sort((x,y)=>(x.joinedAt||0)-(y.joinedAt||0)).map(m=>({id:m.id,name:m.name,card:m.id===me?shipCard():liveCard(cleanCard(m.ship),m,a)}));
 
 /* ---------- la ventana con scroll ---------- */
 // `key`: qué ventana es (el scroll se recuerda entre repintados). `plate`: la placa fija.

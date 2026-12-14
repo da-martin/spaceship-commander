@@ -4,7 +4,7 @@
 import { CREW_LV, FLAGSHIP_ROOMS, HULLS, MATS, MODS, RES, TRAITS, TRAVEL_ON } from '../config.js';
 import { CLUES_NEEDED, signalFrom } from '../core/aqueron.js';
 import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '../core/allyrepair.js';
-import { cardHealth, cleanCard, shipCard } from '../core/card.js';
+import { cardHealth, cleanCard, liveCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
 import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, navFlagLv } from '../core/flagship.js';
@@ -158,8 +158,9 @@ function lobby(invites){
 
 function alliancePanel(a){
   const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max, flag=!!a.flagship;
-  // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron.
-  const members=a.members.map(m=>{ const card=m.id===me?shipCard():cleanCard(m.ship), fix=canRepair(m,card,me);
+  // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron,
+  // al día con la foto (liveCard: el salto o el capítulo que ya terminó con su app cerrada).
+  const members=a.members.map(m=>{ const card=m.id===me?shipCard():liveCard(cleanCard(m.ship),m,a), fix=canRepair(m,card,me);
     return `<li class="${row}">
       ${card?shipThumb(card,m.id):''}
       <span class="min-w-0 flex-1 basis-24 flex flex-col gap-1">
