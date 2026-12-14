@@ -68,6 +68,9 @@
   .home-tab{padding:.4rem .75rem;border-radius:.375rem;font-size:.875rem;color:#cbd5e1}
   .home-tab:hover{color:#fff;background:#1e293b}
   .home-tab[aria-selected="true"]{background:#155e75;color:#fff;font-weight:600}
+  /* Las cuatro pestañas de la Alianza (ui/alliance-tabs.js) caben en un móvil de 320 px */
+  [data-allytab].home-tab{padding-left:.25rem;padding-right:.25rem}
+  @media (max-width:359px){ [data-allytab].home-tab{font-size:.8125rem} }
   /* Protocolo Forster */
   .fphase{color:#cbd5e1}.fphase:hover{color:#fff}.fphase.on{background:#0e7490;color:#fff;font-weight:500}
   /* cada fase con su color: Preparar ámbar (el del punto), Trabajar cian */
