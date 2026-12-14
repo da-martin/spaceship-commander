@@ -21,6 +21,7 @@ import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js'
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
+import { canManage, membersHead, showKick } from './alliance-manage.js';
 import { ALLYTABKEY, allianceLayout, savedAllyTab } from './alliance-tabs.js';
 import { flagPanel, initFlag, paintFlag, paintFlagClock, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
@@ -60,8 +61,9 @@ const REPAIR_ERR={ not_ready:'Las reparaciones entre aliados aún no están prep
 // Lo que solo vive mientras miras la vista: la confirmación pendiente
 // ('leave' | 'disband' | 'kick:<id>'), el buscador y sus resultados.
 // `known`: ya se sabe si hay sesión (al arrancar aún no).
-// `tab`: la pestaña abierta (ui/alliance-tabs.js), la última que se eligió.
-const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0, phase:'',
+// `tab`: la pestaña abierta (ui/alliance-tabs.js), la última que se eligió. `manage`: el
+// fundador está gestionando los miembros (ui/alliance-manage.js): sale «Expulsar».
+const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0, phase:'', manage:false,
   tab:savedAllyTab(k=>localStorage.getItem(k)) };
 const BG_POLL_MS=30000;
 const resetSearch=()=>{ clearTimeout(ui.searchTimer); ui.q=''; ui.results=null; ui.searchErr=null; ui.searchSeq++; };
@@ -98,10 +100,14 @@ function paintDots(){
   document.querySelectorAll('[data-allytabdot]').forEach(e=>e.classList.toggle('hidden',!unread||e.closest('[data-allytab]')?.getAttribute('aria-selected')==='true'));
 }
 
+// Salir del modo de gestionar miembros, con la confirmación de expulsar que hubiera a medias.
+function endManage(){ ui.manage=false; if(ui.confirm?.startsWith('kick:')) ui.confirm=null; }
+
 // Abrir una pestaña: se recuerda para la próxima vez. `focus`: el foco va a la pestaña
 // (al elegirla con el teclado o tocándola, para no perderlo al repintar).
 export function showAllyTab(t,focus=false){
   ui.tab=t; try{ localStorage.setItem(ALLYTABKEY,t); }catch{}
+  endManage();   // al volver a Miembros, las filas están limpias
   if(uiMode!=='alliance') return;
   renderAlliance();
   if(focus) document.querySelector(`[data-allytab="${t}"]`)?.focus();
@@ -175,6 +181,7 @@ function lobby(invites){
 
 function alliancePanel(a){
   const me=cloud.user.id, founder=a.founderId===me, full=a.members.length>=a.max, flag=!!a.flagship;
+  if(!canManage(a,me)) ui.manage=false;   // ya no eres el fundador, o no queda nadie más
   // La nave de cada uno (core/card.js): la tuya, de tu partida; la de los demás, de lo que publicaron,
   // al día con la foto (liveCard: el salto o el capítulo que ya terminó con su app cerrada).
   const members=a.members.map(m=>{ const card=m.id===me?shipCard():liveCard(cleanCard(m.ship),m,a), fix=canRepair(m,card,me);
@@ -184,7 +191,7 @@ function alliancePanel(a){
         <span class="flex flex-wrap items-center gap-2"><span class="text-sm text-slate-100 break-words">${escapeHtml(m.name)}</span>${m.id===a.founderId?tag('FUNDADOR','border-amber-700 text-amber-300'):''}${m.id===me?tag('TÚ','border-cyan-800 text-cyan-300'):''}</span>
         ${card?shipLines(card)+healthHtml(card,m,fix):''}
       </span>
-      ${founder&&m.id!==me?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
+      ${showKick(a,me,m.id,ui.manage)?confirmBtns('kick:'+m.id,'Expulsar','¿Expulsar?'):''}
       ${fix?repairHtml(m,card):''}
     </li>`; }).join('');
   const pending=a.invites.length?`<div class="sys-label mt-5">Invitaciones pendientes</div>
@@ -210,7 +217,7 @@ function alliancePanel(a){
   const panes={
     chat:()=>chatPanel()+pushCard(),
     members:()=>`<section class="panel p-4 sm:p-5">
-      <div class="sys-label">Miembros</div>
+      ${membersHead(a,me,ui.manage)}
       <ul class="mt-3 space-y-2">${members}</ul>
       ${pending}
     </section>
@@ -725,6 +732,7 @@ export function init(){
     if(a==='chronicle') return openChronicle(id);
     if(a==='push-on'){ const r=await enablePush(); toast(PUSH_RESULT[r]||PUSH_RESULT.error); if(r!=='on') dismissPushAsk(); return renderAlliance(); }
     if(a==='push-later'){ dismissPushAsk(); return renderAlliance(); }
+    if(a==='manage'){ if(ui.manage) endManage(); else ui.manage=true; renderAlliance(); return document.querySelector('[data-ally="manage"]')?.focus(); }
     if(a==='ask'){ ui.confirm=b.dataset.key; return renderAlliance(); }
     if(a==='no'){ ui.confirm=null; return renderAlliance(); }
     if(a==='yes'){

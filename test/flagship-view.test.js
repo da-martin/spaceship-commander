@@ -185,7 +185,7 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   // en la pestaña Miembros, debajo de los miembros; la historia y los viajes, en Rumbo
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
   const at = (s) => { const i = panel.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('Miembros') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
+  assert.ok(at('membersHead(a,me,ui.manage)') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
   assert.match(panel, /FLAG_LEAVE_TXT/);
   assert.match(panel, /FLAG_DISBAND_TXT/);
   assert.match(FLAG_LEAVE_TXT, /se queda con la alianza\. Dejarás de tener sus ventajas/);
