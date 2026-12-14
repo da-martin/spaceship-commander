@@ -196,10 +196,13 @@
   .stab{color:#94a3b8;border-bottom:2px solid transparent;margin-bottom:-1px}
   .stab:hover{color:#e2e8f0}
   .stab[aria-pressed="true"]{color:#fff;font-weight:600;border-bottom-color:#22d3ee}
-  /* «Señal» en el botón Spaceship y en la pestaña Nave: una señal espera respuesta (ui/mode.js, paintSignalAlert) */
+  /* «Señal» en el botón Spaceship y en la pestaña Nave: una señal espera respuesta, o (en cian,
+     «Tramo») un punto de ruta esperando carta (ui/mode.js, paintSignalAlert) */
   .sig-alert{margin-left:.375rem;padding:1px 4px;font-size:10px;font-weight:600;line-height:1;letter-spacing:.02em;color:#fcd34d;background:rgba(120,53,15,.55);border:1px solid #f59e0b;border-radius:4px;animation:sig-blink 1.1s ease-in-out infinite}
   @keyframes sig-blink{0%,100%{opacity:1;box-shadow:0 0 6px rgba(245,158,11,.7)}50%{opacity:.25;box-shadow:none}}
-  @media (prefers-reduced-motion:reduce){.sig-alert{animation:none}}
+  .sig-alert.tramo{color:#67e8f9;background:rgba(8,74,94,.55);border-color:#06b6d4;animation-name:tramo-blink}
+  @keyframes tramo-blink{0%,100%{opacity:1;box-shadow:0 0 6px rgba(6,182,212,.7)}50%{opacity:.25;box-shadow:none}}
+  @media (prefers-reduced-motion:reduce){.sig-alert,.sig-alert.tramo{animation:none}}
   /* Contabilidad: en el móvil, una fila por día; desde sm, siete columnas con barras */
   .bk-days{display:grid;gap:8px}
   .bk-day{display:flex;align-items:center;gap:8px}
