@@ -10,10 +10,12 @@
  *   faltan se ven en trazos discontinuos.
  * - Con la nave ya en la alianza, las naves de los miembros la escoltan (las miniaturas de
  *   ui/hull-art.js), cada una según la escena de su tarjeta (core/card.js). De camino, la nave
- *   va sola. En el salto de la alianza, con estelas, «SALTANDO A …» y la escolta en formación cerrada.
+ *   va sola, con estelas. En el salto de la alianza, el túnel del salto en horizontal (jumpTunnel),
+ *   «SALTANDO A …» y la escolta en formación cerrada.
  *
  * Los ids de los degradados y recortes llevan el sufijo `id`, por si hay dos en la página.
- * Las clases fs-esc (la escolta) y fs-glow (los motores) son para el movimiento de la vista. */
+ * Las clases fs-esc (la escolta), fs-glow (los motores), fs-tun y fs-jcore (el túnel del salto) son
+ * para el movimiento de la vista (index.html). */
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../config.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { escapeHtml } from '../util.js';
@@ -339,6 +341,27 @@ function scaffold([x0, x1]) {
   <path d="${xs.map((x) => `M${x} 26 L${x} 52 M${x} 388 L${x} 414`).join(' ')}"/>
   <path d="${xs.slice(0, -1).map((x) => `M${x} 30 L${x + 110} 48 M${x} 410 L${x + 110} 392`).join(' ')}" stroke-opacity=".25"/></g>`;
 }
+// El túnel del salto, como el de la vista esquema de la nave (JUMP_BACKDROP en ui/scene-art.js),
+// pero en horizontal: la nave va con la proa a la derecha, así que el núcleo de luz está delante
+// de la proa y las estelas se abren hacia la popa, cruzando todo el lienzo. Cada estela es un
+// rectángulo de 1 de largo que la animación (.fs-tun, en index.html) lleva hacia fuera y estira.
+// Se calcula una vez, con un azar fijo: el dibujo solo se repinta si cambia.
+export const TUN_X = FLAG_W - 30, TUN_Y = 220 + DY;
+const TUNNEL = (() => {
+  const cols = ['#ffffff', '#a5f3fc', '#c7d2fe'], f = (v) => v.toFixed(1);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // n estelas en un abanico de ±spread grados hacia la popa, con duración y grosor al azar
+  const fan = (n, spread, cls, [d0, d1], [w0, w1], op = '') => Array.from({ length: n }, (_, i) => {
+    const a = 180 + (rnd() * 2 - 1) * spread, d = d0 + rnd() * (d1 - d0), w = w0 + rnd() * (w1 - w0);
+    return `<g transform="translate(${TUN_X} ${TUN_Y}) rotate(${f(a)})"${op}><rect class="${cls}" x="0" y="${f(-w / 2)}" width="1" height="${f(w)}" fill="url(#fsTunS${i % 3})" style="animation-duration:${f(d)}s;animation-delay:${f(-rnd() * d)}s"/></g>`;
+  }).join('');
+  const stops = [[0, '#ffffff', 0.7], [0.03, '#e0e7ff', 0.45], [0.1, '#a78bfa', 0.32], [0.4, '#4c1d95', 0.16], [1, '#060b14', 0]];
+  return `<defs><radialGradient id="fsTunG" cx="${TUN_X}" cy="${TUN_Y}" r="1500" gradientUnits="userSpaceOnUse" gradientTransform="translate(${TUN_X} ${TUN_Y}) scale(1 .45) translate(${-TUN_X} ${-TUN_Y})">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>
+    ${cols.map((c, i) => `<linearGradient id="fsTunS${i}"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs>
+  <g class="fs-tunnel"><rect width="${FLAG_W}" height="${FLAG_H}" fill="url(#fsTunG)"/>${fan(90, 16, 'fs-tun', [1.6, 2.6], [0.8, 1.4], ' opacity=".7"')}${fan(28, 10, 'fs-tun fs-fast', [1, 1.4], [2, 3.2])}
+  <circle cx="${TUN_X}" cy="${TUN_Y}" r="9" fill="#ffffff" class="fs-jcore"/><circle cx="${TUN_X}" cy="${TUN_Y}" r="18" fill="none" stroke="#c4b5fd" stroke-opacity=".6" class="fs-jcore"/></g>`;
+})();
+export const jumpTunnel = () => TUNNEL;
 const streaks = () => `<g stroke="${A}" stroke-opacity=".18" stroke-width="1.4">${[90, 150, 290, 350, 30, 410].map((y, i) => `<path d="M${20 + i * 14} ${y} L${120 + i * 30} ${y}"/>`).join('')}</g>`;
 
 // Dónde está la obra o la nave: 'project' (sin aportar nada), 'build' (con `stage`, la etapa en
@@ -420,15 +443,15 @@ export function flagshipArt(f, { name = '', escort = [], jump = null, now = Date
   const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : sail ? `SALTANDO ${upper(sysPrep(sysOf(sail.to), 'a'))}` : '';
   const esc = st.kind === 'here' ? escortSvg(P, escort, lv.hangar, !!sail) : { svg: '', who: { escort: [], hangar: [], away: [] } };
   const aria = ariaOf(name || 'sin nombre', st, f, lv, esc.who, f?.bound, sail);
-  const moving = st.kind === 'transit' || !!sail;   // estelas y letrero cian
+  const moving = st.kind === 'transit' || !!sail;   // letrero cian; de camino, estelas; en el salto, el túnel
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FLAG_W} ${FLAG_H}" width="${FLAG_W}" height="${FLAG_H}" role="img" aria-label="${escapeHtml(aria)}" data-hull="${hull}" data-stage="${st.kind}">
 ${DEFS}<rect width="${FLAG_W}" height="${FLAG_H}" fill="#060b14"/>${stars()}
-${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${moving ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}
+${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${st.kind === 'transit' ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}${sail ? jumpTunnel() : ''}
 <g transform="translate(0 ${DY})">${body}</g>
 ${esc.svg}
 ${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="3" fill="${moving ? '#67e8f9' : AMB}">${tagTxt}</text>` : ''}
 </svg>`;
-  return svg.replace(/(id="|url\(#)(hullG|deckG|sootG|exhG|clip[A-Za-z]+)\b/g, `$1$2-${id}`);
+  return svg.replace(/(id="|url\(#)(hullG|deckG|sootG|exhG|fsTun[GS]\d?|clip[A-Za-z]+)\b/g, `$1$2-${id}`);
 }
 
 /* ---------- las miniaturas de las salas (las tarjetas de la vista) ---------- */

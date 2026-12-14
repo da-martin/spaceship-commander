@@ -148,7 +148,8 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   const html = await src('index.html');
   for (const id of ['flagSheet', 'fgLabel', 'fgTitle', 'fgBody', 'fgClose', 'yardMods']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /\.fs-win\{[^}]*touch-action:pan-x pan-y/);
-  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow\{animation:none\}/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow,\.fs-tun,\.fs-tun\.fs-fast,\.fs-jcore\{animation:none\}\.fs-tun\{opacity:[.\d]+;transform:/);
+  for (const k of ['fs-tun', 'fs-tun-fast']) assert.match(html, new RegExp(`@keyframes ${k}\\{`), k);
   const view = await src('js/ui/alliance-view.js');
   // debajo de los miembros y encima de la historia y los viajes
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));

@@ -98,7 +98,14 @@
   .fs-glow{animation:fs-glow 2.4s ease-in-out infinite}
   @keyframes fs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
   @keyframes fs-glow{0%,100%{opacity:.7}50%{opacity:1}}
-  @media (prefers-reduced-motion:reduce){.fs-esc,.fs-glow{animation:none}}
+  /* el túnel del salto en la nave insignia (jumpTunnel en ui/flagship-art.js): como .tun, a lo ancho de 1600 */
+  .fs-tun{transform-box:fill-box;transform-origin:0 50%;animation:fs-tun 2s cubic-bezier(.55,0,1,.45) infinite;opacity:0}
+  @keyframes fs-tun{0%{transform:translateX(20px) scaleX(6);opacity:0}25%{opacity:1}100%{transform:translateX(1650px) scaleX(420);opacity:.3}}
+  .fs-tun.fs-fast{animation-name:fs-tun-fast;animation-timing-function:cubic-bezier(.6,0,1,.4)}
+  @keyframes fs-tun-fast{0%{transform:translateX(30px) scaleX(8);opacity:0}30%{opacity:1}100%{transform:translateX(1700px) scaleX(650);opacity:.5}}
+  .fs-jcore{transform-box:fill-box;transform-origin:center;animation:jcore 2.4s ease-in-out infinite}
+  /* .fs-tun.fs-fast también: si no, su animation-name (más específico) la vuelve a animar */
+  @media (prefers-reduced-motion:reduce){.fs-esc,.fs-glow,.fs-tun,.fs-tun.fs-fast,.fs-jcore{animation:none}.fs-tun{opacity:.22;transform:translateX(60px) scaleX(1500)}}
   /* holograma de la lista de viajes (ui/holo-art.js); --c es el color del sistema */
   .holo{position:relative;overflow:hidden;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 27%,transparent);background:#060c18}
   .holo-bg{position:absolute;inset:0;width:100%;height:100%}
