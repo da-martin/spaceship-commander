@@ -108,6 +108,9 @@ export function checkLegs(c){
 // Eventos (fase D2) ------------------------------------------------------------------
 const evOf=(r)=>r?.event?ROUTE_EVENT_BY_ID[r.event.id]||null:null;
 export const pendingEvent=(c=state.ship.contract)=>evOf(c?.route);
+// Un punto de ruta esperando carta: lo anuncia el chip «Tramo» de la cabecera
+// (ui/mode.js, paintSignalAlert), como una señal. Si no eliges, el tramo va directo.
+export const pendingLeg=(c=state.ship.contract)=>!!c?.route?.pick;
 function loseEvent(r){
   const e=evOf(r); r.event=null;
   if(e) logShip({kind:'mission',tone:'info',title:`Señal perdida: ${e.title}`,lines:['El tramo terminó sin respuesta.']});

@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEG_KINDS, LEG_MATS, ROLES, SIZES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
-import { legCards, legCount, legLen, legPlan, newRoute, pickLeg, resolveEvent } from '../public/js/core/route.js';
+import { legCards, legCount, legLen, legPlan, newRoute, pendingLeg, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -101,6 +101,24 @@ test('al acabar un tramo llega el punto de ruta, y lo que sobra ya cuenta para e
   assert.deepEqual([r.legs[0].done, r.at, r.pick.length], [true, 1, 3]);
   assert.equal(s.ship.contract.progress, 12);
   assert.ok(s.ship.log.some((e) => e.title === 'Tramo 1 de 3 completado'));
+});
+
+test('el punto de ruta pendiente se avisa como una señal, y al elegir se apaga', () => {
+  const s = fresh();
+  assert.equal(pendingLeg(), false);   // sin misión
+  s.ship.contract = accept();
+  assert.equal(pendingLeg(), false);   // aún no ha llegado ningún punto de ruta
+  go(10);
+  assert.equal(pendingLeg(), true);    // las cartas del tramo 2 esperan
+  s.ship.contract.route.pick = ['direct', 'mine', 'station'];
+  pickLeg('direct');
+  assert.equal(pendingLeg(), false);   // ya hay tramo: no hay nada que elegir
+  go(10);
+  s.ship.contract.route.event = { id: 'plasma', at: 2 };   // una señal no cambia el aviso: quien prioriza es la vista
+  assert.equal(pendingLeg(), true);
+  const { route, ...old } = accept();
+  s.ship.contract = old;
+  assert.equal(pendingLeg(), false);   // sin ruta no hay puntos de ruta
 });
 
 test('la maniobra arriesgada suma al avance lo que acorta, y el próximo impacto será fuerte', () => {

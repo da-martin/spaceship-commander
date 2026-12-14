@@ -52,6 +52,7 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 - Una carta se confirma con un segundo toque, para no elegir rumbo por error: la carta conserva sus datos y añade «Toca otra vez para confirmar». Solo una opción espera confirmación a la vez: tocar otra devuelve la anterior a su estado normal. Mientras hay cartas, la línea de puntos de esfuerzo de debajo de la misión no se repite. En la tira de tramos, el que se está eligiendo sale como «Por elegir» (sus puntos están en las cartas) y los que aún no han llegado, como «Por decidir».
 - La distancia de cada tramo se redondea a medio punto (mínimo 1).
 - **Si no eliges**, lo hecho sigue sumando al tramo siguiente. Cuando lo eliges, sus efectos se aplican desde ese momento, y lo que ya hiciste cuenta. Si el tramo siguiente se termina sin haber elegido, cuenta como Directo.
+- Mientras hay cartas por elegir, el chip de la cabecera parpadea «Tramo», en cian, como la «Señal» de un evento (`pendingLeg`; ui/mode.js, `paintSignalAlert`). La señal pendiente tiene prioridad, al elegir se apaga, y se sigue ocultando en la pestaña Nave, que es donde están las cartas.
 - Los efectos de un tramo se dan una sola vez: si deshaces algo y la misión vuelve a un tramo anterior, no se pierden ni se repiten.
 
 ### Eventos (D2, hecha)
@@ -106,6 +107,7 @@ route: {
 | `store.js` | Normaliza `route`: tramos válidos y `quota` igual a su suma. |
 | `ui/ship-view.js` | Tira de tramos en el panel de misión (hechos, actual y por venir) y la tarjeta del punto de ruta con las 3 cartas. |
 | `ui/actions.js` | `chooseLeg()` y, en D2, `chooseEvent()`. |
+| `ui/mode.js` | `paintSignalAlert()`: el chip «Tramo» cuando `pendingLeg()` tiene cartas esperando (en cian; la señal pendiente manda). |
 | `public/js/route-events.js` (D2) | Catálogo de eventos, solo datos, como `missions.js`. |
 
 ## Fase E · Habilidades de la tripulación

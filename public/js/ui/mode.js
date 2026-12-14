@@ -6,6 +6,7 @@
  * uiMode sigue siendo la vista concreta. */
 import { pendingSignal } from '../core/beats.js';
 import { on } from '../core/events.js';
+import { pendingLeg } from '../core/route.js';
 import { reactorBadge, reactorBadgeShown } from '../core/reactor.js';
 import { paintFocusClock, requestFocusExit } from '../features/focus.js';
 import { shipArrive } from '../features/log.js';
@@ -29,22 +30,28 @@ const navMode = (m) => m==='starport' ? 'starport' : SHIP_TABS.includes(m) ? 'sh
 // En la parte del juego (store.js, gameView): ahí salen los informes y avisos de la bitácora.
 export const inGame = (m=uiMode) => gameView(m);
 // Cuántas cosas esperan en el reactor: en el botón de Spaceship (y en el de la barra
-// inferior) y en la pestaña Nave, siempre que haya alguna. Con una señal esperando no
-// se pinta en ningún sitio: la señal es lo primero. Solo con el reactor y su contador
-// encendidos (Ajustes).
+// inferior) y en la pestaña Nave, siempre que haya alguna. Con una señal esperando o un
+// punto de ruta por elegir no se pinta en ningún sitio: el chip es lo primero. Solo con
+// el reactor y su contador encendidos (Ajustes).
 export function paintReactorCount(){
-  const n=reactorBadge(), sig=!!pendingSignal();
+  const n=reactorBadge(), sig=!!pendingSignal()||!!pendingLeg();
   document.querySelectorAll('[data-reactor-count]').forEach(b=>{
     b.classList.toggle('hidden',!reactorBadgeShown(n,sig)); b.textContent=n>99?'99+':String(n);
   });
 }
 // Una señal por contestar (core/beats.js, pendingSignal): «Señal» parpadea en el botón Spaceship
 // fuera de Spaceship y en la pestaña Nave desde las otras pestañas, hasta contestarla o perderla.
+// Sin señal, un punto de ruta esperando carta (core/route.js, pendingLeg) usa el mismo chip, en
+// cian y con el texto «Tramo»: si no eliges, el tramo va directo y no se pierde nada.
 export function paintSignalAlert(){
-  const on=!!pendingSignal(), inShip=SHIP_TABS.includes(uiMode);
+  const sig=!!pendingSignal(), leg=!sig&&!!pendingLeg(), on=sig||leg, inShip=SHIP_TABS.includes(uiMode);
   document.querySelectorAll('[data-sigalert]').forEach(e=>{
     const tab=e.closest('#shipTabs');
     e.classList.toggle('hidden',!on||(tab?uiMode==='ship':inShip));
+    e.classList.toggle('tramo',leg);
+    const txt=sig?'Señal':'Tramo';
+    if(e.textContent!==txt) e.textContent=txt;
+    e.title=sig?'Una señal espera respuesta en la misión':'Un punto de ruta espera: elige el tramo';
   });
 }
 // La pestaña de VR Training solo existe con el ajuste activado.
