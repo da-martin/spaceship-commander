@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { REACTOR_DAYS, REACTOR_MAX, HULLS } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, gainText } from '../public/js/core/rewards.js';
-import { releaseEntry, releaseAll, expireReactor, reactorBadge, reactorPts, reactorState } from '../public/js/core/reactor.js';
+import { releaseEntry, releaseAll, expireReactor, reactorBadge, reactorBadgeShown, reactorPts, reactorState } from '../public/js/core/reactor.js';
 import { markedOn } from '../public/js/core/tiers.js';
 import { decayDay } from '../public/js/core/day.js';
 import { on } from '../public/js/core/events.js';
@@ -256,6 +256,21 @@ test('contador del botón de Spaceship: se puede apagar en Ajustes', () => {
   assert.equal(reactorBadge(), 0);
   s.settings.reactorCount = true; s.settings.reactor = false;
   assert.equal(reactorBadge(), 0);
+});
+
+test('contador del reactor: siempre, salvo con una señal esperando', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const tab = html.match(/data-stab="ship"[^>]*>([\s\S]*?)<\/button>/)[1];
+  assert.match(tab, /data-reactor-count/);   // la pestaña Nave también lleva el contador
+  // se pinta en los botones de Spaceship y en la pestaña Nave; con señal, en ninguno
+  const mode = await readFile(new URL('../public/js/ui/mode.js', import.meta.url), 'utf8');
+  assert.match(mode, /sig=!!pendingSignal\(\)/);
+  assert.match(mode, /reactorBadgeShown\(n,sig\)/);
+  assert.equal(reactorBadgeShown(0, false), false);
+  assert.equal(reactorBadgeShown(2, false), true);
+  assert.equal(reactorBadgeShown(2, true), false);   // la señal manda
+  assert.equal(reactorBadgeShown(0, true), false);
 });
 
 test('cada casco tiene su reactor', () => {

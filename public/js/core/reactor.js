@@ -16,6 +16,9 @@ const list=()=>state.ship.reactor||(state.ship.reactor=[]);
 export const reactorOn=()=>!!state.settings?.reactor;
 // El número del botón de Spaceship: 0 (oculto) con el reactor o el contador apagados.
 export const reactorBadge=()=>reactorOn()&&state.settings.reactorCount!==false?list().length:0;
+// El contador se ve si hay cosas y no hay una señal esperando: con señal, manda ella
+// (chip «Señal») en el botón de Spaceship y en la pestaña Nave.
+export const reactorBadgeShown=(n,signal)=>n>0&&!signal;
 // Lo que vale una entrada: la suma de sus toques en un hábito libre.
 export const entryPts=(e)=>Array.isArray(e.v)?r2(e.v.reduce((a,b)=>a+b,0)):e.v;
 export const reactorPts=()=>r2(list().reduce((a,e)=>a+entryPts(e),0));
