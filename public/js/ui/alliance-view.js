@@ -209,7 +209,7 @@ function alliancePanel(a){
     ${TRAVEL_ON&&a.chapter?chapterPanel(a):''}`;
   const panes={
     chat:()=>chatPanel()+pushCard(),
-    crew:()=>`<section class="panel p-4 sm:p-5">
+    members:()=>`<section class="panel p-4 sm:p-5">
       <div class="sys-label">Miembros</div>
       <ul class="mt-3 space-y-2">${members}</ul>
       ${pending}

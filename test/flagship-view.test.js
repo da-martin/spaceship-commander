@@ -182,7 +182,7 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow,\.fs-tun,\.fs-tun\.fs-fast,\.fs-jcore\{animation:none\}\.fs-tun\{opacity:[.\d]+;transform:/);
   for (const k of ['fs-tun', 'fs-tun-fast']) assert.match(html, new RegExp(`@keyframes ${k}\\{`), k);
   const view = await src('js/ui/alliance-view.js');
-  // en la pestaña Tripulación, debajo de los miembros; la historia y los viajes, en Rumbo
+  // en la pestaña Miembros, debajo de los miembros; la historia y los viajes, en Rumbo
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
   const at = (s) => { const i = panel.indexOf(s); assert.ok(i > 0, s); return i; };
   assert.ok(at('Miembros') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));

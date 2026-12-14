@@ -8,15 +8,15 @@ import { tabKey } from '../public/js/ui/tabkeys.js';
 const src = (p) => readFile(new URL('../public/' + p, import.meta.url), 'utf8');
 
 test('flechas en círculo, Inicio y Fin; cualquier otra tecla no hace nada', () => {
-  const ids = ['chat', 'crew', 'route'];
-  assert.equal(tabKey('chat', 'ArrowRight', ids), 'crew');
+  const ids = ['chat', 'members', 'route'];
+  assert.equal(tabKey('chat', 'ArrowRight', ids), 'members');
   assert.equal(tabKey('route', 'ArrowRight', ids), 'chat');
   assert.equal(tabKey('chat', 'ArrowLeft', ids), 'route');
-  assert.equal(tabKey('crew', 'ArrowLeft', ids), 'chat');
-  assert.equal(tabKey('crew', 'Home', ids), 'chat');
+  assert.equal(tabKey('members', 'ArrowLeft', ids), 'chat');
+  assert.equal(tabKey('members', 'Home', ids), 'chat');
   assert.equal(tabKey('chat', 'End', ids), 'route');
   for (const k of ['Enter', ' ', 'Tab', 'ArrowDown']) assert.equal(tabKey('chat', k, ids), null, k);
-  assert.equal(tabKey('route', 'ArrowRight', ['chat', 'crew']), null);   // una que ya no está
+  assert.equal(tabKey('route', 'ArrowRight', ['chat', 'members']), null);   // una que ya no está
 });
 
 test('Starport: desde la pestaña abierta, el teclado llega a Mercado y Tripulantes', async () => {

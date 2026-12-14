@@ -1,4 +1,4 @@
-/* Las pestañas de la vista Alianza (la pinta ui/alliance-view.js): Chat, Tripulación
+/* Las pestañas de la vista Alianza (la pinta ui/alliance-view.js): Chat, Miembros
  * (miembros, invitar y nave insignia) y Rumbo (la historia del sistema y los viajes).
  * Lo que pide tu voto o está en marcha (un viaje, un capítulo) va encima de las
  * pestañas, en `top`, para que no se quede escondido en una que no miras; salir o
@@ -8,7 +8,7 @@
  * (test/alliance-tabs.test.js). Cada uno elige la suya: no va en la partida. */
 
 export const ALLYTABKEY='spaceship-commander:allytab';
-export const ALLY_TABS=[{id:'chat',label:'Chat'},{id:'crew',label:'Tripulación'},{id:'route',label:'Rumbo'}];
+export const ALLY_TABS=[{id:'chat',label:'Chat'},{id:'members',label:'Miembros'},{id:'route',label:'Rumbo'}];
 const IDS=ALLY_TABS.map(t=>t.id);
 
 // La pestaña guardada; si no hay o no se conoce, el chat.
