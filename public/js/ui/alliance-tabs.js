@@ -1,5 +1,6 @@
 /* Las pestañas de la vista Alianza (la pinta ui/alliance-view.js): Chat, Miembros
- * (miembros, invitar y nave insignia) y Rumbo (la historia del sistema y los viajes).
+ * (miembros e invitar), Insignia (la nave insignia) y Rumbo (la historia del sistema
+ * y los viajes).
  * Lo que pide tu voto o está en marcha (un viaje, un capítulo) va encima de las
  * pestañas, en `top`, para que no se quede escondido en una que no miras; salir o
  * disolver va debajo, en `foot`. Solo se pinta la pestaña abierta: sin la lista del
@@ -8,17 +9,18 @@
  * (test/alliance-tabs.test.js). Cada uno elige la suya: no va en la partida. */
 
 export const ALLYTABKEY='spaceship-commander:allytab';
-export const ALLY_TABS=[{id:'chat',label:'Chat'},{id:'members',label:'Miembros'},{id:'route',label:'Rumbo'}];
+export const ALLY_TABS=[{id:'chat',label:'Chat'},{id:'members',label:'Miembros'},{id:'flag',label:'Insignia'},{id:'route',label:'Rumbo'}];
 const IDS=ALLY_TABS.map(t=>t.id);
 
 // La pestaña guardada; si no hay o no se conoce, el chat.
 export function savedAllyTab(get){
   try{ const t=get(ALLYTABKEY); return IDS.includes(t)?t:'chat'; }catch{ return 'chat'; }
 }
-// La que se abre: la elegida, si está entre las que hay; si no (Rumbo sin viajes), la primera.
+// La que se abre: la elegida, si está entre las que hay; si no (Rumbo sin viajes, Insignia sin
+// nave insignia que ver), la primera.
 export const pickAllyTab=(tab,ids)=>ids.includes(tab)?tab:ids[0];
 
-const COLS={1:'grid-cols-1',2:'grid-cols-2',3:'grid-cols-3'};
+const COLS={1:'grid-cols-1',2:'grid-cols-2',3:'grid-cols-3',4:'grid-cols-4'};
 // `panes`: lo de cada pestaña, como función (solo se llama la abierta); sin ella, la
 // pestaña no sale. `unread`: hay mensajes sin leer; el punto va en Chat si no es la abierta.
 export function allianceLayout({top='',panes,foot='',tab,unread=false}){

@@ -426,7 +426,7 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
 - **`public/js/features/alliance-share.js`**: `syncFlag`, que llama a `adoptFlag` con cada foto (y `ui/alliance-view.js` tras cada acción, para que salir o disolver borre la copia).
 - **`public/js/ui/flagship-view.js`** (nuevo): la sección, la ventana con scroll, las etapas, las tarjetas, las hojas y el Puente.
 - **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)` con los tres cascos (`FLAGSHIP_HULLS`: silueta, líneas y anclajes de cada uno), las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
-- **`public/js/ui/alliance-view.js`**: llama a la sección; los avisos de salir y disolver.
+- **`public/js/ui/alliance-view.js`**: llama a la sección, en su propia pestaña de la vista, «Insignia» (`ui/alliance-tabs.js`), que solo sale si hay algo que ver (`flagSection`); los avisos de salir y disolver.
 - **`public/js/ui/starport-view.js`** y **`ui/dock-view.js`**: los cascos fuera de casa y en Aquerón.
 - **`public/js/ui/alliance-chat.js`**: pinta los mensajes nuevos (etapa, nivel, nombre, la llegada de un salto) y, debajo, lo que dice tu oficial de enlace.
 - **`public/js/core/liaison.js`** (nuevo, sin DOM): la oficial de enlace, sus frases (`LIAISON_LINES`) y qué dice debajo de cada aviso (`liaisonSays`). `LIAISON_TONES` en `config.js` y `normLiaison` en `store.js`.

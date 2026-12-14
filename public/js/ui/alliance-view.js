@@ -7,7 +7,7 @@ import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '..
 import { cardHealth, cleanCard, liveCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, navFlagLv } from '../core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, flagSection, navFlagLv } from '../core/flagship.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
 import { allianceTarget, allyPhase, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
@@ -23,7 +23,7 @@ import { escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
 import { canManage, membersHead, showKick } from './alliance-manage.js';
 import { ALLYTABKEY, allianceLayout, savedAllyTab } from './alliance-tabs.js';
-import { flagPanel, initFlag, paintFlag, paintFlagClock, paintSheet } from './flagship-view.js';
+import { flagPanel, flagshipOn, initFlag, paintFlag, paintFlagClock, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
 import { tabKey } from './tabkeys.js';
 import { condBar, shipArtFor } from './ship-view.js';
@@ -224,8 +224,9 @@ function alliancePanel(a){
     <section class="panel p-4 sm:p-5">
       <div class="sys-label">Invitar</div>
       ${invite}
-    </section>
-    ${flagPanel(a,me)}`,
+    </section>`,
+    // Sin nave insignia que ver (aún sin encargar y no eres el fundador), la pestaña no sale.
+    flag:flagSection(a,me,flagshipOn())?()=>flagPanel(a,me):null,
     route:TRAVEL_ON?()=>routePane(a):null,
   };
   const foot=`<section class="flex flex-wrap items-center justify-end gap-2">
