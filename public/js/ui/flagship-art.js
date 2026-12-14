@@ -10,7 +10,7 @@
  *   faltan se ven en trazos discontinuos.
  * - Con la nave ya en la alianza, las naves de los miembros la escoltan (las miniaturas de
  *   ui/hull-art.js), cada una según la escena de su tarjeta (core/card.js). De camino, la nave
- *   va sola.
+ *   va sola. En el salto de la alianza, con estelas, «SALTANDO A …» y la escolta en formación cerrada.
  *
  * Los ids de los degradados y recortes llevan el sufijo `id`, por si hay dos en la página.
  * Las clases fs-esc (la escolta) y fs-glow (los motores) son para el movimiento de la vista. */
@@ -359,10 +359,11 @@ const emptySlot = (x, y) => `<circle cx="${x}" cy="${y}" r="20" ${GHOST.replace(
 const upper = (s) => escapeHtml(String(s || '').toUpperCase());
 
 // Las naves de la alianza: [{name, card}] en orden de llegada (`card`: su tarjeta, o null).
+// `sailing`: la alianza está saltando (formación cerrada aunque alguna tarjeta aún no lo diga).
 // Devuelve el SVG y, para el aria-label, quién escolta, quién está en el hangar y quién fuera.
-function escortSvg(P, list, hangarLv) {
+function escortSvg(P, list, hangarLv, sailing = false) {
   const out = [], who = { escort: [], hangar: [], away: [] };
-  const jumping = list.some((m) => m.card?.scene === 'jump');
+  const jumping = sailing || list.some((m) => m.card?.scene === 'jump');
   // las bahías ya construidas (hangarPieces): con dos, la 1.ª al nivel 1 y la 2.ª al 3; con cuatro, una por nivel
   const open = P.bays.filter((_, i) => hangarLv >= (P.bays.length === 2 ? [1, 3][i] : i + 1));
   let inBay = 0;
@@ -385,13 +386,13 @@ function escortSvg(P, list, hangarLv) {
 }
 
 const listTxt = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a.at(-1) : a[0]);
-function ariaOf(name, st, f, lv, who, bound) {
+function ariaOf(name, st, f, lv, who, bound, jump) {
   const n = `Nave insignia ${name}`;
   if (st.kind === 'project') return `${n}: proyecto, aún sin empezar`;
   if (st.kind === 'build') return `${n}: en construcción en el astillero del Sistema Madre, etapa ${FLAGSHIP_BUILD[st.stage].name.toLowerCase()}`;
   const rooms = FLAG_ROOM_IDS.map((k) => `${FLAGSHIP_ROOMS[k].name} nivel ${lv[k]}`).join(', ');
   if (st.kind === 'transit') return `${n}: de camino ${bound ? sysPrep(sysOf(bound), 'a') : 'a la alianza'}; ${rooms}`;
-  const parts = [`${n}: ${rooms}`];
+  const parts = [`${n}${jump ? `, saltando ${sysPrep(sysOf(jump.to), 'a')}` : ''}: ${rooms}`];
   if (who.escort.length) parts.push(`escoltándola, ${who.escort.length > 1 ? 'las naves' : 'la nave'} de ${listTxt(who.escort)}`);
   if (who.hangar.length) parts.push(`en el hangar, la de ${listTxt(who.hangar)}`);
   if (who.away.length) parts.push(`fuera, la de ${listTxt(who.away)}`);
@@ -400,8 +401,10 @@ function ariaOf(name, st, f, lv, who, bound) {
 
 // El dibujo entero. `f`: la nave insignia de la foto ({hull, launchedAt, arrivesAt, bound, rooms}).
 // `name`: el nombre que se enseña; `escort`: [{name, card}]; `id`: el sufijo de los ids.
-export function flagshipArt(f, { name = '', escort = [], now = Date.now(), id = 'fs' } = {}) {
+// `jump`: el salto de la alianza en curso ({to}, core/flagship.js flagJump), con la nave ya con ella.
+export function flagshipArt(f, { name = '', escort = [], jump = null, now = Date.now(), id = 'fs' } = {}) {
   const hull = Object.hasOwn(PARTS, f?.hull) ? f.hull : 'lanza', P = PARTS[hull], st = flagStage(f, now);
+  const sail = st.kind === 'here' && jump?.to ? jump : null;   // de camino o en obra no cuenta
   const lv = Object.fromEntries(FLAG_ROOM_IDS.map((k) => [k, Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0)))]));
   const done = st.kind === 'project' ? 0 : st.kind === 'build' ? st.stage : 4;   // etapas terminadas
   const part = (p, n) => (done >= n ? p.shape + p.deco : ghost(p.shape));
@@ -414,15 +417,16 @@ export function flagshipArt(f, { name = '', escort = [], now = Date.now(), id = 
     launched ? FLAG_ROOM_IDS.map((k) => roomSvg(k, P.rooms[k], lv[k], FLAGSHIP_ROOMS[k].mc.length, FLAGSHIP_ROOMS[k].name)).join('') : '',
     launched ? P.systems : '',
   ].join('');
-  const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : '';
-  const esc = st.kind === 'here' ? escortSvg(P, escort, lv.hangar) : { svg: '', who: { escort: [], hangar: [], away: [] } };
-  const aria = ariaOf(name || 'sin nombre', st, f, lv, esc.who, f?.bound);
+  const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : sail ? `SALTANDO ${upper(sysPrep(sysOf(sail.to), 'a'))}` : '';
+  const esc = st.kind === 'here' ? escortSvg(P, escort, lv.hangar, !!sail) : { svg: '', who: { escort: [], hangar: [], away: [] } };
+  const aria = ariaOf(name || 'sin nombre', st, f, lv, esc.who, f?.bound, sail);
+  const moving = st.kind === 'transit' || !!sail;   // estelas y letrero cian
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FLAG_W} ${FLAG_H}" width="${FLAG_W}" height="${FLAG_H}" role="img" aria-label="${escapeHtml(aria)}" data-hull="${hull}" data-stage="${st.kind}">
 ${DEFS}<rect width="${FLAG_W}" height="${FLAG_H}" fill="#060b14"/>${stars()}
-${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${st.kind === 'transit' ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}
+${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${moving ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}
 <g transform="translate(0 ${DY})">${body}</g>
 ${esc.svg}
-${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="3" fill="${st.kind === 'transit' ? '#67e8f9' : AMB}">${tagTxt}</text>` : ''}
+${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="3" fill="${moving ? '#67e8f9' : AMB}">${tagTxt}</text>` : ''}
 </svg>`;
   return svg.replace(/(id="|url\(#)(hullG|deckG|sootG|exhG|clip[A-Za-z]+)\b/g, `$1$2-${id}`);
 }

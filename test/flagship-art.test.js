@@ -112,6 +112,30 @@ test('la escolta: cada escena en su sitio, y el aria-label lo cuenta', () => {
   }
 });
 
+test('en el salto de la alianza: estelas, «SALTANDO A …» y la escolta en formación cerrada', () => {
+  const escort = [{ name: 'Ana', card: card('halcon', 'jump', { to: 'canopo' }) }, { name: 'Luis', card: card('dardo', 'home') }];
+  for (const hull of HULLS) {
+    const still = flagshipArt(here(hull), { name: 'Albatros', escort });
+    const svg = flagshipArt(here(hull), { name: 'Albatros', escort, jump: { to: 'canopo', arrivesAt: Date.now() + 864e5 } });
+    wellFormed(svg, `${hull} saltando`);
+    assert.match(svg, />SALTANDO A CANOPO</);
+    assert.match(svg, /fill="#67e8f9">SALTANDO/);   // cian, como de camino
+    assert.ok(svg.length > still.length && svg.includes('stroke-opacity=".18"'), `${hull}: estelas`);
+    assert.ok(!still.includes('stroke-opacity=".18"'), `${hull}: sin salto, sin estelas`);
+    assert.match(ariaOf(svg), /^Nave insignia Albatros, saltando a Canopo: /);
+    assert.equal(count(svg, /class="fs-esc"/g), 2);
+    // formación cerrada aunque la tarjeta de Luis aún no diga que salta (abrió la app antes de zarpar)
+    assert.match(svg, /translate\(820 72\)/);
+    assert.match(svg, /translate\(880 456\)/);
+    const homeOnly = flagshipArt(here(hull), { escort: [{ name: 'Luis', card: card('dardo', 'home') }], jump: { to: 'canopo' } });
+    assert.match(homeOnly, /translate\(820 72\)/);
+    // de camino manda lo suyo: el salto de la alianza no cambia el letrero
+    const t = flagshipArt({ hull, launchedAt: 1, arrivesAt: Date.now() + 864e5, bound: 'canopo', rooms: rooms({ lv: 4, pot: 0 }) }, { jump: { to: 'zeta' } });
+    assert.match(t, />DE CAMINO A CANOPO</);
+    assert.doesNotMatch(t, /SALTANDO/);
+  }
+});
+
 test('la escolta: como mucho cinco, varias en el hangar y casco desconocido como el Faro', () => {
   const refit = (n) => ({ name: n, card: card('faro', 'refit', { refit: { from: 'faro', to: 'halcon' } }) });
   const svg = flagshipArt(here('portanaves', { hangar: { lv: 5, pot: 0 } }), { escort: ['A', 'B', 'C', 'D', 'E', 'F'].map(refit) });

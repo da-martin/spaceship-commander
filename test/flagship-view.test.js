@@ -5,7 +5,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, UPDATES } from '../public/js/config.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagJump, flagLvTotal, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
 import { hullsHere } from '../public/js/core/hulls.js';
 import { clock, fresh, restore, seed } from './helpers.js';
 
@@ -40,6 +40,23 @@ test('después del encargo la ven todos: en obra, de camino y con la alianza', (
   // llega a su hora aunque la foto aún diga la hora de llegada
   assert.deepEqual(at(ship({ launchedAt: T - 9 * H, arrivesAt: T - H, bound: 'canopo', rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
   assert.deepEqual(at(ship({ launchedAt: T - H, rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
+});
+
+test('el salto de la alianza con la nave insignia: solo con ella ya allí y mientras dura', () => {
+  const launched = ship({ launchedAt: T - 9 * H, rooms: rooms({ build: { lv: 4, pot: 0 } }) });
+  const jump = { id: 't1', from: 'madre', to: 'canopo', departedAt: T - H, arrivesAt: T + 30 * H };
+  // la alianza ya tiene como sistema el destino desde que zarpa: la cabecera dice «Saltando a…»
+  assert.deepEqual(flagJump(ally({ system: 'canopo', flagship: launched, jump }), T), { to: 'canopo', arrivesAt: T + 30 * H });
+  assert.equal(flagJump(ally({ system: 'canopo', flagship: launched, jump: { ...jump, arrivesAt: T } }), T), null);   // ya llegó
+  assert.equal(flagJump(ally({ flagship: launched, jump: null }), T), null);
+  assert.equal(flagJump(ally({ flagship: launched }), T), null);
+  // de camino (lo dice su `bound`), en obra o sin nave: nada
+  assert.equal(flagJump(ally({ flagship: { ...launched, arrivesAt: T + 30 * H, bound: 'canopo' }, jump }), T), null);
+  assert.equal(flagJump(ally({ flagship: ship(), jump }), T), null);
+  assert.equal(flagJump(ally({ flagship: null, jump }), T), null);
+  assert.equal(flagJump(ally({ jump }), T), null);
+  // la que acaba de llegar (arrivesAt ya pasado) sí salta con la alianza
+  assert.equal(flagJump(ally({ flagship: { ...launched, arrivesAt: T - H }, jump }), T).to, 'canopo');
 });
 
 test('el estado vacío no rompe: sin filas, el nombre por defecto y el nivel total a 0', () => {

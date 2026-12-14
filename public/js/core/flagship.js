@@ -135,6 +135,14 @@ export function flagSection(a, me, on, now = Date.now()) {
   if (f.launchedAt == null) return 'build';
   return f.arrivesAt > now ? 'transit' : 'here';
 }
+// El salto de la alianza en curso, con la nave insignia ya con ella: la vista lo dice en la cabecera
+// («Saltando a Canopo · llega en …») y el dibujo lleva estelas. Si va de camino, ya lo dice su
+// `bound` (sail la lleva con la alianza). null si no hay salto, ya llegó o la nave no está con ella.
+export function flagJump(a, now = Date.now()) {
+  const f = a?.flagship, j = a?.jump;
+  if (!f || f.launchedAt == null || f.arrivesAt > now) return null;
+  return j && typeof j.to === 'string' && Number.isFinite(j.arrivesAt) && j.arrivesAt > now ? { to: j.to, arrivesAt: j.arrivesAt } : null;
+}
 // El nombre que se enseña: el que le puso el fundador o «Insignia de» y el de la alianza.
 export const flagNameOf = (f, allianceName) => f?.name || `Insignia de ${allianceName || 'la alianza'}`;
 // El nivel total de las salas, de FLAG_LV_MAX: «Nv. total 5/14».
