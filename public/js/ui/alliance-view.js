@@ -10,7 +10,7 @@ import { hasChronicle } from '../core/chronicle.js';
 import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, navFlagLv } from '../core/flagship.js';
 import { checkContractEnd } from '../core/missions.js';
 import { refitting } from '../core/refit.js';
-import { allianceTarget, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
+import { allianceTarget, allyPhase, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
 import { save, state } from '../store.js';
 import { destinations, durTxt, jumpRoute, marketMult, routeOf, routeText, sysOf, sysPrep } from '../systems.js';
 import { ally, allyAct, loadAlly, searchPlayers } from '../sync/alliance.js';
@@ -21,7 +21,7 @@ import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js'
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
-import { flagPanel, initFlag, paintFlag, paintSheet } from './flagship-view.js';
+import { flagPanel, initFlag, paintFlag, paintFlagClock, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
 import { condBar, shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
@@ -58,7 +58,7 @@ const REPAIR_ERR={ not_ready:'Las reparaciones entre aliados aún no están prep
 // Lo que solo vive mientras miras la vista: la confirmación pendiente
 // ('leave' | 'disband' | 'kick:<id>'), el buscador y sus resultados.
 // `known`: ya se sabe si hay sesión (al arrancar aún no).
-const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0 };
+const ui={ known:false, confirm:null, repairFor:null, busy:false, q:'', results:null, searchErr:null, searchTimer:null, searchSeq:0, phase:'' };
 const BG_POLL_MS=30000;
 const resetSearch=()=>{ clearTimeout(ui.searchTimer); ui.q=''; ui.results=null; ui.searchErr=null; ui.searchSeq++; };
 
@@ -125,6 +125,7 @@ function paintBody(){
   }
   if(ally.status!=='ready'){ body.innerHTML=note('Cargando…'); return; }
   body.innerHTML=ally.data.alliance?alliancePanel(ally.data.alliance):lobby(ally.data.invites);
+  ui.phase=allyPhase(ally.data.alliance);   // lo que dependía de la hora al pintar (tickAlliance)
   paintFlag();    // la ventana de la nave insignia vuelve a donde estaba
   paintSheet();   // y su hoja abierta, con la foto nueva
   const q=document.getElementById('allySearch');
@@ -628,6 +629,16 @@ async function act(path,body,done){
   return res.ok;
 }
 
+// Cada minuto, con la vista a la vista: al llegar un salto (el de la alianza o el de la nave
+// insignia que iba de camino) la vista se vuelve a pintar entera aunque la foto no cambie: el
+// túnel se va, la cabecera dice dónde estáis, vuelven los viajes y las miniaturas se ponen al día
+// (liveCard). Si no, solo baja la cuenta atrás de la nave insignia.
+function tickAlliance(){
+  if(uiMode!=='alliance'||document.hidden||ally.status!=='ready'||!ally.data?.alliance) return;
+  if(allyPhase(ally.data.alliance)!==ui.phase) renderAlliance();
+  else paintFlagClock();
+}
+
 // Entrar en la vista, volver a la app o cambiar de cuenta: se pide la foto y
 // se repinta solo si cambió, para no pisar el buscador.
 export async function refreshAlliance(){
@@ -644,7 +655,7 @@ export async function refreshAlliance(){
     renderAlliance();
     // Los resultados dicen quién está invitado o dentro: con la foto nueva ya no valen.
     const q=ui.q.trim(); if(q.length>=3&&document.getElementById('allySearch')) runSearch(q,++ui.searchSeq);
-  }
+  } else tickAlliance();   // la foto es la misma, pero quizá ya habéis llegado (al volver a la app)
 }
 
 // Al entrar en la vista: primero lo que ya se sabe, y de fondo lo que haya cambiado.
@@ -658,6 +669,7 @@ export function init(){
   // La foto de la alianza se mira de vez en cuando: fuera de la vista, para el
   // punto de aviso; dentro, para ver cómo van las naves de los demás. El chat va aparte.
   setInterval(()=>{ if(cloud.user&&!document.hidden) refreshAlliance(); },BG_POLL_MS);
+  setInterval(tickAlliance,60000);
   onShareSync(syncChapter);
   onPush(()=>{ if(uiMode==='alliance') renderAlliance(); });   // la tarjeta de avisos aparece o se va
   initFlag(body,{ rerender:renderAlliance, reload:loadAlly });
