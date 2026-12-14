@@ -37,7 +37,25 @@ export function openModal(mode,id=null){
   }
   thModalLink=null; paintThModal();
   growNotes();
+  document.getElementById('modalDiscard').classList.add('hidden');
+  opened=formSnap();
   setTimeout(()=>t.focus(),30);
+}
+// Lo que hay en el formulario, para saber al cerrar si se ha cambiado algo.
+let opened='';
+function formSnap(){
+  const v=(id)=>document.getElementById(id).value, sorted=(set)=>[...set].sort();
+  return JSON.stringify([v('fTitle'),v('fDate'),document.getElementById('fPriority').checked,v('fType'),v('fNotes'),v('fProject'),v('fProjName'),v('fProjDue'),
+    sorted(pickedDays),sorted(pickedMdays),sorted(pickedAreas),pickedDiff,thModalLink]);
+}
+// Cancelar, tocar fuera o Escape: sin cambios se cierra; con cambios pregunta antes de perderlos.
+// Escape con la pregunta a la vista es «Seguir editando».
+export function requestCloseModal(){
+  const m=document.getElementById('modal'), ask=document.getElementById('modalDiscard');
+  if(m.classList.contains('hidden')) return;
+  if(!ask.classList.contains('hidden')){ ask.classList.add('hidden'); return; }
+  if(formSnap()===opened){ closeModal(); return; }
+  ask.classList.remove('hidden'); ask.scrollIntoView({block:'nearest'});
 }
 // Enlace con TaskHero en el modal: el cambio se aplica al guardar, como lo demás.
 // thModalLink: null = sin tocar; true/false = enlazado o no al guardar.
@@ -88,7 +106,7 @@ export function paintAreaFilters(){
   document.querySelectorAll('.tafilter[data-tarea]').forEach(b=>{const a=b.dataset.tarea; if(a!=='__all') b.classList.toggle('on',aFilterTasks.has(a));});
   document.querySelectorAll('.hafilter[data-harea]').forEach(b=>{const a=b.dataset.harea; if(a!=='__all') b.classList.toggle('on',aFilterHabits.has(a));});
 }
-export function closeModal(){document.getElementById('modal').classList.add('hidden');modalMode=null;editingId=null;}
+export function closeModal(){document.getElementById('modal').classList.add('hidden');document.getElementById('modalDiscard').classList.add('hidden');modalMode=null;editingId=null;}
 
 // Cierra cualquier menú y deja aria-expanded del de cabecera en su sitio:
 // si no, un lector de pantalla seguiría anunciándolo abierto.
@@ -132,9 +150,11 @@ export function init(){
     }
     save();closeModal();render();toast('Guardado ✓');
   };
-  document.getElementById('modalCancel').onclick=closeModal;
-  document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllMenus();closeSaveModal();if(!document.getElementById('modal').classList.contains('hidden'))closeModal();}});
+  document.getElementById('modalCancel').onclick=requestCloseModal;
+  document.getElementById('modalKeep').onclick=()=>document.getElementById('modalDiscard').classList.add('hidden');
+  document.getElementById('modalDiscardOk').onclick=closeModal;
+  document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')requestCloseModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllMenus();closeSaveModal();requestCloseModal();}});
   document.addEventListener('click',closeAllMenus);
   document.getElementById('fType').onchange=syncDayPicker;
   document.querySelectorAll('.day-pill').forEach(b=>b.onclick=()=>{const d=Number(b.dataset.day);pickedDays.has(d)?pickedDays.delete(d):pickedDays.add(d);syncDayPicker();});

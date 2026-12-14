@@ -9,6 +9,7 @@ import { thShow } from '../integrations/taskhero.js';
 import { areaName, save, state } from '../store.js';
 import { completeTask, deleteHabit, deleteTask, toggleHabitToday } from './actions.js';
 import { render } from './commander.js';
+import { wireConfirm } from './confirm.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
@@ -36,11 +37,12 @@ export function gearMenuHTML(isPri){
 export function wireGear(el,acts){
   const gear=el.querySelector('[data-act="gear"]'), menu=el.querySelector('[data-act="menu"]');
   if(!gear||!menu) return;
-  gear.onclick=(e)=>{e.stopPropagation(); document.querySelectorAll('.gear-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden');}); menu.classList.toggle('hidden');};
+  // Eliminar pide un segundo toque (ui/confirm.js); abrir o cerrar el menú lo desarma.
+  const disarm=wireConfirm(menu.querySelector('[data-m="del"]'),acts.delAsk||'¿Seguro? Toca otra vez',()=>{menu.classList.add('hidden');acts.del();},[],false,4000);
+  gear.onclick=(e)=>{e.stopPropagation(); disarm(); document.querySelectorAll('.gear-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden');}); menu.classList.toggle('hidden');};
   menu.onclick=(e)=>e.stopPropagation();
   menu.querySelector('[data-m="pri"]').onclick=()=>{menu.classList.add('hidden');acts.pri();};
   menu.querySelector('[data-m="edit"]').onclick=()=>{menu.classList.add('hidden');acts.edit();};
-  menu.querySelector('[data-m="del"]').onclick=()=>{menu.classList.add('hidden');acts.del();};
 }
 
 /* ---------- la fila de las listas de Commander ----------
@@ -71,7 +73,7 @@ export function rowHTML(o){
 export function wireRow(el,acts){
   el.querySelector('[data-act="done"]').onclick=acts.done;
   el.querySelector('[data-act="body"]').onclick=acts.edit;
-  wireGear(el,{pri:acts.pri,edit:acts.edit,del:acts.del});
+  wireGear(el,{pri:acts.pri,edit:acts.edit,del:acts.del,delAsk:acts.delAsk});
   return el;
 }
 // Construye la fila ya cableada, lista para colgar de la lista que toque.
@@ -116,7 +118,8 @@ export function habitRowEl(h,size,t){
     done:()=>toggleHabitToday(h),
     edit:()=>openModal('habit',h.id),
     pri:()=>{h.priority=!h.priority;save();render();},
-    del:()=>deleteHabit(h.id)
+    del:()=>deleteHabit(h.id),
+    delAsk:'¿Seguro? Se borra con su historial'
   });
   const minus=el.querySelector('[data-act="minus"]');
   if(minus) minus.onclick=()=>{ untapFree(h,t); save(); render(); };
@@ -143,7 +146,8 @@ export function negRowEl(h,size,t){
     done:()=>toggleHabitToday(h),
     edit:()=>openModal('habit',h.id),
     pri:()=>{h.priority=!h.priority;save();render();},
-    del:()=>deleteHabit(h.id)
+    del:()=>deleteHabit(h.id),
+    delAsk:'¿Seguro? Se borra con su historial'
   });
   const minus=el.querySelector('[data-act="minus"]');
   if(minus) minus.onclick=()=>{ untapNeg(h,t); save(); render(); };
@@ -310,7 +314,8 @@ export function taskRowEl(x,t,size,stays=false){
     done:()=>{ if(!x.done) completeTask(x); else { x.done=false; revokeTask(x); save(); render(); } },
     edit:()=>openModal('task',x.id),
     pri:()=>{x.priority=!x.priority;save();render();},
-    del:()=>deleteTask(x.id)
+    del:()=>deleteTask(x.id),
+    delAsk:'¿Seguro? Se borra la tarea'
   });
 }
 

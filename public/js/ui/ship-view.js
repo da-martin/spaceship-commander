@@ -30,6 +30,7 @@ import { renderReactor } from './reactor-view.js';
 import { openStarport } from './starport-view.js';
 import { setMode, uiMode } from './mode.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtEf, fmtN, todayStr } from '../util.js';
+import { wireConfirm } from './confirm.js';
 
 /* ---------- render: nave ---------- */
 export { condBar, condColor, SYS_ORDER } from './systems-list.js';
@@ -403,23 +404,8 @@ function groupBox(c){
   return `<ul class="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-1">${crew.map(m=>`<li class="flex items-center gap-2 mono text-[11px] ${m.left?'text-slate-500':'text-slate-300'}"><span class="truncate">${escapeHtml(m.name)}${m.me?' (tú)':''}</span><span class="ml-auto">${fmtEf(m.me?c.progress:m.points)}${m.left?' · abandonó':''}</span></li>`).join('')}</ul>
     <div class="mono text-[11px] text-slate-400 mt-1">${missionTotal(c)>=c.quota?'Cuota reunida: esperando a que la alianza lo confirme.':`Una sola barra para todos: ${perHead(c)} puntos por cada uno${isFinale(here().id,c.chapter)?' (capítulo final)':''}. Termina para todos a la vez.`}</div>`;
 }
-// Un botón que pide un segundo toque en 3 s: «Abandonar misión», las habilidades de la tripulación,
-// las opciones de un evento y las cartas de un punto de ruta. Guarda el contenido (puede llevar etiquetas) para devolverlo.
-// Con `keep`, el contenido se queda y el aviso se añade debajo (las cartas de ruta, para no perder sus datos).
-// Solo un botón espera confirmación a la vez: tocar otro devuelve el anterior a su estado normal,
-// y volver a él pide otra vez los dos toques.
-let armed=null;   // {bt, reset} del botón que espera el segundo toque
-function wireConfirm(bt,sure,fn,cls,keep=false){
-  const label=bt.innerHTML;
-  let timer=0;
-  const reset=()=>{ clearTimeout(timer); if(armed?.bt===bt) armed=null;
-    if(bt.isConnected&&bt.dataset.sure){ delete bt.dataset.sure; bt.innerHTML=label; bt.classList.remove(...cls); } };
-  bt.onclick=()=>{ if(bt.dataset.sure){ reset(); fn(); return; }
-    if(armed&&armed.bt!==bt) armed.reset();
-    bt.dataset.sure='1'; bt.classList.add(...cls); armed={bt,reset};
-    if(keep) bt.insertAdjacentHTML('beforeend',`<div class="text-sm font-semibold text-amber-300 mt-1.5">${sure}</div>`); else bt.textContent=sure;
-    timer=setTimeout(reset,3000); };
-}
+// «Abandonar misión», las habilidades de la tripulación, las opciones de un evento y las
+// cartas de un punto de ruta piden un segundo toque en 3 s (ui/confirm.js).
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 
 export const diffChip=(d)=>{ const D=DIFFS[d]||DIFFS.normal; return `<span class="mono text-[11px] px-1.5 py-0.5 rounded border ${D.chip}">${D.name.toUpperCase()}</span>`; };
