@@ -1,5 +1,6 @@
 /* Exportar e importar la partida (archivo o código) y deshacer la carga. */
 import { SHIP_LV_MAX } from '../config.js';
+import { parseBackup, swapBackup, undoText } from '../lib/backup.js';
 import { dailyTick } from './review.js';
 import { normState, save, setState, state } from '../store.js';
 import { render } from '../ui/commander.js';
@@ -40,7 +41,7 @@ export async function parseSave(text){
     throw userErr('No es una partida de Spaceship Commander.');
   return obj;
 }
-export function readBackup(){ try{ const b=JSON.parse(localStorage.getItem(BACKUPKEY)); return b?.data?b:null; }catch{ return null; } }
+export function readBackup(){ try{ return parseBackup(localStorage.getItem(BACKUPKEY)); }catch{ return null; } }
 export const relDays=(ms)=>{ const d=Math.floor((Date.now()-ms)/864e5); return d<=0?'hoy':d===1?'ayer':`hace ${d} días`; };
 export const fmtStamp=(ms)=>new Date(ms).toLocaleString('es-ES',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 export const summary=(st)=>`${plural(st.tasks.length,'tarea','tareas')} · ${plural(st.habits.length,'hábito','hábitos')} · ¢ ${fmtN(st.wallet.mc)} · nave Nv. ${Object.values(st.ship.modules).reduce((a,m)=>a+m.lv,0)}/${SHIP_LV_MAX}`;
@@ -85,17 +86,39 @@ export function applySave(sv){
   setState(normState(sv.data)); save(); dailyTick(); render();
   closeSaveModal(); toast('Partida cargada ✓');
 }
+// Deshacer pide confirmación con las dos partidas a la vista, y no borra la copia:
+// la cambia por la partida de ahora, así que el mismo botón lo vuelve a deshacer.
+export function reviewUndo(){
+  const b=readBackup(), pv=document.getElementById('undoPreview'); if(!b) return;
+  const tx=undoText(b,fmtStamp(b.at));
+  pv.innerHTML=`<div class="rounded-xl border border-amber-700 bg-amber-950/30 p-3">
+    <div class="mono text-[11px] tracking-[.18em] text-amber-300">${tx.title}</div>
+    <div class="text-sm font-medium mt-1">Vuelves a la copia del ${fmtStamp(b.at)}</div>
+    <div class="mono text-[11px] text-slate-300 mt-1">${summary(normState(b.data))}</div>
+    <div class="text-xs text-amber-200 mt-2">Reemplazará tu partida actual (${summary(state)}). La de ahora se guarda como copia: podrás volver a ella con este mismo botón.</div>
+    <div class="flex gap-2 mt-3">
+      <button data-act="cancel" class="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm">Cancelar</button>
+      <button data-act="apply" class="flex-1 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold">${tx.ok}</button>
+    </div>
+  </div>`;
+  pv.classList.remove('hidden');
+  pv.querySelector('[data-act="cancel"]').onclick=()=>pv.classList.add('hidden');
+  pv.querySelector('[data-act="apply"]').onclick=undoLoad;
+}
 export function undoLoad(){
   const b=readBackup(); if(!b) return;
-  setState(normState(b.data)); localStorage.removeItem(BACKUPKEY); save(); dailyTick(); render();
-  paintSaveModal(); toast('Carga deshecha ✓');
+  const sw=swapBackup(state,b), done=undoText(b,'').done;
+  try{ localStorage.setItem(BACKUPKEY,JSON.stringify(sw.backup)); }catch{}
+  setState(normState(sw.data)); save(); dailyTick(); render();
+  paintSaveModal(); toast(done);
 }
 export function paintSaveModal(){
   const le=Number(localStorage.getItem(EXPKEY));
   document.getElementById('lastExport').textContent='Última exportación en este dispositivo: '+(le?relDays(le):'nunca');
   const b=readBackup();
   document.getElementById('undoRow').classList.toggle('hidden',!b);
-  if(b) document.getElementById('btnUndoLoad').textContent=`↶ Deshacer última carga (copia del ${fmtStamp(b.at)})`;
+  document.getElementById('undoPreview').classList.add('hidden');
+  if(b) document.getElementById('btnUndoLoad').textContent=undoText(b,fmtStamp(b.at)).btn;
 }
 export function openSaveModal(){
   pendingSave=null;
@@ -115,5 +138,5 @@ export function init(){
   document.getElementById('btnPickFile').onclick=()=>document.getElementById('importFile').click();
   document.getElementById('importFile').onchange=async(e)=>{ const f=e.target.files[0]; e.target.value=''; if(f) reviewSave(await f.text()); };
   document.getElementById('btnReview').onclick=()=>reviewSave(document.getElementById('importCode').value);
-  document.getElementById('btnUndoLoad').onclick=undoLoad;
+  document.getElementById('btnUndoLoad').onclick=reviewUndo;
 }
