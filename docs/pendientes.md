@@ -75,6 +75,24 @@ Una vez construidos los módulos de área, el material es la mayor fuente de ¢.
 - `docs/plan-aqueron.md:75` cita una bonificación que ya no existe.
 - Erratas: `canopo.js:171` («Él mismo…»: no queda claro quién) y `zeta.js:151` («archivó vuestro informe» dos veces).
 
+### Confirmaciones
+
+Repaso de los botones que actúan sin pedir confirmación (diciembre de 2026). Ya están hechos «Deshacer última carga» (PR #216) y lo de prioridad crítica y alta (PR #217): eliminar tareas y hábitos, Escape en el repaso de ayer, la ventana de edición con cambios sin guardar y «Liberar todo» del reactor. Para un segundo toque, usar `wireConfirm` (`ui/confirm.js`).
+
+**Prioridad media:**
+
+- **C1. «Unirme» / «Unirme y zarpar» al aceptar una invitación** (`ui/alliance-view.js`). Te une a la alianza y, al zarpar, cancela tu misión actual cobrando solo la parte hecha. Lo avisa con texto, pero se hace con un toque.
+- **C2. Votar «Sí» a un viaje o capítulo de la alianza** (`ui/alliance-view.js`). Si eres el último en votar, se zarpa al momento y se cancela tu misión.
+- **C3. Desmarcar una tarea o un hábito hecho** (círculo ✓, `ui/rows.js`). Devuelve los ¢ y el material; al volver a marcarlo cuenta como de hoy, así que se pierde el día original.
+- **C4. «Liberar» una entrada del reactor** (`ui/reactor-view.js`). Como «Liberar todo», pero con una sola entrada: paga hoy y no se puede volver a guardar.
+
+**Prioridad baja** (no hace falta, salvo que se vea que da problemas):
+
+- Gastos con el precio en el botón: mejorar módulo, contratar, ascender, recontratar, reparar, barrido de señal, saldar deuda, comprar y vender en el mercado e iniciar una simulación de VR. Gastar es su función y el precio se ve.
+- «Cerrar sesión»: la partida local se queda y se vuelve a entrar sin perder nada.
+- «Usar esta» en «Dos partidas distintas» (`sync/auth.js`): ya enseña el resumen de las dos partidas y se puede deshacer desde Guardar / cargar.
+- «Rechazar» una invitación de alianza, «Preparar» en Focus (quita las líneas tachadas) y «Quitar fecha» de un proyecto.
+
 ### Limpieza
 
 - `render()` repinta Commander aunque estés en Spaceship.
