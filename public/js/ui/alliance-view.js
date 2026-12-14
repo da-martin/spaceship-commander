@@ -21,9 +21,10 @@ import { onShareSync, shareSync, syncFlag } from '../features/alliance-share.js'
 import { openChronicle } from '../features/chronicle.js';
 import { escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
 import { chatPanel, initChat, keepChatScroll, syncChat } from './alliance-chat.js';
-import { ALLYTABKEY, allianceLayout, allyTabKey, savedAllyTab } from './alliance-tabs.js';
+import { ALLYTABKEY, allianceLayout, savedAllyTab } from './alliance-tabs.js';
 import { flagPanel, initFlag, paintFlag, paintFlagClock, paintSheet } from './flagship-view.js';
 import { holoOf, holoScene } from './holo-art.js';
+import { tabKey } from './tabkeys.js';
 import { condBar, shipArtFor } from './ship-view.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
@@ -713,7 +714,7 @@ export function init(){
   body.addEventListener('click',e=>{ const t=e.target.closest('[data-allytab]'); if(t) showAllyTab(t.dataset.allytab,true); });
   body.addEventListener('keydown',e=>{
     const t=e.target instanceof Element&&e.target.closest('[data-allytab]'); if(!t) return;
-    const ids=[...body.querySelectorAll('[data-allytab]')].map(x=>x.dataset.allytab), next=allyTabKey(t.dataset.allytab,e.key,ids);
+    const ids=[...body.querySelectorAll('[data-allytab]')].map(x=>x.dataset.allytab), next=tabKey(t.dataset.allytab,e.key,ids);
     if(next){ e.preventDefault(); showAllyTab(next,true); }
   });
   body.addEventListener('click',async e=>{

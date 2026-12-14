@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { ALLYTABKEY, ALLY_TABS, allianceLayout, allyTabKey, pickAllyTab, savedAllyTab } from '../public/js/ui/alliance-tabs.js';
+import { ALLYTABKEY, ALLY_TABS, allianceLayout, pickAllyTab, savedAllyTab } from '../public/js/ui/alliance-tabs.js';
 
 const src = (p) => readFile(new URL('../public/' + p, import.meta.url), 'utf8');
 const panes = (over = {}) => ({ chat: () => '<p>CHAT</p>', crew: () => '<p>CREW</p>', route: () => '<p>ROUTE</p>', ...over });
@@ -53,17 +53,6 @@ test('los mensajes sin leer ponen un punto en Chat, salvo que sea la pestaña ab
   assert.equal(allianceLayout({ panes: panes(), tab: 'crew' }).match(/data-allytabdot/g).length, 1);
 });
 
-test('con el teclado: flechas en círculo, Inicio y Fin', () => {
-  const ids = ['chat', 'crew', 'route'];
-  assert.equal(allyTabKey('chat', 'ArrowRight', ids), 'crew');
-  assert.equal(allyTabKey('route', 'ArrowRight', ids), 'chat');
-  assert.equal(allyTabKey('chat', 'ArrowLeft', ids), 'route');
-  assert.equal(allyTabKey('crew', 'Home', ids), 'chat');
-  assert.equal(allyTabKey('chat', 'End', ids), 'route');
-  assert.equal(allyTabKey('chat', 'Enter', ids), null);
-  assert.equal(allyTabKey('route', 'ArrowRight', ['chat', 'crew']), null);
-});
-
 test('la vista reparte las secciones: arriba lo urgente; Chat, Tripulación y Rumbo; abajo salir', async () => {
   const view = await src('js/ui/alliance-view.js');
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
@@ -78,6 +67,8 @@ test('la vista reparte las secciones: arriba lo urgente; Chat, Tripulación y Ru
   assert.match(part('const foot=', 'allianceLayout('), /confirmBtns\('leave'/);
   const route = part('function routePane', '\n}');
   assert.match(route, /\(a\.chapter\?'':storyPanel\(a\)\)\+tripPanel\(a\)/);
+  // el teclado, con el de todas las pestañas (ui/tabkeys.js)
+  assert.match(view, /next=tabKey\(t\.dataset\.allytab,e\.key,ids\)/);
   // tocar una notificación abre la pestaña Chat
   const main = await src('js/main.js');
   assert.equal(main.match(/showAllyTab\('chat'\)/g).length, 2);

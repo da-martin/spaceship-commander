@@ -17,13 +17,6 @@ export function savedAllyTab(get){
 }
 // La que se abre: la elegida, si está entre las que hay; si no (Rumbo sin viajes), la primera.
 export const pickAllyTab=(tab,ids)=>ids.includes(tab)?tab:ids[0];
-// Teclado, como en cualquier lista de pestañas: las flechas pasan a la de al lado (en
-// círculo), Inicio a la primera y Fin a la última. null con cualquier otra tecla.
-export function allyTabKey(cur,key,ids){
-  const i=ids.indexOf(cur), n=ids.length;
-  const j={ArrowRight:i+1,ArrowLeft:i-1+n,Home:0,End:n-1}[key];
-  return j==null||i<0?null:ids[j%n];
-}
 
 const COLS={1:'grid-cols-1',2:'grid-cols-2',3:'grid-cols-3'};
 // `panes`: lo de cada pestaña, como función (solo se llama la abierta); sin ella, la
