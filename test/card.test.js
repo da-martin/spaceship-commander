@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODS } from '../public/js/config.js';
-import { cardHealth, cleanCard, sceneOf, shipCard } from '../public/js/core/card.js';
+import { cardHealth, cleanCard, liveCard, sceneOf, shipCard } from '../public/js/core/card.js';
 import { startRefit } from '../public/js/core/refit.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
@@ -58,6 +58,49 @@ test('la de otro miembro se limpia antes de dibujarla', () => {
   assert.equal(cleanCard({ hull: 'faro', system: 'madre', scene: 'refit', refit: { from: 'x', to: 'y' } }).scene, 'home');
   assert.deepEqual(cleanCard({ hull: 'faro', system: 'madre', scene: 'refit', refit: { from: 'faro', to: 'arca', back: 1, p: 7, was: -1 } }).refit,
     { from: 'faro', to: 'arca', back: true, p: 1, was: 0 });
+});
+
+// La tarjeta de otro miembro se queda saltando o en órbita mientras no abra la app: la foto la pone al día.
+test('la de otro miembro: el salto que ya llegó o el capítulo que ya terminó no se quedan en la miniatura', () => {
+  fresh();
+  const now = Date.now(), H = 36e5;
+  const card = (scene, extra = {}) => cleanCard({ name: 'Rocinante', hull: 'faro', system: 'madre', scene, berths: 2, mods: {}, ...extra });
+  const m = { id: 'u2', joinedAt: now - 100 * H };
+  const jump = { id: 't1', from: 'madre', to: 'canopo', departedAt: now - 30 * H, arrivesAt: now - H };
+  const jumping = card('jump', { to: 'canopo' });
+
+  // el salto de la alianza ya ha llegado: en el sistema de destino, sin `to`
+  const arrived = liveCard(jumping, m, { jump, chapters: [] }, now);
+  assert.equal(arrived.scene, 'home');
+  assert.equal(arrived.system, 'canopo');
+  assert.equal('to' in arrived, false);
+  assert.deepEqual(arrived.mods, jumping.mods);
+  assert.equal(jumping.scene, 'jump');   // la de entrada no se toca
+  // aún de camino: sigue saltando
+  assert.equal(liveCard(jumping, m, { jump: { ...jump, arrivesAt: now + H }, chapters: [] }, now).scene, 'jump');
+  // entró después de zarpar: va por su cuenta y la tarjeta no dice cuándo llega
+  assert.equal(liveCard(jumping, { ...m, joinedAt: now - 10 * H }, { jump, chapters: [] }, now).scene, 'jump');
+  // salta a otro sitio que el último salto de la alianza
+  assert.equal(liveCard(card('jump', { to: 'atlantida' }), m, { jump, chapters: [] }, now).scene, 'jump');
+  // sin salto en la foto
+  assert.equal(liveCard(jumping, m, { jump: null, chapters: [] }, now).scene, 'jump');
+
+  // en órbita: sigue mientras vaya en un capítulo en curso
+  const orbit = card('orbit', { system: 'canopo' });
+  const ch = (crew) => ({ id: 'c1', system: 'canopo', chapter: 2, status: 'sailing', crew });
+  assert.equal(liveCard(orbit, m, { jump, chapters: [ch([{ id: 'u1', left: false }, { id: 'u2', left: false }])] }, now).scene, 'orbit');
+  // el capítulo terminó (ya no está entre los que siguen en curso): en el sistema
+  const done = liveCard(orbit, m, { jump, chapters: [] }, now);
+  assert.deepEqual([done.scene, done.system], ['home', 'canopo']);
+  // lo dejó, o el capítulo en curso es de otro grupo (los dos del final de Aquerón)
+  assert.equal(liveCard(orbit, m, { chapters: [ch([{ id: 'u2', left: true }])] }, now).scene, 'home');
+  assert.equal(liveCard(orbit, m, { chapters: [ch([{ id: 'u1', left: false }]), ch([{ id: 'u2', left: false }])] }, now).scene, 'orbit');
+  // una foto sin capítulos (un servidor de antes) no corrige nada
+  assert.equal(liveCard(orbit, m, {}, now).scene, 'orbit');
+
+  // lo demás, tal cual
+  for (const sc of ['home', 'away']) assert.equal(liveCard(card(sc), m, { jump, chapters: [] }, now).scene, sc);
+  assert.equal(liveCard(null, m, { jump, chapters: [] }, now), null);
 });
 
 // La salud que ve la alianza (docs/plan-impactos-tramos.md, fase 4).
