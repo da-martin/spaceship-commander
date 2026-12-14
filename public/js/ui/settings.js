@@ -5,7 +5,7 @@ import { AREA_DOT, AREAS, TRAVEL_ON } from '../config.js';
 import { releaseAll, releaseText } from '../core/reactor.js';
 import { AREA_NAME_MAX, SHIP_NAME_DEFAULT, areaName, normAreaNames, normShipName, save, state } from '../store.js';
 import { cloud } from '../sync/cloud.js';
-import { disablePush, enablePush, onPush, push, PUSH_RESULT } from '../sync/push.js';
+import { disablePush, enablePush, nativePush, onPush, push, PUSH_RESULT } from '../sync/push.js';
 import { escapeHtml } from '../util.js';
 import { render } from './commander.js';
 import { paintBooksTab, renderBooks } from './books-view.js';
@@ -56,15 +56,19 @@ const PUSH_WHY={
   denied:'Bloqueados en el navegador: permítelos en los ajustes del sitio',
   'ios-install':'En iPhone, añade Commander a la pantalla de inicio (Compartir › Añadir a pantalla de inicio)',
   unsupported:'Este navegador no admite avisos',
-  apk:'La app de Android aún no los admite: usa la web instalada desde Chrome',
+  apk:'Esta versión de la app de Android no los admite: instala la nueva o usa la web instalada desde Chrome',
 };
+// En el APK van por Firebase Cloud Messaging: el texto no va cifrado de extremo a extremo.
+const PUSH_WHY_APK={ denied:'Bloqueados en Android: permítelos en Ajustes › Aplicaciones › Spaceship Commander › Notificaciones' };
 function paintPush(){
   const row=document.getElementById('allyPushRow'), sw=document.getElementById('setAllyPush');
   const show=!!cloud.user&&push.status!=='unknown'&&push.status!=='not_ready';
   row.classList.toggle('hidden',!show); row.classList.toggle('flex',show);
   sw.setAttribute('aria-checked',String(push.status==='on'));
-  sw.disabled=!!PUSH_WHY[push.status];
-  document.getElementById('allyPushSub').textContent=PUSH_WHY[push.status]||(TRAVEL_ON?'Mensajes del chat y votaciones de viaje o de capítulo':'Mensajes del chat de tu alianza');
+  const apk=nativePush(), why=(apk&&PUSH_WHY_APK[push.status])||PUSH_WHY[push.status];
+  sw.disabled=!!why;
+  const what=TRAVEL_ON?'Mensajes del chat y votaciones de viaje o de capítulo':'Mensajes del chat de tu alianza';
+  document.getElementById('allyPushSub').textContent=why||(apk?`${what}. Llegan por Google, que puede leer el texto`:what);
 }
 
 // Editar áreas: un campo por área, con su color. Vacío = el nombre original.

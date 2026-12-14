@@ -1,6 +1,7 @@
 # Notificaciones push del chat de la alianza
 
-**Estado:** fase 1 (Web Push) hecha. Falta activarla en producción (ver [Para activarla](#fases)) y la fase 2 (APK), solo si hace falta.
+**Estado:** fase 1 (Web Push) y fase 2 (APK con FCM) hechas. La fase 2 necesita un proyecto de Firebase, su secret y volver a generar el APK (ver [Para activarla](#fases)).
+
 
 Cuando alguien escribe en el chat de la alianza, los demás miembros reciben una notificación en el móvil o en el ordenador aunque no tengan la app abierta. Al tocarla se abre la app en la vista de alianza.
 
@@ -13,7 +14,7 @@ Ahora el chat va por consulta (`alliance-chat.js` pide lo nuevo cada 4 s con la 
 | Chrome, Edge y Firefox (Android, escritorio) | Web Push con el service worker (`public/sw.js`) | 1 |
 | Safari en macOS | Web Push | 1 |
 | iPhone/iPad (iOS 16.4 o posterior) | Web Push, **solo con la app añadida a la pantalla de inicio** | 1 |
-| APK de Android (Capacitor) | El WebView de Android no admite Web Push: hace falta Firebase Cloud Messaging (FCM) y el plugin `@capacitor/push-notifications` | 2 |
+| APK de Android (Capacitor) | El WebView de Android no admite Web Push: Firebase Cloud Messaging (FCM) con el plugin `@capacitor/push-notifications` | 2 |
 
 La fase 1 no necesita cuentas ni servicios nuevos: el Worker firma y cifra los avisos con WebCrypto, sin dependencias. La fase 2 necesita un proyecto de Firebase y volver a generar el APK.
 
@@ -111,21 +112,55 @@ Los avisos no van en la partida (`state`): son del dispositivo, no del jugador.
 
 ## Fase 2 · APK de Android (FCM)
 
-Solo si alguien usa el APK en lugar de la PWA. Con la PWA instalada desde Chrome (Añadir a pantalla de inicio) en Android ya funciona la fase 1.
+Hay quien usa el APK en lugar de la PWA, así que se hizo. Con la PWA instalada desde Chrome (Añadir a pantalla de inicio) en Android ya funcionaba la fase 1.
 
-- Un proyecto de Firebase con la app `com.spaceshipcommander.app`. Su `google-services.json` va en `android/app/` (`build.gradle` ya aplica el plugin si existe) y no se versiona.
-- `npm i @capacitor/push-notifications`, `npx cap sync` y volver a generar el APK (`docs/apk-android.md`). Android 13 o posterior pide el permiso `POST_NOTIFICATIONS`.
-- Cliente: si `window.Capacitor?.isNativePlatform()`, `sync/push.js` usa `Capacitor.Plugins.PushNotifications` (`requestPermissions`, `register`, evento `registration` con el token) en lugar de Web Push. Como la app carga la web desplegada, el mismo código sirve en los dos sitios.
-- Servidor: `push_subscriptions` gana `kind` (`'web'` o `'fcm'`); en las de FCM, `endpoint` guarda el token. `src/lib/fcm.js` pide un token de acceso de Google con la cuenta de servicio (JWT RS256 firmado con WebCrypto, guardado en memoria una hora) y envía con la API HTTP v1 (`messages:send`, `android.notification.tag: 'alianza'`). La clave de la cuenta de servicio va en el secret `FCM_SERVICE_ACCOUNT`. Un token rechazado con `UNREGISTERED` se borra.
-- El texto de FCM no va cifrado de extremo a extremo: Google lo ve. Se avisa en la línea de Ajustes del APK.
+### Firebase y el APK
+
+- Un proyecto de Firebase con la app Android `com.spaceshipcommander.app`. Su `google-services.json` va en `android/app/` (`build.gradle` aplica el plugin si existe) y no se versiona. `npm run apk` se niega a generar el APK sin él: saldría un APK que no recibe avisos.
+- `@capacitor/push-notifications` (`npx cap sync` lo enlaza en `android/`). El manifiesto declara `POST_NOTIFICATIONS` (Android 13 o posterior lo pregunta), el icono pequeño (`res/drawable/ic_stat_alianza.xml`, una silueta blanca) y el canal por defecto `alianza`.
+- **Hay que volver a generar el APK e instalarlo** (`docs/apk-android.md`). El APK viejo no tiene el plugin: Ajustes dice «Esta versión de la app de Android no los admite» y no ofrece activarlos.
+
+### Servidor
+
+| Archivo | Qué |
+|---|---|
+| `migrations/0017_push_fcm.sql` | `push_subscriptions` gana `kind` (`'web'` por defecto, o `'fcm'`). En las de FCM, `endpoint` guarda el token del dispositivo y `p256dh`/`auth` van vacíos. |
+| `src/lib/fcm.js` | `fcmAccessToken(env)`: JWT RS256 firmado con la clave de la cuenta de servicio (WebCrypto) a cambio de un token OAuth de una hora, guardado en memoria hasta que le quedan 5 min; los envíos que llegan juntos esperan al mismo. `sendFcm(env, token, payload, {tag, collapse, urgency})`: API HTTP v1 (`messages:send`) con `notification` (título y texto), `data` (`t`, `url`) y `android` (`priority`, `ttl`, `collapse_key`, `notification.tag`, `channel_id: 'alianza'`, `icon`). Devuelve `ok`, `gone` (404, `UNREGISTERED`, `SENDER_ID_MISMATCH` o «registration token» no válido) o `error`. Un 401 olvida el token de acceso. |
+| `src/push.js` | `GET /api/push/fcm` (503 si falta el secret o la migración 0017). `POST /api/push/subscribe` con `{kind: 'fcm', token}`. `notifyAlliance` envía cada dispositivo por su servicio, solo si el servidor lo tiene configurado: sin VAPID solo FCM, sin `FCM_SERVICE_ACCOUNT` solo Web Push, y sin la migración 0017 todo sigue como en la fase 1. Los tipos de aviso (`chat`, `vote`, `repair`) tienen la misma etiqueta en los dos servicios. |
+
+`FCM_SERVICE_ACCOUNT` es un secret con el JSON entero de la clave de la cuenta de servicio de Firebase.
+
+### Cliente (`public/js/sync/push.js`)
+
+- Si `window.Capacitor?.isNativePlatform()` y existe `Capacitor.Plugins.PushNotifications`, usa FCM en lugar de Web Push. Como el APK carga la web desplegada, el mismo código sirve en los dos sitios.
+- **Activar:** `requestPermissions()`, crea el canal `alianza` (importancia alta), `register()` y espera el token del evento `registration` (como mucho 15 s), lo manda a `/api/push/subscribe` y lo guarda en `localStorage` (`spaceship-commander:push-fcm`). Que esté guardado es lo que dice que están activados: FCM no tiene un `getSubscription()`.
+- **Al arrancar** con la cuenta y el permiso, vuelve a registrar y a mandar el token (renueva la sesión ligada). Si Firebase cambia el token por su cuenta, manda el nuevo y borra el viejo.
+- **Desactivar o cerrar sesión:** lo borra del servidor y `unregister()` (borra el token en el teléfono).
+- **Al ver el chat**, `removeAllDeliveredNotifications()`.
+- `initPush({onOpen, onNote})` (desde `main.js`, al arrancar): tocar un aviso abre la vista de alianza, también si la app estaba cerrada (el plugin guarda el evento hasta que hay quien escuche). Con la app abierta Android no enseña el aviso: sale como aviso de la app, que al tocarlo lleva a la alianza, y se pide la alianza para pintar el punto de la pestaña.
+- Ajustes: con el permiso bloqueado, dice dónde se permite en Android; activado o no, avisa de que el texto pasa por Google sin cifrar.
+
+### Diferencias con Web Push
+
+- **Sin «y N mensajes más»:** la notificación la pinta Android, no un service worker. Cada mensaje sustituye al anterior (misma etiqueta).
+- **El texto no va cifrado de extremo a extremo:** Google lo ve.
+
+### Pruebas
+
+- `test/push-fcm.test.js`: el JWT de la cuenta de servicio (firma y campos), un token de acceso para varios envíos y otro al caducar o tras un 401; las rutas (sin secret o sin migración 0017, 503; tokens mal formados, 400; cambio de dueño); el mensaje de FCM de un chat y de una votación; los tokens muertos se borran y los fallos pasajeros no; cada dispositivo solo por un servicio configurado; sin la migración 0017, Web Push igual.
+- Cliente, en el navegador con un plugin de Capacitor simulado contra `wrangler dev`: activar (permiso, canal, registro y envío del token), rearrancar, token renovado, tocar un aviso, aviso con la app abierta, limpiar la bandeja, desactivar y los textos de Ajustes (activable, bloqueado, APK viejo).
+- Compila con `./gradlew assembleDebug` (sin `google-services.json`).
+- Falta probarlo en un Android de verdad con el proyecto de Firebase.
 
 ## Fases
 
 1. ~~**Fase 1a · Servidor:** migración `0012`, `webpush.js`, `push.js`, `ctx.waitUntil` y tests.~~ Hecha.
 2. ~~**Fase 1b · Cliente:** service worker, `sync/push.js`, Ajustes, tarjeta en la alianza y abrir la vista al tocar.~~ Hecha. Falta la novedad en la bitácora, que conviene añadir cuando las claves estén puestas en producción.
-3. **Fase 2 · APK:** FCM, solo si hace falta.
+3. ~~**Fase 2 · APK:** FCM.~~ Hecha.
 
-Para activarla: aplicar `0012` (`npm run db:remote`), generar las claves con `node scripts/vapid-keys.mjs`, guardar el secret y las variables, y desplegar (ver docs/despliegue.md). Mientras falte algo, la app no ofrece los avisos.
+Para activar la fase 1: aplicar `0012` (`npm run db:remote`), generar las claves con `node scripts/vapid-keys.mjs`, guardar el secret y las variables, y desplegar (ver docs/despliegue.md). Mientras falte algo, la app no ofrece los avisos.
+
+Para activar la fase 2: crear el proyecto de Firebase, aplicar `0017` (`npm run db:remote`), guardar el secret `FCM_SERVICE_ACCOUNT`, poner `google-services.json` en `android/app/`, generar el APK e instalarlo (ver docs/apk-android.md y docs/despliegue.md).
 
 Probado a mano en Chromium (con el servicio de avisos simulado, porque no se llega a Google desde el entorno de pruebas): la tarjeta, el interruptor de Ajustes, `?vista=alianza`, el envío cifrado desde workerd, el agrupado del service worker y que se limpian al ver el chat. Falta probarlo con un móvil de verdad: Chrome en Android y Safari en iPhone instalado en la pantalla de inicio.
 
@@ -140,4 +175,3 @@ Probado a mano en Chromium (con el servicio de avisos simulado, porque no se lle
   - **Capítulo completado** y **final de la historia**: un hito de todos, se reúne la cuota aunque tú no estés mirando.
   - **El salto llega a su destino.** Es por reloj (`arrives_at`): también necesita el Cron Trigger.
   - **Te expulsan o se disuelve la alianza.**
-- **¿Hay alguien con el APK?** Decide si la fase 2 hace falta.

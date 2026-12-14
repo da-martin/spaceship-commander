@@ -13,6 +13,7 @@ import { thFlush, thTrack } from './integrations/taskhero.js';
 import { load, resumeMode, save, setState, startMode, state } from './store.js';
 import { syncCrew } from './rpg/roster.js';
 import { cloud, CLOUDKEY, hydrate, initCloud, pushState, readLink, schedulePush } from './sync/cloud.js';
+import { initPush } from './sync/push.js';
 import { allianceBoot, init as initUiAllianceView, refreshAlliance, showAllyTab } from './ui/alliance-view.js';
 import { render } from './ui/commander.js';
 import { setMode, UIKEY, uiMode } from './ui/mode.js';
@@ -106,7 +107,14 @@ if(new URLSearchParams(location.search).get('vista')==='alianza'){
 // Tocar la notificación también trae la app al frente: lo que pide manda sobre el
 // «Empezar siempre en Commander» de abajo, llegue antes o después.
 let askedAt=0;
-navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.open==='alliance'){ askedAt=Date.now(); showAllyTab('chat'); if(uiMode!=='alliance') setMode('alliance'); } });
+const openAlliance=()=>{ askedAt=Date.now(); showAllyTab('chat'); if(uiMode!=='alliance') setMode('alliance'); };
+navigator.serviceWorker?.addEventListener('message',e=>{ if(e.data?.open==='alliance') openAlliance(); });
+// En el APK de Android los avisos llegan por FCM (sync/push.js): tocar uno abre la
+// alianza; con la app abierta Android no lo enseña, así que sale como aviso de la app.
+initPush({
+  onOpen:openAlliance,
+  onNote:n=>{ refreshAlliance(); if(n.body&&uiMode!=='alliance') toast(n.body,null,openAlliance); },
+});
 // «Empezar siempre en Commander» vale también al volver del segundo plano, no solo
 // al abrir la app de cero (en Android, salir de la app no suele cerrarla).
 let hiddenAt=document.hidden?Date.now():0;

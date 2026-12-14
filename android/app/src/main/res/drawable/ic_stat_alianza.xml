@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono pequeño de los avisos de la alianza (docs/plan-notificaciones.md, fase 2).
+     Android lo pinta de un color: solo cuenta la silueta. Lo nombra src/lib/fcm.js. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2L19.5,21L12,16.8L4.5,21Z" />
+</vector>

@@ -390,8 +390,8 @@ público, va la URL de la web en lugar de un correo.
   funciona igual. Da igual desplegar antes o después.
 - **Cada dispositivo se activa por separado**, desde la tarjeta bajo el chat o
   Menú → Ajustes → Alianza. En iPhone solo funciona con la app añadida a la
-  pantalla de inicio (iOS 16.4 o posterior). El APK de Android no los recibe
-  (su WebView no tiene Web Push): ahí sirve la web instalada desde Chrome.
+  pantalla de inicio (iOS 16.4 o posterior). El APK de Android los recibe por
+  Firebase (abajo).
 - **El texto va cifrado de extremo a extremo** (RFC 8291): Google o Apple lo
   llevan, pero no lo pueden leer. Cada aviso cuesta una subpetición y unos
   milisegundos de CPU por dispositivo; con 5 miembros como mucho, lejos de los
@@ -400,6 +400,31 @@ público, va la URL de la web en lugar de un correo.
   valer. La app se vuelve a suscribir sola al abrirse si el permiso sigue
   concedido.
 - En local, pon las tres variables en `.dev.vars`.
+
+### En el APK de Android (Firebase)
+
+El APK no tiene Web Push: recibe los avisos por Firebase Cloud Messaging
+(docs/plan-notificaciones.md, fase 2). Necesita la migración `0017_push_fcm.sql`,
+el secret con la clave de la cuenta de servicio de Firebase y un APK nuevo. Una
+sola vez, tras crear el proyecto de Firebase (docs/apk-android.md):
+
+```bash
+npm run db:remote
+npx wrangler secret put FCM_SERVICE_ACCOUNT < clave-cuenta-de-servicio.json
+```
+
+El secret es el JSON entero que descarga Firebase (Configuración del proyecto ›
+Cuentas de servicio › Generar nueva clave privada). Después, `npm run apk` con
+`android/app/google-services.json` en su sitio, e instalar el APK nuevo en cada
+teléfono.
+
+- **Mientras falte algo** (la migración o el secret), `/api/push/fcm` responde
+  `503 not_ready` y el APK no ofrece los avisos. Los navegadores siguen igual.
+  Da igual desplegar antes o después.
+- **El texto no va cifrado de extremo a extremo:** Google lo ve. Ajustes lo
+  dice en el APK.
+- **Con el APK viejo** (sin el plugin), Ajustes dice que esa versión no los
+  admite.
 
 ## Reparar la nave de un aliado
 

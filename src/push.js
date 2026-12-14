@@ -10,7 +10,12 @@
  *
  * Sin las claves VAPID (src/lib/webpush.js) o sin la migración 0012, las rutas
  * responden 503 y el chat funciona igual, sin avisos.
+ *
+ * El APK de Android no tiene Web Push: se suscribe con su token de Firebase
+ * Cloud Messaging (`kind: 'fcm'`, src/lib/fcm.js). Necesita además el secret
+ * FCM_SERVICE_ACCOUNT y la migración 0017; sin ellos, solo eso responde 503.
  */
+import { CHANNEL, fcmReady, sendFcm } from './lib/fcm.js';
 import { json, readBody, str } from './lib/http.js';
 import { sendPush, unb64url, vapidReady } from './lib/webpush.js';
 
@@ -19,6 +24,16 @@ const SEEN_EVERY_MS = 8_000;         // cada cuánto se apunta que alguien mira 
 const ENDPOINT_MAX = 1000;
 const SUBS_MAX = 10;                 // dispositivos por cuenta: el más viejo sale
 const BODY_MAX = 120;                // caracteres del texto de la notificación
+const FCM_TOKEN = /^[A-Za-z0-9_:.-]{20,1000}$/;
+
+// Cada tipo de aviso: `topic` (Web Push) y `collapse` (FCM) dejan solo el último
+// sin entregar; `tag` es la etiqueta de la notificación en el dispositivo (la
+// misma que usa public/sw.js), y una nueva sustituye a la anterior.
+const KINDS = {
+  chat: { topic: 'alianza', tag: 'alianza', urgency: 'normal' },
+  vote: { topic: 'voto', tag: 'alianza-voto', urgency: 'high' },
+  repair: { topic: 'reparacion', tag: 'alianza-reparacion', urgency: 'normal' },
+};
 
 const fail = (error, status = 400) => json({ error }, status);
 
@@ -41,6 +56,21 @@ export async function pushReady(env) {
 
 const usable = async (env) => vapidReady(env) && (await pushReady(env));
 
+// ¿Está aplicada la migración 0017 (la columna `kind`)? Sin ella, solo Web Push.
+const kinded = new WeakSet();
+async function kindReady(env) {
+  if (kinded.has(env.DB)) return true;
+  try {
+    await env.DB.prepare('SELECT kind FROM push_subscriptions LIMIT 0').all();
+  } catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  kinded.add(env.DB);
+  return true;
+}
+const fcmUsable = async (env) => fcmReady(env) && (await pushReady(env)) && (await kindReady(env));
+
 /* ---------- rutas ---------- */
 
 export async function push(request, env, user, sessionId, path) {
@@ -48,10 +78,20 @@ export async function push(request, env, user, sessionId, path) {
     if (!(await usable(env))) return fail('not_ready', 503);
     return json({ key: env.VAPID_PUBLIC_KEY });
   }
+  // El APK pregunta aquí si el servidor puede avisarle por FCM.
+  if (path === '/api/push/fcm' && request.method === 'GET') {
+    if (!(await fcmUsable(env))) return fail('not_ready', 503);
+    return json({ ok: true, channel: CHANNEL });
+  }
   if (request.method !== 'POST') return fail('not_found', 404);
   if (path === '/api/push/subscribe') {
+    const body = await readBody(request);
+    if (body?.kind === 'fcm') {
+      if (!(await fcmUsable(env))) return fail('not_ready', 503);
+      return subscribeFcm(body, env, user, sessionId);
+    }
     if (!(await usable(env))) return fail('not_ready', 503);
-    return subscribe(request, env, user, sessionId);
+    return subscribe(body, env, user, sessionId);
   }
   if (path === '/api/push/unsubscribe') {
     if (!(await pushReady(env))) return json({ ok: true });
@@ -67,23 +107,35 @@ const b64Len = (s, bytes) => {
   try { return unb64url(s).length === bytes; } catch { return false; }
 };
 
-async function subscribe(request, env, user, sessionId) {
-  const body = await readBody(request);
+async function subscribe(body, env, user, sessionId) {
   const endpoint = str(body?.endpoint), p256dh = str(body?.keys?.p256dh), auth = str(body?.keys?.auth);
   let ok = endpoint.length <= ENDPOINT_MAX;
   try { ok &&= new URL(endpoint).protocol === 'https:'; } catch { ok = false; }
   // La clave del navegador es un punto P-256 sin comprimir; el secreto, 16 bytes.
   if (!ok || !b64Len(p256dh, 65) || unb64url(p256dh)[0] !== 4 || !b64Len(auth, 16)) return fail('bad_subscription');
 
+  return save(env, user, sessionId, { endpoint, p256dh, auth });
+}
+
+// El APK: su token de FCM hace de endpoint, sin claves (FCM no cifra de extremo a extremo).
+async function subscribeFcm(body, env, user, sessionId) {
+  const token = str(body?.token);
+  if (!FCM_TOKEN.test(token)) return fail('bad_subscription');
+  return save(env, user, sessionId, { endpoint: token, p256dh: '', auth: '', kind: 'fcm' });
+}
+
+async function save(env, user, sessionId, { endpoint, p256dh, auth, kind }) {
   const now = Date.now();
+  // Sin `kind`, Web Push: así funciona aunque falte la migración 0017.
+  const [col, val, upd] = kind ? [', kind', ', ?', ', kind = excluded.kind'] : ['', '', ''];
   await env.DB.batch([
-    // El mismo navegador con otra cuenta: la suscripción cambia de dueño.
+    // El mismo dispositivo con otra cuenta: la suscripción cambia de dueño.
     env.DB.prepare(
-      `INSERT INTO push_subscriptions (endpoint, user_id, session_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO push_subscriptions (endpoint, user_id, session_id, p256dh, auth, created_at${col}) VALUES (?, ?, ?, ?, ?, ?${val})
        ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, session_id = excluded.session_id,
-         p256dh = excluded.p256dh, auth = excluded.auth,
+         p256dh = excluded.p256dh, auth = excluded.auth${upd},
          created_at = CASE WHEN push_subscriptions.user_id = excluded.user_id THEN push_subscriptions.created_at ELSE excluded.created_at END`
-    ).bind(endpoint, user.id, sessionId, p256dh, auth, now),
+    ).bind(endpoint, user.id, sessionId, p256dh, auth, now, ...(kind ? [kind] : [])),
     env.DB.prepare(
       `DELETE FROM push_subscriptions WHERE user_id = ?1 AND endpoint NOT IN
          (SELECT endpoint FROM push_subscriptions WHERE user_id = ?1 ORDER BY created_at DESC LIMIT ${SUBS_MAX})`
@@ -116,21 +168,28 @@ export const clip = (s, n = BODY_MAX) => {
 // Nunca lanza: se llama con waitUntil.
 export async function notifyAlliance(env, allianceId, fromUserId, payload, now = Date.now(), toUserId = null) {
   try {
-    if (!(await usable(env))) return { sent: 0, gone: 0 };
+    if (!(await pushReady(env))) return { sent: 0, gone: 0 };
+    // Cada dispositivo, por su servicio: solo los que el servidor puede usar.
+    const withKind = await kindReady(env);
+    const kinds = [vapidReady(env) && 'web', fcmReady(env) && withKind && 'fcm'].filter(Boolean);
+    if (!kinds.length) return { sent: 0, gone: 0 };
     const { results } = await env.DB.prepare(
-      `SELECT p.endpoint, p.p256dh, p.auth, a.name AS alliance
+      `SELECT p.endpoint, p.p256dh, p.auth, ${withKind ? 'p.kind' : "'web'"} AS kind, a.name AS alliance
          FROM push_subscriptions p
          JOIN sessions s ON s.id = p.session_id AND s.user_id = p.user_id AND s.expires_at > ?3
          JOIN alliance_members m ON m.user_id = p.user_id AND m.alliance_id = ?1
          JOIN alliances a ON a.id = m.alliance_id
-        WHERE p.user_id != ?2 AND m.chat_seen_at <= ?3 - ${SEEN_MS} AND (?4 IS NULL OR p.user_id = ?4)`
+        WHERE p.user_id != ?2 AND m.chat_seen_at <= ?3 - ${SEEN_MS} AND (?4 IS NULL OR p.user_id = ?4)
+          ${withKind ? `AND p.kind IN (${kinds.map((k) => `'${k}'`).join(', ')})` : ''}`
     ).bind(allianceId, fromUserId ?? '', now, toUserId).all();
     if (!results.length) return { sent: 0, gone: 0 };
 
-    const msg = JSON.stringify({ ...payload, title: results[0].alliance, url: '/?vista=alianza' });
-    // Topic: si el dispositivo está apagado, de cada tipo solo se entrega el último.
-    const topic = payload.t === 'vote' ? 'voto' : payload.t === 'repair' ? 'reparacion' : 'alianza';
-    const outcome = await Promise.all(results.map((s) => sendPush(env, s, msg, { topic, urgency: payload.t === 'vote' ? 'high' : 'normal' })));
+    const note = { ...payload, title: results[0].alliance, url: '/?vista=alianza' };
+    const msg = JSON.stringify(note);
+    const { topic, tag, urgency } = KINDS[payload.t] || KINDS.chat;
+    const outcome = await Promise.all(results.map((s) => s.kind === 'fcm'
+      ? sendFcm(env, s.endpoint, note, { tag, collapse: topic, urgency })
+      : sendPush(env, s, msg, { topic, urgency })));
 
     const writes = [];
     results.forEach((s, i) => {
