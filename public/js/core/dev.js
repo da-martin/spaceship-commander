@@ -1,9 +1,13 @@
-/* Modo pruebas (solo con ?dev=1, ver features/dev.js): cambiar los ¢ y llenar
- * o vaciar el reactor sin jugar. No es parte del juego: cada cambio deja una
- * línea en la bitácora para que se sepa que la partida se tocó a mano. Sin DOM. */
+/* Modo pruebas (solo con ?dev=1, ver features/dev.js): cambiar los ¢, llenar
+ * o vaciar el reactor y terminar un salto sin esperar. No es parte del juego:
+ * cada cambio deja una línea en la bitácora para que se sepa que la partida se
+ * tocó a mano. Sin DOM. */
 import { logShip } from './log.js';
+import { checkContractEnd } from './missions.js';
 import { unmarkDay } from './tiers.js';
+import { isJump } from './travel.js';
 import { state } from '../store.js';
+import { sysOf, sysPrep } from '../systems.js';
 import { fmtN, plural, todayStr, uid } from '../util.js';
 
 export const DEV_MC_MAX = 1e9, DEV_PTS_MAX = 10000;
@@ -42,4 +46,16 @@ export function clearReactor(){
   state.ship.reactor=[];
   if(n) note(`reactor vaciado (${plural(n,'cosa','cosas')}, sin pagar)`);
   return n;
+}
+
+// Termina ya el salto en curso: adelanta la llegada a `now` y la nave llega como
+// al cumplirse el plazo (bitácora, tripulación, tablón). Los fragmentos del viaje
+// que aún no tocaban se saltan. En un salto de la alianza solo cambia tu partida:
+// el servidor sigue con su hora. Devuelve el sistema de llegada, o null si no hay salto.
+export function finishJump(now=Date.now()){
+  const c=state.ship.contract;
+  if(!isJump(c)) return null;
+  note(`salto ${sysPrep(sysOf(c.to),'a')} terminado al momento`);
+  c.endsAt=Math.min(c.endsAt,now); c.endsOn=todayStr(new Date(c.endsAt));
+  return checkContractEnd()?sysOf(state.ship.system):null;
 }
