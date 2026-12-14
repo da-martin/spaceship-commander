@@ -25,7 +25,7 @@ public/js/
   lib/ics.js     parser iCal
   lib/taskhero-map.js  de TaskHero a la app: tipo, frecuencia, dificultad y cambios en lo ya importado
   lib/backup.js  la copia de Guardar / cargar: deshacer la intercambia con la partida actual (se puede rehacer)
-  ui/            vistas: commander (render), actions, rows, projects, weeks, ship-view, starport-view, crew-view, alliance-view, alliance-chat, modal, settings, mode, toast, view
+  ui/            vistas: commander (render), actions, rows, projects, weeks, ship-view, starport-view, crew-view, alliance-view, alliance-tabs, alliance-chat, modal, settings, mode, toast, view
   features/      saves, review, log, focus, alliance-share, dev (modo pruebas, solo con ?dev=1)
   integrations/  calendars, taskhero, taskhero-import, taskhero-modal
   sync/          cloud, auth, alliance

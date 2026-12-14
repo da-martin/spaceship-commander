@@ -33,7 +33,7 @@ const watching=()=>uiMode==='alliance'&&!document.hidden&&!!document.getElementB
 export function chatPanel(){
   return `<section class="panel p-4 sm:p-5">
       <div class="sys-label">Chat</div>
-      <div id="chatList" role="log" aria-label="Mensajes de la alianza" tabindex="0" class="mt-3 h-[46vh] min-h-[220px] overflow-y-auto overscroll-contain rounded-lg border border-[#1f2a3d] bg-[#0b1322] px-3 py-3"></div>
+      <div id="chatList" role="log" aria-label="Mensajes de la alianza" tabindex="0" class="mt-3 h-[56vh] min-h-[220px] overflow-y-auto overscroll-contain rounded-lg border border-[#1f2a3d] bg-[#0b1322] px-3 py-3"></div>
       <form id="chatForm" class="flex items-end gap-2 mt-3">
         <textarea id="chatInput" rows="1" maxlength="${MSG_MAX}" placeholder="Escribe un mensaje de ánimo…" aria-label="Mensaje" enterkeyhint="send" class="min-w-0 flex-1 min-h-[44px] max-h-32 px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm resize-none"></textarea>
         <button type="submit" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-medium shrink-0">Enviar</button>
