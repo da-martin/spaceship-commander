@@ -292,7 +292,8 @@
   @keyframes dk-glow{from{transform:scale(.7)}to{transform:scale(1.25)}}
   .dk-spark{animation:dk-spark .4s ease-out infinite}
   @keyframes dk-spark{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
-  @media (prefers-reduced-motion:reduce){.warp,.orb-ground,.orb-stars,.tun,.jcore,.dk-bob,.dk-slide,.dk-flow,.dk-drones,.dk-blink,.dk-weld,.dk-beam,.dk-glow,.dk-spark{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
+  /* .tun.fast también: si no, su animation-name (más específico) vuelve a animar las estelas rápidas */
+  @media (prefers-reduced-motion:reduce){.warp,.orb-ground,.orb-stars,.tun,.tun.fast,.jcore,.dk-bob,.dk-slide,.dk-flow,.dk-drones,.dk-blink,.dk-weld,.dk-beam,.dk-glow,.dk-spark{animation:none}.tun{opacity:.8;transform:translateX(60px) scaleX(40)}}
   /* Próximas 13 semanas. En lg+ es un panel a la derecha que entra
      deslizándose desde el borde, y solo #views le deja sitio con padding: las
      vistas se recentran sin tocar su max-w y la cabecera no se mueve.
