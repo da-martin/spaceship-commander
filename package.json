@@ -13,7 +13,7 @@
     "seal-secrets:local": "node scripts/seal-secrets.mjs --local",
     "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind.css -o public/tailwind.css --minify",
     "test": "TZ=Europe/Madrid node --test test/*.test.js",
-    "apk": "cap sync android && cd android && JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home} ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../spaceship-commander.apk"
+    "apk": "test -s android/app/google-services.json || { echo 'Falta android/app/google-services.json: sin él el APK no recibe avisos (docs/apk-android.md).'; exit 1; } && cap sync android && cd android && JAVA_HOME=${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home} ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../spaceship-commander.apk"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",
-    "@capacitor/core": "^8.6.2"
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/push-notifications": "^8.1.3"
   }
 }
