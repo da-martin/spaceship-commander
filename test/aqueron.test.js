@@ -101,9 +101,22 @@ test('la señal: una etapa por pista; el apodo desde la segunda y la cita desde 
   assert.equal(three.name, 'Aquerón');
   assert.equal(three.quote, AQUERON.quote);
   assert.equal(signal(Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]))).quote, AQUERON.quote);
-  // solo se ve desde el Sistema Madre, el único desde el que se salta
+  // se ve desde cualquier sistema, también desde el que acaba de dar la pista (la bitácora
+  // la anuncia allí), pero solo desde el Sistema Madre se salta: fuera, `away`
   assert.equal(signalFrom('madre', { zeta: epilogue('zeta') }).n, 1);
-  assert.equal(signalFrom('zeta', { zeta: epilogue('zeta') }), null);
+  assert.equal(signalFrom('madre', { zeta: epilogue('zeta') }).away, false);
+  for (const id of CLUE_SYSTEMS) {
+    const s = signalFrom(id, { [id]: epilogue(id) });
+    assert.equal(s.n, 1, id);
+    assert.equal(s.away, true, id);
+  }
+  // con las cuatro pistas se puede saltar, pero fuera del Sistema Madre sigue siendo `away`
+  const all = Object.fromEntries(CLUE_SYSTEMS.map((id) => [id, epilogue(id)]));
+  assert.equal(signalFrom('umbral', all).jump, true);
+  assert.equal(signalFrom('umbral', all).away, true);
+  // sin pistas no hay señal, y en el propio Aquerón no sale
+  assert.equal(signalFrom('zeta', {}), null);
+  assert.equal(signalFrom('aqueron', all), null);
 });
 
 test('las etapas 1 a 3 no nombran ninguna pista: se pueden reunir en cualquier orden', () => {

@@ -330,14 +330,17 @@ function tripPanel(a){
     </section>`;
 }
 
+// La nota de la tarjeta de la señal fuera del Sistema Madre.
+const SIGNAL_AWAY='Desde aquí el escáner la capta, pero el salto solo sale del Sistema Madre.';
 // La señal de Aquerón (core/aqueron.js): una tarjeta más en la lista de destinos,
 // que se descubre con las pistas; el dibujo también (ui/holo-art.js). Las
 // lecturas del escáner van siempre debajo del nombre, en el mismo sitio en todas
 // las etapas. Con las cuatro pistas ya dice cuánto dura el salto y se puede proponer.
+// Fuera del Sistema Madre (`away`) se ve igual, con una nota y sin botón: el salto sale de allí.
 function signalCard(s,from,solo,routes=[]){
   if(!s) return '';
   const id=s.n<CLUES_NEEDED?'aqueron-'+s.n:'aqueron', h=holoOf(id);
-  const salto=s.jump?lenLabel(from,s.id,routes):'salto '+s.salto;
+  const salto=s.jump&&!s.away?lenLabel(from,s.id,routes):'salto '+s.salto;
   return `<li class="holo" style="--c:${h.c}">${holoScene(id)}
       <div class="relative flex flex-col gap-3 p-4">
         <div>
@@ -347,7 +350,8 @@ function signalCard(s,from,solo,routes=[]){
         <div class="holo-read self-start">${escapeHtml('señal'.padEnd(13)+s.senal)+'\n'+escapeHtml('coordenadas'.padEnd(13)+s.coords)}</div>
         ${s.quote?`<p class="holo-desc italic">«${escapeHtml(s.quote)}»</p>`:''}
         <p class="holo-desc">${escapeHtml(s.desc)}</p>
-        ${s.jump&&!jumping()&&!refitting()?`<div class="flex"><span class="ml-auto">${confirmBtns('trip:'+s.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span></div>`:''}
+        ${s.away?`<p class="text-[12px] text-cyan-200">${SIGNAL_AWAY}</p>`:''}
+        ${s.jump&&!s.away&&!jumping()&&!refitting()?`<div class="flex"><span class="ml-auto">${confirmBtns('trip:'+s.id,'Proponer',solo?'Vas solo: zarpas al momento. ¿Seguro?':'¿Proponer este viaje?',true)}</span></div>`:''}
       </div>
     </li>`;
 }
