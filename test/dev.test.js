@@ -2,7 +2,9 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { addReactorPts, clearReactor, DEV_MC_MAX, DEV_PTS_MAX, DEV_REF, setCredits } from '../public/js/core/dev.js';
+import { addReactorPts, clearReactor, DEV_MC_MAX, DEV_PTS_MAX, DEV_REF, finishJump, setCredits } from '../public/js/core/dev.js';
+import { startJump } from '../public/js/core/travel.js';
+import { HOME } from '../public/js/systems.js';
 import { releaseAll, reactorPts } from '../public/js/core/reactor.js';
 import { grantTask } from '../public/js/core/rewards.js';
 import { markedOn } from '../public/js/core/tiers.js';
@@ -79,6 +81,27 @@ test('clearReactor vacía sin pagar y quita de hoy los puntos de lo que se marc�
   assert.equal(x.done, true);
   assert.match(lastLog(s).title, /reactor vaciado \(2 cosas, sin pagar\)/);
   assert.equal(clearReactor(), 0);
+});
+
+test('finishJump sin salto en curso no hace nada', () => {
+  const s = fresh();
+  assert.equal(finishJump(), null);
+  assert.equal(s.ship.system, HOME);
+  assert.equal(s.ship.log.length, 0);
+});
+
+test('finishJump hace llegar la nave ya, como al cumplirse el plazo', () => {
+  const s = fresh({ modules: { comms: { lv: 1, cond: 100 } } });
+  const j = startJump('zeta');
+  assert.ok(j.endsAt > Date.now() + 2 * 864e5);
+  const sys = finishJump();
+  assert.equal(sys.id, 'zeta');
+  assert.equal(s.ship.system, 'zeta');
+  assert.equal(s.ship.contract, null);
+  const titles = s.ship.log.map((e) => e.title);
+  assert.ok(titles.includes('Modo pruebas: salto a Zeta Reticuli terminado al momento'), titles.join(' | '));
+  assert.match(lastLog(s).title, /^Llegada /);
+  assert.ok(s.ship.board.offers.length > 0);   // la primera transmisión llega al momento
 });
 
 test('el botón está escondido en la página y cada id que usa features/dev.js existe', async () => {
