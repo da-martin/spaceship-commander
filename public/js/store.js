@@ -176,6 +176,8 @@ export function normShip(s){
     trip:typeof s?.trip==='string'?s.trip:null,
     // último capítulo en grupo ya aplicado (core/chapters.js, followChapter)
     chapter:typeof s?.chapter==='string'?s.chapter:null,
+    // capítulo en grupo que terminó para ti sin acabar (lo abandonaste, se canceló…): no se vuelve a él
+    quit:typeof s?.quit==='string'?s.quit:null,
     // el salto no tiene cuota: vale si su destino existe
     contract:noUrgent(refit(jumped(normContract(c&&c.id&&(c.kind==='jump'?Object.hasOwn(SYSTEMS,c.to??''):c.kind==='refit'?refitOk(c):c.quota>0)?sized(kinded(c)):null)))),
     board:{

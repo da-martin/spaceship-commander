@@ -124,6 +124,8 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 - Para los que van, la misión en curso se cancela sin penalización y se cobra la parte hecha, como al zarpar. El tablón no se vacía: siguen en el mismo sistema y lo encuentran al volver.
 - Cada uno recibe el contrato del capítulo (`kind: 'open'`, `story: true` y `group` con el id de la propuesta) y su relato de entrada (`brief`) va a la bitácora.
 - La hora de salida es la del servidor, como en el salto: quien tenía la app cerrada lo aplica al abrirla (`followChapter`), igual que `followJump`.
+- **Varios dispositivos.** La partida viaja por la nube, pero la foto de la alianza es de cada dispositivo: uno puede tener ya el contrato del capítulo y una foto de antes de que saliera. Esa foto vieja (su último capítulo salió antes que el tuyo, o no trae ninguno) no te saca del capítulo: se espera a la siguiente. Antes te sacaba sin avisar al servidor y no se volvía a entrar.
+- **La vuelta.** Si tu partida ya aplicó la salida y no tiene el contrato, pero el servidor te sigue contando en el capítulo en curso, vuelves a él (`'back'`), con los puntos que el servidor ya tiene tuyos. Las señales y los impactos que ya quedaron atrás en la barra no se repiten, y la misión que aceptaste mientras tanto se cancela cobrando la parte hecha. No se vuelve a un capítulo que terminó para ti (lo abandonaste, se canceló o ya no te cuenta): lo apunta `state.ship.quit`.
 - El capítulo ya no sale en el tablón. En su lugar, una línea dice qué capítulo toca y que se propone desde la alianza.
 
 ### Cuota compartida

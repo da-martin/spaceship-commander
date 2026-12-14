@@ -533,7 +533,7 @@ function chapterBox(ch,race){
 }
 const fmtPts=(v)=>String(Math.round(v*10)/10).replace('.',',');
 
-const CHAPTER_TOAST={ go:'La alianza sale al capítulo: ¡en marcha!', done:'Capítulo completado ✓', cancel:'El capítulo se ha cancelado', gone:'Ya no vas en el capítulo', lost:'Otro grupo ha llegado antes: cobras la parte hecha' };
+const CHAPTER_TOAST={ go:'La alianza sale al capítulo: ¡en marcha!', back:'Vuelves al capítulo de la alianza', done:'Capítulo completado ✓', cancel:'El capítulo se ha cancelado', gone:'Ya no vas en el capítulo', lost:'Otro grupo ha llegado antes: cobras la parte hecha' };
 // Lo que hace tu partida con la foto: si la alianza zarpó contigo dentro, saltas
 // con ella; si salió a un capítulo contigo, sales; si terminó, cobras.
 function followAlliance(){
