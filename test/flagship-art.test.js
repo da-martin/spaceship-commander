@@ -55,6 +55,18 @@ test('cada casco en cada etapa: SVG bien formado, su etiqueta y en trazos discon
     assert.match(t, />DE CAMINO A CANOPO</);
     assert.doesNotMatch(t, /fs-esc|ANA/);
     assert.match(ariaOf(t), /de camino a Canopo/);
+    assert.match(t, /stroke-opacity="\.18"/);                                     // con estelas
+  }
+});
+
+test('con destino el Sistema Madre no viaja: espera a la alianza en el astillero, sin estelas', () => {
+  for (const hull of HULLS) {
+    const w = flagshipArt({ hull, launchedAt: 1, arrivesAt: Date.now() + 864e5, bound: 'madre', rooms: rooms({ lv: 4, pot: 0 }) }, { name: 'Albatros' });
+    wellFormed(w, `${hull} esperando`);
+    assert.match(w, />EN EL ASTILLERO · ESPERA A LA ALIANZA</);
+    assert.doesNotMatch(w, /DE CAMINO|stroke-opacity="\.18"/);
+    assert.match(ariaOf(w), /en el astillero del Sistema Madre, esperando a la alianza/);
+    assert.doesNotMatch(ariaOf(w), /de camino/);
   }
 });
 

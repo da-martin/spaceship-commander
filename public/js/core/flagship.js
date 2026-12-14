@@ -76,7 +76,8 @@ export function adoptFlag(data) {
     if (!prev.built && next.built) {
       const to = f.bound && next.arrivesAt ? sysOf(f.bound) : null;
       logShip({ kind: 'flagship', tone: 'win', big: true, title: 'La nave insignia ha salido del astillero',
-        lines: [to ? `Sale del astillero del Sistema Madre rumbo ${sysPrep(to, 'a')}, donde está la alianza.` : 'Sale del astillero del Sistema Madre y ya está con la alianza.',
+        lines: [flagWaits(f) ? 'Sale del astillero y espera en el Sistema Madre a que llegue la alianza.'
+          : to ? `Sale del astillero del Sistema Madre rumbo ${sysPrep(to, 'a')}, donde está la alianza.` : 'Sale del astillero del Sistema Madre y ya está con la alianza.',
           'Ya se pueden construir sus salas.'] });
     }
     for (const k of FLAG_ROOMS) {
@@ -135,6 +136,10 @@ export function flagSection(a, me, on, now = Date.now()) {
   if (f.launchedAt == null) return 'build';
   return f.arrivesAt > now ? 'transit' : 'here';
 }
+// Botada, aún sin la alianza y con destino el Sistema Madre: no viaja, espera en el astillero a
+// que llegue la alianza. Pasa si la alianza salta al Sistema Madre con la nave de camino (sail le
+// cambia el rumbo) o si la bota mientras salta hacia allí (flagArrival, src/alliance.js).
+export const flagWaits = (f, now = Date.now()) => f?.launchedAt != null && f.arrivesAt > now && f.bound === HOME;
 // El salto de la alianza en curso, con la nave insignia ya con ella: la vista lo dice en la cabecera
 // («Saltando a Canopo · llega en …») y el dibujo lleva estelas. Si va de camino, ya lo dice su
 // `bound` (sail la lleva con la alianza). null si no hay salto, ya llegó o la nave no está con ella.
@@ -149,10 +154,11 @@ export function leftTxt(ms) {
   return (h < 24 ? durTxt(ms) : `${d} ${d === 1 ? 'día' : 'días'}${r ? ` ${r} h` : ''}`).replace(/ /g, '\u00a0');
 }
 // Dónde está la nave insignia ya botada, para la cabecera de su sección (texto sin escapar): de
-// camino a la alianza, saltando con ella o en su sistema. La vista lo vuelve a pedir cada minuto,
+// camino a la alianza, esperándola en el astillero, saltando con ella o en su sistema. La vista lo vuelve a pedir cada minuto,
 // para que la cuenta atrás baje mientras se mira (ui/alliance-view.js, tickAlliance).
 export function flagWhereTxt(a, now = Date.now()) {
   const f = a.flagship, j = flagJump(a, now);
+  if (flagWaits(f, now)) return `En el astillero del Sistema Madre · la alianza llega en ${leftTxt(f.arrivesAt - now)}`;
   if (f.arrivesAt > now) return `De camino ${sysPrep(sysOf(f.bound), 'a')} · llega en ${leftTxt(f.arrivesAt - now)}`;
   if (j) return `Saltando ${sysPrep(sysOf(j.to), 'a')} · llega en ${leftTxt(j.arrivesAt - now)}`;
   const t = sysPrep(sysOf(a.system), 'en');
@@ -203,8 +209,9 @@ export function flagNotice(kind, body, name) {
       const R = FLAGSHIP_ROOMS[b.r];
       return { big: true, txt: R ? `La nave insignia estrena ${R.the}, nivel ${l}` : 'La nave insignia estrena una sala' };
     }
-    case 'flag_launch': return { big: true, txt: `La nave insignia ha salido del astillero del Sistema Madre${b.a && b.s ? ` rumbo ${sysPrep(sysOf(b.s), 'a')}` : ''}` };
-    case 'flag_arrive': return { big: true, txt: `La nave insignia ha llegado a la alianza${b.s ? `, ${sysPrep(sysOf(b.s), 'en')}` : ''}` };
+    case 'flag_launch': return { big: true, txt: `La nave insignia ha salido del astillero del Sistema Madre${!b.a || !b.s ? '' : b.s === HOME ? ' y espera a la alianza' : ` rumbo ${sysPrep(sysOf(b.s), 'a')}`}` };
+    // al Sistema Madre llega la alianza: la nave la esperaba en el astillero (flagWaits)
+    case 'flag_arrive': return { big: true, txt: b.s === HOME ? 'La alianza ha llegado al Sistema Madre, donde la esperaba la nave insignia' : `La nave insignia ha llegado a la alianza${b.s ? `, ${sysPrep(sysOf(b.s), 'en')}` : ''}` };
     case 'flag_name': return { big: false, txt: body ? `${who} ha rebautizado la nave insignia: «${body}»` : `${who} ha devuelto a la nave insignia su nombre de siempre` };
     default: return null;
   }

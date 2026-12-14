@@ -10,14 +10,15 @@
  *   faltan se ven en trazos discontinuos.
  * - Con la nave ya en la alianza, las naves de los miembros la escoltan (las miniaturas de
  *   ui/hull-art.js), cada una según la escena de su tarjeta (core/card.js). De camino, la nave
- *   va sola, con estelas. En el salto de la alianza, el túnel del salto en horizontal (jumpTunnel),
+ *   va sola, con estelas; si espera a la alianza en el astillero del Sistema Madre, sola y sin
+ *   estelas. En el salto de la alianza, el túnel del salto en horizontal (jumpTunnel),
  *   «SALTANDO A …» y la escolta en formación cerrada.
  *
  * Los ids de los degradados y recortes llevan el sufijo `id`, por si hay dos en la página.
  * Las clases fs-esc (la escolta), fs-glow (los motores), fs-tun y fs-jcore (el túnel del salto) son
  * para el movimiento de la vista (index.html). */
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../config.js';
-import { sysOf, sysPrep } from '../systems.js';
+import { HOME, sysOf, sysPrep } from '../systems.js';
 import { escapeHtml } from '../util.js';
 import { HULL_THUMB } from './hull-art.js';
 
@@ -414,6 +415,7 @@ function ariaOf(name, st, f, lv, who, bound, jump) {
   if (st.kind === 'project') return `${n}: proyecto, aún sin empezar`;
   if (st.kind === 'build') return `${n}: en construcción en el astillero del Sistema Madre, etapa ${FLAGSHIP_BUILD[st.stage].name.toLowerCase()}`;
   const rooms = FLAG_ROOM_IDS.map((k) => `${FLAGSHIP_ROOMS[k].name} nivel ${lv[k]}`).join(', ');
+  if (st.kind === 'transit' && bound === HOME) return `${n}: en el astillero del Sistema Madre, esperando a la alianza; ${rooms}`;
   if (st.kind === 'transit') return `${n}: de camino ${bound ? sysPrep(sysOf(bound), 'a') : 'a la alianza'}; ${rooms}`;
   const parts = [`${n}${jump ? `, saltando ${sysPrep(sysOf(jump.to), 'a')}` : ''}: ${rooms}`];
   if (who.escort.length) parts.push(`escoltándola, ${who.escort.length > 1 ? 'las naves' : 'la nave'} de ${listTxt(who.escort)}`);
@@ -428,6 +430,8 @@ function ariaOf(name, st, f, lv, who, bound, jump) {
 export function flagshipArt(f, { name = '', escort = [], jump = null, now = Date.now(), id = 'fs' } = {}) {
   const hull = Object.hasOwn(PARTS, f?.hull) ? f.hull : 'lanza', P = PARTS[hull], st = flagStage(f, now);
   const sail = st.kind === 'here' && jump?.to ? jump : null;   // de camino o en obra no cuenta
+  // botada con destino el Sistema Madre: no viaja, espera a la alianza en el astillero (core/flagship.js, flagWaits)
+  const waits = st.kind === 'transit' && f.bound === HOME;
   const lv = Object.fromEntries(FLAG_ROOM_IDS.map((k) => [k, Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0)))]));
   const done = st.kind === 'project' ? 0 : st.kind === 'build' ? st.stage : 4;   // etapas terminadas
   const part = (p, n) => (done >= n ? p.shape + p.deco : ghost(p.shape));
@@ -440,13 +444,13 @@ export function flagshipArt(f, { name = '', escort = [], jump = null, now = Date
     launched ? FLAG_ROOM_IDS.map((k) => roomSvg(k, P.rooms[k], lv[k], FLAGSHIP_ROOMS[k].mc.length, FLAGSHIP_ROOMS[k].name)).join('') : '',
     launched ? P.systems : '',
   ].join('');
-  const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : sail ? `SALTANDO ${upper(sysPrep(sysOf(sail.to), 'a'))}` : '';
+  const tagTxt = st.kind === 'project' ? 'PROYECTO' : st.kind === 'build' ? `EN CONSTRUCCIÓN · ${FLAGSHIP_BUILD[st.stage].name.toUpperCase()}` : waits ? 'EN EL ASTILLERO · ESPERA A LA ALIANZA' : st.kind === 'transit' ? `DE CAMINO${f.bound ? ' ' + upper(sysPrep(sysOf(f.bound), 'a')) : ''}` : sail ? `SALTANDO ${upper(sysPrep(sysOf(sail.to), 'a'))}` : '';
   const esc = st.kind === 'here' ? escortSvg(P, escort, lv.hangar, !!sail) : { svg: '', who: { escort: [], hangar: [], away: [] } };
   const aria = ariaOf(name || 'sin nombre', st, f, lv, esc.who, f?.bound, sail);
-  const moving = st.kind === 'transit' || !!sail;   // letrero cian; de camino, estelas; en el salto, el túnel
+  const moving = (st.kind === 'transit' && !waits) || !!sail;   // letrero cian; de camino, estelas; en el salto, el túnel
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FLAG_W} ${FLAG_H}" width="${FLAG_W}" height="${FLAG_H}" role="img" aria-label="${escapeHtml(aria)}" data-hull="${hull}" data-stage="${st.kind}">
 ${DEFS}<rect width="${FLAG_W}" height="${FLAG_H}" fill="#060b14"/>${stars()}
-${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${st.kind === 'transit' ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}${sail ? jumpTunnel() : ''}
+${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${moving && !sail ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}${sail ? jumpTunnel() : ''}
 <g transform="translate(0 ${DY})">${body}</g>
 ${esc.svg}
 ${tagTxt ? `<text x="${FLAG_W / 2}" y="30" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15" letter-spacing="3" fill="${moving ? '#67e8f9' : AMB}">${tagTxt}</text>` : ''}
