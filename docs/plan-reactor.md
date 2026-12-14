@@ -114,7 +114,7 @@ ship.reactor: [
 | `features/focus.js`, `features/review.js` | El toast cuando va al reactor. |
 | `ui/ship-view.js` | La tarjeta «Reactor», con el nombre del reactor del casco y su estado. |
 | `ui/settings.js`, `index.html` | El interruptor, con el aviso al apagarlo, y el del contador. |
-| `ui/mode.js`, `index.html` | El contador en el botón de Spaceship (`reactorBadge()` en `core/reactor.js`). |
+| `ui/mode.js`, `index.html` | El contador en el botón de Spaceship y en la pestaña Nave, siempre que haya cosas y no haya una señal esperando (con señal manda «Señal»): `reactorBadge()` y `reactorBadgeShown()` en `core/reactor.js`. |
 | `store.js` | `ship.reactor` y `settings.reactor`. |
 
 ## Novedad del juego
@@ -138,7 +138,7 @@ ship.reactor: [
 - **Liberar todo:** en orden de marcado. Si la misión se completa a mitad, lo que queda sigue pagando ¢, material y méritos sin avance.
 - **Elemento borrado:** la entrada se libera con la copia.
 - **Caducidad:** las de más de `REACTOR_DAYS` y las que pasan de `REACTOR_MAX` se liberan solas en el cambio de día, con su entrada en la bitácora. Al cargar la partida no se recorta a `REACTOR_MAX`.
-- **Contador:** `reactorBadge()` da 0 con el reactor o el contador apagados.
+- **Contador:** `reactorBadge()` da 0 con el reactor o el contador apagados, y `reactorBadgeShown()` lo esconde en los botones de Spaceship y en la pestaña Nave cuando hay una señal esperando.
 - **Nombre del reactor:** la tarjeta muestra el del casco montado; al cambiar de casco cambia el nombre y las entradas siguen ahí. Un casco sin `reactor` muestra «Reactor».
 - **Estado del reactor:** «En reposo» con 0 pts, «Estable» hasta 10, «Cargado» hasta 30 y «A plena potencia» desde ahí, con su color.
 - **Apagar el ajuste:** libera todo.
