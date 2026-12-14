@@ -58,6 +58,7 @@
   .switch:focus-visible::before{outline:2px solid #22d3ee;outline-offset:2px}
   .gear-menu button.danger{color:#fca5a5}
   .gear-menu button.danger:hover{background:#3b1212}
+  .gear-menu button.danger[data-sure]{background:#3b1212;color:#fecaca;font-weight:600}   /* esperando el segundo toque (ui/confirm.js) */
   .acc-chev{transition:transform .15s}
   .proj-chev{transition:transform .15s}
   #projBox.open .proj-chev{transform:rotate(90deg)}
@@ -976,6 +977,13 @@
           <button data-area="Craft" class="area-pill mono text-[11px] px-2.5 py-1.5 rounded-md bg-slate-800 border border-slate-700">Craft</button>
           <button data-area="Health" class="area-pill mono text-[11px] px-2.5 py-1.5 rounded-md bg-slate-800 border border-slate-700">Health</button>
         </div>
+      </div>
+    </div>
+    <div id="modalDiscard" class="hidden mt-5 rounded-lg border border-amber-700 bg-amber-950/30 px-3 py-2" role="alert">
+      <div class="text-sm text-amber-200">Tienes cambios sin guardar. ¿Descartarlos?</div>
+      <div class="flex gap-2 mt-2">
+        <button id="modalKeep" class="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm">Seguir editando</button>
+        <button id="modalDiscardOk" class="flex-1 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold">Descartar</button>
       </div>
     </div>
     <div class="flex gap-2 mt-5">

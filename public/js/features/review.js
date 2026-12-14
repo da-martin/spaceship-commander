@@ -108,5 +108,6 @@ export function answerReview(apply){
 export function init(){
   document.getElementById('rvOk').onclick=()=>answerReview(true);
   document.getElementById('rvNone').onclick=()=>answerReview(false);
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&rv.open) answerReview(false); });
+  // Escape no responde: «No, nada más» pasa el día sin marcar nada y no se puede deshacer,
+  // así que solo se elige con su botón.
 }
