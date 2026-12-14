@@ -4,7 +4,7 @@
 
 Cuando alguien escribe en el chat de la alianza, los demás miembros reciben una notificación en el móvil o en el ordenador aunque no tengan la app abierta. Al tocarla se abre la app en la vista de alianza.
 
-Ahora el chat va por consulta (`alliance-chat.js` pide lo nuevo cada 4 s con la vista abierta y `alliance-view.js` mira cada 30 s si hay mensajes sin leer). Con la app cerrada nadie se entera hasta que la abre.
+Ahora el chat va por consulta (`alliance-chat.js` pide lo nuevo cada 4 s con la pestaña Chat de la vista abierta y `alliance-view.js` mira cada 30 s si hay mensajes sin leer). Con la app cerrada nadie se entera hasta que la abre.
 
 ## Dónde funciona
 
@@ -32,7 +32,7 @@ La fase 1 no necesita cuentas ni servicios nuevos: el Worker firma y cifra los a
 - **Título:** el nombre de la alianza.
 - **Texto:** `Nombre: mensaje`, en una línea y recortado a 120 caracteres. Las propuestas: «Lina propone viajar a Zeta Reticuli · tienes 3 días para votar» y «Lina propone el capítulo 3 de la historia del Umbral · tienes 3 días para votar» (el servidor no sabe la zona horaria de cada uno, así que no dice el día). Los nombres de los sistemas están en `SYSTEM_NAMES` (`src/alliance.js`); un test los compara con `systems.js`.
 - **Icono:** `/icons/icon-192.png`.
-- **Al tocarla:** si hay una ventana de la app abierta, se enfoca y pasa a la vista de alianza (`postMessage` al cliente → `setMode('alliance')`). Si no la hay, abre `/?vista=alianza`, y `main.js` lee el parámetro al arrancar.
+- **Al tocarla:** se abre la pestaña Chat de la vista de alianza (`showAllyTab('chat')` en `main.js`; una votación sale encima de todas las pestañas). Si hay una ventana de la app abierta, se enfoca y pasa a la vista de alianza (`postMessage` al cliente → `setMode('alliance')`). Si no la hay, abre `/?vista=alianza`, y `main.js` lee el parámetro al arrancar.
 - **Al leer el chat** en un dispositivo, se cierran sus notificaciones con `registration.getNotifications({tag: 'alianza'})`. En los demás dispositivos se quedan hasta que se toquen o se descarten.
 
 El texto del mensaje viaja cifrado de extremo a extremo (RFC 8291): el servicio de avisos del navegador (Google, Apple, Mozilla) no lo puede leer.
@@ -93,7 +93,7 @@ Cada aviso cuesta una subpetición y unos pocos milisegundos de CPU (una clave e
 |---|---|
 | `public/js/sync/push.js` | `push.status`: `'unknown'`, `'unsupported'`, `'apk'` (la app de Capacitor), `'ios-install'` (iPhone sin añadir a la pantalla de inicio), `'not_ready'` (servidor sin claves), `'denied'`, `'off'` u `'on'`. `enablePush()`: pide permiso (siempre tras un toque), `pushManager.subscribe({userVisibleOnly: true, applicationServerKey})` y lo manda al servidor. `disablePush()`: `unsubscribe()` en el navegador y en el servidor. `refreshPush()`: al arrancar y al cambiar de cuenta (cuelga de `refreshAlliance()`), mira el estado y, si hay suscripción, la reenvía (renueva la sesión ligada); si cambiaron las claves del servidor, se vuelve a suscribir. `clearPushNotes()`: cierra las dos etiquetas. |
 | `public/js/ui/settings.js` + `index.html` | Interruptor «Avisos en este dispositivo», solo con cuenta y servidor preparado, con una línea que dice qué avisa o por qué no se puede: permiso bloqueado, iPhone sin instalar, navegador sin soporte o APK. |
-| `public/js/ui/alliance-view.js` | Una tarjeta bajo el chat, una sola vez por dispositivo: «¿Te aviso en este dispositivo cuando escriban en la alianza (o haya una votación)?» [Activar] [Ahora no]. «Ahora no» la oculta (`localStorage`). En un iPhone sin instalar, explica cómo añadirla a la pantalla de inicio. |
+| `public/js/ui/alliance-view.js` | Una tarjeta bajo el chat, en la pestaña Chat, una sola vez por dispositivo: «¿Te aviso en este dispositivo cuando escriban en la alianza (o haya una votación)?» [Activar] [Ahora no]. «Ahora no» la oculta (`localStorage`). En un iPhone sin instalar, explica cómo añadirla a la pantalla de inicio. |
 | `public/js/ui/alliance-chat.js` | Al ver el chat, cierra las notificaciones de la alianza (mensajes y votaciones). |
 | `public/js/sync/cloud.js` | En `logout()`, `disablePush()` antes de la llamada de salida (si falla, la sesión ligada ya corta los avisos). |
 | `public/js/main.js` | Lee `?vista=alianza` al arrancar y escucha el `postMessage({open: 'alliance'})` del service worker. |

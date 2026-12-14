@@ -182,10 +182,10 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow,\.fs-tun,\.fs-tun\.fs-fast,\.fs-jcore\{animation:none\}\.fs-tun\{opacity:[.\d]+;transform:/);
   for (const k of ['fs-tun', 'fs-tun-fast']) assert.match(html, new RegExp(`@keyframes ${k}\\{`), k);
   const view = await src('js/ui/alliance-view.js');
-  // debajo de los miembros y encima de la historia y los viajes
+  // en la pestaña Miembros, debajo de los miembros; la historia y los viajes, en Rumbo
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
   const at = (s) => { const i = panel.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('Miembros') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
+  assert.ok(at('membersHead(a,me,ui.manage)') < at('flagPanel(a,me)') && at('flagPanel(a,me)') < at('storyPanel(a)'));
   assert.match(panel, /FLAG_LEAVE_TXT/);
   assert.match(panel, /FLAG_DISBAND_TXT/);
   assert.match(FLAG_LEAVE_TXT, /se queda con la alianza\. Dejarás de tener sus ventajas/);

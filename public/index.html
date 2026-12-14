@@ -625,12 +625,12 @@
     </div>
     <div id="portBody">
       <div id="portTabs" role="tablist" aria-label="Puerto" class="grid grid-cols-3 sm:flex gap-1 mt-3 p-1 rounded-lg bg-slate-900 border border-slate-700">
-        <button type="button" role="tab" data-porttab="yard" class="home-tab">Astillero</button>
-        <button type="button" role="tab" data-porttab="market" class="home-tab">Mercado</button>
-        <button type="button" role="tab" data-porttab="crew" class="home-tab">Tripulantes</button>
+        <button type="button" role="tab" id="portTab-yard" aria-controls="portPane-yard" data-porttab="yard" class="home-tab">Astillero</button>
+        <button type="button" role="tab" id="portTab-market" aria-controls="portPane-market" data-porttab="market" class="home-tab">Mercado</button>
+        <button type="button" role="tab" id="portTab-crew" aria-controls="portPane-crew" data-porttab="crew" class="home-tab">Tripulantes</button>
       </div>
       <div class="mt-4">
-        <div data-portpane="yard" role="tabpanel">
+        <div id="portPane-yard" data-portpane="yard" role="tabpanel" aria-labelledby="portTab-yard">
           <div id="yardRefit" class="hidden flex flex-wrap items-center gap-2 rounded-lg border border-cyan-800 bg-cyan-950/30 p-3 mb-4">
             <p class="text-sm text-cyan-100 flex-1 min-w-[12rem]">La nave está en el muelle orbital cambiando de casco. Los módulos y los cascos vuelven cuando termine. El mercado y los tripulantes siguen abiertos.</p>
             <button type="button" id="yardRefitGo" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-cyan-600 text-sm font-medium text-slate-100">Ver el cambio</button>
@@ -645,12 +645,12 @@
             <div id="dockPane"></div>
           </div>
         </div>
-        <div data-portpane="market" role="tabpanel" class="hidden">
+        <div id="portPane-market" data-portpane="market" role="tabpanel" aria-labelledby="portTab-market" class="hidden">
           <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Los precios cambian cada día. Venta al 50% del precio de compra.</p>
           <div id="marketRange" role="group" aria-label="Periodo del gráfico de precios" class="grid grid-cols-3 gap-1 p-1 mb-3 rounded-lg border border-[#1f2a3d] bg-[#0d1526] sm:max-w-xs"></div>
           <div id="marketList" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
         </div>
-        <div data-portpane="crew" role="tabpanel" class="hidden">
+        <div id="portPane-crew" data-portpane="crew" role="tabpanel" aria-labelledby="portTab-crew" class="hidden">
           <div class="flex flex-wrap items-baseline gap-x-2 mb-3"><span class="sys-label">Candidatos de la semana</span><span id="crewBoardNote" class="mono text-[11px] text-slate-400"></span><span id="portBerths" class="mono text-[11px] text-slate-300 sm:ml-auto"></span></div>
           <div id="candList" class="grid sm:grid-cols-2 gap-3"></div>
         </div>
