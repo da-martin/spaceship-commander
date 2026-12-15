@@ -30,10 +30,10 @@ test('los precios y los cascos del servidor son los del juego', () => {
   assert.deepEqual(FLAGSHIP_HULLS, Object.keys(GAME_HULLS));
 });
 
-test('precios: la obra cuesta 5 000 ¢ y las cuatro salas, 41 400 ¢; el Hangar tiene cinco niveles', () => {
+test('precios: la obra cuesta 5 000 ¢ y las cuatro salas, 67 400 ¢; el Hangar y la Astrometría tienen cinco niveles', () => {
   assert.equal(sum(FLAGSHIP_COST.build), 5000);
-  assert.equal(sum(['hangar', 'academy', 'nav', 'bridge'].flatMap((k) => FLAGSHIP_COST[k])), 41400);
-  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_COST).map(([k, v]) => [k, v.length])), { build: 4, hangar: 5, academy: 3, nav: 3, bridge: 3 });
+  assert.equal(sum(['hangar', 'academy', 'nav', 'bridge'].flatMap((k) => FLAGSHIP_COST[k])), 67400);
+  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_COST).map(([k, v]) => [k, v.length])), { build: 4, hangar: 5, academy: 3, nav: 5, bridge: 3 });
   assert.deepEqual(FLAGSHIP_HULLS, ['cuna', 'lanza', 'portanaves']);
 });
 
@@ -200,7 +200,7 @@ test('con la nave ya en la alianza, zarpar no la toca: viaja con ella', async ()
   assert.deepEqual([r.alliance.flagship.arrivesAt, r.alliance.flagship.bound], [null, 'madre']);
 });
 
-test('salas: el Hangar llega a 5 y las demás a 3; al máximo no se acepta más', async () => {
+test('salas: el Hangar y la Astrometría llegan a 5 y las demás a 3; al máximo no se acepta más', async () => {
   const ana = s.player('Ana');
   await s.allianceOf(ana);
   await ana.post('/flagship/order', { hull: 'cuna' });
@@ -213,7 +213,7 @@ test('salas: el Hangar llega a 5 y las demás a 3; al máximo no se acepta más'
     assert.equal((await ana.post('/flagship/give', { room, mc: 1 })).error, 'max_level', room);
   }
   const levels = (await flagChat(ana)).filter((m) => m.startsWith('flag_level') && !m.includes('build'));
-  assert.equal(levels.length, 14);
+  assert.equal(levels.length, 16);
   assert.equal(levels.at(-1), 'flag_level::{"r":"bridge","l":3}');
 });
 
@@ -262,7 +262,7 @@ const jumpOf = (r) => r.alliance.jump.arrivesAt - r.alliance.jump.departedAt;
 
 test('Astrometría: las mismas cifras y la misma suma en el servidor y en el juego', () => {
   assert.deepEqual([serverNav.FLAG_NAV, serverNav.FLAG_NAV_MAX], [FLAGSHIP_ROOMS.nav.jump, FLAGSHIP_JUMP_MAX]);
-  for (const navs of [[], [1], [4, 2], [4, 4, 4, 4]]) for (const room of [0, 1, 2, 3]) {
+  for (const navs of [[], [1], [4, 2], [4, 4, 4, 4]]) for (const room of [0, 1, 2, 3, 4, 5]) {
     assert.equal(serverNav.navCut(navs, room), navCut(navs, room), `${JSON.stringify(navs)} sala ${room}`);
   }
 });
@@ -276,20 +276,20 @@ test('Astrometría: con la nave insignia ya en la alianza, la sala acorta el sal
   assert.equal(jumpOf(await ana.post('/trip', { to: 'canopo' })), serverNav.jumpMs(4, 0.1));   // −10 %
 });
 
-test('Astrometría: se suma a los Navegantes, con el tope del 30 %, también por ruta conocida', async () => {
+test('Astrometría: se suma a los Navegantes, con el tope del 40 %, también por ruta conocida', async () => {
   const [ana, bea, cai, dan] = ['Ana', 'Bea', 'Cai', 'Dan'].map((n) => s.player(n));
   await ana.post('', { name: 'Los Rápidos', routes: ['umbral'] });
   const { alliance } = await ana.get();
   for (const p of [bea, cai, dan]) { await ana.post('/invite', { userId: p.id }); await p.post('/accept', { allianceId: alliance.id }); }
   await ana.post('/flagship/order', { hull: 'cuna' });
   await launch(ana);
-  await navRoom(ana, 3);
+  await navRoom(ana, 5);
   for (const p of [ana, bea, cai, dan]) await p.post('/ship', { ship: shipCard(4) });
   const { alliance: { trip } } = await ana.post('/trip', { to: 'umbral' });
   for (const p of [bea, cai]) await p.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
   const r = await dan.post('/trip/vote', { tripId: trip.id, vote: 'yes' });
-  // por ruta conocida, el 10 % de un día, y después −30 % (15 % de los Navegantes y 15 % de la sala)
-  assert.equal(jumpOf(r), serverNav.jumpMs(0.1, 0.3));
+  // por ruta conocida, el 10 % de un día, y después −40 % (15 % de los Navegantes y 25 % de la sala)
+  assert.equal(jumpOf(r), serverNav.jumpMs(0.1, 0.4));
   assert.equal(r.alliance.jump.known, true);
 });
 

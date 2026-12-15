@@ -102,8 +102,8 @@ test('el estado vacío no rompe: sin filas, el nombre por defecto y el nivel tot
   assert.equal(flagNameOf(null, ''), 'Insignia de la alianza');
   assert.equal(flagLvTotal(f), 0);
   assert.equal(flagLvTotal(null), 0);
-  assert.equal(FLAG_LV_MAX, 14);
-  assert.equal(flagLvTotal(ship({ rooms: rooms({ hangar: { lv: 2 }, academy: { lv: 1 }, nav: { lv: 9 }, bridge: { lv: 1 } }) })), 7);
+  assert.equal(FLAG_LV_MAX, 16);
+  assert.equal(flagLvTotal(ship({ rooms: rooms({ hangar: { lv: 2 }, academy: { lv: 1 }, nav: { lv: 9 }, bridge: { lv: 1 } }) })), 9);
 });
 
 test('cada sala dice lo que hace a su nivel y lo que hará al siguiente', () => {
@@ -117,7 +117,8 @@ test('cada sala dice lo que hace a su nivel y lo que hará al siguiente', () => 
   assert.match(roomNow('hangar', 3), /30 % menos de tiempo/);
   assert.match(roomNext('hangar', 0), /cascos en cualquier sistema/);
   assert.match(roomNow('academy', 2), /\+2 XP/);
-  assert.match(roomNow('nav', 3), /15 % menos; sumado a los navegantes, hasta un 30 %/);
+  assert.match(roomNow('nav', 3), /15 % menos; sumado a los navegantes, hasta un 40 %/);
+  assert.match(roomNow('nav', 5), /25 % menos; sumado a los navegantes, hasta un 40 %/);
   assert.match(roomNow('bridge', 3), /holograma/);
 });
 

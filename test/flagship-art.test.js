@@ -91,8 +91,8 @@ test('cada sala en cada nivel: cada nivel pone una pieza y lo que falta va en di
 
 test('los niveles se leen en puntitos: rellenos los hechos y discontinuos los que faltan', () => {
   const pips = (svg) => [count(svg, /rx="1" fill="#4fd0e8"\/>/g), count(svg, /rx="1" fill="none" stroke="#4fd0e8" stroke-opacity=".5" stroke-dasharray="2 2"\/>/g)];
-  assert.deepEqual(pips(flagshipArt(here('lanza', { hangar: { lv: 2, pot: 0 }, nav: { lv: 1, pot: 0 } }))), [3, 14 - 3]);
-  assert.deepEqual(pips(flagshipArt(here('cuna', all(5)))), [14, 0]);
+  assert.deepEqual(pips(flagshipArt(here('lanza', { hangar: { lv: 2, pot: 0 }, nav: { lv: 1, pot: 0 } }))), [3, 16 - 3]);
+  assert.deepEqual(pips(flagshipArt(here('cuna', all(5)))), [16, 0]);
 });
 
 const card = (hull, scene, extra = {}) => ({ hull, scene, ...extra });
@@ -216,9 +216,9 @@ test('la Academia y la Astrometría no se parecen: ventanas cálidas frente a te
     // la Academia es la única sala con luz cálida
     assert.ok(aca.includes(WARM), `${hull}: la Academia sin ventanas cálidas`);
     for (const k of ['hangar', 'nav', 'bridge']) assert.ok(!roomOf(svg, k).includes(WARM), `${hull}: ${k} con luz cálida`);
-    // la Astrometría, con telescopios (el parasol y la lente encendida) y sin platos redondos
+    // la Astrometría, con telescopios (el parasol y la lente encendida) y el radomo del nivel 5
     assert.match(nav, /<ellipse [^>]*fill="#9fe7f5" fill-opacity=".8"/, `${hull}: sin lente`);
-    assert.equal(bigCircles(nav), 0, `${hull}: la Astrometría con platos redondos`);
+    assert.ok(bigCircles(nav) > 0, `${hull}: sin radomo`);
     // y fuera de la lanza (su Academia es el anillo), la Academia tampoco es un círculo
     if (hull !== 'lanza') assert.equal(bigCircles(aca), 0, `${hull}: la Academia con cúpulas`);
   }

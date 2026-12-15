@@ -74,6 +74,28 @@ const scope = (x, y, len, w) => ({ shape: scopeShape(x, y, len, w), deco: scopeD
 const sensors = (x, y, w, h) => ({ shape: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#0e2233" stroke="${A}" stroke-width="1.6"/>`,
   deco: `<path d="${[1, 2, 3].map((i) => `M${x + w * i / 4} ${y + 2} L${x + w * i / 4} ${y + h - 2} M${x + 2} ${y + h * i / 4} L${x + w - 2} ${y + h * i / 4}`).join(' ')}" stroke="#2a4c68" stroke-width="1"/>
   <g fill="${GL}" fill-opacity=".6">${[[1, 1], [3, 2], [2, 3]].map(([i, j]) => `<circle cx="${x + w * i / 4}" cy="${y + h * j / 4}" r="1.6"/>`).join('')}</g>` });
+// Astrometría, nivel 4: un interferómetro, un mástil con cuatro nodos enlazados y haces tenues
+// que convergen hacia proa.
+const interShape = (x, y, len, h = 14) => {
+  const r = h * 0.28;
+  const nodes = [0.16, 0.38, 0.62, 0.84].map((f) => `<circle cx="${(x + len * f).toFixed(1)}" cy="${y}" r="${r.toFixed(1)}" fill="#0e2233" stroke="${A}" stroke-width="1.3"/>`).join('');
+  return `<rect x="${x}" y="${y - h / 2}" width="${len}" height="${h}" rx="${h / 2}" fill="#16273f" stroke="${A}" stroke-width="1.6"/>${nodes}`;
+};
+const interDeco = (x, y, len, h = 14) => {
+  const nodes = [0.16, 0.38, 0.62, 0.84].map((f) => {
+    const nx = x + len * f;
+    return `<circle cx="${nx.toFixed(1)}" cy="${y}" r="${(h * 0.12).toFixed(1)}" fill="${GL}" fill-opacity=".85"/><path d="M${nx.toFixed(1)} ${y} L${(x + len + 26).toFixed(1)} ${y}" stroke="${GL}" stroke-opacity=".16" stroke-width=".8"/>`;
+  }).join('');
+  return `${nodes}<path d="M${x + 3} ${y - h / 2 + 2} L${x + len - 3} ${y - h / 2 + 2}" stroke="#3f7f96" stroke-width="1"/>`;
+};
+const inter = (x, y, len, h = 14) => ({ shape: interShape(x, y, len, h), deco: interDeco(x, y, len, h) });
+// Astrometría, nivel 5: un radomo con doble anillo, lente encendida y arco de barrido hacia proa.
+const radomeShape = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#16273f" stroke="${A}" stroke-width="1.8"/><circle cx="${x}" cy="${y}" r="${(r * 0.58).toFixed(1)}" fill="#0e2233" stroke="#3f7f96" stroke-width="1.2"/>`;
+const radomeDeco = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${(r * 0.32).toFixed(1)}" fill="${GL}" fill-opacity=".65"/><circle cx="${x}" cy="${y}" r="${(r * 0.82).toFixed(1)}" fill="none" stroke="${GL}" stroke-opacity=".3" stroke-width="1" stroke-dasharray="3 4"/>
+  <path d="M${(x + r * 0.5).toFixed(1)} ${(y - r * 0.82).toFixed(1)} A ${r} ${r} 0 0 1 ${(x + r * 0.5).toFixed(1)} ${(y + r * 0.82).toFixed(1)}" fill="none" stroke="${GL}" stroke-opacity=".42" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <path d="M${x + r + 3} ${y} L${x + r + 34} ${y}" stroke="${GL}" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="2 5"/>
+  <circle cx="${x}" cy="${y}" r="${(r * 1.45).toFixed(1)}" fill="${GL}" fill-opacity=".06"/>`;
+const radome = (x, y, r) => ({ shape: radomeShape(x, y, r), deco: radomeDeco(x, y, r) });
 // Academia: un módulo habitado, con filas de ventanas de luz cálida (aulas y camarotes). Es la
 // única sala con luz cálida, para que se distinga de lejos.
 const WARM = '#fcd34d';
@@ -189,7 +211,8 @@ const HULLS = {
         hangar: { at: [965, 120], pieces: hangarPieces(bays) },
         academy: { at: [714, 132], pieces: [{ min: 1, ...school(664, 144, 96, 30) }, { min: 2, ...school(664, 266, 96, 30) },
           { min: 3, ...both(school(764, 148, 50, 24), school(764, 268, 50, 24)) }] },
-        nav: { at: [460, 352], pieces: [{ min: 1, ...scope(400, 300, 110, 22) }, { min: 2, ...scope(430, 270, 70, 14) }, { min: 3, ...sensors(352, 282, 36, 40) }] },
+        nav: { at: [460, 352], pieces: [{ min: 1, ...scope(400, 300, 110, 22) }, { min: 2, ...scope(430, 270, 70, 14) }, { min: 3, ...sensors(352, 282, 36, 40) },
+          { min: 4, ...inter(528, 316, 70, 14) }, { min: 5, ...radome(558, 278, 16) }] },
         bridge: { at: [320, 130], pieces: [{ min: 1, shape: `<rect x="250" y="176" width="120" height="88" rx="6" ${MOD}/>`, deco: '' },
           { min: 2, shape: `<rect x="300" y="140" width="40" height="160" rx="6" fill="#1b2c47" stroke="${A}" stroke-width="1.8"/>`, deco: `<rect x="306" y="150" width="28" height="12" rx="3" fill="${GL}" fill-opacity=".35"/><rect x="306" y="278" width="28" height="12" rx="3" fill="${GL}" fill-opacity=".35"/>` },
           { min: 3, shape: `<circle cx="320" cy="220" r="9" fill="#0e3a4a" stroke="${A}" stroke-width="1.4"/>`, deco: `<circle cx="320" cy="220" r="16" fill="${GL}" fill-opacity=".14"/>` }] },
@@ -242,7 +265,8 @@ const HULLS = {
         nav: { at: [480, 80], pieces: [
           { min: 1, shape: `<rect x="430" y="186" width="100" height="68" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2"/>`, deco: `${windows(442, 516, 216)}${rivetLine(438, 194, 522, 194, 7, 1.3)}${rivetLine(438, 246, 522, 246, 7, 1.3)}${vents(450, 226, 40, 12, 6)}` },
           { min: 2, shape: `<path d="M470 186 L470 159" stroke="#3f7f96" stroke-width="4"/>${scopeShape(410, 146, 120, 26)}`, deco: scopeDeco(410, 146, 120, 26) },
-          { min: 3, shape: `<path d="M470 254 L470 281" stroke="#3f7f96" stroke-width="4"/>${scopeShape(410, 294, 120, 26)}`, deco: scopeDeco(410, 294, 120, 26) }] },
+          { min: 3, shape: `<path d="M470 254 L470 281" stroke="#3f7f96" stroke-width="4"/>${scopeShape(410, 294, 120, 26)}`, deco: scopeDeco(410, 294, 120, 26) },
+          { min: 4, ...inter(536, 220, 70, 14) }, { min: 5, ...radome(402, 220, 18) }] },
         bridge: { at: [1230, 160], pieces: [
           { min: 1, shape: `<rect x="1170" y="176" width="120" height="88" rx="10" fill="url(#hullG)" stroke="${A}" stroke-width="2.2"/>`, deco: `${rivetLine(1178, 184, 1246, 184, 6, 1.3)}${rivetLine(1178, 256, 1246, 256, 6, 1.3)}${vents(1190, 212, 40, 16, 6)}` },
           { min: 2, shape: `<path d="M1250 188 L1282 196 L1282 244 L1250 252 Z" fill="${GL}" fill-opacity=".3" stroke="${GL}" stroke-width="1.2"/>`, deco: '' },
@@ -313,7 +337,8 @@ const HULLS = {
       rooms: {
         hangar: { at: [870, 76], pieces: hangarPieces(bays) },
         academy: { at: [690, 378], pieces: [{ min: 1, ...school(620, 246, 80, 30) }, { min: 2, ...school(704, 250, 56, 26) }, { min: 3, ...school(764, 254, 32, 22) }] },
-        nav: { at: [1290, 300], pieces: [{ min: 1, ...scope(1232, 254, 66, 14) }, { min: 2, ...scope(1232, 186, 66, 14) }, { min: 3, ...sensors(1186, 210, 36, 22) }] },
+        nav: { at: [1290, 300], pieces: [{ min: 1, ...scope(1232, 254, 66, 14) }, { min: 2, ...scope(1232, 186, 66, 14) }, { min: 3, ...sensors(1186, 210, 36, 22) },
+          { min: 4, ...inter(1228, 222, 70, 14) }, { min: 5, ...radome(1156, 220, 17) }] },
         bridge: { at: [488, 112], pieces: [
           { min: 1, shape: `<polygon points="410,150 560,150 580,170 560,190 410,190 396,170" fill="#1b2c47" stroke="${A}" stroke-width="2"/>`, deco: windows(420, 500, 168) },
           { min: 2, shape: `<rect x="516" y="158" width="44" height="24" rx="4" fill="${GL}" fill-opacity=".3" stroke="${GL}" stroke-width="1.2"/>`, deco: '' },

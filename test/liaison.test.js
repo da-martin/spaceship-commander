@@ -53,7 +53,8 @@ test('qué avisos del chat comenta: la llegada, las salas, los miembros nuevos, 
   assert.equal(liaisonEvent(msg(1, 'flag_launch', '{"s":"canopo","a":123}')), null);         // de camino: aún no
   assert.equal(liaisonEvent(msg(1, 'flag_level', '{"r":"build","l":2}')), null);             // la obra, tampoco
   assert.deepEqual(liaisonEvent(msg(1, 'flag_level', '{"r":"nav","l":2}')), { ev: 'room', vars: { sala: 'la Astrometría', nivel: '2' } });
-  assert.equal(liaisonEvent(msg(1, 'flag_level', '{"r":"nav","l":3}')).ev, 'max');
+  assert.equal(liaisonEvent(msg(1, 'flag_level', '{"r":"nav","l":4}')).ev, 'room');
+  assert.equal(liaisonEvent(msg(1, 'flag_level', '{"r":"nav","l":5}')).ev, 'max');
   assert.equal(liaisonEvent(msg(1, 'flag_level', '{"r":"hangar","l":4}')).ev, 'room');
   assert.equal(liaisonEvent(msg(1, 'flag_level', '{"r":"hangar","l":5}')).ev, 'max');
   assert.deepEqual(liaisonEvent(msg(1, 'join')), { ev: 'join', vars: { quien: 'Sierra' } });

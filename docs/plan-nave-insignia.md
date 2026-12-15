@@ -12,10 +12,10 @@ Una alianza puede **construir** su nave insignia: una nave tan grande que lleva 
 
 - Un objetivo de grupo: construir la nave entre todos y botarla.
 - La nave de la alianza, una por alianza. Una vez botada, viaja siempre con ella.
-- Cuatro salas independientes en la primera versión. El Hangar tiene cinco niveles; las demás, tres.
+- Cuatro salas independientes en la primera versión. El Hangar y la Astrometría tienen cinco niveles; las demás, tres.
 - Una colecta por etapa y por sala: cualquier miembro aporta los ¢ que quiera; cuando se llena, la etapa o la sala avanza al momento.
 - Un dibujo muy alargado, en una ventana con scroll, con las naves de los miembros escoltándola.
-- Un gasto de ¢ a largo plazo, compartido: 5 000 ¢ construirla y 41 400 ¢ las cuatro salas completas.
+- Un gasto de ¢ a largo plazo, compartido: 5 000 ¢ construirla y 67 400 ¢ las cuatro salas completas.
 
 **No es:**
 
@@ -92,11 +92,11 @@ Se abren al botar la nave.
 |---|---:|---:|---:|---:|---:|---:|
 | **Hangar** | 1 000 ¢ | 1 800 ¢ | 2 800 ¢ | 4 000 ¢ | 5 400 ¢ | 15 000 ¢ |
 | **Academia** | 1 200 ¢ | 3 000 ¢ | 6 000 ¢ | | | 10 200 ¢ |
-| **Astrometría** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | | | 12 000 ¢ |
+| **Astrometría** | 1 500 ¢ | 3 500 ¢ | 7 000 ¢ | 11 000 ¢ | 15 000 ¢ | 38 000 ¢ |
 | **Puente** | 500 ¢ | 1 200 ¢ | 2 500 ¢ | | | 4 200 ¢ |
-| **Total** | | | | | | **41 400 ¢** |
+| **Total** | | | | | | **67 400 ¢** |
 
-Cada sala tiene los niveles que piden sus efectos: el Hangar sube de 10 en 10 %, así que tiene cinco, como los módulos; las demás tienen tres, y estirarlas a cinco haría cada paso demasiado pequeño.
+Cada sala tiene los niveles que piden sus efectos: el Hangar sube de 10 en 10 % y la Astrometría de 5 en 5 %, así que tienen cinco, como los módulos; la Academia y el Puente tienen tres, y estirarlas a cinco haría cada paso demasiado pequeño.
 
 Los precios son fijos, sea la alianza de uno o de cinco. Una alianza grande la termina antes, y eso es un motivo para unirse a una. Quien juega solo también la termina, más despacio: es justo el sumidero largo que pide E5. **Pendiente:** afinar los precios con los ingresos reales de un jugador a los tres meses.
 
@@ -133,22 +133,22 @@ Forma a la tripulación.
 
 Acorta los saltos de toda la alianza. Sirve a todos, también a quien ya tiene los módulos al máximo: los saltos duran días. Se llama Astrometría, y no Navegación, para no confundirla con Navegación, el rol de los tripulantes (los Navegantes), que también acorta los saltos. En el código sigue siendo `nav`.
 
-- **Efecto:** cada salto de la alianza dura **−5 / −10 / −15 %** según el nivel.
-- **Se suma a los Navegantes** de las naves que zarpan (`NAV_JUMP`, hasta −15 %), con un **tope conjunto del 30 %**. Hoy el tope de los Navegantes solos es `NAV_JUMP_MAX` (15 %) y sigue igual para ellos.
+- **Efecto:** cada salto de la alianza dura **−5 / −10 / −15 / −20 / −25 %** según el nivel.
+- **Se suma a los Navegantes** de las naves que zarpan (`NAV_JUMP`, hasta −15 %), con un **tope conjunto del 40 %**. Hoy el tope de los Navegantes solos es `NAV_JUMP_MAX` (15 %) y sigue igual para ellos.
 - **Con las rutas conocidas:** primero se aplica la ruta conocida (el salto dura un 10 % del normal) y después el recorte, como ya pasa con los Navegantes.
-- **Ejemplos**, con la Astrometría a nivel 3:
+- **Ejemplos**, con la Astrometría a nivel 5:
 
-  | Salto | Sin nada | Nv. 3 | Nv. 3 y Navegantes al máximo |
+  | Salto | Sin nada | Nv. 5 | Nv. 5 y Navegantes al máximo |
   |---|---:|---:|---:|
-  | Al Umbral (1 día) | 24 h | 20 h 24 min | 16 h 48 min |
-  | A Canopo (4 días) | 4 días | 3 d 9 h 36 min | 2 d 19 h 12 min |
-  | A Aquerón (5 días) | 5 días | 4 d 6 h | 3 d 12 h |
-  | A Aquerón por ruta conocida (24 h) | 24 h | 20 h 24 min | 16 h 48 min |
+  | Al Umbral (1 día) | 24 h | 18 h | 14 h 24 min |
+  | A Canopo (4 días) | 4 días | 3 días | 2 d 9 h 36 min |
+  | A Aquerón (5 días) | 5 días | 3 d 18 h | 3 días |
+  | A Aquerón por ruta conocida (24 h) | 24 h | 18 h | 14 h 24 min |
 
 - **A quién:** a todo el salto, porque la alianza salta junta. No depende de quién haya aportado.
 - **Lo que no cambia:** los capítulos, las misiones y el muelle orbital. Solo los saltos.
 - **Por qué no da ¢:** acorta una espera. No cambia lo que se gana.
-- **En el código:** el servidor fija la llegada: `sail` (`src/alliance.js:790`) suma `navCut` de los Navegantes y el nivel de la sala, con el tope conjunto. El cliente repite la cuenta para enseñarla: `navCut` en `core/travel.js` y el ahorro en la tarjeta del viaje (`ui/alliance-view.js`), con una línea «la Astrometría de la nave insignia (−10 %)».
+- **En el código:** el servidor fija la llegada: `sail` (`src/alliance.js:790`) suma `navCut` de los Navegantes y el nivel de la sala, con el tope conjunto. El cliente repite la cuenta para enseñarla: `navCut` en `core/travel.js` y el ahorro en la tarjeta del viaje (`ui/alliance-view.js`), con una línea «la Astrometría de la nave insignia (−25 %)».
 
 ### Puente
 
@@ -462,7 +462,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 - Hangar en `refitBlock`, `hullQuote` y `backHours`; Academia en `finishContract`; Astrometría en `sail` y en `core/travel.js`.
 - Lo que ve el jugador de cada efecto (los cascos fuera de casa en Starport y en el muelle, `dockOn` en `ui/dock-view.js`) va en la fase 5. En esta fase solo cambian las reglas, la línea de la Academia en el informe de la misión y la de la Astrometría en la tarjeta del viaje.
-- Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; los saltos con −5/−10/−15 %, sumados a los Navegantes y con el tope del 30 %, también por ruta conocida; el servidor y el cliente dan la misma llegada; nada de esto sin alianza ni sin botar.
+- Tests: cascos fuera del Sistema Madre y en Aquerón con el Hangar a 1, no a 0; las horas de la tabla con los cinco niveles; el precio de casa fuera; XP solo en misión completa y normal; los saltos con −5/−10/−15/−20/−25 %, sumados a los Navegantes y con el tope del 40 %, también por ruta conocida; el servidor y el cliente dan la misma llegada; nada de esto sin alianza ni sin botar.
 
 ### Fase 4 — El dibujo
 
@@ -544,7 +544,7 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - Lo aportado no se devuelve. Nadie ve cuánto ha puesto cada uno; el chat anuncia las etapas y los niveles, no las aportaciones.
 - Hangar: **cinco niveles de −10 %**; cascos en cualquier sistema (también Aquerón) desde el nivel 1, al precio de casa.
 - Academia: +1/+2/+3 XP por misión completa, solo a tripulantes con contrato.
-- Astrometría: saltos de la alianza −5/−10/−15 %, sumados a los Navegantes, con un tope conjunto del 30 %.
+- Astrometría: **cinco niveles de −5 %** (−5/−10/−15/−20/−25 %), sumados a los Navegantes, con un tope conjunto del 40 %.
 - **Sin Dique:** reparar ya se puede en cualquier sitio, así que no aportaba nada.
 - Puente: solo exhibición.
 - **Sin adornos ni estilos de núcleo** en la primera versión.

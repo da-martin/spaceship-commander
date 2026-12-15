@@ -289,10 +289,10 @@ export const FLAGSHIP_BUILD = [{name:'Quilla',mc:800},{name:'Casco',mc:1600},{na
 export const FLAGSHIP_ROOMS = {
   hangar: {name:'Hangar',     the:'el Hangar',     mc:[1000,1800,2800,4000,5400], cut:0.1},
   academy:{name:'Academia',   the:'la Academia',   mc:[1200,3000,6000], xp:[1,2,3]},
-  nav:    {name:'Astrometría', the:'la Astrometría', mc:[1500,3500,7000], jump:[0.05,0.10,0.15]},
+  nav:    {name:'Astrometría', the:'la Astrometría', mc:[1500,3500,7000,11000,15000], jump:[0.05,0.10,0.15,0.20,0.25]},
   bridge: {name:'Puente',     the:'el Puente',     mc:[500,1200,2500]},
 };
-export const FLAGSHIP_JUMP_MAX = 0.3;          // tope de la Astrometría sumada a los Navegantes
+export const FLAGSHIP_JUMP_MAX = 0.4;          // tope de la Astrometría sumada a los Navegantes
 export const FLAGSHIP_GIVE = [50, 200, 500];   // lo que se ofrece aportar, además de «lo que falta»
 // La oficial de enlace de la nave insignia (docs/plan-nave-insignia.md, «La voz»): cada jugador
 // tiene la suya, con el tono y el nombre que elija. Sus frases, en core/liaison.js. `name`: el
