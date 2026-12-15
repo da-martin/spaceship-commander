@@ -67,14 +67,22 @@ export function cleanCard(x){
 // - el salto de la alianza ya ha llegado, iba a ese destino y el miembro ya estaba al zarpar
 //   (como en followJump, core/travel.js): está en ese sistema. El salto propio para reunirse con
 //   la alianza no lleva horas en la tarjeta, así que ese se deja como está;
+// - el salto de la alianza ya zarpó con el miembro dentro y su tarjeta aún no lo sabe (sigue en el
+//   sistema, en misión o en órbita en otro sistema que el destino): está saltando hacia allí o, si
+//   ya ha llegado, en ese sistema. Su partida lo aplica al abrir la app (followJump), con la hora
+//   del servidor. En el muelle orbital se deja: su partida espera a terminar para saltar;
 // - en órbita sin ir en ningún capítulo en curso de la alianza (terminó, se canceló o lo dejó):
 //   está en el sistema.
 export function liveCard(card,m,a,now=Date.now()){
   if(!card||!m||!a) return card;
-  const j=a.jump;
-  if(card.scene==='jump'&&j&&card.to===j.to&&Number.isFinite(j.arrivesAt)&&j.arrivesAt<=now&&!(m.joinedAt>j.departedAt)){
+  const j=a.jump, went=j&&Object.hasOwn(SYSTEMS,j.to??'')&&Number.isFinite(j.arrivesAt)&&!(m.joinedAt>j.departedAt);
+  if(went&&card.scene==='jump'&&card.to===j.to&&j.arrivesAt<=now){
     const {to,...rest}=card;
     return {...rest,system:to,scene:'home'};
+  }
+  if(went&&['home','away','orbit'].includes(card.scene)&&card.system!==j.to){
+    if(j.arrivesAt<=now) return {...card,system:j.to,scene:'home'};
+    return {...card,system:Object.hasOwn(SYSTEMS,j.from??'')?j.from:card.system,scene:'jump',to:j.to};
   }
   if(card.scene==='orbit'&&Array.isArray(a.chapters)&&!a.chapters.some(ch=>Array.isArray(ch?.crew)&&ch.crew.some(x=>x.id===m.id&&!x.left)))
     return {...card,scene:'home'};
