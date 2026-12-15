@@ -99,8 +99,43 @@ test('la de otro miembro: el salto que ya llegó o el capítulo que ya terminó 
   assert.equal(liveCard(orbit, m, {}, now).scene, 'orbit');
 
   // lo demás, tal cual
-  for (const sc of ['home', 'away']) assert.equal(liveCard(card(sc), m, { jump, chapters: [] }, now).scene, sc);
+  for (const sc of ['home', 'away']) assert.equal(liveCard(card(sc, { system: 'canopo' }), m, { jump, chapters: [] }, now).scene, sc);
   assert.equal(liveCard(null, m, { jump, chapters: [] }, now), null);
+});
+
+// Votas el último sí y zarpas; tu compañero no abre la app: su tarjeta sigue en el sistema de salida.
+test('la de otro miembro: el salto de la alianza que ya zarpó con él dentro se ve aunque no haya abierto la app', () => {
+  fresh();
+  const now = Date.now(), H = 36e5;
+  const card = (scene, extra = {}) => cleanCard({ name: 'Rocinante', hull: 'faro', system: 'umbral', scene, berths: 2, mods: {}, ...extra });
+  const m = { id: 'u2', joinedAt: now - 100 * H };
+  const jump = { id: 't1', from: 'umbral', to: 'madre', departedAt: now - H, arrivesAt: now + 30 * H };
+  const a = { jump, chapters: [] };
+
+  // en el sistema o en misión: saltando hacia el destino, desde el sistema de salida
+  for (const sc of ['home', 'away']) {
+    const c = card(sc), live = liveCard(c, m, a, now);
+    assert.deepEqual([live.scene, live.system, live.to], ['jump', 'umbral', 'madre']);
+    assert.deepEqual(live.mods, c.mods);
+    assert.equal(c.scene, sc);   // la de entrada no se toca
+  }
+  // ya ha llegado: en el destino
+  const there = liveCard(card('home'), m, { ...a, jump: { ...jump, arrivesAt: now - H } }, now);
+  assert.deepEqual([there.scene, there.system, 'to' in there], ['home', 'madre', false]);
+  // en órbita en el sistema de salida: el capítulo quedó atrás, salta con la alianza
+  assert.equal(liveCard(card('orbit'), m, a, now).scene, 'jump');
+
+  // entró después de zarpar: no va en ese salto
+  assert.equal(liveCard(card('home'), { ...m, joinedAt: now }, a, now).scene, 'home');
+  // en el muelle orbital: su partida espera a terminar para saltar
+  const refit = card('refit', { refit: { from: 'faro', to: 'halcon', p: 0.4 } });
+  assert.equal(liveCard(refit, m, a, now).scene, 'refit');
+  // ya en el destino, o saltando ya hacia él: tal cual
+  assert.equal(liveCard(card('home', { system: 'madre' }), m, a, now).scene, 'home');
+  assert.deepEqual(liveCard(card('jump', { to: 'madre' }), m, a, now), card('jump', { to: 'madre' }));
+  // un destino que no existe o sin hora de llegada: no se corrige
+  assert.equal(liveCard(card('home'), m, { ...a, jump: { ...jump, to: 'zzz' } }, now).scene, 'home');
+  assert.equal(liveCard(card('home'), m, { ...a, jump: { ...jump, arrivesAt: null } }, now).scene, 'home');
 });
 
 // La salud que ve la alianza (docs/plan-impactos-tramos.md, fase 4).
