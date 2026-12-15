@@ -82,7 +82,7 @@ export const jumpDays = (from, to) => Math.max(1, SYSTEM_DAYS[to] || SYSTEM_DAYS
 export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
 // La Astrometría de la nave insignia (`room`, su nivel) suma su recorte, con un tope
 // conjunto (docs/plan-nave-insignia.md). Los de public/js/config.js (FLAGSHIP_ROOMS.nav.jump).
-export const FLAG_NAV = [0.05, 0.1, 0.15], FLAG_NAV_MAX = 0.3;
+export const FLAG_NAV = [0.05, 0.1, 0.15, 0.2, 0.25], FLAG_NAV_MAX = 0.4;
 export const navCut = (navs, room = 0) =>
   Math.min(FLAG_NAV_MAX, Math.min(NAV_JUMP_MAX, navs.reduce((a, n) => a + (NAV_JUMP[n - 1] || 0), 0)) + (FLAG_NAV[room - 1] || 0));
 // Lo que dura un salto de `days` días con el recorte `cut`, redondeado al minuto.
@@ -1146,7 +1146,7 @@ export const FLAGSHIP_COST = {
   build: [800, 1600, 1400, 1200],
   hangar: [1000, 1800, 2800, 4000, 5400],
   academy: [1200, 3000, 6000],
-  nav: [1500, 3500, 7000],
+  nav: [1500, 3500, 7000, 11000, 15000],
   bridge: [500, 1200, 2500],
 };
 const FLAG_ROOMS = Object.keys(FLAGSHIP_COST);

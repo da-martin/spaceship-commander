@@ -166,7 +166,7 @@ export function flagWhereTxt(a, now = Date.now()) {
 }
 // El nombre que se enseña: el que le puso el fundador o «Insignia de» y el de la alianza.
 export const flagNameOf = (f, allianceName) => f?.name || `Insignia de ${allianceName || 'la alianza'}`;
-// El nivel total de las salas, de FLAG_LV_MAX: «Nv. total 5/14».
+// El nivel total de las salas, de FLAG_LV_MAX: «Nv. total 5/16».
 export const FLAG_LV_MAX = FLAG_ROOMS.reduce((n, k) => n + FLAGSHIP_ROOMS[k].mc.length, 0);
 export const flagLvTotal = (f) => FLAG_ROOMS.reduce((n, k) => n + Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0))), 0);
 

@@ -76,9 +76,9 @@ test('lo que lleva invertido: la obra al botarla y los niveles de las salas', ()
   assert.equal(flagTotal(), 0);
   s.ship.flag = { built: true, arrivesAt: null, lv: { hangar: 2, academy: 0, nav: 1, bridge: 3 } };
   assert.equal(flagTotal(), 5000 + 2800 + 1500 + 4200);
-  const all = { hangar: 5, academy: 3, nav: 3, bridge: 3 };
+  const all = { hangar: 5, academy: 3, nav: 5, bridge: 3 };
   s.ship.flag = { built: true, arrivesAt: null, lv: all };
-  assert.equal(flagTotal(), 5000 + 41400);
+  assert.equal(flagTotal(), 5000 + 67400);
 });
 
 test('aportar: las opciones no pasan de lo que falta y se apagan si no llega el dinero', () => {
@@ -143,9 +143,9 @@ test('bitácora: la botadura y la primera vez de cada sala, como informe; los de
   assert.deepEqual(logs()[0].slice(2), ['Sale del astillero y espera en el Sistema Madre a que llegue la alianza.', 'Ya se pueden construir sus salas.']);
 });
 
-test('los precios de las salas: el Hangar con cinco niveles y las demás con tres', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_ROOMS).map(([k, r]) => [k, r.mc.length])), { hangar: 5, academy: 3, nav: 3, bridge: 3 });
-  assert.equal(Object.values(FLAGSHIP_ROOMS).reduce((t, r) => t + r.mc.reduce((a, b) => a + b, 0), 0), 41400);
+test('los precios de las salas: el Hangar y la Astrometría con cinco niveles, las demás con tres', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_ROOMS).map(([k, r]) => [k, r.mc.length])), { hangar: 5, academy: 3, nav: 5, bridge: 3 });
+  assert.equal(Object.values(FLAGSHIP_ROOMS).reduce((t, r) => t + r.mc.reduce((a, b) => a + b, 0), 0), 67400);
 });
 
 /* ---------- los efectos (fase 3) ---------- */
@@ -270,11 +270,13 @@ test('Academia: nada al cobrar una parte, en un capítulo, sin tripulación trab
   assert.equal(finishContract(1).academy, undefined);                      // nadie trabajando: no se cuenta
 });
 
-test('Astrometría: −5/−10/−15 %, sumada a los Navegantes y con el tope del 30 %', () => {
-  assert.deepEqual([0, 1, 2, 3].map((r) => navCut([], r)), [0, 0.05, 0.1, 0.15]);
+test('Astrometría: −5/−10/−15/−20/−25 %, sumada a los Navegantes y con el tope del 40 %', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((r) => navCut([], r)), [0, 0.05, 0.1, 0.15, 0.2, 0.25]);
   assert.equal(navCut([4, 2], 2), 0.08 + 0.1);
   assert.equal(navCut([4, 4, 4, 4], 0), 0.15);   // los Navegantes solos, con su tope de siempre
   assert.equal(navCut([4, 4, 4, 4], 3), 0.3);
+  assert.equal(navCut([4, 4, 4, 4], 4), 0.35);
+  assert.equal(navCut([4, 4, 4, 4], 5), 0.4);
   const s = withFlag({ nav: 2 });
   assert.equal(navFlagLv(), 2);
   s.ship.flag.arrivesAt = Date.now() + H;
