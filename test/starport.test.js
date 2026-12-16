@@ -87,6 +87,14 @@ test('el chip de la cabecera se ve en las vistas de juego y se oculta en Command
   assert.match(src, /chipEl\.style\.display\s*=\s*gameView\(uiMode\)\s*\?\s*''\s*:\s*'none'/);
 });
 
+test('el horizonte se ve en Commander y Forster y se oculta en toda la parte del juego, Contabilidad incluida', async () => {
+  const src = await readFile(new URL('../public/js/ui/weeks.js', import.meta.url), 'utf8');
+  assert.match(src, /import\s*\{[^}]*\bgameView\b[^}]*\}\s*from\s*'\.\.\/store\.js'/);
+  assert.match(src, /inGame\s*=\s*gameView\(uiMode\)/);
+  assert.match(src, /classList\.toggle\('hidden',\s*inGame\)/);
+  assert.doesNotMatch(src, /uiMode\s*===\s*'ship'/);
+});
+
 test('la bitácora decide con gameView, no solo con la pestaña Nave', async () => {
   const src = await readFile(new URL('../public/js/features/log.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /uiMode\s*===?\s*'ship'/);

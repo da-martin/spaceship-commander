@@ -3,7 +3,7 @@ import { on } from '../core/events.js';
 import { projTaskCount } from '../core/projects.js';
 import { chip } from '../features/focus.js';
 import { ical } from '../integrations/calendars.js';
-import { state } from '../store.js';
+import { gameView, state } from '../store.js';
 import { render } from './commander.js';
 import { uiMode } from './mode.js';
 import { view } from './view.js';
@@ -156,15 +156,15 @@ export function measureBars(){
 }
 export function applyWeeks(){
   measureBars();   // también aquí: no esperar al primer aviso del ResizeObserver
-  const wide=wideMQ.matches, ship=uiMode==='ship'||uiMode==='alliance'||uiMode==='vr'||uiMode==='starport', on=!ship&&(wide?weeksOpen:view.weeksScreen);
+  const wide=wideMQ.matches, inGame=gameView(uiMode), on=!inGame&&(wide?weeksOpen:view.weeksScreen);
   document.body.classList.toggle('weeks-open',on&&wide);
   document.body.classList.toggle('weeks-screen',on&&!wide);
-  const full=!ship&&wide&&view.fullSec==='tasks'&&view.fullWeeks;
+  const full=!inGame&&wide&&view.fullSec==='tasks'&&view.fullWeeks;
   document.body.classList.toggle('weeks-full',full);
   const fb=document.getElementById('btnFullWeeks');
   fb.setAttribute('aria-pressed',String(full)); fb.title=full?'Cerrar el horizonte':'Ver el horizonte';
   const b=document.getElementById('btnWeeks');
-  b.classList.toggle('hidden',ship); b.setAttribute('aria-expanded',String(on));
+  b.classList.toggle('hidden',inGame); b.setAttribute('aria-expanded',String(on));
 }
 export function setWeeks(v){
   if(wideMQ.matches){ weeksOpen=v; try{ localStorage.setItem(WEEKS_KEY,v?'1':'0'); }catch{} }
