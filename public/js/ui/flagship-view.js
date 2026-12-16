@@ -179,7 +179,7 @@ function buildPanel(a,me){
   return `<section class="panel p-4 sm:p-5" id="flagSection">
       <div class="sys-label">Nave insignia</div>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3><span class="mono text-sm text-amber-300">En construcción</span></div>
-      ${win('ship',flagshipArt(f,{name,id:'fv'}),{plate:plate(name,st.kind==='project'?'Proyecto':'En construcción',true)})}
+      ${win('ship',flagshipArt(f,{name,id:'fv',system:HOME}),{plate:plate(name,st.kind==='project'?'Proyecto':'En construcción',true)})}
       <p class="text-sm text-slate-300 mt-3">${INTRO_BUILD}</p>
       <ol class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3" aria-label="Las etapas de la obra">${stages}</ol>
       ${cur?`<div class="rounded-xl border border-amber-700/70 bg-amber-950/20 p-3 mt-3 flex flex-col gap-2">
@@ -196,6 +196,8 @@ function shipPanel(a,me,kind){
   const f=a.flagship, name=flagNameOf(f,a.name), total=flagLvTotal(f), transit=kind==='transit', jump=transit?null:flagJump(a);
   // De camino a la alianza, saltando con ella (el sistema de la alianza ya es el destino desde que zarpa) o allí.
   const where=escapeHtml(flagWhereTxt(a));
+  // El sistema del planeta de la esquina: el destino de camino, el de la alianza o, saltando, ninguno.
+  const system=jump?null:transit?f.bound:a.system;
   const order=FLAG_ROOMS.slice().sort((x,y)=>roomAnchor(f.hull,x)-roomAnchor(f.hull,y));
   const go=order.map(k=>`<button type="button" data-flag="goto" data-room="${k}" class="${btn}">${FLAGSHIP_ROOMS[k].name}</button>`).join('');
   const cards=order.map(k=>roomCard(f,k,transit)).join('');
@@ -203,7 +205,7 @@ function shipPanel(a,me,kind){
       <div class="sys-label">Nave insignia</div>
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-1.5"><h3 class="text-lg font-bold break-words min-w-0">${escapeHtml(name)}</h3>
         <span class="mono text-sm ${transit||jump?'text-cyan-300':'text-slate-400'}" data-flag-where>${where}</span><span class="mono text-sm text-slate-400">Nv. total ${total}/${FLAG_LV_MAX}</span></div>
-      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),jump,id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`,transit||!!jump)})}
+      ${win('ship',flagshipArt(f,{name,escort:transit?[]:escortOf(a,me),jump,system,id:'fv'}),{plate:plate(name,`Nv. total ${total}/${FLAG_LV_MAX}`,transit||!!jump)})}
       <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Ir a una sala">${go}</div>
       ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando ${flagWaits(f)?'la alianza llegue al Sistema Madre':'la nave llegue a la alianza'}.</p>`:''}
       <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>

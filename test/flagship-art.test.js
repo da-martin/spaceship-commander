@@ -167,6 +167,34 @@ test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y l
   }
 });
 
+test('el planeta del sistema va en la esquina superior izquierda del lienzo, salvo al saltar', () => {
+  for (const hull of HULLS) {
+    const svg = flagshipArt(here(hull), { name: 'Albatros', system: 'canopo' });
+    wellFormed(svg, `${hull} con planeta`);
+    assert.match(svg, /id="fsPlG-fs"/);
+    assert.match(svg, /id="fsPlC-fs"/);
+    // detrás de la nave y de su letrero, pegado a la esquina superior izquierda
+    assert.ok(svg.indexOf('id="fsPlG-fs"') < svg.indexOf('class="fs-ghost"') || !svg.includes('class="fs-ghost"'));
+    assert.match(svg, /<g transform="translate\(0 -147\) scale\(\.62\)">/);
+    const noIds = svg.replace(/id="fsPl[GAC]-fs"/g, '').replace(/url\(#fsPl[GAC]-fs\)/g, '');
+    assert.doesNotMatch(noIds, /fsPl/, `${hull}: referencias sin sufijo`);
+  }
+  // sin sistema (el encargo y el proyecto no lo piden) no hay planeta
+  assert.doesNotMatch(flagshipArt(here('lanza')), /fsPl/);
+  // saltando no se muestra ningún sistema
+  const jump = flagshipArt(here('lanza'), { system: 'canopo', jump: { to: 'canopo' } });
+  wellFormed(jump, 'saltando sin planeta');
+  assert.doesNotMatch(jump, /fsPl/);
+  // cada dibujo lleva sus propias ids, y un sistema desconocido cae al Madre
+  const a = flagshipArt(here('lanza'), { system: 'madre', id: 'a' }), b = flagshipArt(here('lanza'), { system: 'madre', id: 'b' });
+  assert.match(a, /id="fsPlG-a"/);
+  assert.match(b, /id="fsPlG-b"/);
+  assert.equal(
+    flagshipArt(here('lanza'), { system: 'no-existe', id: 'z' }),
+    flagshipArt(here('lanza'), { system: 'madre', id: 'z' }),
+  );
+});
+
 test('la escolta: como mucho cinco, varias en el hangar y casco desconocido como el Faro', () => {
   const refit = (n) => ({ name: n, card: card('faro', 'refit', { refit: { from: 'faro', to: 'halcon' } }) });
   const svg = flagshipArt(here('portanaves', { hangar: { lv: 5, pot: 0 } }), { escort: ['A', 'B', 'C', 'D', 'E', 'F'].map(refit) });

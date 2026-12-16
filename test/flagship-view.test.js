@@ -248,6 +248,21 @@ test('el encargo: pestañas de casco, un solo visor y el contrato de construcci�
   assert.doesNotMatch(html, /\.fs-sm/);
 });
 
+// El planeta de la esquina: el sistema de la nave en obra, de camino o con la alianza; nunca
+// antes del encargo (el encargo no lo pide) ni mientras la alianza salta.
+test('la vista pasa al dibujo el sistema que toca, sin planeta en el encargo ni en el salto', async () => {
+  const fv = await src('js/ui/flagship-view.js');
+  // en obra: el astillero del Sistema Madre
+  assert.match(fv, /flagshipArt\(f,\{name,id:'fv',system:HOME\}\)/);
+  // botada: el destino de camino o el sistema de la alianza; saltando, ninguno
+  assert.match(fv, /const system=jump\?null:transit\?f\.bound:a\.system;/);
+  assert.match(fv, /flagshipArt\(f,\{name,escort:transit\?\[\]:escortOf\(a,me\),jump,system,id:'fv'\}\)/);
+  // antes del encargo no se pasa sistema
+  const pick = fv.slice(fv.indexOf('const pickArt'), fv.indexOf('const buildTotal'));
+  assert.match(pick, /flagshipArt\(/);
+  assert.doesNotMatch(pick, /system/);
+});
+
 // Aportar: el saldo va en su propio bloque, grande y en ámbar, para decidir cuánto poner sin buscarlo.
 test('Aportar: el saldo del jugador destaca en un bloque propio sobre las cantidades', async () => {
   const fv = await src('js/ui/flagship-view.js');
