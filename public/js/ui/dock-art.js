@@ -15,7 +15,7 @@ import { HULLS } from '../config.js';
 import { HOME } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
 import { homeBackdrop } from './scene-art.js';
-import { SHIP_SCALE } from './ship-view.js';
+import { SHIP_SCALE } from './ship-art.js';
 
 const C=150, RING=118;
 const POD_DX=28, POD_DY=10, ANT_DX=34, ANT_DY=-6;     // cuánto se separan las piezas (coordenadas del casco)
