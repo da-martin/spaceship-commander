@@ -263,6 +263,18 @@ test('la vista pasa al dibujo el sistema que toca, sin planeta en el encargo ni 
   assert.doesNotMatch(pick, /system/);
 });
 
+// El dibujo va solo, sin placa superpuesta: el nombre, el sistema y el nivel ya están en la cabecera.
+test('el dibujo no lleva placa superpuesta y el estado de la obra sigue en la cabecera', async () => {
+  const fv = await src('js/ui/flagship-view.js');
+  assert.doesNotMatch(fv, /const plate=/);
+  assert.doesNotMatch(fv, /\bplate:/);
+  assert.match(fv, /function win\(key,svg,\{pick=false\}=\{\}\)/);
+  assert.match(fv, /\$\{hint\}\s*<\/div>`;/);
+  assert.match(fv, /win\('ship',flagshipArt\(f,\{name,id:'fv',system:HOME\}\)\)/);
+  assert.match(fv, /win\('ship',flagshipArt\(f,\{name,escort:transit\?\[\]:escortOf\(a,me\),jump,system,id:'fv'\}\)\)/);
+  assert.match(fv, /st\.kind==='project'\?'Proyecto':'En construcción'/);
+});
+
 // Aportar: el saldo va en su propio bloque, grande y en ámbar, para decidir cuánto poner sin buscarlo.
 test('Aportar: el saldo del jugador destaca en un bloque propio sobre las cantidades', async () => {
   const fv = await src('js/ui/flagship-view.js');
