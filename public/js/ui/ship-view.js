@@ -15,7 +15,7 @@ import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
 import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, herePrep, mod, msLeft, repDamaged, rewardText, signalRate } from '../core/ship.js';
 import { fmtCost, modCost, repairCost, repairQuote, yardClosed } from '../core/shipyard.js';
-import { SHIP_NAME_DEFAULT, areaName, state } from '../store.js';
+import { SHIP_NAME_DEFAULT, areaName, gameView, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
@@ -459,9 +459,10 @@ export function walletHtml(){
 export let lastShipArt='', shipArtRO=null;
 export function renderShip(){
   const sh=state.ship, c=sh.contract, w=state.wallet;
-  // El saldo y la misión solo se enseñan en la nave: fuera, la cabecera queda limpia.
+  // El saldo y la misión se enseñan en todas las vistas de juego (Spaceship y Starport):
+  // en Commander y en el Protocolo Forster, la cabecera queda limpia.
   const chipEl=document.getElementById('shipChip');
-  chipEl.style.display=uiMode==='ship'?'':'none';
+  chipEl.style.display=gameView(uiMode)?'':'none';
   chipEl.innerHTML=`¢ ${fmtN(w.mc)}${c?`<span class="hidden sm:inline text-cyan-300"> · ${escapeHtml(chipTxt(c))} · ${hasDeadline(c)?`<span data-mission-left="chip">${shortLeft(c)}</span>`:'sin plazo'}</span>`:''}`;
   if(uiMode!=='ship') return;
 
