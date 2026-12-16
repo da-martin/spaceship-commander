@@ -21,6 +21,7 @@ import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../config.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
 import { escapeHtml } from '../util.js';
 import { HULL_THUMB } from './hull-art.js';
+import { cornerPlanet } from './scene-art.js';
 
 export const FLAG_W = 1600, FLAG_H = 520;
 const DY = 40;                              // la nave se dibuja centrada en y=220 y se baja DY
@@ -453,9 +454,11 @@ function ariaOf(name, st, f, lv, who, bound, jump) {
 // El dibujo entero. `f`: la nave insignia de la foto ({hull, launchedAt, arrivesAt, bound, rooms}).
 // `name`: el nombre que se enseña; `escort`: [{name, card}]; `id`: el sufijo de los ids.
 // `jump`: el salto de la alianza en curso ({to}, core/flagship.js flagJump), con la nave ya con ella.
-export function flagshipArt(f, { name = '', escort = [], jump = null, now = Date.now(), id = 'fs' } = {}) {
+// `system`: el sistema donde está (o al que va), para el planeta de la esquina; null si no toca.
+export function flagshipArt(f, { name = '', escort = [], jump = null, system = null, now = Date.now(), id = 'fs' } = {}) {
   const hull = Object.hasOwn(PARTS, f?.hull) ? f.hull : 'lanza', P = PARTS[hull], st = flagStage(f, now);
   const sail = st.kind === 'here' && jump?.to ? jump : null;   // de camino o en obra no cuenta
+  const planet = system && !sail ? cornerPlanet(system, id) : '';   // en el salto no se ve el sistema
   // botada con destino el Sistema Madre: no viaja, espera a la alianza en el astillero (core/flagship.js, flagWaits)
   const waits = st.kind === 'transit' && f.bound === HOME;
   const lv = Object.fromEntries(FLAG_ROOM_IDS.map((k) => [k, Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0)))]));
@@ -476,6 +479,7 @@ export function flagshipArt(f, { name = '', escort = [], jump = null, now = Date
   const moving = (st.kind === 'transit' && !waits) || !!sail;   // letrero cian; de camino, estelas; en el salto, el túnel
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FLAG_W} ${FLAG_H}" width="${FLAG_W}" height="${FLAG_H}" role="img" aria-label="${escapeHtml(aria)}" data-hull="${hull}" data-stage="${st.kind}">
 ${DEFS}<rect width="${FLAG_W}" height="${FLAG_H}" fill="#060b14"/>${stars()}
+${planet}
 ${st.kind === 'build' ? `<g transform="translate(0 ${DY})">${scaffold(P.span)}</g>` : ''}${moving && !sail ? `<g transform="translate(0 ${DY})">${streaks()}</g>` : ''}${sail ? jumpTunnel() : ''}
 <g transform="translate(0 ${DY})">${body}</g>
 ${esc.svg}

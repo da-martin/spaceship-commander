@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SYSTEMS } from '../public/js/systems.js';
-import { orbitBackdrop, shipBackdrop } from '../public/js/ui/scene-art.js';
+import { cornerPlanet, orbitBackdrop, shipBackdrop } from '../public/js/ui/scene-art.js';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const tags = (s) => ({ open: (s.match(/<g[\s>]/g) || []).length, close: (s.match(/<\/g>/g) || []).length });
@@ -31,6 +31,27 @@ test('en órbita la nave avanza: la superficie del planeta pasa por debajo y las
     assert.ok(stars, `${sys}: las estrellas no se mueven`);
     assert.equal((stars[1].match(/<circle/g) || []).length, 16, sys);
   }
+});
+
+test('el planeta de esquina: uno por sistema, bien formado, con las ids sufijadas y el Madre de reserva', () => {
+  for (const sys of ids) {
+    const svg = cornerPlanet(sys, 'x');
+    assert.doesNotMatch(svg, /undefined|NaN/, sys);
+    const t = tags(svg);
+    assert.equal(t.open, t.close, `${sys}: <g> sin cerrar`);
+    assert.match(svg, new RegExp(`id="fsPlG-x"`), sys);
+    assert.match(svg, new RegExp(`id="fsPlA-x"`), sys);
+    assert.match(svg, new RegExp(`id="fsPlC-x"`), sys);
+    assert.match(svg, /<circle [^>]*r="120"/, sys);
+  }
+  // un sistema desconocido cae al Sistema Madre; y dos sufijos distintos no comparten ids
+  assert.equal(cornerPlanet('no-existe', 'x'), cornerPlanet('madre', 'x'));
+  const a = cornerPlanet('canopo', 'a'), b = cornerPlanet('canopo', 'b');
+  const ida = [...a.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  const idb = [...b.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ida.every((i) => i.endsWith('-a')));
+  assert.ok(idb.every((i) => i.endsWith('-b')));
+  assert.ok(ida.every((i) => !idb.includes(i)));
 });
 
 // Una regla más específica que pone otra animación (.tun.fast) gana a `.tun{animation:none}`: con

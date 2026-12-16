@@ -118,6 +118,27 @@ export function orbitBackdrop(sys){
   <circle ${C} r="${R}" fill="none" stroke="${P.edge}" stroke-opacity=".5" stroke-width="1.3"/>`;
 }
 
+// El planeta de un sistema asomando por la esquina superior izquierda, para lienzos que traen
+// su propio fondo y sus estrellas (ui/flagship-art.js). Reutiliza la paleta y la superficie de
+// PLANETS; el disco va recortado y se coloca con una transformación para que el arco y sus
+// manchas caigan dentro de la esquina. `id`: sufijo de sus degradados y recorte, único por dibujo.
+const cornerCache={};
+export function cornerPlanet(sys,id='cp'){
+  sys=planetOf(sys); const key=sys+'|'+id; if(cornerCache[key]) return cornerCache[key];
+  const P=PLANETS[sys], F=P.far, C='cx="-20" cy="330" r="120"';
+  return cornerCache[key]=`<defs>
+    <radialGradient id="fsPlG-${id}" cx=".78" cy=".15" r=".7">${[0,.5,1].map((o,i)=>`<stop offset="${o}" stop-color="${F.g[i]}"/>`).join('')}</radialGradient>
+    <radialGradient id="fsPlA-${id}"><stop offset=".87" stop-color="${P.atmo}" stop-opacity="0"/><stop offset=".9" stop-color="${P.atmo}" stop-opacity=".3"/><stop offset="1" stop-color="${P.atmo}" stop-opacity="0"/></radialGradient>
+    <clipPath id="fsPlC-${id}"><circle ${C}/></clipPath>
+  </defs>
+  <g transform="translate(0 -147) scale(.62)">
+    <circle cx="-20" cy="330" r="134" fill="url(#fsPlA-${id})"/>
+    <circle ${C} fill="url(#fsPlG-${id})"/>
+    <g clip-path="url(#fsPlC-${id})">${surface(F)}</g>
+    <circle ${C} fill="none" stroke="${P.edge}" stroke-opacity=".45" stroke-width="1.2"/>
+  </g>`;
+}
+
 // Túnel del salto («hiperespacio»): la nave se ve desde arriba, así que el túnel no
 // se dibuja de frente. Las estrellas nacen en un núcleo blanco delante del morro y se
 // abren solo hacia atrás, acelerando: una capa fina y abierta y otra gruesa y rápida.
