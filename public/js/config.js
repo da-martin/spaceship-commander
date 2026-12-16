@@ -41,11 +41,17 @@ export const MODS = {
 export const SHIP_LV_MAX = Object.keys(MODS).length*5;   // nivel total de la nave con todo al máximo
 // Sigue haciendo falta para repartir desgaste y reparación, no para ganar material.
 export const AREA_MOD = {Spirit:'spirit',Social:'social',Craft:'craft',Health:'health'};
-export const MOD_MC = [60,125,250,500,1000], MOD_MAT = [1,2,4,6,9];
+// Coste de subir cada nivel (0→1 … 4→5): los niveles altos concentran el gasto.
+export const MOD_MC = [60,125,280,650,1500], MOD_MAT = [1,2,4,8,16];
 export const REPAIR_MC = 2, HEAL = 2, WEAR_HABIT = 5, WEAR_TASK = 2;
 // Cada caída de un hábito negativo (× puntos de esfuerzo). Menos que fallar un
 // hábito diario: se puede caer varias veces el mismo día.
 export const WEAR_NEG = 3;
+// Sobrecarga de la nave (core/overload.js): el avance de misión de un día pasa
+// de crucero. El primer golpe llega a CRUISE_PTS + OVERLOAD_PTS (20) pts de avance
+// en misión/día; después, uno cada OVERLOAD_PTS. Cada golpe quita OVERLOAD_WEAR %
+// (reducido por Ingeniería) a un módulo general construido, con rotación.
+export const CRUISE_PTS = 10, OVERLOAD_PTS = 10, OVERLOAD_WEAR = 5;
 export const NOTES_MAX = 4000;   // notas de tareas y hábitos (texto plano)
 export const HABIT_TYPES = ['daily','weekly','monthly','free','neg'];
 // ventajas de los módulos de área, por nivel efectivo
@@ -334,21 +340,21 @@ export const EF_PROGRESS = 0.1;                   // puntos de cada Progreso en 
 export const effOf = (x) => x?.kind==='acc' ? EFFORT.easy : (EFFORT[x?.diff]||1);
 // Lo fácil redondea ¢ y méritos hacia abajo (2,5 → 2); lo demás, a la más cercana.
 export const payRound = (v,ef) => ef<1 ? Math.floor(v+1e-9) : Math.round(v);
-// Tramos de esfuerzo diario (docs/plan-tramos-material.md): cada TIER_PTS puntos
-// marcados en un día, lo siguiente vale TIER_STEP menos, sin bajar de TIER_MIN.
 // Lo que se paga al vender material en el Mercado, sobre el precio del día. Era 0,6:
 // con la barra de material, lo difícil y lo épico dan más material (docs/plan-tramos-material.md).
 export const SELL_RATE = 0.5;
 // Tope de compra: unidades de cada material por sistema y día (vender no tiene tope).
 // Sin él, comprar en un sistema y vender en otro daba dinero sin fin (docs/plan-urgentes.md).
 export const MARKET_BUY_DAY = 10;
-export const TIER_PTS = 10, TIER_STEP = 0.2, TIER_MIN = 0.2, MARKED_DAYS = 7;
+// Días de puntos de esfuerzo marcados que se guardan (core/marked.js): el repaso
+// de ayer y deshacer miran hoy y ayer.
+export const MARKED_DAYS = 7;
 
 /* ---------- libro de cuentas: ¢ que entran y salen cada día (state.ship.books) ---------- */
 // Solo los Megacréditos. Se guardan BOOKS_DAYS días, como la actividad de la nave.
 export const BOOKS = {
   in: {task:'Tareas', habit:'Hábitos', free:'Hábitos libres', mission:'Misiones', forster:'Protocolo Forster', sale:'Venta de material'},
-  out:{wages:'Sueldos', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal', flagship:'Nave insignia'}
+  out:{wages:'Sueldos', overtime:'Horas extra', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal', flagship:'Nave insignia'}
 };
 export const BOOKS_DAYS = 30;
 export const BOOKS_WEEKS = 4;   // la previsión de cada día: media de ese día de la semana en las últimas 4 semanas
@@ -399,6 +405,12 @@ export const REFIT_BACK_MAX = 4;   // cancelar: tantas horas como llevaba, de 1 
 /* ---------- tripulación: contratos semanales prepagados ---------- */
 // BERTHS: literas de serie; los Camarotes suman una más por nivel
 export const BERTHS = 2, CANDS_N = 4, CREW_DAYS = 7;
+// Fatiga de la tripulación: cada día, al llegar a FATIGUE_PTS puntos de esfuerzo
+// pagados, sus bonos y habilidades se apagan hasta el cambio de día.
+export const FATIGUE_PTS = 10;
+// Horas extra: una jornada de sueldo de la tripulación activa (suma de dayWage por
+// OVERTIME_WAGE_DAYS), una vez al día; mantienen bonos y habilidades hasta mañana.
+export const OVERTIME_WAGE_DAYS = 1;
 // nivel del tripulante: salario semanal, rango mínimo del comandante para contratarlo
 // o ascenderlo, y experiencia acumulada desde la que puede ascender a él.
 // Se contrata hasta CREW_HIRE_MAX: a Élite solo se llega ascendiendo.
@@ -644,6 +656,12 @@ export const UPDATES = [
     `Se construye entre todos en el astillero del Sistema Madre, en cuatro etapas (quilla, casco, motores y sistemas): ${fmtN(FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0))} ¢ en total. Cada uno aporta lo que quiere; si pones más de lo que falta, se te devuelve el resto. Nadie ve cuánto ha puesto cada uno.`,
     'Al botarla viaja hasta la alianza y se abren sus salas: el Hangar (cambiar de casco donde esté la alianza, con menos horas en el muelle), la Academia (más XP para la tripulación con contrato), la Astrometría (saltos de la alianza más cortos) y el Puente (la historia y la flota de la alianza).',
     'A bordo tendrás tu oficial de enlace: eliges su tono y su nombre, y te cuenta en el chat de la alianza lo que pasa en la nave.',
+  ]},
+  {id:'sin-tramos-fatiga-sobrecarga-2026-12', kind:'settings', title:'Cambio en el esfuerzo y la nave: sin tramos, fatiga y sobrecarga', lines:[
+    'Cada punto de esfuerzo vale completo todo el día: se quitaron los tramos diarios y la rebaja del 20 % por marcar mucho.',
+    'Mejorar los módulos cuesta ahora más ¢ y más material en los niveles altos.',
+    'La tripulación se cansa al llegar a 10 pts de esfuerzo pagado en el día: sus bonos y habilidades se apagan hasta el cambio de día. Puedes pagar horas extra una vez al día, por una jornada de sueldo de la tripulación activa, para mantenerlos hasta mañana. Los pagos, la XP, los sueldos y la misión no se detienen.',
+    'El avance de misión también sobrecarga la nave: el primer golpe llega a los 20 pts en un día y después uno cada 10. Cada golpe quita un 5 % (menos con Ingeniería) a un módulo general construido, con rotación. Deshacer ese avance el mismo día lo revierte y la misión nunca se detiene.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

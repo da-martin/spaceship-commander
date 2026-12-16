@@ -4,7 +4,7 @@
  * tocó a mano. Sin DOM. */
 import { logShip } from './log.js';
 import { checkContractEnd } from './missions.js';
-import { unmarkDay } from './tiers.js';
+import { unmarkDay } from './marked.js';
 import { isJump } from './travel.js';
 import { state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';

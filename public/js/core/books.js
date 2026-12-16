@@ -45,7 +45,7 @@ function rebuild(day){
     const g=h.g?.[day]; if(!g) continue;
     if(h.type==='free'){
       const taps=h.log?.[day]||0; if(!taps) continue;
-      // cada toque extra guarda lo que dio (tramos); los de antes valían lo del primero (g.tap) o, antes de g.tap, FREE_MC
+      // cada toque extra guarda lo que dio; los de antes valían lo del primero (g.tap) o, antes de g.tap, FREE_MC
       const more=(g.more||[]).filter(m=>m.mc!=null), per=g.tap!==undefined?g.tap:FREE_MC;
       add('free',(g.mc||0)+more.reduce((a,m)=>a+m.mc,0)+Math.max(0,taps-1-more.length)*per); n.free+=taps;
     } else if(g.mc>0){ add('habit',g.mc); n.habit++; }

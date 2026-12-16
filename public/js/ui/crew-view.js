@@ -1,14 +1,15 @@
 /* Hoja de servicios: rango y tripulación. La tripulación a bordo se pinta en
  * Spaceship (renderCrew); los candidatos de la semana, en Starport (renderCands). */
-import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
+import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, FATIGUE_PTS, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
-import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
+import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, overtimeCost, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
+import { crewTired, fatigueOf } from '../core/fatigue.js';
 import { daysDone } from '../core/habits.js';
 import { missionsUnlocked, portOpen } from '../core/missions.js';
 import { rankIdx, wageOf } from '../core/rewards.js';
 import { berths, berthsUsable, portPrep } from '../core/ship.js';
 import { state } from '../store.js';
-import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
+import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, payOvertimeNow, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
 import { btnCls } from './ship-view.js';
 import { openStarport } from './starport-view.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtN, todayStr, weekStart } from '../util.js';
@@ -105,18 +106,42 @@ const lockedHint=()=>`<p class="sm:col-span-2 mono text-[11px] text-slate-400 bo
 function crewAct(e){
   const b=e.target.closest('[data-crew]'); if(!b||b.disabled) return; const id=b.dataset.id, a=b.dataset.crew;
   if(a==='rename') startRename(id); else if(a==='rename-cancel') cancelRename(); else
-  if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') openStarport('crew');
+  if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') openStarport('crew'); else if(a==='overtime') payOvertimeNow();
 }
 export function renderCrew(){
-  const sh=state.ship;
+  const sh=state.ship, cf=document.getElementById('crewFatigue');
   // Bloqueada: se rellenan los mismos destinos con la pista y se sale antes de
   // cablear los clics. El marcado no se borra porque abajo se escribe en tres
   // ids sin comprobar que existan.
   if(!crewUnlocked()){
     document.getElementById('crewBerths').innerHTML='';
+    cf.classList.add('hidden'); cf.innerHTML=''; cf.onclick=null;
     document.getElementById('crewWarn').classList.add('hidden');
     document.getElementById('crewList').innerHTML=lockedHint();
     return;
+  }
+  // Fatiga de la tripulación y horas extra: solo tiene sentido si hay alguien a bordo.
+  if(!sh.crew.length){ cf.classList.add('hidden'); cf.innerHTML=''; cf.onclick=null; }
+  else {
+    const f=fatigueOf(), tired=crewTired(), over=f.overtime, cost=overtimeCost(), active=cost>0;
+    const pct=Math.max(0,Math.min(100,Math.round(f.pts/FATIGUE_PTS*100)));
+    const stateTxt=over?(active?'Horas extra pagadas: bonos y habilidades activos hasta mañana.':'Horas extra pagadas hoy.')
+      :tired?'Cansada: sin bonos de tripulación ni habilidades hasta mañana.'
+      :active?`Los bonos y habilidades se apagan al llegar a ${FATIGUE_PTS} pts de esfuerzo pagados hoy.`
+      :'Sin tripulantes en activo: no hay bonos ni habilidades que apagar.';
+    const canPay=active&&!over&&state.wallet.mc>=cost;
+    const payBtn=active&&!over?`<button type="button" data-crew="overtime" class="${btnCls(canPay)} w-full mt-2" ${canPay?'':'disabled'}>Pagar horas extra · ${fmtN(cost)} ¢</button>${canPay?'':`<div class="mono text-[11px] text-red-300 mt-1">Faltan ${fmtN(cost-state.wallet.mc)} ¢</div>`}`:'';
+    cf.classList.remove('hidden');
+    cf.innerHTML=`<div class="rounded-xl border ${over&&active?'border-emerald-700':tired?'border-amber-600':'border-slate-700'} bg-slate-900/70 p-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="sys-label">Fatiga de la tripulación</span>
+        <span class="mono text-[11px] ml-auto ${tired?'text-amber-300':'text-slate-300'}">${fmtN(f.pts,1)}/${FATIGUE_PTS} pts hoy</span>
+      </div>
+      <div class="flex h-2 mt-2 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Fatiga de la tripulación" aria-valuenow="${Math.min(FATIGUE_PTS,f.pts)}" aria-valuemin="0" aria-valuemax="${FATIGUE_PTS}"><div class="h-full ${tired?'bg-amber-400':'bg-cyan-400'} rounded-full" style="width:${pct}%"></div></div>
+      <div class="mono text-[11px] mt-1.5 ${tired?'text-amber-300':over&&active?'text-emerald-300':'text-slate-400'}">${stateTxt}</div>
+      ${payBtn}
+    </div>`;
+    cf.onclick=crewAct;
   }
   const wages=sh.crew.filter(m=>working(m)&&!m.cancel).reduce((a,m)=>a+wageOf(m.wage),0);
   const debts=sh.crew.reduce((a,m)=>a+debtOf(m),0);

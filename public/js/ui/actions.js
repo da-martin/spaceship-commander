@@ -3,7 +3,8 @@
 import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
 import { earn, spend } from '../core/books.js';
-import { crewUnlocked, hireBlock, nextLv, payDebt, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
+import { crewUnlocked, hireBlock, nextLv, overtimeCost, payDebt, payOvertime, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
+import { overtimePaid } from '../core/fatigue.js';
 import { advanceDebt, armShield, contractFrom, docked, inPort, portOpen, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
@@ -43,6 +44,16 @@ export function promoteCrew(id){
   subW('mc',paid); spend(paid,'crew'); m.lv++; m.wage=L.wage;
   emit('crewPromoted',m);
   save(); render(); toast(`${m.name} asciende a ${L.name.toLowerCase()} · −${fmtN(paid)} ¢, cobrará ${fmtN(paid)} ¢/sem`,'win');
+}
+// Pagar las horas extra del día: una jornada de sueldo de la tripulación activa.
+export function payOvertimeNow(){
+  if(overtimePaid()){ toast('Ya habéis pagado horas extra hoy'); return; }
+  const due=overtimeCost();
+  if(!(due>0)){ toast('No hay tripulantes en activo'); return; }
+  if(state.wallet.mc<due){ toast('Recursos insuficientes'); return; }
+  const paid=payOvertime();
+  if(paid===null){ toast('No se pueden pagar horas extra'); return; }
+  save(); render(); toast(`Horas extra pagadas · −${fmtN(paid)} ¢ · bonos y habilidades activos hasta mañana`,'win');
 }
 // Con sueldo pendiente y en misión, cancelar es despedirle al volver al sistema.
 export function toggleCancel(id){

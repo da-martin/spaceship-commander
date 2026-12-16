@@ -1,12 +1,13 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
  * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CRUISE_PTS, CREW_LV, OVERLOAD_PTS, OVERLOAD_WEAR, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
 import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
+import { nextOverloadAt, overloadOf } from '../core/overload.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
 import { answerOf, eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
@@ -166,6 +167,19 @@ function threatBox(c){
       <div class="mono text-[11px] text-slate-500 mt-1.5">Un impacto a mitad de cada tramo${c.group?', con lo que avancéis entre todos':''}. El escudo bloquea uno y después deja pasar ${shieldGap(c)} antes de poder usarlo otra vez.</div>
     </div>`;
 }
+// Sobrecarga de la nave: avance de misión de hoy, golpes dados y próximo umbral.
+function overloadBox(){
+  const f=overloadOf(), hits=f.hits.length, next=nextOverloadAt();
+  const left=Math.max(0,Math.round((next-f.pts)*100)/100);
+  return `<div class="rounded-lg border ${hits?'border-amber-700':'border-slate-700'} p-3 mt-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="sys-label">Sobrecarga</span>
+        <span class="mono text-[11px] text-slate-400 ml-auto">${fmtEf(f.pts)} pts hoy · ${hits} ${hits===1?'golpe':'golpes'}</span>
+      </div>
+      <div class="mono text-[11px] mt-1.5 ${hits?'text-amber-300':'text-slate-300'}">Próximo golpe de sobrecarga a los ${fmtEf(next)} pts de avance en misión hoy${left>0?` (faltan ${fmtEf(left)})`:''}.</div>
+      <div class="mono text-[11px] text-slate-500 mt-1.5">Hasta ${CRUISE_PTS} pts al día son de crucero; el primer golpe llega a los ${CRUISE_PTS+OVERLOAD_PTS} pts y luego uno cada ${OVERLOAD_PTS} pts. Cada golpe quita ${OVERLOAD_WEAR} % (menos por Ingeniería) a un módulo general construido, con rotación. La misión sigue; deshacer ese avance el mismo día lo revierte.</div>
+    </div>`;
+}
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
 // lanzamiento avisa si lo próximo de hoy aún cuenta doble.
 const TRAIT_CHIP={good:'border-emerald-600 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-red-600 text-red-300',story:'border-violet-600 text-violet-300'};
@@ -270,7 +284,7 @@ function abilityBox(c){
     const bad=ready&&a.role==='instructor'?badTraits(c):[], rel=ready&&a.role==='navigator'?relegOpts(c):[];
     const btns=!ready?'':rel.length?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
       :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
-    return `<div class="rounded-lg border ${ready?'border-cyan-800':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'?' opacity-60':''}">
+    return `<div class="rounded-lg border ${ready?'border-cyan-800':a.state==='tired'?'border-amber-700':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'||a.state==='tired'?' opacity-60':''}">
       <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownPts(a.m)} puntos`}</span></div>
       <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
       <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):rel.length?relegTxt(c):A.desc}</div>
@@ -338,13 +352,14 @@ export function renderMission(c){
       <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="${THREATS[c.threat]?.bar||'Progreso de la misión'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-cyan-400 rounded-full transition-all" style="width:${pct}%"></div></div>
       <span class="mono text-sm text-cyan-200">${fmtEf(total)}/${c.quota}</span>
     </div>
+    ${overloadBox()}
     ${groupBox(c)}
     ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-1">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${fmtN(c.advance.due)} ¢</div>`:''}
     ${routeBox(c)}
     ${beatBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2 · de 10 en 10 al día valen un 20 % menos',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)),mats:c.reward.mats})}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.

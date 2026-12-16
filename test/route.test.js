@@ -2,6 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEG_KINDS, LEG_MATS, ROLES, SIZES } from '../public/js/config.js';
+import { markOvertime } from '../public/js/core/fatigue.js';
 import { contractFrom } from '../public/js/core/missions.js';
 import { legCards, legCount, legLen, legPlan, newRoute, pendingLeg, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
@@ -69,6 +70,7 @@ test('el Yacimiento elegido con navegante conserva su medida al despedirlo', () 
   s.ship.contract = accept();
   s.ship.crew = [nav(3)];
   go(10);
+  markOvertime();   // 10 pts pagados hoy: sin horas extra la tripulación estaría cansada
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
   assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 10.5, gain: 0 });
   pickLeg('mine');
@@ -193,10 +195,10 @@ test('el yacimiento del último tramo da sus materiales al completar la misión'
 
 test('la parada técnica del último tramo repara al completar la misión, antes del informe', () => {
   const s = fresh({ modules: { comms: { lv: 1, cond: 50 }, bridge: { lv: 1, cond: 80 } } });
-  s.ship.contract = { ...accept(), struck: 3 };   // sin impactos: solo cuenta la reparación
+  s.ship.contract = { ...accept(), struck: 3 };   // sin impactos: la sobrecarga daña la Antena a los 30 pts y la parada la repara
   lastLeg(s, 'station');
   assert.equal(s.ship.contract, null);
-  assert.equal(s.ship.modules.comms.cond, 55);
+  assert.equal(s.ship.modules.comms.cond, 50);   // 50 − 5 por sobrecarga + 5 de la parada técnica
   const i = (t) => s.ship.log.findIndex((e) => e === t);
   const leg = s.ship.log.find((e) => e.title === 'Tramo 3 de 3 completado');
   assert.ok(leg && Math.abs(i(leg) - i(won(s))) === 1);   // una entrada justo junto a la otra
@@ -210,7 +212,7 @@ test('el último tramo no da lo suyo si la misión no se cumple', () => {
   go(11.5);   // 31,5 de 32
   assert.equal(finishIfDone(), false);
   assert.equal(s.ship.contract.route.legs[2].done, false);
-  assert.equal(s.ship.modules.comms.cond, 50);
+  assert.equal(s.ship.modules.comms.cond, 40);   // 50 − 5 − 5 por sobrecarga a los 20 y 30 pts; la parada no llega
 });
 
 test('si no eliges, el tramo cuenta como directo; un avance grande cruza dos puntos de ruta', () => {

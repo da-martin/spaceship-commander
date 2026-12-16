@@ -7,6 +7,7 @@
 import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, NAV_ALL_CARDS_LV, RES, ROLES, SIZES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
+import { addOverload } from './overload.js';
 import { bestLv, crewActive, perk } from './rewards.js';
 import { repairWorst, wear } from './ship.js';
 import { checkStrikes } from './strikes.js';
@@ -35,7 +36,7 @@ export function legPlan(l,kind){
   return shortens(kind)?{len:direct,gain:h2(direct-legLenOf(l,kind))}:{len:legLenOf(l,kind),gain:0};
 }
 // Suma puntos al avance (atajos y maniobras). Quien llama marca luego los tramos con checkLegs.
-function gainProgress(c,n){ c.progress=r2(c.progress+n); }
+function gainProgress(c,n){ c.progress=r2(c.progress+n); addOverload(n); }
 
 // Cuántos tramos tiene una misión: uno por cada LEG_PTS puntos, como mínimo 2.
 export const legCount=(quota)=>Math.max(2,Math.round(quota/LEG_PTS));

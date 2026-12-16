@@ -10,7 +10,9 @@ import { checkLegs, finishLeg } from './route.js';
 import { checkBeats } from './beats.js';
 import { SPEC_PCT } from './hulls.js';
 import { hullPrep } from './refit.js';
-import { unmarkDay } from './tiers.js';
+import { addFatigue, undoFatigue } from './fatigue.js';
+import { addOverload, undoOverload } from './overload.js';
+import { unmarkDay } from './marked.js';
 import { hullSays } from './voice.js';
 import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
@@ -73,6 +75,7 @@ export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 export function addEffort(ef,day=todayStr(),g=null,src={}){
   const sh=state.ship;
   sh.activity[day]=r2((sh.activity[day]||0)+ef);
+  addFatigue(ef,day);
   return addMissionEffort(ef,day,g,src);
 }
 // El capítulo final en grupo de un sistema con varios finales (la carrera de Aquerón).
@@ -89,9 +92,11 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
   // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
   if(c.size&&c.boost&&g){ cef=r2(cef*2); c.boost=false; g.boost=true; }
-  c.progress=r2(c.progress+(c.size?cef:ef));
+  const added=c.size?cef:ef;
+  c.progress=r2(c.progress+added);
   if(g&&c.size) g.cef=cef;
   if(c.daily) c.daily[day]=r2((c.daily[day]||0)+cef);
+  addOverload(added,day);   // más de 20 pts de avance en misión hoy sobrecargan la nave
   checkLegs(c);   // rutas por etapas: tramos terminados y punto de ruta
   checkBeats(c);  // capítulos: sus señales (core/beats.js)
   finishIfDone(day);
@@ -117,7 +122,7 @@ export function finishIfDone(day=todayStr()){
 }
 // `day`: el día en que se hizo (ayer, si llega desde el repaso de ayer). `kind`: 'task' o 'habit'.
 // Las acciones rápidas del Focus cuentan como tareas fáciles.
-// Paga con el valor rebajado por el tramo del día (g.v; lo de antes de los tramos no lo tiene: g.ef).
+// Paga con el valor fijado al marcar (g.v; lo de antes de guardar cada valor no lo tiene: g.ef).
 // El material ya lo ha dado quien llama (core/material.js), Prospección incluida.
 export const valOf=(g)=>g.v??g.ef??1;
 export function onComplete(x,g,day=todayStr(),kind='task'){
@@ -130,7 +135,8 @@ export function onUndo(g){
   if(!g) return;
   const sh=state.ship, t=g.day||todayStr();
   sh.activity[t]=Math.max(0,r2((sh.activity[t]||0)-valOf(g)));
-  if(g.v!=null) unmarkDay(g.mk||t,g.ef);   // el tramo es el del día marcado (con el reactor, puede no ser el de pagar)
+  undoFatigue(valOf(g),t);
+  if(g.v!=null) unmarkDay(g.mk||t,g.ef);   // los puntos son del día marcado (con el reactor, puede no ser el de pagar)
   if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);
@@ -140,8 +146,10 @@ export function onUndo(g){
 export function undoMissionEffort(g,t=g.day||todayStr()){
   const c=state.ship.contract;
   if(g.c&&c?.id===g.c){
-    c.progress=Math.max(0,r2(c.progress-(g.cef??valOf(g))));
+    const lost=g.cef??valOf(g);
+    c.progress=Math.max(0,r2(c.progress-lost));
     if(c.daily&&g.cef!=null&&c.daily[t]>0){ c.daily[t]=r2(c.daily[t]-g.cef); if(!(c.daily[t]>0)) delete c.daily[t]; }
+    undoOverload(lost,t);
     if(g.boost) c.boost=true;   // el Doble turno vuelve a esperar
   }
 }

@@ -1,8 +1,9 @@
 /* Tripulación: candidatos, contratos semanales, sueldos, experiencia y ascensos. */
-import { CANDS_N, CREW_DAYS, crewName, portKept, CREW_FIRST, CREW_LAST, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, RANKS, ROLES } from '../config.js';
+import { CANDS_N, CREW_DAYS, crewName, portKept, CREW_FIRST, CREW_LAST, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, OVERTIME_WAGE_DAYS, RANKS, ROLES } from '../config.js';
 import { spend } from './books.js';
+import { fatigueOf, markOvertime } from './fatigue.js';
 import { logShip } from './log.js';
-import { rankIdx, subW, wageOf } from './rewards.js';
+import { crewActive, rankIdx, subW, wageOf } from './rewards.js';
 import { berths, berthsUsable, here, herePrep, mod } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { state } from '../store.js';
@@ -97,6 +98,18 @@ export const crewHint=()=>`Mejora el Puente a nivel 1 para contratar tripulació
 export const dayWage=(m)=>Math.ceil(wageOf(m.wage)/CREW_DAYS-1e-9);
 export const debtDays=(m,t=todayStr())=>m.owed?Math.max(1,Math.round((dayParse(t)-dayParse(m.until))/864e5)):0;
 export const debtOf=(m,t=todayStr())=>debtDays(m,t)*dayWage(m);
+// Horas extra: una jornada de sueldo de la tripulación activa, una vez al día.
+// Mantienen bonos y habilidades hasta el cambio de día aunque llegue la fatiga.
+export const overtimeCost=()=>{ const total=crewActive().reduce((a,m)=>a+dayWage(m),0); return total>0?Math.ceil(total*OVERTIME_WAGE_DAYS-1e-9):0; };
+export function payOvertime(t=todayStr()){
+  const f=fatigueOf(t);
+  if(f.overtime) return null;
+  const due=overtimeCost();
+  if(!(due>0)||state.wallet.mc<due) return null;
+  subW('mc',due); spend(due,'overtime',t);
+  markOvertime(t);
+  return due;
+}
 // Pagar la deuda (que cuenta hasta hoy) y, de una vez, el sueldo de la semana
 // siguiente: vuelve al trabajo con el contrato renovado. Devuelve lo pagado, o
 // null si no alcanza.

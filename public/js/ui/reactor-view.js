@@ -16,7 +16,7 @@ const dayTxt=(k,t)=>k===t?'hoy':k===addDays(t,-1)?'ayer':fmtDate(k);
 export const reactorName=()=>HULLS[state.ship.hull]?.reactor||'Reactor';
 
 function row(e,t){
-  // Solo los puntos que se pagarán, sin hablar del tramo (docs/plan-tramos-material.md).
+  // Solo los puntos que se pagarán.
   const pts=entryPts(e), area=e.areas[0];
   const meta=[dayTxt(e.key,t),KIND_TXT[e.kind]+(e.kind==='free'?` ×${e.n}`:''),EFFORT_NAME[e.diff],
     ...e.areas.map(a=>`<span style="color:${AREA_DOT[a]}">${escapeHtml(areaName(a))}</span>`)].filter(Boolean).join(' · ');

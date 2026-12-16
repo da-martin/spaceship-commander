@@ -7,7 +7,7 @@ import { startJump } from '../public/js/core/travel.js';
 import { HOME } from '../public/js/systems.js';
 import { releaseAll, reactorPts } from '../public/js/core/reactor.js';
 import { grantTask } from '../public/js/core/rewards.js';
-import { markedOn } from '../public/js/core/tiers.js';
+import { markedOn } from '../public/js/core/marked.js';
 import { normState } from '../public/js/store.js';
 import { clock, seed, fresh, clone, restore } from './helpers.js';
 

@@ -1,6 +1,6 @@
 /* Barra de material (docs/plan-tramos-material.md). Cada material tiene una
  * barra de 0 a 1 (state.ship.fill). Lo marcado con área la llena con su valor
- * rebajado por el tramo, repartido entre sus áreas; al llegar a 1 se gana un
+ * completo, repartido entre sus áreas; al llegar a 1 se gana un
  * material y la barra se queda con lo que sobra. Prospección llena más. */
 import { AREA_RES } from '../config.js';
 import { addW, perk, subW } from './rewards.js';

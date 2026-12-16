@@ -53,6 +53,25 @@ export function normLiaison(x){
   const name=String(x.name??'').replace(/[\u0000-\u001F\u007F]/g,' ').replace(/\s+/g,' ').trim().slice(0,LIAISON_NAME_MAX).trim();
   return {tone:x.tone,name:name||LIAISON_TONES[x.tone].name};
 }
+// Fatiga de la tripulación (core/fatigue.js): {day, pts, overtime}. Si la fecha no
+// es válida se empieza hoy; un día antiguo se conserva y se reinicia al consultarlo.
+export function normFatigue(f){
+  const day=typeof f?.day==='string'&&DAY_RE.test(f.day)?f.day:todayStr();
+  const pts=Number.isFinite(+f?.pts)?Math.max(0,Math.min(1e6,r2(+f.pts))):0;
+  return {day,pts,overtime:f?.overtime===true};
+}
+// Sobrecarga de la nave (core/overload.js): {day, pts, hits}. `hits` guarda
+// los golpes dados hoy ({k, n} del módulo dañado; `l` y `r` sirven para deshacerlos).
+export function normOverload(o){
+  const day=typeof o?.day==='string'&&DAY_RE.test(o.day)?o.day:todayStr();
+  const pts=Number.isFinite(+o?.pts)?Math.max(0,Math.min(1e6,r2(+o.pts))):0;
+  const raw=Array.isArray(o?.hits)?o.hits:Number.isInteger(+o?.hits)&&+o.hits>0?Array(Math.min(1000,+o.hits)).fill(null):[];
+  const hits=raw.slice(0,1000).map(h=>{
+    if(!h||typeof h!=='object'||!Object.hasOwn(MODS,h.k??'')||MODS[h.k].kind!=='gen') return {k:null,n:0};
+    return {k:h.k,n:clampInt(h.n,0,100,0),...(typeof h.l==='string'&&h.l?{l:h.l.slice(0,100)}:{}),...(Number.isInteger(h.r)&&h.r>=0?{r:h.r}:{})};
+  });
+  return {day,pts,hits};
+}
 export function normShip(s){
   const modules={};
   for(const k of Object.keys(MODS)){ const m=s?.modules?.[k]; modules[k]={lv:clampInt(m?.lv,0,5,0),cond:clampInt(m?.cond,0,100,100)}; }
@@ -198,6 +217,10 @@ export function normShip(s){
     endings:Object.fromEntries(Object.entries(s?.endings&&typeof s.endings==='object'?s.endings:{})
       .filter(([k,e])=>Object.hasOwn(SYSTEMS,k)&&SYSTEMS[k].endings.some(m=>m.ending===e))),
     activity:(s?.activity&&typeof s.activity==='object')?s.activity:{},
+    // fatiga de la tripulación (core/fatigue.js): medidor único del día
+    fatigue:normFatigue(s?.fatigue),
+    // sobrecarga de la nave (core/overload.js): avance de misión y golpes de hoy
+    overload:normOverload(s?.overload),
     // barra de cada material, de 0 a 1 (core/material.js); en las partidas de antes, vacía
     fill:normFill(s?.fill),
     // lo marcado y aún sin liberar (core/reactor.js)
@@ -353,7 +376,7 @@ export function normState(s){
   return st;
 }
 const r2=(v)=>Math.round(v*100)/100;
-// Puntos de esfuerzo marcados cada día, sin rebajar (core/tiers.js).
+// Puntos de esfuerzo marcados cada día (core/marked.js).
 export function normMarked(x){
   const o={}; if(x&&typeof x==='object') for(const [d,v] of Object.entries(x)) if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+v)&&+v>0) o[d]=r2(+v);
   return o;
@@ -361,12 +384,15 @@ export function normMarked(x){
 // Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_KEEP.
 // No se recorta a REACTOR_MAX: lo que pasa de ahí se libera (y se paga) en el cambio de día.
 // En un hábito libre, `v` es la lista de lo que vale cada toque y `n` cuántos son.
+// Pendientes guardados con los antiguos tramos: se normalizan a valor completo
+// (`v = ef`, o un `ef` por toque en los libres); lo ya cobrado no se toca.
 const REACTOR_KINDS=['task','acc','habit','free'];
 export function normReactor(a){
   const seen=new Set(), num=(v)=>Number.isFinite(+v)&&+v>=0?r2(+v):null;
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.id==='string'&&!seen.has(e.id)&&typeof e.ref==='string'&&REACTOR_KINDS.includes(e.kind)&&DAY_RE.test(e.key)&&num(e.ef)!=null&&seen.add(e.id)).map(e=>{
     const ef=num(e.ef), free=e.kind==='free';
-    const v=free?(Array.isArray(e.v)?e.v:[]).map(num).filter(x=>x!=null):(num(e.v)??ef);
+    const taps=free&&Array.isArray(e.v)?e.v.map(num).filter(x=>x!=null).length:0;
+    const v=free?Array(taps).fill(ef):ef;
     return {id:e.id,ref:e.ref,kind:e.kind,key:e.key,at:Number.isFinite(+e.at)&&+e.at>0?+e.at:Date.now(),ef,v,
       diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
   }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
