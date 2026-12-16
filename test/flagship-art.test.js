@@ -275,6 +275,19 @@ test('portanaves: las toberas de fuera salen de las góndolas', () => {
   }
 });
 
+test('pica: una brida remachada tapa la unión de la quilla con la punta', () => {
+  const svg = flagshipArt(here('lanza'));
+  assert.equal(count(svg, /class="fs-joint"/g), 1);
+  const joint = svg.match(/<g class="fs-joint">.*?<\/g>/)[0];
+  // la brida cruza el punto (1330, 220) donde se tocaban la quilla y la pica
+  assert.match(joint, /<rect x="1314" y="198" width="38" height="44"/);
+  assert.equal(count(joint, /<circle /g), 4, 'cuatro remaches');
+  // va en la quilla: aparece en la etapa 1, no antes; y solo en la Pica
+  assert.doesNotMatch(flagshipArt({ hull: 'lanza', rooms: rooms({ lv: 0, pot: 50 }) }), /fs-joint/);
+  assert.match(flagshipArt({ hull: 'lanza', rooms: rooms({ lv: 1, pot: 50 }) }), /fs-joint/);
+  for (const hull of HULLS.filter((h) => h !== 'lanza')) assert.doesNotMatch(flagshipArt(here(hull)), /fs-joint/);
+});
+
 test('las ventanas quedan dentro del casco', () => {
   for (const hull of HULLS) {
     const svg = flagshipArt(here(hull, all(5))), shapes = hullShapes(svg);
