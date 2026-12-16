@@ -80,6 +80,13 @@ test('la parte del juego: Spaceship con sus pestañas y Starport; Commander y el
   for (const m of ['commander', 'focus', null, 'basura']) assert.equal(gameView(m), false, String(m));
 });
 
+// El chip de la cabecera (créditos y misión/salto): en toda la parte del juego,
+// oculto en Commander y en el Protocolo Forster.
+test('el chip de la cabecera se ve en las vistas de juego y se oculta en Commander y Forster', async () => {
+  const src = await readFile(new URL('../public/js/ui/ship-view.js', import.meta.url), 'utf8');
+  assert.match(src, /chipEl\.style\.display\s*=\s*gameView\(uiMode\)\s*\?\s*''\s*:\s*'none'/);
+});
+
 test('la bitácora decide con gameView, no solo con la pestaña Nave', async () => {
   const src = await readFile(new URL('../public/js/features/log.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /uiMode\s*===?\s*'ship'/);
