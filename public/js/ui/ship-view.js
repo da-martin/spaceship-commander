@@ -1,6 +1,6 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
  * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULL_START, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
@@ -21,11 +21,10 @@ import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, close
 import { render } from './commander.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { paintDockSheet, refitChip, refitStatus, renderRefit } from './dock-view.js';
-import { HULL_ART } from './hull-art.js';
-import { shipBackdrop } from './scene-art.js';
 import { condBar, shipSystems, WRENCH } from './systems-list.js';
 import { sceneOf, shipCard } from '../core/card.js';
 import { refitArt } from './dock-art.js';
+import { JUMP_PERSP, shipArt as shipSvg } from './ship-art.js';
 import { renderReactor } from './reactor-view.js';
 import { openStarport } from './starport-view.js';
 import { setMode, uiMode } from './mode.js';
@@ -37,9 +36,6 @@ export { condBar, condColor, SYS_ORDER } from './systems-list.js';
 export const btnCls=(ok)=>'px-2 py-2 rounded-lg text-sm font-semibold '+(ok?'bg-cyan-800 hover:bg-cyan-700':'bg-slate-800 text-slate-400 cursor-not-allowed');
 /* ---------- nave: ilustración y panel de sistemas ---------- */
 
-// La nave ocupa solo parte del dibujo: deja espacio alrededor (y margen para
-// naves más grandes algún día). Escala sobre el centro del lienzo de 300.
-export const SHIP_SCALE = 0.65;
 // Dónde está la nave para el dibujo (core/card.js): en el sistema, en órbita (capítulo
 // de la historia de un sistema), en misión, saltando o en el muelle orbital (ui/dock-art.js).
 export const shipScene=(c=state.ship.contract)=>sceneOf(c);
@@ -48,44 +44,10 @@ export const shipScene=(c=state.ship.contract)=>sceneOf(c);
 // ilustración de verdad, sin tocar nada más.
 // Se dibuja a partir de la tarjeta de la nave (core/card.js): sin nada, la tuya, con el
 // progreso del muelle en centésimas; con la de otro miembro, la suya (ui/alliance-view.js).
+// El muelle orbital tiene su propio dibujo (ui/dock-art.js); el resto, en ui/ship-art.js.
 export function shipArt(V=shipCard(Date.now(),0.01)){
-  const scene=V.scene, m=Object.fromEntries(Object.entries(V.mods).map(([k,[lv,cond]])=>[k,{lv,cond}]));
-  if(scene==='refit') return refitArt(V);
-  const tot=Object.values(m).reduce((a,x)=>a+x.lv,0), where=sysPrep(sysOf(V.system),'en');
-  // Todos los módulos existen desde el día uno: una nave necesita puente y
-  // motores para volar. El nivel solo decide cuánto crece cada pieza.
-  // El estado solo atenúa; el dato exacto lo da el panel.
-  const op=k=>(0.45+0.55*m[k].cond/100).toFixed(2);
-
-  // El casco (ui/hull-art.js): su silueta y dónde va cada módulo.
-  const id=Object.hasOwn(HULL_ART,V.hull)?V.hull:HULL_START, H=HULL_ART[id];
-  let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="Nave ${HULLS[id].name} de nivel ${tot} de ${SHIP_LV_MAX}, ${scene==='home'?where:scene==='jump'?'saltando a otro sistema':scene==='orbit'?'en órbita, '+where:'en misión'}">
-  <defs>
-    <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
-    <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
-    <radialGradient id="exhG"><stop offset="0" stop-color="#cffafe"/><stop offset=".4" stop-color="#22d3ee" stop-opacity=".6"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
-    <radialGradient id="skyG"><stop offset="0" stop-color="#1b3a52" stop-opacity=".45"/><stop offset="1" stop-color="#1b3a52" stop-opacity="0"/></radialGradient>
-  </defs>
-  <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${shipBackdrop(scene,V.system)}
-  <g transform="translate(150 150) scale(${SHIP_SCALE}) translate(-150 -150)">`;
-
-  // Cada sistema construido añade una pieza visible. Eso sí se nota, a
-  // diferencia del 12 % de escala que crecía el casco antes.
-  // En el sistema los motores están apagados: la nave espera a que hagas algo.
-  // En el salto, a tope: la estela se alarga.
-  const big=scene==='jump'?1.65:1, n1=(v)=>+v.toFixed(1);
-  const exh=scene==='home'?'':H.exh(m.engines.lv,big).map(([x,y,rx,ry,back])=>`<ellipse cx="${x}" cy="${n1(back?y+ry-ry/big:y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#exhG)"/>`).join('');
-  const eng=`<g opacity="${op('engines')}">${exh}${H.engines}</g>`;
-  s+=(H.wrap?`<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">`:'<g>')+(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'');
-  s+=`<g opacity="${op('bridge')}">${H.bridge}</g>`;
-  s+=`<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;
-  // Camarotes: un ojo de buey por litera, las de serie incluidas
-  s+=`<g opacity="${op('quarters')}">${H.quarters(V.berths)}</g>`;
-  s+=`<g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
-  s+=H.pods(PODS.map(k=>m[k].lv)).map((p,i)=>`<g opacity="${op(PODS[i])}">${p}</g>`).join('');
-  return s+'</g></g></svg>';
+  return V.scene==='refit'?refitArt(V):shipSvg(V);
 }
-const PODS=['spirit','social','craft','health'];   // arriba a babor, arriba a estribor, abajo a babor, abajo a estribor
 // La nave de otro miembro en la misma página que la tuya: sus degradados y recortes llevan
 // un sufijo propio, porque con el mismo id un url(#…) podría acabar en el de otra nave.
 export function shipArtFor(card,sfx){
@@ -496,8 +458,11 @@ export function renderShip(){
   if(!shipArtRO){
     // En sm+ el recuadro es más alto que ancho y el dibujo (slice) recorta los
     // lados: el planeta se corre lo recortado para seguir asomando igual.
+    // La perspectiva del salto (ui/ship-art.js) va con el tamaño del recuadro,
+    // para que la inclinación de la nave se vea igual en el panel que en el móvil.
     shipArtRO=new ResizeObserver(([e])=>{ const {width:w,height:h}=e.contentRect;
-      e.target.style.setProperty('--planet-x',(h>w&&w>0?(150-150*w/h).toFixed(1):0)+'px'); });
+      e.target.style.setProperty('--planet-x',(h>w&&w>0?(150-150*w/h).toFixed(1):0)+'px');
+      e.target.style.setProperty('--jump-persp',(JUMP_PERSP*Math.max(w,h)).toFixed(0)+'px'); });
     shipArtRO.observe(document.getElementById('shipArt'));
   }
   paintSystems();
