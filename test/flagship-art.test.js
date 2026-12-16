@@ -132,20 +132,25 @@ test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y l
     wellFormed(svg, `${hull} saltando`);
     assert.match(svg, />SALTANDO A CANOPO</);
     assert.match(svg, /fill="#67e8f9">SALTANDO/);   // cian, como de camino
-    // el túnel: el núcleo delante de la proa, el halo violeta y las estelas hacia la popa (no las rayas de «de camino»)
-    assert.equal(count(svg, /class="fs-tun"/g), 90, hull);
-    assert.equal(count(svg, /class="fs-tun fs-fast"/g), 28, hull);
-    assert.equal(count(svg, /class="fs-jcore"/g), 2, hull);
+    // el túnel en horizontal: banda morada de arriba abajo, luz de proa y estelas paralelas hacia la popa
+    // (no las rayas de «de camino»), sin núcleo ni punto de fuga
+    assert.equal(count(svg, /class="fs-tun(?: fs-far)?"/g), 70, hull);
+    assert.equal(count(svg, /class="fs-tun fs-fast(?: fs-far)?"/g), 20, hull);
+    assert.match(svg, /class="fs-tun(?: fs-far)?"/);
+    assert.match(svg, /fs-tun fs-far"/, `${hull}: estelas lejos del eje más lentas`);
     assert.match(svg, /fill="url\(#fsTunG-fs\)"/);
+    assert.match(svg, /fill="url\(#fsTunF-fs\)"/);
+    assert.doesNotMatch(svg, /fs-jcore/);
     assert.doesNotMatch(svg, /stroke-opacity="\.18"/);
-    const tunnel = svg.slice(svg.indexOf('class="fs-tunnel"'), svg.indexOf('class="fs-jcore"'));
-    const angles = [...tunnel.matchAll(/translate\((\d+) (\d+)\) rotate\(([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3]]);
-    assert.equal(angles.length, 118);
-    assert.ok(angles.every(([x, y, a]) => x === TUN_X && y === TUN_Y && a >= 164 && a <= 196), `${hull}: hacia la popa`);
+    const start = svg.indexOf('class="fs-tunnel"');
+    const tunnel = svg.slice(start, svg.indexOf('\n', start));
+    const lanes = [...tunnel.matchAll(/translate\(([\d.]+) ([\d.]+)\) rotate\(([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3]]);
+    assert.equal(lanes.length, 90);
+    assert.ok(lanes.every(([x, y, a]) => x === TUN_X && y >= TUN_Y - 245 && y <= TUN_Y + 245 && a === 180), `${hull}: paralelas a la popa`);
     assert.ok(TUN_X > 1520 && TUN_X < FLAG_W, 'delante de la proa, dentro del lienzo');
     // el túnel va detrás de la nave: antes del casco
     assert.ok(svg.indexOf('class="fs-tunnel"') < svg.indexOf('class="fs-glow"'), `${hull}: detrás de la nave`);
-    assert.doesNotMatch(still, /fs-tun|fs-jcore|fsTun/);
+    assert.doesNotMatch(still, /fs-tun|fs-far|fsTun/);
     assert.match(ariaOf(svg), /^Nave insignia Albatros, saltando a Canopo: /);
     assert.equal(count(svg, /class="fs-esc"/g), 2);
     // formación cerrada aunque la tarjeta de Luis aún no diga que salta (abrió la app antes de zarpar)
@@ -161,9 +166,9 @@ test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y l
     // dos dibujos en la página: los ids del túnel no se repiten
     const a = flagshipArt(here(hull), { jump: { to: 'canopo' }, id: 'a' }), b = flagshipArt(here(hull), { jump: { to: 'canopo' }, id: 'b' });
     const ids = (x) => [...x.matchAll(/id="(fsTun[^"]*)"/g)].map((m) => m[1]);
-    assert.deepEqual(ids(a), ['fsTunG-a', 'fsTunS0-a', 'fsTunS1-a', 'fsTunS2-a']);
+    assert.deepEqual(ids(a), ['fsTunG-a', 'fsTunF-a', 'fsTunS0-a', 'fsTunS1-a', 'fsTunS2-a']);
     assert.ok(ids(b).every((i) => !ids(a).includes(i)));
-    assert.doesNotMatch(a, /url\(#fsTun[GS]\d?\)/);   // todas las referencias llevan el sufijo
+    assert.doesNotMatch(a, /url\(#fsTun[GFS]\d?\)/);   // todas las referencias llevan el sufijo
   }
 });
 
