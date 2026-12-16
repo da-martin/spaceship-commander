@@ -1,13 +1,13 @@
 /* Reactor (docs/plan-reactor.md). Con el ajuste encendido, lo que se marca en
  * Commander no se paga al momento: se guarda una entrada en state.ship.reactor
- * con sus puntos (ef) y su valor por el tramo del día marcado (v, fijado al
- * marcar). Liberarla paga como se pagaba al marcar, el día en que se libera.
+ * con sus puntos (ef) y su valor completo (v, fijado al marcar). Liberarla paga
+ * como se pagaba al marcar, el día en que se libera.
  * Marcar sigue siendo marcar: rachas, «Hoy», desgaste y TaskHero no esperan.
  * Sin DOM. */
 import { REACTOR_DAYS, REACTOR_MAX, REACTOR_STATES, RES } from '../config.js';
 import { logShip } from './log.js';
 import { payFreeExtra, payFreeFirst, payHabit, payTask } from './rewards.js';
-import { unmarkDay } from './tiers.js';
+import { unmarkDay } from './marked.js';
 import { state } from '../store.js';
 import { addDays, efRound, fmtN, plural, todayStr, uid } from '../util.js';
 
@@ -61,7 +61,7 @@ function source(e){
   return state.habits.find(h=>h.id===e.ref);
 }
 const stub=(e)=>({id:e.ref,kind:e.kind==='acc'?'acc':undefined,diff:e.diff,areas:e.areas,title:e.title,g:{},log:{}});
-// Libera una entrada: paga lo que pagaba marcar, con el valor fijado al marcar, hoy.
+// Libera una entrada: paga lo que pagaba marcar, con el valor fijado al marcar (completo), hoy.
 // Devuelve lo que dio, para el aviso: {mc, ef, v, fill, mats, mission}.
 export function releaseEntry(id,t=todayStr()){
   const L=list(), i=L.findIndex(e=>e.id===id); if(i<0) return null;

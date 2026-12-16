@@ -8,7 +8,7 @@ import { logShip, logUpdates } from './log.js';
 import { docked, checkContractEnd, logBoardNews, missionNight, tickBoard } from './missions.js';
 import { expireReactor } from './reactor.js';
 import { logWear, mod, selfHeal, wear } from './ship.js';
-import { trimMarked } from './tiers.js';
+import { trimMarked } from './marked.js';
 import { state } from '../store.js';
 import { addDays, dayParse, fmtN, todayStr, weekStart } from '../util.js';
 

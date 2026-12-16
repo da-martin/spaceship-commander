@@ -109,6 +109,18 @@ test('las novedades del juego abren su ventana y no se dan por leídas solas', a
   assert.equal(normLog([{ kind: 'crew', title: 'Sueldos', at: 1 }])[0].upd, undefined);
 });
 
+test('la novedad de la ronda sin tramos cuenta la fatiga, las horas extra y la sobrecarga', async () => {
+  const { UPDATES } = await import('../public/js/config.js');
+  const u = UPDATES.find((x) => x.id === 'sin-tramos-fatiga-sobrecarga-2026-12');
+  assert.ok(u, 'falta la novedad de la ronda');
+  const txt = [u.title, ...u.lines].join(' ');
+  assert.match(txt, /sin tramos|punto de esfuerzo vale completo/i);
+  assert.match(txt, /fatiga/i);
+  assert.match(txt, /horas extra/i);
+  assert.match(txt, /sobrecarga/i);
+  assert.doesNotMatch(txt, /\bcalor\b/i);
+});
+
 test('ninguna novedad del juego habla de Aquerón, y la que se retiró se borra de las bitácoras', async () => {
   const { UPDATES } = await import('../public/js/config.js');
   const { normLog, WITHDRAWN_UPDATES } = await import('../public/js/store.js');

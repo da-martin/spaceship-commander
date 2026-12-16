@@ -22,6 +22,7 @@ export function logShip(e){
   const cut=Date.now()-LOG_DAYS*864e5;
   state.ship.log=L.filter(x=>x.at>=cut||!x.read).slice(-LOG_MAX);
   emit('logged',e);
+  return e;
 }
 export const logText=(e)=>[e.title,...e.lines].join(' · ');
 // Novedades del juego que esta partida aún no ha recibido: una entrada por cada una.

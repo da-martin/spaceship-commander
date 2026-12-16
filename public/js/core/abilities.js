@@ -5,6 +5,7 @@
  * empieza con todo listo. */
 import { ABILITIES, ABILITY_CD, ABILITY_XP, EMERGENCY_REPAIR, hasDeadline, hasQuota, MATS, MODS, MORALE_PTS, RES, TRAITS } from '../config.js';
 import { earn } from './books.js';
+import { crewTired } from './fatigue.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { advanceQuote, shieldReady, suppressed } from './missions.js';
@@ -43,7 +44,7 @@ function why(role,c){
 
 // Una entrada por rol con alguien a bordo: {role, m, state, why, left}. `state`:
 // 'ready', 'cooldown' (le faltan `left` puntos de avance), 'used' (1 por misión, ya gastada),
-// 'blocked' (no hace falta ahora, con `why`) u 'off' (nadie de ese rol trabajando).
+// 'blocked' (no hace falta ahora, con `why`), 'tired' (tripulación cansada) u 'off' (nadie de ese rol trabajando).
 export function abilitiesFor(c=state.ship.contract){
   if(!hasAbilities(c)) return [];
   const act=crewActive(), out=[];
@@ -51,6 +52,7 @@ export function abilitiesFor(c=state.ship.contract){
     const crew=state.ship.crew.filter(m=>m.role===role); if(!crew.length) continue;
     const m=lead(act.filter(x=>x.role===role));
     if(!m){ const x=lead(crew); out.push({role,m:x,state:'off',why:x.owed?'No cobra: sin habilidad':'Sin contrato: sin habilidad',left:0}); continue; }
+    if(crewTired()){ out.push({role,m,state:'tired',why:'Tripulación cansada · pagad horas extra',left:0}); continue; }
     const A=ABILITIES[role], left=r2((+c.cd?.[role]||0)-(+c.progress||0));
     if(A.once&&c.used?.includes(role)){ out.push({role,m,state:'used',why:null,left:0}); continue; }
     if(!A.once&&left>0){ out.push({role,m,state:'cooldown',why:null,left}); continue; }

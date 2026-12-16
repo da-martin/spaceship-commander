@@ -40,12 +40,12 @@ test('sin área no hay material', () => {
   assert.equal(s.wallet.ecos + s.wallet.nexos + s.wallet.ale + s.wallet.bio, 0);
 });
 
-test('la barra usa el valor rebajado por el tramo', () => {
+test('la barra usa el valor completo aunque hayas marcado mucho antes', () => {
   const s = fresh();
   for (let i = 0; i < 10; i++) grantTask(task('t' + i, 'normal', []));
   grantTask(task('x'));
-  assert.equal(s.ship.fill.ecos, 0.8);
-  assert.equal(s.wallet.ecos, 0);
+  assert.equal(s.ship.fill.ecos, undefined);
+  assert.equal(s.wallet.ecos, 1);
 });
 
 test('Prospección llena más la barra', () => {

@@ -3,11 +3,12 @@
 import { EF_MC, effOf, FREE_MC, MODS, payRound, RANKS, RES, ROLES, TRAITS, WAGE_CUT, WEAR_NEG, XP_BONUS } from '../config.js';
 import { earn, unearn } from './books.js';
 import { emit } from './events.js';
+import { crewTired } from './fatigue.js';
 import { fillMaterial, unfillMaterial } from './material.js';
 import { stormLoss, stormUndo, traitKey } from './missions.js';
 import { pendingTaps, reactorOn, stow, stowTap, unstow, unstowTap } from './reactor.js';
 import { addMissionEffort, eff, mod, onComplete, onUndo, undoMissionEffort, wear } from './ship.js';
-import { markDay, unmarkDay } from './tiers.js';
+import { markDay, unmarkDay } from './marked.js';
 import { state } from '../store.js';
 import { dayParse, fmtEf, fmtN, todayStr } from '../util.js';
 
@@ -25,10 +26,10 @@ export function addXP(n){
 }
 export const subXP=(n)=>{ if(n) state.cmd.xp=Math.max(0,state.cmd.xp-n); };
 export const crewActive=()=>{ const t=todayStr(); return state.ship.crew.filter(m=>!m.idle&&!m.owed&&m.until>=t); };   // sin contrato o sin cobrar no da bono
-// ventaja de una especialidad: la del mejor tripulante a bordo con ese rol (0 si no hay)
-export const perk=(role)=>crewActive().reduce((a,m)=>m.role===role?Math.max(a,ROLES[role].eff[m.lv-1]):a,0);
-// el nivel del mejor tripulante a bordo con ese rol (0 si no hay)
-export const bestLv=(role)=>crewActive().reduce((a,m)=>m.role===role?Math.max(a,m.lv):a,0);
+// ventaja de una especialidad: la del mejor tripulante a bordo con ese rol (0 si no hay o si la tripulación está cansada)
+export const perk=(role)=>crewTired()?0:crewActive().reduce((a,m)=>m.role===role?Math.max(a,ROLES[role].eff[m.lv-1]):a,0);
+// el nivel del mejor tripulante a bordo con ese rol (0 si no hay o si la tripulación está cansada)
+export const bestLv=(role)=>crewTired()?0:crewActive().reduce((a,m)=>m.role===role?Math.max(a,m.lv):a,0);
 // Salón: el sueldo se guarda en bruto y se rebaja al cobrarlo, así subir el
 // módulo abarata también a quien ya está a bordo.
 export const wageOf=(base)=>Math.max(1,Math.round(base*(1-WAGE_CUT*eff('social'))));
@@ -39,9 +40,7 @@ export const subW=(k,n)=>{ state.wallet[k]=Math.max(0,state.wallet[k]-n); };
 const num=(v)=>fmtN(+v||0,2);
 // La recompensa se anuncia donde ocurrió, también fuera de la nave: era lo que
 // más se jugaba y lo único que no se veía desde donde se juega.
-// Con el valor rebajado si no es el 100 %, y el material: el que sale o cómo va su barra.
-// Sin tramos ni porcentajes: el aviso de marcar no habla de lo que se rebajó
-// (docs/plan-tramos-material.md), para no mezclar el juego con la productividad.
+// Incluye el material: el que sale o cómo va su barra.
 export function gainText(g){
   if(g.stowed) return `Al reactor · ${num(g.v)} ${g.v===1?'pt':'pts'}`;
   const out=[`+${fmtN(g.mc)} ¢`];
@@ -53,9 +52,9 @@ export function gainText(g){
 }
 // Marcar y pagar van por separado: con el reactor (core/reactor.js), marcar
 // guarda una entrada y pagar llega al liberarla. Sin él, se paga al marcar.
-// Lo que se marca suma sus puntos al día y vale lo que le toca por su tramo (core/tiers.js),
+// Lo que se marca suma sus puntos al día y vale lo mismo (core/marked.js),
 // fijado al marcar. Ese valor (g.v) paga ¢, méritos, reparación, misión y la barra de material.
-// `day`: el día en que se paga (el de liberar); `mk`: el día marcado, si es otro (g.mk, para deshacer el tramo).
+// `day`: el día en que se paga (el de liberar); `mk`: el día marcado, si es otro (g.mk, para deshacer los puntos).
 function valued(x,ef,v,day,mk){
   const g={mc:0,ef,v}, m=fillMaterial(x.areas,v);
   if(m){ g.fill=m.fill; if(Object.keys(m.mats).length) g.mats=m.mats; }
@@ -116,9 +115,9 @@ export function uncheckHabit(h,k){
   else if(unstow(h.id,k)) emit('track',h,'habit','-',k);
 }
 // El primer toque del día fija los puntos de cada toque ese día (g.ef), para que
-// −1 reste lo mismo aunque la dificultad cambie a media jornada. Lo que vale
-// cada toque depende de su tramo: los toques extra guardan sus ¢ en h.g[k].more.
-// g.tap: lo que valió el primero; los toques de antes de los tramos valían eso.
+// −1 reste lo mismo aunque la dificultad cambie a media jornada. Cada toque vale
+// sus puntos completos; los toques extra guardan sus ¢ en h.g[k].more.
+// g.tap: lo que valió el primero; los toques de antes de guardar cada uno valían eso.
 export function freeTap(h,k){ const p=h.g?.[k]; if(p?.tap!==undefined) return p.tap; if(p) return FREE_MC; const ef=effOf(h); return payRound(FREE_MC*ef,ef); }
 export function tapFree(h,k){
   const first=(h.log?.[k]||0)===0, e=pendingTaps(h.id,k);

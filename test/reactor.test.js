@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { REACTOR_DAYS, REACTOR_MAX, HULLS } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, gainText } from '../public/js/core/rewards.js';
 import { releaseEntry, releaseAll, expireReactor, reactorBadge, reactorBadgeShown, reactorPts, reactorState } from '../public/js/core/reactor.js';
-import { markedOn } from '../public/js/core/tiers.js';
+import { markedOn } from '../public/js/core/marked.js';
 import { decayDay } from '../public/js/core/day.js';
 import { on } from '../public/js/core/events.js';
 import { normState, normReactor, normSettings } from '../public/js/store.js';
@@ -43,7 +43,7 @@ test('encendido: marcar no paga nada, pero la tarea queda hecha y TaskHero se en
   assert.equal(x.grant, undefined);
   assert.deepEqual(tracked, ['task+a']);
   assert.equal(s.ship.reactor.length, 1);
-  assert.equal(markedOn(D), 2);   // el tramo se cuenta al marcar
+  assert.equal(markedOn(D), 2);   // los puntos se cuentan al marcar
 });
 
 test('liberar paga lo mismo que marcar sin reactor y guarda x.grant con el día de liberar', () => {
@@ -67,8 +67,8 @@ test('cuenta el día en que se libera: lo de ayer suma hoy a la actividad, al li
   assert.equal(s.ship.activity[Y], undefined);
   assert.equal(s.ship.books.days[D].in.task, 5);
   assert.equal(s.ship.contract.daily[D], 1);
-  assert.equal(markedOn(Y), 1);   // el tramo, el del día marcado
-  revokeTask(x);                  // deshacer resta de donde se pagó y del tramo del día marcado
+  assert.equal(markedOn(Y), 1);   // los puntos son del día marcado
+  revokeTask(x);                  // deshacer resta de donde se pagó y de los puntos del día marcado
   assert.equal(s.ship.activity[D], 0);
   assert.equal(s.ship.books.days[D], undefined);
   assert.equal(markedOn(Y), 0);
@@ -83,12 +83,13 @@ test('los puntos se fijan al marcar: cambiar la dificultad después no los cambi
   assert.equal(s.wallet.mc, 2);
 });
 
-test('el valor del tramo se fija al marcar', () => {
+test('todos los puntos valen completo al marcar y al liberar', () => {
   const s = withReactor();
   for (let i = 0; i < 11; i++) { const x = task('t' + i, 'normal', []); s.tasks.push(x); grantTask(x); }
-  assert.equal(reactorPts(), 10.8);
+  assert.equal(reactorPts(), 11);
+  assert.ok(s.ship.reactor.every((e) => e.v === e.ef));
   releaseAll();
-  assert.equal(s.ship.activity[D], 10.8);
+  assert.equal(s.ship.activity[D], 11);
 });
 
 test('desmarcar pendiente quita la entrada y no toca nada más', () => {
@@ -235,6 +236,23 @@ test('caducidad: se guardan 7 días y como mucho 99 entradas', () => {
   assert.deepEqual(s.ship.reactor.map((e) => e.ref), ['b']);
 });
 
+test('lo pendiente guardado con tramos se normaliza a valor completo', () => {
+  const L = normReactor([
+    { id: 'e1', ref: 'a', kind: 'task', key: D, at: 5, ef: 2, v: 1.6, diff: 'hard', areas: [], title: 'A', n: 1 },
+    { id: 'f', ref: 'w', kind: 'free', key: D, at: 6, ef: 2, v: [2, 1.6, 1.6], diff: 'hard', areas: [], title: 'W', n: 3 },
+  ]);
+  assert.equal(L[0].v, 2);
+  assert.deepEqual(L[1].v, [2, 2, 2]);
+  assert.equal(L[1].n, 3);
+  const s = withReactor();
+  s.tasks.push(task('a', 'hard', []));
+  s.ship.reactor = L.slice(0, 1);
+  releaseEntry('e1');
+  assert.equal(s.wallet.mc, 10);
+  assert.equal(s.cmd.xp, 10);
+  assert.equal(s.ship.activity[D], 2);
+});
+
 test(`al cargar la partida no se pierde lo que pasa de ${REACTOR_MAX} entradas: espera al cambio de día`, () => {
   const ok = (i) => ({ id: 'e' + i, ref: 'r' + i, kind: 'task', key: D, at: 1000 + i, ef: 1, v: 1, title: 'x' + i, n: 1 });
   const L = normReactor(Array.from({ length: REACTOR_MAX + 5 }, (_, i) => ok(i)));
@@ -306,8 +324,9 @@ test('store: descarta entradas mal formadas y normaliza el ajuste', () => {
   const L = normReactor([ok, { ...ok }, { ...ok, id: 'e2', kind: 'x' }, { ...ok, id: 'e3', key: 'ayer' }, { ...ok, id: 'e4', ef: -1 },
     { id: 'f', ref: 'w', kind: 'free', key: D, ef: 1, v: [1, 'x', 0.8] }, { id: 'f2', ref: 'w', kind: 'free', key: D, ef: 1, v: [] }, null]);
   assert.deepEqual(L.map((e) => e.id), ['e1', 'f']);
+  assert.equal(L[0].v, 2);
   assert.deepEqual(L[0].areas, ['Craft']);
-  assert.deepEqual(L[1].v, [1, 0.8]);
+  assert.deepEqual(L[1].v, [1, 1]);
   assert.equal(L[1].n, 2);
   assert.equal(normSettings({}).reactor, true);   // encendido por defecto, también en las partidas de antes
   assert.equal(normSettings({ reactor: false }).reactor, false);

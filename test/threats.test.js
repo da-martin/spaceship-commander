@@ -173,7 +173,7 @@ test('las misiones sin amenaza (de antes, o urgentes) no reciben impactos', () =
   addEffort(10);
   assert.equal(checkStrikes(), 0);
   s.ship.contract = { ...mission(), kind: 'run', days: 3, endsAt: Date.now() + 864e5, endsOn: '2026-11-15' };
-  addEffort(10);
+  addEffort(5);   // 10 + 5 = 15: por debajo de la sobrecarga (20 pts al día), sin impactos de amenaza
   assert.equal(cond(s), 100);
   missionNight('2026-11-13');
   assert.equal(cond(s), 100);

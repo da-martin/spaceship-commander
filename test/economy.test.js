@@ -132,6 +132,16 @@ test('el ascenso se avisa una vez, al cruzar el umbral', () => {
   assert.deepEqual(ranks.splice(0), [RANKS[1][0]]);
 });
 
+test('astillero: los niveles altos cuestan más ¢ y más material', () => {
+  assert.deepEqual(MOD_MC, [60,125,280,650,1500]);
+  assert.deepEqual(MOD_MAT, [1,2,4,8,16]);
+  for (const [lv, mc, mat] of [[2, 280, 4], [3, 650, 8], [4, 1500, 16]]) {
+    fresh({ modules: { engines: { lv }, spirit: { lv } } });
+    assert.deepEqual(modCost('engines'), { mc });
+    assert.deepEqual(modCost('spirit'), { mc, ecos: mat });
+  }
+});
+
 test('astillero: coste de mejora y reparación, y el Taller lo abarata', () => {
   fresh();
   assert.deepEqual(modCost('bridge'), { mc: Math.round(MOD_MC[0] * (MODS.bridge.mcMult || 1)) });

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { ABILITY_XP, CREW_LV } from '../public/js/config.js';
 import { abilitiesFor, useAbility } from '../public/js/core/abilities.js';
 import { dropChapter } from '../public/js/core/chapters.js';
+import { markOvertime } from '../public/js/core/fatigue.js';
 import { advanceDebt, contractFrom, finishContract, missionNight, payAdvanceDebt, settleAdvance, stormLoss, traitMult } from '../public/js/core/missions.js';
 import { pickLeg } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
@@ -177,6 +178,7 @@ test('Recalcular rumbo: de Yacimiento a Directo con el tramo ya hecho, se comple
   s.ship.contract = accept();
   const c = s.ship.contract;
   addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
+  markOvertime();   // 10 pts pagados hoy: sin horas extra la tripulación estaría cansada
   c.route.pick = ['direct', 'mine', 'station'];
   pickLeg('mine');   // sin navegante: 12, acaba en 22
   c.progress = 21;
@@ -212,6 +214,7 @@ test('Recalcular rumbo: apagada con el motivo, y lo que no vale no gasta la reca
   assert.equal(useAbility('navigator'), null);
   assert.equal(c.cd, undefined);
   addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
+  markOvertime();   // 10 pts pagados hoy: sin horas extra la tripulación estaría cansada
   assert.equal(stateOf('navigator').why, 'Antes, elige el tramo en las cartas');
 });
 

@@ -5,7 +5,7 @@ import { todayProgress } from '../core/day.js';
 import { isDoneToday, isScheduledToday } from '../core/habits.js';
 import { projById } from '../core/projects.js';
 import { rankIdx } from '../core/rewards.js';
-import { markedOn, todayPtsText } from '../core/tiers.js';
+import { markedOn, todayPtsText } from '../core/marked.js';
 import { renderFocus } from '../features/focus.js';
 import { paintLog } from '../features/log.js';
 import { state } from '../store.js';
@@ -106,7 +106,7 @@ export function render(){
   document.getElementById('todayDone').textContent = done;
   document.getElementById('todayTotal').textContent = '/ '+total;
   document.getElementById('todayProgressBar').style.width = total? (done/total*100)+'%' : '0%';
-  // Los puntos marcados hoy, sin hablar de tramos (docs/plan-tramos-material.md).
+  // Los puntos marcados hoy, sin porcentajes.
   const pts=markedOn(t), tier=document.getElementById('todayTier');
   tier.classList.toggle('hidden',!(pts>0));
   tier.textContent=todayPtsText(pts);
