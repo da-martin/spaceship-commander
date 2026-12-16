@@ -118,10 +118,11 @@ export function orbitBackdrop(sys){
   <circle ${C} r="${R}" fill="none" stroke="${P.edge}" stroke-opacity=".5" stroke-width="1.3"/>`;
 }
 
-// El planeta de un sistema asomando por la esquina superior izquierda, para lienzos que traen
-// su propio fondo y sus estrellas (ui/flagship-art.js). Reutiliza la paleta y la superficie de
-// PLANETS; el disco va recortado y se coloca con una transformación para que el arco y sus
-// manchas caigan dentro de la esquina. `id`: sufijo de sus degradados y recorte, único por dibujo.
+// El planeta de un sistema asomando desde el borde superior en la esquina izquierda, para lienzos
+// que traen su propio fondo y sus estrellas (ui/flagship-art.js). Reutiliza la paleta y la
+// superficie de PLANETS; el disco va recortado, rotado 90° en sentido horario y colocado con una
+// transformación para que el arco y sus manchas caigan dentro de la esquina. `id`: sufijo de sus
+// degradados y recorte, único por dibujo.
 const cornerCache={};
 export function cornerPlanet(sys,id='cp'){
   sys=planetOf(sys); const key=sys+'|'+id; if(cornerCache[key]) return cornerCache[key];
@@ -131,7 +132,7 @@ export function cornerPlanet(sys,id='cp'){
     <radialGradient id="fsPlA-${id}"><stop offset=".87" stop-color="${P.atmo}" stop-opacity="0"/><stop offset=".9" stop-color="${P.atmo}" stop-opacity=".3"/><stop offset="1" stop-color="${P.atmo}" stop-opacity="0"/></radialGradient>
     <clipPath id="fsPlC-${id}"><circle ${C}/></clipPath>
   </defs>
-  <g transform="translate(0 -147) scale(.62)">
+  <g transform="translate(70 -217) scale(.62) rotate(90 -20 330)">
     <circle cx="-20" cy="330" r="134" fill="url(#fsPlA-${id})"/>
     <circle ${C} fill="url(#fsPlG-${id})"/>
     <g clip-path="url(#fsPlC-${id})">${surface(F)}</g>
