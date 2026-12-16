@@ -175,7 +175,7 @@ test('el planeta del sistema va en la esquina superior izquierda del lienzo, sal
     assert.match(svg, /id="fsPlC-fs"/);
     // detrás de la nave y de su letrero, pegado a la esquina superior izquierda
     assert.ok(svg.indexOf('id="fsPlG-fs"') < svg.indexOf('class="fs-ghost"') || !svg.includes('class="fs-ghost"'));
-    assert.match(svg, /<g transform="translate\(0 -147\) scale\(\.62\)">/);
+    assert.match(svg, /<g transform="translate\(70 -217\) scale\(\.62\) rotate\(90 -20 330\)">/);
     const noIds = svg.replace(/id="fsPl[GAC]-fs"/g, '').replace(/url\(#fsPl[GAC]-fs\)/g, '');
     assert.doesNotMatch(noIds, /fsPl/, `${hull}: referencias sin sufijo`);
   }

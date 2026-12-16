@@ -43,6 +43,8 @@ test('el planeta de esquina: uno por sistema, bien formado, con las ids sufijada
     assert.match(svg, new RegExp(`id="fsPlA-x"`), sys);
     assert.match(svg, new RegExp(`id="fsPlC-x"`), sys);
     assert.match(svg, /<circle [^>]*r="120"/, sys);
+    // asoma desde el borde superior, en la esquina izquierda, con la superficie y la luz rotadas 90° horario
+    assert.match(svg, /<g transform="translate\(70 -217\) scale\(\.62\) rotate\(90 -20 330\)">/, sys);
   }
   // un sistema desconocido cae al Sistema Madre; y dos sufijos distintos no comparten ids
   assert.equal(cornerPlanet('no-existe', 'x'), cornerPlanet('madre', 'x'));
