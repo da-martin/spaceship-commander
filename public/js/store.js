@@ -1,7 +1,7 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, PILOT_PROGRESS_DAY, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, todayStr, uid } from './util.js';
@@ -59,6 +59,14 @@ export function normFatigue(f){
   const day=typeof f?.day==='string'&&DAY_RE.test(f.day)?f.day:todayStr();
   const pts=Number.isFinite(+f?.pts)?Math.max(0,Math.min(1e6,r2(+f.pts))):0;
   return {day,pts,overtime:f?.overtime===true};
+}
+// Contadores diarios de roles (core/ship.js): {day, pilot, medic}. `pilot` son los
+// Progresos pagados por Pilotaje hoy (tope PILOT_PROGRESS_DAY); `medic`, los puntos
+// curados por Mantenimiento hoy (tope MEDIC_EXTRA_DAY). Un día antiguo se conserva
+// y se reinicia al consultarlo, como la fatiga.
+export function normRoleDay(d){
+  const day=typeof d?.day==='string'&&DAY_RE.test(d.day)?d.day:todayStr();
+  return {day,pilot:clampInt(d?.pilot,0,PILOT_PROGRESS_DAY,0),medic:clampInt(d?.medic,0,MEDIC_EXTRA_DAY,0)};
 }
 // Sobrecarga de la nave (core/overload.js): {day, pts, hits}. `hits` guarda
 // los golpes dados hoy ({k, n} del módulo dañado; `l` y `r` sirven para deshacerlos).
@@ -221,6 +229,8 @@ export function normShip(s){
     fatigue:normFatigue(s?.fatigue),
     // sobrecarga de la nave (core/overload.js): avance de misión y golpes de hoy
     overload:normOverload(s?.overload),
+    // contadores diarios de Pilotaje y Mantenimiento (core/ship.js)
+    roleDay:normRoleDay(s?.roleDay),
     // barra de cada material, de 0 a 1 (core/material.js); en las partidas de antes, vacía
     fill:normFill(s?.fill),
     // lo marcado y aún sin liberar (core/reactor.js)

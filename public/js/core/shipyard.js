@@ -49,8 +49,9 @@ export function priceStats(h){
   const pos=max===min?0.5:(p-min)/(max-min);
   return {min,max,avg,tag:pos<=1/3?'low':pos>=2/3?'high':'mid'};
 }
-export const sellOf=(k)=>Math.floor(priceOf(k)*SELL_RATE);
-export const buyPrice=(k)=>Math.max(1,Math.round(priceOf(k)*(1-perk('trader'))));
+// Comercio bonifica la venta (ya no rebaja la compra): +10/15/20/25 % al vender.
+export const sellOf=(k)=>Math.max(1,Math.floor(priceOf(k)*SELL_RATE*(1+perk('trader'))));
+export const buyPrice=(k)=>Math.max(1,Math.round(priceOf(k)));
 
 // Lo comprado hoy en cada sistema (ship.market.bought, por sistema): de otro día, nada.
 // Se guarda por sistema para que ir y volver el mismo día por una ruta conocida no

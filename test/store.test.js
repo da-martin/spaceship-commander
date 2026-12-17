@@ -90,6 +90,16 @@ test('normAreaNames: solo áreas conocidas, recorta y descarta vacíos o el nomb
   assert.deepEqual(normAreaNames(null), {});
 });
 
+test('los contadores diarios de roles se normalizan; las partidas viejas empiezan a cero', () => {
+  clock('2026-11-14T10:00:00'); seed();
+  assert.deepEqual(normShip(null).roleDay, { day: '2026-11-14', pilot: 0, medic: 0 });
+  assert.deepEqual(normShip({}).roleDay, { day: '2026-11-14', pilot: 0, medic: 0 });
+  assert.deepEqual(normShip({ roleDay: { day: '2026-11-14', pilot: 99, medic: 20 } }).roleDay, { day: '2026-11-14', pilot: 15, medic: 10 });
+  assert.deepEqual(normShip({ roleDay: { day: '2026-11-13', pilot: 4, medic: 7 } }).roleDay, { day: '2026-11-13', pilot: 4, medic: 7 });
+  assert.deepEqual(normShip({ roleDay: { day: 'ayer', pilot: -3, medic: 'x' } }).roleDay, { day: '2026-11-14', pilot: 0, medic: 0 });
+  assert.deepEqual(freshState().ship.roleDay, { day: '2026-11-14', pilot: 0, medic: 0 });
+});
+
 test('el nombre de la nave se limpia y se recorta a 20 caracteres', () => {
   const name = (n) => normState({ ship: { name: n } }).ship.name;
   assert.equal(name('  Halcón   Milenario  '), 'Halcón Milenario');
