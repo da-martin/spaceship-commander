@@ -25,7 +25,7 @@ export function missionStory(c,kind){
   return m?.[kind]||null;
 }
 
-export function finishContract(frac){
+export function finishContract(frac, voluntary=true){
   const c=state.ship.contract; if(!c) return null;
   // la especialidad del casco (docs/plan-naves.md): +HULL_SPEC en las misiones de su tamaño o sus temas
   const spec=specMult(c);
@@ -42,8 +42,19 @@ export function finishContract(frac){
   const ax=frac>=1&&hasQuota(c)&&!c.story&&!c.group?academyXp():0;
   if(ax&&gainCrewXp(state.ship.crew,ax).length) p.academy=ax;
   state.ship.contract=null;
-  if(due){ p.advance=due; settleAdvance(due-back,{back}); }
+  if(due){
+    p.advance=due;
+    const settled=settleAdvance(due-back,{back,voluntary});
+    if(settled.short) p.advanceShort=settled.short;
+  }
   return p;
+}
+
+// Texto de la misión cancelada al zarpar o salir a un capítulo: si el anticipo no se
+// puede saldar, no promete que la reputación quede intacta.
+export function cancelMissionLine(c,rew){
+  const short=rew?.advanceShort;
+  return `Misión ${c.topic} cancelada con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha, ${short?`el anticipo no se puede saldar: faltan ${fmtN(short)} ¢, que quedan como deuda, y la reputación queda dañada`:'sin daño a la reputación'}.`;
 }
 
 /* ---------- Anticipo (Comercio, docs/plan-anticipo.md) ---------- */
@@ -245,7 +256,7 @@ export function checkContractEnd(){
   if(!c||!hasDeadline(c)||Date.now()<c.endsAt) return false;
   tickBoard();
   const home=['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean);
-  const p=finishContract(c.progress/c.quota);
+  const p=finishContract(c.progress/c.quota,false);
   logShip({kind:'mission',big:true,tone:'warn',title:`Misión ${c.topic} expirada`,rew:p,story:missionStory(c,c.progress>0?'partial':'fail'),
     lines:[`Plazo agotado con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha.`,...home]});
   return true;

@@ -110,11 +110,12 @@ test('la foto cambia la cuota y lo de cada uno', () => {
   assert.deepEqual(c.crew, [{ name: 'Ana', points: 0, left: false, me: true }, { name: 'Bea', points: 12, left: true }]);
 });
 
-test('terminado: cobras la paga entera, sin bonificación de rapidez, y la historia avanza', () => {
+test('quien aporta su parte cobra la paga entera, sin bonificación de rapidez, y la historia avanza', () => {
   const s = ready();
   followChapter(snap(), 'me');
+  s.ship.contract.progress = 60;   // su parte entera
   const mc = s.wallet.mc, missions = s.cmd.stats.missions;
-  const done = snap({ status: 'done', story: { zeta: 1 }, doneAt: Date.now() + 2 * 24 * H, crew: [['me', 40], ['u2', 60]] });
+  const done = snap({ status: 'done', story: { zeta: 1 }, doneAt: Date.now() + 2 * 24 * H, crew: [['me', 60], ['u2', 60]] });
   assert.equal(followChapter(done, 'me'), 'done');
   assert.equal(s.ship.contract, null);
   assert.equal(s.ship.story.zeta, 1);
@@ -125,13 +126,33 @@ test('terminado: cobras la paga entera, sin bonificación de rapidez, y la histo
   assert.equal(followChapter(done, 'me'), null);
 });
 
+test('terminado: quien aporta la mitad cobra la mitad, y quien no aporta no cobra ¢ pero la historia avanza', () => {
+  const s = ready();
+  followChapter(snap(), 'me');
+  s.ship.contract.progress = 30;   // 30 de 60 por cabeza
+  const mc = s.wallet.mc;
+  followChapter(snap({ status: 'done', story: { zeta: 1 }, doneAt: Date.now() + H, crew: [['me', 30], ['u2', 90]] }), 'me');
+  assert.equal(s.wallet.mc - mc, STORY_PTS * 12 / 2);
+  assert.equal(s.ship.story.zeta, 1);
+
+  const z = ready();
+  followChapter(snap(), 'me');
+  z.ship.contract.progress = 0;
+  const mc2 = z.wallet.mc;
+  followChapter(snap({ status: 'done', story: { zeta: 1 }, doneAt: Date.now() + H, crew: [['me', 0], ['u2', 120]] }), 'me');
+  assert.equal(z.wallet.mc, mc2);
+  assert.equal(z.ship.story.zeta, 1);
+  assert.equal(z.ship.log.at(-1).title, 'Capítulo 1 completado: Carga pesada');
+});
+
 test('llegar tarde cobra lo mismo; el final de la historia tiene su título', () => {
   const s = ready();
   const n = ZETA.finale;
   followChapter(snap({ n, quota: 180, story: { zeta: n - 1 } }), 'me');
   assert.equal(s.ship.contract.window, 9);
+  s.ship.contract.progress = 90;   // su parte entera
   const mc = s.wallet.mc;
-  followChapter(snap({ n, quota: 180, status: 'done', story: { zeta: n }, doneAt: Date.now() + 8 * 24 * H }), 'me');
+  followChapter(snap({ n, quota: 180, status: 'done', story: { zeta: n }, doneAt: Date.now() + 8 * 24 * H, crew: [['me', 90], ['u2', 90]] }), 'me');
   assert.equal(s.wallet.mc - mc, 90 * 12);
   assert.match(s.ship.log.at(-1).title, /^Historia completada: /);
 });
@@ -139,7 +160,7 @@ test('llegar tarde cobra lo mismo; el final de la historia tiene su título', ()
 test('con la app cerrada: sale y cobra a la vez', () => {
   const s = ready();
   const t = Date.now();
-  assert.equal(followChapter(snap({ status: 'done', story: { zeta: 1 }, departedAt: t - 5 * 24 * H, doneAt: t - 24 * H }), 'me'), 'done');
+  assert.equal(followChapter(snap({ status: 'done', story: { zeta: 1 }, departedAt: t - 5 * 24 * H, doneAt: t - 24 * H, crew: [['me', 60], ['u2', 60]] }), 'me'), 'done');
   assert.equal(s.ship.contract, null);
   assert.equal(s.ship.chapter, 't1');
   assert.ok(s.ship.log.some((e) => e.title === 'Capítulo 1: Carga pesada'));
@@ -266,9 +287,38 @@ test('un capítulo que salió antes del cambio (50 por cada uno) paga lo de ante
   const s = ready();
   followChapter(snap({ quota: 100 }), 'me');
   assert.equal(s.ship.contract.reward.mc, 50 * 12);
+  s.ship.contract.progress = 50;   // su parte entera
   const mc = s.wallet.mc;
-  followChapter(snap({ quota: 100, status: 'done', story: { zeta: 1 }, doneAt: Date.now() }), 'me');
+  followChapter(snap({ quota: 100, status: 'done', story: { zeta: 1 }, doneAt: Date.now(), crew: [['me', 50], ['u2', 50]] }), 'me');
   assert.equal(s.wallet.mc - mc, 50 * 12);
+});
+
+test('salir a un capítulo con el anticipo impagable deja deuda y reputación dañada, y la bitácora lo dice', () => {
+  const s = ready();
+  s.wallet.mc = 0;
+  s.ship.contract = { ...contractFrom(run()), progress: 1, advance: { mc: 108, due: 130 } };
+  assert.equal(followChapter(snap(), 'me'), 'go');
+  assert.equal(s.ship.board.debt, 127);
+  assert.equal(s.ship.board.repUntil, '2026-11-16');
+  const e = s.ship.log.find((x) => x.title === 'Capítulo 1: Carga pesada');
+  const line = e.lines.find((l) => /cancelada/.test(l));
+  assert.ok(line);
+  assert.doesNotMatch(line, /sin daño a la reputación/);
+  assert.match(line, /deuda/);
+  assert.match(line, /reputación queda dañada/);
+});
+
+test('perder la carrera con el anticipo impagable deja deuda, pero no daña la reputación', () => {
+  const s = ready();
+  s.wallet.mc = 0;
+  followChapter(snap(), 'me');
+  s.ship.contract.progress = 0;
+  s.ship.contract.advance = { mc: 108, due: 130 };
+  assert.equal(followChapter(snap({ status: 'lost' }), 'me'), 'lost');
+  assert.equal(s.ship.board.debt, 130);
+  assert.equal(s.ship.board.repUntil, null);
+  const e = s.ship.log.find((x) => /^Otro grupo ha llegado antes/.test(x.title));
+  assert.match(e.lines.join(' '), /sin daño a la reputación/);
 });
 
 // Impactos por tramos (docs/plan-impactos-tramos.md): van por la barra compartida, pero cada uno

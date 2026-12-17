@@ -423,7 +423,7 @@ export const crewName=(v)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,CREW
 export const CREW_XP_DAY = 10, CREW_XP_RUN = 2;
 export const ROLES = {
   quarter:   {code:'INT', name:'Intendencia',   eff:[.15,.25,.4,.55], desc:(v)=>`+${pctTxt(v)} ¢ en tareas completadas`},
-  instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por punto de esfuerzo en hábitos diarios o semanales`},
+  instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por punto de esfuerzo en hábitos`},
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
   medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v}% de reparación extra al completar`},
   navigator: {code:'NAV', name:'Navegación',    eff:[.25,.5,.75,.75], desc:(v,lv)=>`Yacimiento: ${pctTxt(v)} menos de rodeo${lv>=NAV_ALL_CARDS_LV?' y ves las cuatro cartas':''}`},

@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BERTHS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, MODS, RANKS, SHIP_LV_MAX } from '../public/js/config.js';
+import { BERTHS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, MODS, RANKS, ROLES, SHIP_LV_MAX } from '../public/js/config.js';
 import { crewPayroll, dayWage, debtOf, settleOf, gainCrewXp, genCandidates, hireBlock, missionCrewXp, payDebt, promoteBlock, returnHome, trainCrewXp, xpReady } from '../public/js/core/crew.js';
 import { perk } from '../public/js/core/rewards.js';
 import { checkContractEnd, finishContract } from '../public/js/core/missions.js';
@@ -13,6 +13,12 @@ afterEach(restore);
 
 const crewOf = (n) => Array.from({ length: n }, (_, i) => ({ id: 'c' + i, name: 'Tripulante ' + i, role: 'pilot', lv: 1, wage: 45, until: '2026-11-20', cancel: false, idle: false }));
 const cand = { id: 'x', name: 'Nueva Persona', role: 'medic', lv: 1 };
+
+test('Instrucción describe su efecto en hábitos, también los mensuales', () => {
+  const d = ROLES.instructor.desc(2);
+  assert.equal(d, '+2 ¢ por punto de esfuerzo en hábitos');
+  assert.doesNotMatch(d, /diarios|semanales|mensuales/);
+});
 
 test('los Camarotes suman una litera por nivel', () => {
   fresh();
