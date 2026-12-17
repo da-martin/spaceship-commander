@@ -1,5 +1,5 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
-import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, payRound, PILOT_PROGRESS_DAY, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
+import { AREA_MOD, BERTHS, BOARD_BASE, CARGO_PUSH, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, OFFER_PAY, payRound, PILOT_PROGRESS_DAY, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
@@ -23,8 +23,9 @@ export const mod=(k)=>state.ship.modules[k];
 export const eff=(k)=>mod(k).lv*mod(k).cond/100;   // niveles efectivos: el bonus baja con el estado
 export const boardCap=()=>BOARD_BASE+Math.floor(eff('bridge'));
 export const enginePush=()=>1+ENGINE_PUSH*eff('engines');            // avance por punto en las misiones sin plazo
-const r2=(v)=>Math.round(v*100)/100;   // el avance con Motores lleva centésimas: con décimas, 0,5 × 1,06 se quedaría en 0,5
-export const cargoMult=()=>1+0.1*eff('cargo');
+const r2=(v)=>Math.round(v*100)/100;   // el avance con Motores lleva centésimas: con décimas, 0,5 × 1,08 se quedaría en 0,5
+export const cargoMult=()=>1+CARGO_PUSH*eff('cargo');
+export const offerPayMult=()=>1+OFFER_PAY*eff('comms');              // paga de las ofertas nuevas con la Antena
 // Literas: las hay según el nivel de los Camarotes, así que el desgaste nunca
 // echa a nadie de la nave. Lo que sí hace es dejar inservibles las que pasan
 // del nivel efectivo: con los Camarotes dañados no se contrata en ellas.

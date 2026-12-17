@@ -112,10 +112,10 @@ test('precio y tiempo: primer montaje, sin estrenar y ya llevado', () => {
 });
 
 test('el Taller abarata el cambio de casco', () => {
-  fresh({ modules: { craft: { lv: 2, cond: 100 } } });   // −20 %
-  assert.deepEqual(hullQuote('halcon'), { mc: 800, hours: 24, first: true });
-  fresh({ modules: { craft: { lv: 2, cond: 50 } } });    // dañado: −10 %
-  assert.equal(hullQuote('arca').mc, 1800);
+  fresh({ modules: { craft: { lv: 2, cond: 100 } } });   // −16 %
+  assert.deepEqual(hullQuote('halcon'), { mc: 840, hours: 24, first: true });
+  fresh({ modules: { craft: { lv: 2, cond: 50 } } });    // dañado: −8 %
+  assert.equal(hullQuote('arca').mc, 1840);
 });
 
 test('solo se empieza en el Sistema Madre, sin contrato, sin votación y con ¢', () => {

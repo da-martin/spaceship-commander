@@ -5,7 +5,7 @@ import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
-import { boardCap, cargoMult, here, herePrep, mod, signalRate } from './ship.js';
+import { boardCap, cargoMult, here, herePrep, mod, offerPayMult, signalRate } from './ship.js';
 import { fmtCost, modCost } from './shipyard.js';
 import { specMult } from './hulls.js';
 import { hullSays } from './voice.js';
@@ -29,7 +29,7 @@ export function finishContract(frac, voluntary=true){
   const c=state.ship.contract; if(!c) return null;
   // la especialidad del casco (docs/plan-naves.md): +HULL_SPEC en las misiones de su tamaño o sus temas
   const spec=specMult(c);
-  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*spec),mats:{}};
+  const p={mc:Math.floor(c.reward.mc*frac*cargoMult()*spec+1e-9),mats:{}};
   if(spec>1) p.spec=state.ship.hull;
   // Anticipo: se descuenta de lo que se cobra; lo que no llegue, del monedero (settleAdvance)
   const due=c.advance?.due||0, back=Math.min(due,p.mc);
@@ -175,7 +175,7 @@ export function rollMats(days,D){
 export function genOpenOffer(day,safe=false){
   const m=pickMission(), size=pickSize(), S=SIZES[size];
   const diff=safe?pickDiff(['easy','normal']):pickDiff(), D=DIFFS[diff];
-  const quota=S.pts, mc=Math.round(quota*12*D.pay);
+  const quota=S.pts, mc=Math.round(quota*12*D.pay*offerPayMult());
   const mats=rollMats(S.days,D), [tlo,thi]=OFFER_TTL;
   return {id:uid(),kind:'open',mid:m.id,topic:m.topic,flavor:m.flavor,size,window:S.days,threat:threatFor(m.topic),traits:rollTraits(diff),quota,diff,reward:{mc,mats},postedOn:day,expiresOn:addDays(day,tlo+Math.floor(Math.random()*(thi-tlo+1))-1)};
 }
