@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ABILITY_XP, CREW_LV } from '../public/js/config.js';
 import { abilitiesFor, useAbility } from '../public/js/core/abilities.js';
 import { dropChapter } from '../public/js/core/chapters.js';
-import { advanceDebt, contractFrom, finishContract, missionNight, payAdvanceDebt, settleAdvance, stormLoss, traitMult } from '../public/js/core/missions.js';
+import { advanceDebt, checkContractEnd, contractFrom, finishContract, missionNight, payAdvanceDebt, settleAdvance, stormLoss, traitMult } from '../public/js/core/missions.js';
 import { pickLeg } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
@@ -346,6 +346,18 @@ test('Anticipo: cancelada con poca parte hecha, lo que falta sale del monedero',
   assert.equal(s.ship.books.days['2026-11-14'].out.debt, 94);
   assert.equal(s.ship.board.debt, 0);
   assert.equal(s.ship.board.repUntil, null);
+});
+
+test('Anticipo: vencer el plazo no daña la reputación aunque no se pueda saldar', () => {
+  const s = fresh({ wallet: { mc: 0 } });
+  s.ship.contract = { ...accept({ kind: 'run', days: 3, reward: { mc: 360, mats: {} } }), progress: 0, advance: { mc: 108, due: 130 } };
+  clock('2026-11-17T10:00:00');
+  assert.equal(checkContractEnd(), true);
+  assert.equal(advanceDebt(), 130);
+  assert.equal(s.ship.board.repUntil, null);
+  const e = s.ship.log.find((x) => x.title === 'Anticipo: devueltos 0 de 130 ¢');
+  assert.ok(e);
+  assert.ok(!e.lines.some((l) => /Reputación dañada/.test(l)));
 });
 
 test('Anticipo: abandonar sin ¢ para devolverlo deja deuda y reputación dañada', () => {

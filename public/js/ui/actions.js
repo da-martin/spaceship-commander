@@ -174,7 +174,7 @@ export async function abandonContract(){
   tickBoard();
   state.ship.contract=null;
   // Anticipo: abandonar no cobra nada, así que se devuelve entero del monedero
-  const adv=c.advance?settleAdvance(c.advance.due):null;
+  const adv=c.advance?settleAdvance(c.advance.due,{voluntary:true}):null;
   const r=[adv&&(adv.short?`devuelves ${fmtN(adv.paid)} ¢ del anticipo · deuda de ${fmtN(adv.short)} ¢ y reputación dañada`:`devuelves ${fmtN(adv.paid)} ¢ del anticipo`),returnHome(),boardNews()].filter(Boolean).join(' · '); save(); render();
   toast((isGroup(c)?'Capítulo abandonado · lo que aportaste sigue contando':'Misión abandonada')+' · de vuelta '+herePrep('en')+(r?' · '+r:''));
 }

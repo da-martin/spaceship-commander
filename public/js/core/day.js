@@ -23,16 +23,17 @@ export function todayProgress(){
 }
 
 // días pasados sin revisar: desgaste por hábitos fallados y tareas atrasadas
+// (cada tarea atrasada desgasta solo el día siguiente a su fecha)
 // `miss` cuenta las causas para el aviso de desgaste
 export function decayDay(day,miss){
-  const start=dayParse(day).getTime(), end=start+864e5;
+  const start=dayParse(day).getTime(), end=start+864e5, overdueDay=addDays(day,-1);
   for(const h of state.habits){
     if(h.type==='free'||h.type==='neg'||(h.createdAt||0)>=start) continue;
     if(!isScheduledOn(h,day)) continue;
     if((h.log?.[day]||0)<1){ wear(h,WEAR_HABIT*effOf(h)); miss.habits++; }
   }
   for(const x of state.tasks){
-    if(!x.dueDate||x.dueDate>=day||(x.createdAt||0)>=end) continue;
+    if(!x.dueDate||x.dueDate!==overdueDay||(x.createdAt||0)>=end) continue;
     if(x.done&&(!x.doneOn||x.doneOn<=day)) continue;
     wear(x,WEAR_TASK*effOf(x)); miss.tasks++;
   }

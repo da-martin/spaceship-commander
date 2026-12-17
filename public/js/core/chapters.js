@@ -8,8 +8,8 @@
  * - la salida: tu misión en curso se cancela cobrando la parte hecha y empieza
  *   el contrato del capítulo (`group` es el id de la propuesta);
  * - la cuota y lo que lleva cada uno, para pintar la barra compartida;
- * - el final: cada participante cobra la paga entera del capítulo;
- * - la historia de la alianza, que pasa a ser la tuya.
+ * - el final: cada participante cobra según lo aportado (lo suyo entre su parte), y la
+ *   historia de la alianza pasa a ser la tuya;
  *
  * El final de Aquerón tiene dos versiones (docs/plan-aqueron.md, fase 4): salen
  * dos grupos y el primero que reúne su cuota decide el final. El otro llega
@@ -28,7 +28,7 @@ import { beatLost, checkBeats } from './beats.js';
 import { returnHome } from './crew.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
-import { contractFrom, finishContract, hasTrait, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
+import { cancelMissionLine, contractFrom, finishContract, hasTrait, logBoardNews, missionStory, rollMats, settleAdvance } from './missions.js';
 import { legCount } from './route.js';
 import { checkStrikes } from './strikes.js';
 import { addXP } from './rewards.js';
@@ -88,8 +88,8 @@ const crewOf=(ch,me)=>ch.crew.map(m=>({name:String(m.name||''),points:+m.points|
 // La hora del servidor, si la trae la foto.
 const when=(t)=>Number.isFinite(+t)&&+t>0?+t:Date.now();
 
-// Sales al capítulo: la misión en curso se cancela sin penalización (se cobra
-// la parte hecha, como al zarpar) y su relato de entrada va a la bitácora.
+// Sales al capítulo: la misión en curso se cancela cobrando la parte hecha (y saldando
+// el anticipo, si lo hay), como al zarpar, y su relato de entrada va a la bitácora.
 // `back`: vuelves a un capítulo del que tu partida te sacó sin que el servidor
 // lo supiera (rejoin): con lo que ya habías aportado y sin repetir la salida.
 function depart(ch,me,back=false){
@@ -97,8 +97,8 @@ function depart(ch,me,back=false){
   let rew=null;
   const c=sh.contract;
   if(c){
-    rew=finishContract(c.quota>0?Math.min(1,c.progress/c.quota):0);
-    lines.push(`Misión ${c.topic} cancelada con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha, sin daño a la reputación.`);
+    rew=finishContract(c.quota>0?Math.min(1,c.progress/c.quota):0,true);
+    lines.push(cancelMissionLine(c,rew));
   }
   // la paga sale de la cuota del servidor entre los que siguen: así un capítulo que salió antes del cambio paga lo de antes
   const on=(ch.crew||[]).filter(m=>!m.left).length, per=on>0&&ch.quota>0?Math.round(ch.quota/on):undefined;
@@ -132,10 +132,11 @@ function resume(k,ch,me){
 export const chapterRules=(c)=>(c?.traits||[]).filter(k=>TRAITS[k]?.kind==='story');
 const ruleLines=(c)=>chapterRules(c).map(k=>`Regla del capítulo: ${TRAITS[k].name}. ${TRAITS[k].desc}.`);
 
-// Terminado: cada participante cobra la paga entera y la historia avanza.
+// Terminado: cada participante cobra según lo aportado y la historia avanza.
 function finish(c,ch){
   const sh=state.ship, m=MISSION_BY_ID[c.mid];
-  const p=finishContract(1); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  const per=perHead(c), frac=per>0?Math.min(1,Math.max(0,c.progress/per)):0;
+  const p=finishContract(frac,true); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   if(ch.ending) sh.endings[ch.system]=ch.ending;   // el final es el tuyo: no hace falta contártelo otra vez (noteEnding)
   const end=isFinale(ch.system,ch.chapter);
@@ -151,7 +152,7 @@ function finish(c,ch){
 // las novedades del tablón, después de él (followChapter).
 function lose(c,ch){
   const m=MISSION_BY_ID[c.mid], per=perHead(c), done=Math.min(c.progress,per);
-  const rew=finishContract(per>0?Math.min(1,c.progress/per):0);
+  const rew=finishContract(per>0?Math.min(1,c.progress/per):0,false);
   logShip({kind:'mission',big:true,tone:'warn',title:`Otro grupo ha llegado antes: ${m?.title||c.topic}`,story:m?.lost||null,rew,
     lines:[`Cobras la parte hecha: ${fmtEf(done)}/${per}, sin daño a la reputación.`,beatLost(c),'De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean)});
 }

@@ -6,18 +6,18 @@ import { clock, seed, fresh, restore } from './helpers.js';
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
 afterEach(restore);
 
-test('los días sin abrir desgastan por hábitos fallados y tareas atrasadas', () => {
+test('los días sin abrir desgastan por hábitos fallados y tareas atrasadas una vez', () => {
   const s = fresh({ modules: { bridge: { lv: 1, cond: 100 }, health: { lv: 1, cond: 100 } } });
   s.ship.lastTick = '2026-11-10';
   s.habits.push({ id: 'h', title: 'Gym', type: 'daily', areas: ['Health'], log: { '2026-11-12': 1 }, createdAt: 0 });
   s.tasks.push({ id: 't', title: 'Atrasada', dueDate: '2026-11-11', done: false, areas: [], createdAt: 0 });
   processDays();
   assert.equal(s.ship.lastTick, '2026-11-13');
-  // 11 y 13 sin hábito (5 % cada uno, en Salud); la tarea vencida el 11 desgasta el 12 y el 13 (2 % cada uno)
+  // 11 y 13 sin hábito (5 % cada uno, en Salud); la tarea vencida el 11 desgasta solo el 12 (2 %)
   assert.ok(s.ship.modules.health.cond < 100);
-  assert.ok(s.ship.modules.bridge.cond < 100);
+  assert.equal(s.ship.modules.bridge.cond, 98);
   const wear = s.ship.log.find((e) => e.kind === 'wear');
-  assert.match(wear.lines.at(-1), /2 hábitos sin cumplir y 2 tareas atrasadas/);
+  assert.match(wear.lines.at(-1), /2 hábitos sin cumplir y 1 tarea atrasada/);
 });
 
 test('procesar dos veces el mismo día no desgasta dos veces', () => {

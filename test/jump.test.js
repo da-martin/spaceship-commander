@@ -121,6 +121,21 @@ test('al zarpar, la misión en curso se cobra en parte y una urgente no daña la
   assert.equal(dep.story, ZETA.travel[0]);
 });
 
+test('al zarpar con el anticipo impagable queda deuda y reputación dañada, sin prometer lo contrario', () => {
+  const s = ready();
+  s.wallet.mc = 0;
+  s.ship.contract = { ...contractFrom(run()), progress: 1, advance: { mc: 30, due: 36 } };
+  startJump('zeta');
+  assert.equal(s.ship.board.debt, 26);
+  assert.equal(s.ship.board.repUntil, '2026-11-16');
+  const dep = travelLog(s)[0];
+  const line = dep.lines.find((l) => /cancelada/.test(l));
+  assert.ok(line);
+  assert.doesNotMatch(line, /sin daño a la reputación/);
+  assert.match(line, /deuda/);
+  assert.match(line, /reputación queda dañada/);
+});
+
 test('al zarpar el tablón se vacía, y durante el salto no recibe nada', () => {
   const s = ready();
   tickBoard();

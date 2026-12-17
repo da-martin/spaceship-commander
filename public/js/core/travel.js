@@ -1,8 +1,8 @@
 /* El salto de un sistema a otro (docs/plan-viajes.md, fase 3).
  *
  * Es un contrato `kind: 'jump'` sin cuota que dura los días de salto. Al zarpar
- * se cancela la misión en curso (cobrando la parte hecha y sin dañar la
- * reputación) y se vacía el tablón; cada 24 h llega un fragmento a la bitácora
+ * se cancela la misión en curso (cobrando la parte hecha y saldando el anticipo,
+ * si lo hay) y se vacía el tablón; cada 24 h llega un fragmento a la bitácora
  * y, al cumplirse el plazo, la nave llega: cambia de sistema y la señal arranca
  * con una transmisión al momento. Durante el salto no hay tablón, mercado ni
  * astillero (docked() es falso) y no se puede abandonar.
@@ -19,7 +19,7 @@ import { missionCrewXp, returnHome } from './crew.js';
 import { emit } from './events.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
-import { finishContract } from './missions.js';
+import { cancelMissionLine, finishContract } from './missions.js';
 import { bestLv } from './rewards.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS, durTxt, jumpRoute, routeOf, routeText, sysOf, sysPrep } from '../systems.js';
@@ -65,9 +65,9 @@ export function startJump(to,now=new Date(),{invite=false,ends=null,known=false,
   const lines=[];
   let rew=null;
   if(c){
-    // la misión en curso se cancela sin penalización: se cobra la parte hecha, como al expirar
-    rew=finishContract(c.quota>0?Math.min(1,c.progress/c.quota):0);
-    lines.push(`Misión ${c.topic} cancelada con ${fmtEf(c.progress)}/${c.quota}: cobras la parte hecha, sin daño a la reputación.`);
+    // la misión en curso se cancela cobrando la parte hecha, como al expirar
+    rew=finishContract(c.quota>0?Math.min(1,c.progress/c.quota):0,true);
+    lines.push(cancelMissionLine(c,rew));
   }
   const b=sh.board;
   b.offers=[]; b.signal=0; b.sigAt=null; b.news={got:0,lost:0};
