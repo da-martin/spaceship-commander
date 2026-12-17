@@ -77,7 +77,7 @@ test('al llegar al umbral se apagan bonos y habilidades, pero no pagos, XP, misi
   revokeTask(xs[14]);
   assert.equal(fatiguePts(), 14);
   assert.equal(crewTired(), false);
-  assert.equal(perk('quarter'), 0.15);
+  assert.equal(perk('quarter'), 0.2);
   assert.equal(bestLv('quarter'), 1);
   grantTask(xs[14]);
   grantTask(xs[15]);
@@ -161,7 +161,7 @@ test('las horas extra mantienen bonos y habilidades al cruzar el umbral, y todo 
   addFatigue(15);
   assert.equal(overtimePaid(), true);
   assert.equal(crewTired(), false);
-  assert.equal(perk('quarter'), 0.15);
+  assert.equal(perk('quarter'), 0.2);
   assert.equal(bestLv('quarter'), 1);
   clock('2026-11-15T10:00:00');
   assert.equal(overtimePaid(), false);
@@ -193,7 +193,7 @@ test('el reactor no cansa hasta que se libera lo marcado', () => {
   for (let i = 0; i < 8; i++) { const x = task('r' + i, 'hard'); s.tasks.push(x); grantTask(x); }
   assert.equal(fatiguePts(), 0);
   assert.equal(crewTired(), false);
-  assert.equal(perk('quarter'), 0.15);
+  assert.equal(perk('quarter'), 0.2);
   releaseAll();
   assert.equal(fatiguePts(), 16);
   assert.equal(crewTired(), true);

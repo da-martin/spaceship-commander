@@ -48,12 +48,14 @@ test('la barra usa el valor completo aunque hayas marcado mucho antes', () => {
   assert.equal(s.wallet.ecos, 1);
 });
 
-test('Prospección llena más la barra', () => {
-  const s = fresh();
-  s.ship.crew.push({ id: 'p', name: 'Vega', role: 'prospector', lv: 1, xp: 0, wage: 50, until: '2026-12-31' });
-  grantTask(task('n'));
-  assert.equal(s.wallet.ecos, 1);
-  assert.equal(s.ship.fill.ecos, 0.15);   // Aprendiz: +15 %
+test('Prospección llena la barra +10/15/20/25 %', () => {
+  for (const [lv, fill] of [[1, 0.1], [2, 0.15], [3, 0.2], [4, 0.25]]) {
+    const s = fresh();
+    s.ship.crew.push({ id: 'p', name: 'Vega', role: 'prospector', lv, xp: 0, wage: 50, until: '2026-12-31' });
+    grantTask(task('n'));
+    assert.equal(s.wallet.ecos, 1);
+    assert.equal(s.ship.fill.ecos, fill, `nivel ${lv}`);
+  }
 });
 
 test('desmarcar devuelve lo llenado y el material', () => {

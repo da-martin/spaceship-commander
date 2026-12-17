@@ -4,8 +4,8 @@ import { earn } from '../core/books.js';
 import { on } from '../core/events.js';
 import { countToday, habitKind, isDoneToday, isScheduledToday } from '../core/habits.js';
 import { projBadge } from '../core/projects.js';
-import { addW, addXP, checkHabit, gainText, grantTask, perk, tapFree } from '../core/rewards.js';
-import { addEffort } from '../core/ship.js';
+import { addW, addXP, checkHabit, gainText, grantTask, tapFree } from '../core/rewards.js';
+import { addEffort, pilotProgressPay } from '../core/ship.js';
 import { thShow } from '../integrations/taskhero.js';
 import { save, state } from '../store.js';
 import { deleteHabit, deleteTask } from '../ui/actions.js';
@@ -193,8 +193,9 @@ export function moveFocusLine(id,tid,after){
 export function focusProgress(l){
   const f=state.focus, dotted=l.dotted; l.status='progress';
   f.lines.push(newLine(l.kind,l.ref,{re:l.re+1,...(l.kind==='acc'?{title:l.title}:{})}));
-  // Recompensa pequeña: 0,1 puntos de esfuerzo, 1 mérito y ¢ solo con Pilotaje
-  const pm=perk('pilot');
+  // Recompensa pequeña: 0,1 puntos de esfuerzo, 1 mérito y ¢ solo con Pilotaje,
+  // hasta PILOT_PROGRESS_DAY Progresos pagados al día.
+  const pm=pilotProgressPay();
   if(pm){ addW('mc',pm); earn(pm,'forster'); focusCount('mc',pm); }
   addXP(XP_PROGRESS); addEffort(EF_PROGRESS,undefined,null,{kind:'task',diff:'micro'}); focusCount('progress',1); closeFocusModal(); save(); render();
   const round=focusRoundDone(dotted);

@@ -421,15 +421,18 @@ export const CREW_NAME_MAX = 40;   // nombre de un tripulante: lo pone el juego 
 export const crewName=(v)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,CREW_NAME_MAX).trim();
 // experiencia del tripulante: por día de misión con contrato y por simulación de VR Training terminada
 export const CREW_XP_DAY = 10, CREW_XP_RUN = 2;
+// Topes diarios de los roles (docs/plan-equilibrio.md, fase 2): Progresos que paga
+// Pilotaje y puntos que cura Mantenimiento con su cura extra.
+export const PILOT_PROGRESS_DAY = 15, MEDIC_EXTRA_DAY = 10;
 export const ROLES = {
-  quarter:   {code:'INT', name:'Intendencia',   eff:[.15,.25,.4,.55], desc:(v)=>`+${pctTxt(v)} ¢ en tareas completadas`},
+  quarter:   {code:'INT', name:'Intendencia',   eff:[.2,.3,.4,.5], desc:(v)=>`+${pctTxt(v)} ¢ en tareas completadas`},
   instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por punto de esfuerzo en hábitos`},
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
-  medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v}% de reparación extra al completar`},
+  medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v} pts al módulo más dañado por tarea o hábito (máx. ${MEDIC_EXTRA_DAY}/día)`},
   navigator: {code:'NAV', name:'Navegación',    eff:[.25,.5,.75,.75], desc:(v,lv)=>`Yacimiento: ${pctTxt(v)} menos de rodeo${lv>=NAV_ALL_CARDS_LV?' y ves las cuatro cartas':''}`},
-  prospector:{code:'PRO', name:'Prospección',   eff:[.15,.25,.35,.45],desc:(v)=>`+${pctTxt(v)} de material`},
-  trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25],  desc:(v)=>`−${pctTxt(v)} al comprar en el mercado`},
-  pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por Progreso en el Protocolo Forster`}
+  prospector:{code:'PRO', name:'Prospección',   eff:[.1,.15,.2,.25], desc:(v)=>`+${pctTxt(v)} de material`},
+  trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25], desc:(v)=>`+${pctTxt(v)} al vender en el mercado`},
+  pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por Progreso en el Protocolo Forster (máx. ${PILOT_PROGRESS_DAY} pagados al día)`}
 };
 export const CREW_FIRST = [
   'Lina','Tomás','Aiko','Rafa','Noor','Iker','Sasha','Marta','Kofi','Elena','Darío','Yuki','Inés','Omar','Vega','Leo','Nadia','Bruno','Zara','Hugo','Mei','Pau','Ada','Teo',

@@ -1,5 +1,5 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
-import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MISSION_BY_ID, MODS, payRound, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
+import { AREA_MOD, BERTHS, BOARD_BASE, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, payRound, PILOT_PROGRESS_DAY, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
@@ -45,14 +45,41 @@ export function wear(x,n){
   const before=mod(k).cond; mod(k).cond=Math.max(0,before-n);
   return before>mod(k).cond?{k,n:before-mod(k).cond}:null;
 }
+// Contador diario de los roles con tope (docs/plan-equilibrio.md, fase 2): Progresos
+// pagados por Pilotaje y puntos curados por Mantenimiento. Reinicio diferido por
+// fecha, como la fatiga y la sobrecarga.
+export function roleDay(day=todayStr()){
+  const r=state.ship.roleDay;
+  if(!r||r.day!==day){ const n={day,pilot:0,medic:0}; state.ship.roleDay=n; return n; }
+  return r;
+}
+// Pilotaje: ¢ que paga un Progreso (0 sin Pilotaje, con la tripulación cansada o si
+// ya se pagaron PILOT_PROGRESS_DAY Progresos hoy). Cada Progreso pagado suma al tope.
+export function pilotProgressPay(day=todayStr()){
+  const pm=perk('pilot'); if(!(pm>0)) return 0;
+  const r=roleDay(day);
+  if(r.pilot>=PILOT_PROGRESS_DAY) return 0;
+  r.pilot++;
+  return pm;
+}
 // Completar cura solo el módulo del área de lo completado, si está construido. Sin área, o con
 // su módulo sin construir, no cura nada: los generales, que son los que golpea la amenaza, se
 // reparan en el astillero, con la Enfermería, Ingeniería, las paradas técnicas o los aliados
-// (docs/plan-impactos-tramos.md, fase 3).
+// (docs/plan-impactos-tramos.md, fase 3). Mantenimiento es una cura extra aparte (medicHeal).
 export function healFor(x,ef=1){
   const k=areaModFor(x); if(!k) return null;
-  const before=mod(k).cond; mod(k).cond=Math.min(100,before+Math.round((HEAL+perk('medic'))*ef));
+  const before=mod(k).cond; mod(k).cond=Math.min(100,before+Math.round(HEAL*ef));
   return mod(k).cond>before?{k,n:mod(k).cond-before}:null;
+}
+// Mantenimiento: cura extra al módulo más dañado (general o de área) por tarea o
+// hábito completado, 1/2/3/4 puntos según nivel, con tope diario de MEDIC_EXTRA_DAY.
+// Cuenta solo los puntos curados de verdad. Devuelve {k,n,day} o null.
+export function medicHeal(day=todayStr()){
+  const n=Math.round(perk('medic')); if(!(n>0)) return null;
+  const r=roleDay(day), left=MEDIC_EXTRA_DAY-r.medic; if(!(left>0)) return null;
+  const h=repairWorst(Math.min(n,left)); if(!h) return null;
+  r.medic+=h.n;
+  return {...h,day};
 }
 
 // El módulo construido con menos estado gana `n` puntos, sin pasar de 100. Devuelve {k,n} o null.
@@ -128,6 +155,7 @@ export const valOf=(g)=>g.v??g.ef??1;
 export function onComplete(x,g,day=todayStr(),kind='task'){
   const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
   const h=healFor(x,v); if(h) g.heal=h;
+  const mh=medicHeal(day); if(mh) g.medic=mh;
   const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),mk:g.mk||day,...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
   g.xp=addXP(payRound(EF_XP*v,ef));
 }
@@ -140,6 +168,11 @@ export function onUndo(g){
   if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);
+  if(g.medic){
+    mod(g.medic.k).cond=Math.max(0,mod(g.medic.k).cond-g.medic.n);
+    const r=sh.roleDay;
+    if(r?.day===(g.medic.day||t)) r.medic=Math.max(0,r.medic-g.medic.n);
+  }
   undoMissionEffort(g,t);
 }
 // Resta de la misión lo que sumó addMissionEffort (g.c, g.cef, g.boost), si sigue en curso.

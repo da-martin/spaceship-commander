@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BERTHS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, MODS, RANKS, ROLES, SHIP_LV_MAX } from '../public/js/config.js';
+import { BERTHS, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, MEDIC_EXTRA_DAY, MODS, PILOT_PROGRESS_DAY, RANKS, ROLES, SHIP_LV_MAX } from '../public/js/config.js';
 import { crewPayroll, dayWage, debtOf, settleOf, gainCrewXp, genCandidates, hireBlock, missionCrewXp, payDebt, promoteBlock, returnHome, trainCrewXp, xpReady } from '../public/js/core/crew.js';
 import { perk } from '../public/js/core/rewards.js';
 import { checkContractEnd, finishContract } from '../public/js/core/missions.js';
@@ -18,6 +18,22 @@ test('Instrucción describe su efecto en hábitos, también los mensuales', () =
   const d = ROLES.instructor.desc(2);
   assert.equal(d, '+2 ¢ por punto de esfuerzo en hábitos');
   assert.doesNotMatch(d, /diarios|semanales|mensuales/);
+});
+
+test('fase 2: números y textos de los roles, con los sueldos sin tocar', () => {
+  assert.equal(PILOT_PROGRESS_DAY, 15);
+  assert.equal(MEDIC_EXTRA_DAY, 10);
+  assert.deepEqual(ROLES.quarter.eff, [0.2, 0.3, 0.4, 0.5]);
+  assert.deepEqual(ROLES.prospector.eff, [0.1, 0.15, 0.2, 0.25]);
+  assert.deepEqual(ROLES.trader.eff, [0.1, 0.15, 0.2, 0.25]);
+  assert.deepEqual(ROLES.medic.eff, [1, 2, 3, 4]);
+  assert.deepEqual(ROLES.pilot.eff, [1, 2, 3, 4]);
+  assert.equal(ROLES.quarter.desc(0.2), '+20% ¢ en tareas completadas');
+  assert.equal(ROLES.prospector.desc(0.1), '+10% de material');
+  assert.equal(ROLES.trader.desc(0.1), '+10% al vender en el mercado');
+  assert.equal(ROLES.medic.desc(2), '+2 pts al módulo más dañado por tarea o hábito (máx. 10/día)');
+  assert.equal(ROLES.pilot.desc(4), '+4 ¢ por Progreso en el Protocolo Forster (máx. 15 pagados al día)');
+  assert.deepEqual(CREW_LV.map((L) => L.wage), [45, 90, 150, 225]);
 });
 
 test('los Camarotes suman una litera por nivel', () => {

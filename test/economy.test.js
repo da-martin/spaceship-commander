@@ -1,8 +1,9 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, REPAIR_MC, RANKS, SELL_RATE } from '../public/js/config.js';
+import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, PILOT_PROGRESS_DAY, REPAIR_MC, RANKS, SELL_RATE } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, untapNeg, addXP, wageOf } from '../public/js/core/rewards.js';
 import { modCost, repairCost, priceOf, sellOf, buyPrice, priceHistory, priceStats } from '../public/js/core/shipyard.js';
+import { pilotProgressPay } from '../public/js/core/ship.js';
 import { on } from '../public/js/core/events.js';
 import { clock, seed, fresh, clone, restore } from './helpers.js';
 
@@ -13,6 +14,7 @@ const tracked = [];
 on('track', (x, kind, op) => tracked.push(`${kind}${op}${x.id}`));
 const ranks = [];
 on('rankUp', (i) => ranks.push(RANKS[i][0]));
+const member = (role, over = {}) => ({ id: over.id || role, name: 'Tripulante ' + role, role, lv: 1, xp: 0, wage: 45, until: '2026-11-20', cancel: false, idle: false, owed: false, ...over });
 
 test('puntos de esfuerzo y redondeo de la paga', () => {
   assert.equal(effOf({ diff: 'easy' }), 0.5);
@@ -191,6 +193,48 @@ test('mercado: el historial acaba en el precio de hoy y dice si está barato, no
   assert.equal(priceStats([10, 30, 20]).tag, 'mid');
   assert.equal(priceStats([10, 20, 30]).tag, 'high');
   assert.equal(priceStats([25, 25]).tag, 'mid');
+});
+
+test('Intendencia paga +20/30/40/50 % en las tareas', () => {
+  for (const [lv, mc] of [[1, 12], [2, 13], [3, 14], [4, 15]]) {
+    const s = fresh();
+    s.ship.crew = [member('quarter', { lv })];
+    const g = grantTask({ id: 't' + lv, title: 'Tarea', diff: 'hard', areas: [] });
+    assert.equal(g.mc, mc, `nivel ${lv}`);
+  }
+});
+
+test('Comercio bonifica la venta y ya no rebaja la compra', () => {
+  for (const [lv, eff] of [[1, 0.1], [2, 0.15], [3, 0.2], [4, 0.25]]) {
+    const s = fresh();
+    s.ship.crew = [member('trader', { lv })];
+    for (const k of ['ecos', 'nexos', 'ale', 'bio']) {
+      const p = priceOf(k);
+      assert.equal(buyPrice(k), p, `compra ${k} nivel ${lv}`);
+      assert.equal(sellOf(k), Math.max(1, Math.floor(p * SELL_RATE * (1 + eff))), `venta ${k} nivel ${lv}`);
+    }
+    assert.ok(sellOf('ecos') > Math.floor(priceOf('ecos') * SELL_RATE), `vende más con nivel ${lv}`);
+  }
+  fresh();
+  assert.equal(buyPrice('ecos'), priceOf('ecos'));
+  assert.equal(sellOf('ecos'), Math.floor(priceOf('ecos') * SELL_RATE));
+});
+
+test('Pilotaje paga 1/2/3/4 ¢ por Progreso con tope de 15 pagados al día', () => {
+  for (const [lv, pm] of [[1, 1], [2, 2], [3, 3], [4, 4]]) {
+    const s = fresh();
+    s.ship.crew = [member('pilot', { lv })];
+    for (let i = 0; i < PILOT_PROGRESS_DAY; i++) assert.equal(pilotProgressPay(), pm, `nivel ${lv}, progreso ${i + 1}`);
+    assert.equal(pilotProgressPay(), 0);
+    assert.deepEqual(s.ship.roleDay, { day: '2026-11-14', pilot: PILOT_PROGRESS_DAY, medic: 0 });
+  }
+  const s = fresh();
+  s.ship.crew = [member('pilot', { lv: 4 })];
+  for (let i = 0; i < PILOT_PROGRESS_DAY; i++) pilotProgressPay();
+  assert.equal(pilotProgressPay(), 0);
+  clock('2026-11-15T10:00:00');
+  assert.equal(pilotProgressPay(), 4);
+  assert.deepEqual(s.ship.roleDay, { day: '2026-11-15', pilot: 1, medic: 0 });
 });
 
 test('el Salón rebaja los sueldos', () => {
