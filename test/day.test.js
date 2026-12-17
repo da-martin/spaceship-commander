@@ -116,6 +116,7 @@ test('la novedad de la ronda sin tramos cuenta la fatiga, las horas extra y la s
   const txt = [u.title, ...u.lines].join(' ');
   assert.match(txt, /sin tramos|punto de esfuerzo vale completo/i);
   assert.match(txt, /fatiga/i);
+  assert.match(txt, /15 pts de esfuerzo/i);
   assert.match(txt, /horas extra/i);
   assert.match(txt, /sobrecarga/i);
   assert.doesNotMatch(txt, /\bcalor\b/i);

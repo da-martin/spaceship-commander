@@ -2,7 +2,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEG_KINDS, LEG_MATS, ROLES, SIZES } from '../public/js/config.js';
-import { markOvertime } from '../public/js/core/fatigue.js';
 import { contractFrom } from '../public/js/core/missions.js';
 import { legCards, legCount, legLen, legPlan, newRoute, pendingLeg, pickLeg, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
@@ -70,7 +69,6 @@ test('el Yacimiento elegido con navegante conserva su medida al despedirlo', () 
   s.ship.contract = accept();
   s.ship.crew = [nav(3)];
   go(10);
-  markOvertime();   // 10 pts pagados hoy: sin horas extra la tripulación estaría cansada
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
   assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 10.5, gain: 0 });
   pickLeg('mine');

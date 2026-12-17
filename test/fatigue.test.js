@@ -22,7 +22,7 @@ const contract = (over = {}) => ({ id: 'c1', kind: 'open', size: 'mid', mid: 'ex
   reward: { mc: 100, mats: {} }, acceptedOn: D, ...over });
 
 test('constantes, normalización y partida nueva', () => {
-  assert.equal(FATIGUE_PTS, 10);
+  assert.equal(FATIGUE_PTS, 15);
   assert.equal(OVERTIME_WAGE_DAYS, 1);
   assert.equal(BOOKS.out.overtime, 'Horas extra');
   assert.deepEqual(normFatigue(undefined), { day: D, pts: 0, overtime: false });
@@ -63,35 +63,35 @@ test('al llegar al umbral se apagan bonos y habilidades, pero no pagos, XP, misi
   const s = fresh();
   s.ship.crew = [member('quarter')];
   s.ship.contract = contract();
-  const xs = Array.from({ length: 11 }, (_, i) => task('t' + i));
+  const xs = Array.from({ length: 16 }, (_, i) => task('t' + i));
   s.tasks.push(...xs);
-  for (let i = 0; i < 10; i++) grantTask(xs[i]);
-  assert.equal(fatiguePts(), 10);
+  for (let i = 0; i < 15; i++) grantTask(xs[i]);
+  assert.equal(fatiguePts(), 15);
   assert.equal(crewTired(), true);
   assert.equal(perk('quarter'), 0);
   assert.equal(bestLv('quarter'), 0);
   assert.equal(crewActive().length, 1);
-  assert.equal(s.wallet.mc, 10 * 6);   // los 10 primeros aún cobraron el bono de Intendencia
-  assert.equal(s.ship.contract.progress, 10);   // la misión nunca se detiene
+  assert.equal(s.wallet.mc, 15 * 6);   // los 15 primeros aún cobraron el bono de Intendencia
+  assert.equal(s.ship.contract.progress, 15);   // la misión nunca se detiene
   // deshacer el que cruzó el umbral devuelve bonos y habilidades
-  revokeTask(xs[9]);
-  assert.equal(fatiguePts(), 9);
+  revokeTask(xs[14]);
+  assert.equal(fatiguePts(), 14);
   assert.equal(crewTired(), false);
   assert.equal(perk('quarter'), 0.15);
   assert.equal(bestLv('quarter'), 1);
-  grantTask(xs[9]);
-  grantTask(xs[10]);
-  assert.equal(xs[10].grant.mc, 5);   // paga el valor base, sin bono
-  assert.equal(s.wallet.mc, 65);
-  assert.equal(s.cmd.xp, 55);
-  assert.equal(s.ship.activity[D], 11);
-  assert.equal(s.ship.contract.progress, 11);
+  grantTask(xs[14]);
+  grantTask(xs[15]);
+  assert.equal(xs[15].grant.mc, 5);   // paga el valor base, sin bono
+  assert.equal(s.wallet.mc, 95);
+  assert.equal(s.cmd.xp, 80);
+  assert.equal(s.ship.activity[D], 16);
+  assert.equal(s.ship.contract.progress, 16);
 });
 
 test('la fatiga no impide cobrar sueldos ni contratos', () => {
   const s = fresh({ wallet: { mc: 100 } });
   s.ship.crew = [member('quarter', { until: Y })];
-  addFatigue(10);
+  addFatigue(15);
   assert.equal(crewTired(), true);
   crewPayroll(D);
   assert.equal(s.wallet.mc, 55);
@@ -103,7 +103,7 @@ test('la habilidad queda en estado cansado y vuelve con las horas extra', () => 
   const s = fresh({ wallet: { mc: 100 } });
   s.ship.crew = [member('quarter')];
   s.ship.contract = contract();
-  addFatigue(10);
+  addFatigue(15);
   const a = abilitiesFor().find((x) => x.role === 'quarter');
   assert.equal(a.state, 'tired');
   assert.match(a.why, /cansada/i);
@@ -179,7 +179,7 @@ test('el repaso de ayer no cansa hoy y el medidor se reinicia al consultarlo otr
   h.log[Y] = 1; checkHabit(h, Y);
   assert.equal(fatiguePts(), 0);
   assert.equal(s.ship.activity[Y], 1);
-  addFatigue(10);
+  addFatigue(15);
   assert.equal(crewTired(), true);
   clock('2026-11-15T10:00:00');
   assert.equal(fatiguePts(), 0);
@@ -190,12 +190,12 @@ test('el repaso de ayer no cansa hoy y el medidor se reinicia al consultarlo otr
 test('el reactor no cansa hasta que se libera lo marcado', () => {
   const s = fresh({ reactor: true });
   s.ship.crew = [member('quarter')];
-  for (let i = 0; i < 5; i++) { const x = task('r' + i, 'hard'); s.tasks.push(x); grantTask(x); }
+  for (let i = 0; i < 8; i++) { const x = task('r' + i, 'hard'); s.tasks.push(x); grantTask(x); }
   assert.equal(fatiguePts(), 0);
   assert.equal(crewTired(), false);
   assert.equal(perk('quarter'), 0.15);
   releaseAll();
-  assert.equal(fatiguePts(), 10);
+  assert.equal(fatiguePts(), 16);
   assert.equal(crewTired(), true);
   assert.equal(perk('quarter'), 0);
 });
