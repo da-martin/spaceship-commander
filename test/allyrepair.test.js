@@ -15,9 +15,9 @@ const out = (s) => s.ship.books.days['2026-11-14']?.out.repair || 0;
 test('cuesta lo mismo que reparar tu nave, con el descuento de tu Taller', () => {
   fresh();
   assert.equal(allyRepairCost(12), 12 * REPAIR_MC);
-  fresh({ modules: { craft: { lv: 5, cond: 100 } } });   // −50 %
-  assert.equal(allyRepairCost(12), 12);
-  assert.equal(allyRepairCost(7), 7);
+  fresh({ modules: { craft: { lv: 5, cond: 100 } } });   // −40 %
+  assert.equal(allyRepairCost(12), 15);
+  assert.equal(allyRepairCost(7), 9);
 });
 
 test('lo que falta a una nave: sus módulos construidos', () => {

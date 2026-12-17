@@ -3,8 +3,8 @@
 // Mantenimiento añade desde la fase 2 de equilibrio una cura extra al módulo más dañado, con tope diario.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { HEAL, MEDIC_EXTRA_DAY } from '../public/js/config.js';
-import { healFor, onComplete, onUndo } from '../public/js/core/ship.js';
+import { HEAL, MEDIC_EXTRA_DAY, SELFHEAL } from '../public/js/config.js';
+import { healFor, onComplete, onUndo, selfHeal } from '../public/js/core/ship.js';
 import { clock, seed, fresh, restore } from './helpers.js';
 
 beforeEach(() => { clock('2026-11-14T10:00:00'); seed(); });
@@ -112,4 +112,16 @@ test('el tope de Mantenimiento se reinicia al día siguiente', () => {
   onComplete({ areas: [], diff: 'normal' }, g, '2026-11-15', 'task');
   assert.deepEqual(g.medic, { k: 'comms', n: 2, day: '2026-11-15' });
   assert.deepEqual(s.ship.roleDay, { day: '2026-11-15', pilot: 0, medic: 2 });
+});
+
+test('la Enfermería cura 2 puntos de estado al día por nivel efectivo al módulo más dañado', () => {
+  assert.equal(SELFHEAL, 2);
+  for (const [lv, n] of [[1, 2], [2, 4], [3, 6], [4, 8], [5, 10]]) {
+    const s = fresh({ modules: { bridge: { lv: 1, cond: 50 }, health: { lv, cond: 100 } } });
+    selfHeal();
+    assert.equal(cond(s, 'bridge'), 50 + n, `nivel ${lv}`);
+  }
+  const s = fresh({ modules: { bridge: { lv: 1, cond: 80 }, health: { lv: 5, cond: 50 } } });   // nivel efectivo 2,5
+  selfHeal();
+  assert.equal(cond(s, 'health'), 55);
 });

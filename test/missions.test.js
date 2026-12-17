@@ -37,10 +37,12 @@ test('Navegación ya no sube lo que se cobra (docs/plan-navegacion.md)', () => {
   assert.deepEqual(finishContract(1), { mc: 100, mats: { ale: 3 } });
 });
 
-test('la Bodega sube lo que se cobra', () => {
-  const s = fresh({ modules: { cargo: { lv: 2, cond: 100 } } });
-  s.ship.contract = contract();
-  assert.equal(finishContract(1).mc, 120);
+test('la Bodega sube lo que se cobra +8 % por nivel efectivo', () => {
+  for (const [lv, mc] of [[1, 108], [2, 116], [5, 140]]) {
+    const s = fresh({ modules: { cargo: { lv, cond: 100 } } });
+    s.ship.contract = contract();
+    assert.equal(finishContract(1).mc, mc, `nivel ${lv}`);
+  }
 });
 
 test('llegar a la cuota completa la misión y da méritos extra', () => {

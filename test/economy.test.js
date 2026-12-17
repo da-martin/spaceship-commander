@@ -1,8 +1,8 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { effOf, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, PILOT_PROGRESS_DAY, REPAIR_MC, RANKS, SELL_RATE } from '../public/js/config.js';
+import { CARGO_PUSH, effOf, ENGINE_PUSH, GEN_MAT, GEN_MATS, payRound, EF_MC, MOD_MC, MOD_MAT, MODS, OFFER_PAY, PILOT_PROGRESS_DAY, REPAIR_MC, RANKS, SELL_RATE, SELFHEAL, YARD_CUT } from '../public/js/config.js';
 import { grantTask, revokeTask, checkHabit, uncheckHabit, tapFree, untapFree, tapNeg, untapNeg, addXP, wageOf } from '../public/js/core/rewards.js';
-import { modCost, repairCost, priceOf, sellOf, buyPrice, priceHistory, priceStats } from '../public/js/core/shipyard.js';
+import { craftMult, modCost, repairCost, priceOf, sellOf, buyPrice, priceHistory, priceStats } from '../public/js/core/shipyard.js';
 import { pilotProgressPay } from '../public/js/core/ship.js';
 import { on } from '../public/js/core/events.js';
 import { clock, seed, fresh, clone, restore } from './helpers.js';
@@ -134,17 +134,44 @@ test('el ascenso se avisa una vez, al cruzar el umbral', () => {
   assert.deepEqual(ranks.splice(0), [RANKS[1][0]]);
 });
 
+test('fase 3: constantes y textos de los módulos', () => {
+  assert.equal(ENGINE_PUSH, 0.08);
+  assert.equal(CARGO_PUSH, 0.08);
+  assert.equal(YARD_CUT, 0.08);
+  assert.equal(SELFHEAL, 2);
+  assert.equal(OFFER_PAY, 0.04);
+  assert.equal(MODS.engines.desc, '+8% de avance en misión por nivel');
+  assert.equal(MODS.cargo.desc, '+8% ¢ en recompensas de misión por nivel');
+  assert.equal(MODS.comms.desc, '+0,5 misiones al día en el tablón y +4% de paga en ofertas nuevas por nivel');
+  assert.equal(MODS.craft.desc, '−8% en el coste ¢ del astillero por nivel (no abarata sus mejoras)');
+  assert.equal(MODS.health.desc, '+2 puntos de estado al día por nivel en el módulo más dañado');
+});
+
 test('astillero: los niveles altos cuestan más ¢ y más material', () => {
   assert.deepEqual(MOD_MC, [60,125,280,650,1500]);
   assert.deepEqual(MOD_MAT, [1,2,4,8,16]);
+  assert.deepEqual(GEN_MAT, [0,0,2,4,8]);
   for (const [lv, mc, mat] of [[2, 280, 4], [3, 650, 8], [4, 1500, 16]]) {
-    fresh({ modules: { engines: { lv }, spirit: { lv } } });
-    assert.deepEqual(modCost('engines'), { mc });
+    fresh({ modules: { spirit: { lv } } });
     assert.deepEqual(modCost('spirit'), { mc, ecos: mat });
   }
+  // Niveles 1–2 de los generales: solo ¢.
+  for (const [lv, mc] of [[0, 60], [1, 125]]) {
+    fresh({ modules: { engines: { lv } } });
+    assert.deepEqual(modCost('engines'), { mc });
+  }
+  // Niveles 3–5: 2+2, 4+4 y 8+8 de sus dos materiales temáticos.
+  for (const [k, [a, b]] of Object.entries(GEN_MATS)) {
+    const base = Math.round((MOD_MC[2] * (MODS[k].mcMult || 1)));
+    fresh({ modules: { [k]: { lv: 2 } } });
+    assert.deepEqual(modCost(k), { mc: base, [a]: 2, [b]: 2 }, k);
+  }
+  fresh({ modules: { engines: { lv: 3 }, bridge: { lv: 4 } } });
+  assert.deepEqual(modCost('engines'), { mc: 650, ale: 4, bio: 4 });
+  assert.deepEqual(modCost('bridge'), { mc: Math.round(1500 * MODS.bridge.mcMult), ecos: 8, nexos: 8 });
 });
 
-test('astillero: coste de mejora y reparación, y el Taller lo abarata', () => {
+test('astillero: coste de mejora y reparación, y el Taller lo abarata sin autodescuento', () => {
   fresh();
   assert.deepEqual(modCost('bridge'), { mc: Math.round(MOD_MC[0] * (MODS.bridge.mcMult || 1)) });
   assert.deepEqual(modCost('spirit'), { mc: Math.round(MOD_MC[0] * (MODS.spirit.mcMult || 1)), [MODS.spirit.res]: MOD_MAT[0] });
@@ -153,7 +180,20 @@ test('astillero: coste de mejora y reparación, y el Taller lo abarata', () => {
   fresh({ modules: { bridge: { lv: 1, cond: 80 } } });
   assert.equal(repairCost('bridge'), 20 * REPAIR_MC);
   fresh({ modules: { bridge: { lv: 1, cond: 80 }, craft: { lv: 2, cond: 100 } } });
-  assert.equal(repairCost('bridge'), Math.ceil(20 * REPAIR_MC * 0.8));
+  assert.equal(repairCost('bridge'), Math.ceil(20 * REPAIR_MC * (1 - YARD_CUT * 2)));
+  // Taller 5: −40 % en lo demás, también en reparaciones; no descuenta materiales.
+  fresh({ modules: { bridge: { lv: 1, cond: 80 }, craft: { lv: 5, cond: 100 } } });
+  assert.equal(craftMult(), 0.6);
+  assert.equal(repairCost('bridge'), Math.ceil(20 * REPAIR_MC * 0.6));
+  // No abarata sus propias mejoras: su mejora no usa su nivel.
+  fresh({ modules: { craft: { lv: 2, cond: 100 } } });
+  assert.deepEqual(modCost('craft'), { mc: MOD_MC[2], ale: MOD_MAT[2] });
+  fresh({ modules: { craft: { lv: 4, cond: 100 } } });
+  assert.deepEqual(modCost('craft'), { mc: MOD_MC[4], ale: MOD_MAT[4] });
+  // Los materiales no los multiplica ni el Taller ni mcMult.
+  fresh({ modules: { craft: { lv: 5, cond: 100 }, engines: { lv: 2 }, spirit: { lv: 2 } } });
+  assert.deepEqual(modCost('engines'), { mc: Math.round(280 * 0.6), ale: 2, bio: 2 });
+  assert.deepEqual(modCost('spirit'), { mc: Math.round(280 * 0.6), ecos: 4 });
 });
 
 test('mercado: precios fijos para cada día y material, entre 15 y 40 ¢', () => {

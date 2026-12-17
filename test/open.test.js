@@ -2,7 +2,7 @@
 // como cualquier otra y terminan al reunir la cuota o al abandonarlas.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIFFS, OFFER_TTL, SIZES, XP_CONTRACT } from '../public/js/config.js';
+import { DIFFS, OFFER_PAY, OFFER_TTL, SIZES, XP_CONTRACT } from '../public/js/config.js';
 import { crewPayroll, missionCrewXp, returnHome } from '../public/js/core/crew.js';
 import { agedMc, checkContractEnd, contractFrom, docked, freshOffer, genOpenOffer } from '../public/js/core/missions.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
@@ -47,6 +47,23 @@ test('una oferta sin plazo: sin días, con la distancia de su tamaño y su caduc
   assert.deepEqual([...sizes].sort(), Object.keys(SIZES).sort());
 });
 
+test('la Antena sube +4 % por nivel efectivo la paga de las ofertas nuevas', () => {
+  fresh({ modules: { comms: { lv: 5, cond: 100 } } });
+  for (let i = 0; i < 40; i++) {
+    const o = genOpenOffer('2026-11-14'), S = SIZES[o.size];
+    assert.equal(o.reward.mc, Math.round(S.pts * 12 * DIFFS[o.diff].pay * (1 + OFFER_PAY * 5)));
+  }
+  fresh({ modules: { comms: { lv: 2, cond: 50 } } });   // nivel efectivo 1
+  const o = genOpenOffer('2026-11-14'), S = SIZES[o.size];
+  assert.equal(o.reward.mc, Math.round(S.pts * 12 * DIFFS[o.diff].pay * (1 + OFFER_PAY)));
+  // las ofertas ya en el tablón conservan su paga; el bono es de las nuevas
+  const s = fresh({ modules: { comms: { lv: 1, cond: 100 } } });
+  const old = genOpenOffer('2026-11-14');
+  s.ship.board.offers.push(old);
+  s.ship.modules.comms.lv = 5;
+  assert.equal(old.reward.mc, Math.round(SIZES[old.size].pts * 12 * DIFFS[old.diff].pay * (1 + OFFER_PAY)));
+});
+
 test('la distancia no sube con tu ritmo ni con la dificultad', () => {
   const s = fresh();
   for (let i = 1; i <= 14; i++) s.ship.activity[addDays('2026-11-14', -i)] = 50;   // un ritmo altísimo
@@ -86,8 +103,8 @@ test('los Motores suben el avance de la misión, no la actividad del día, y des
   s.ship.contract = open({ size: 'mid', window: 7, quota: 30 });
   const g = { ef: 0.5 };
   addEffort(0.5, '2026-11-14', g);
-  assert.equal(g.cef, 0.56);
-  assert.equal(s.ship.contract.progress, 0.56);
+  assert.equal(g.cef, 0.58);
+  assert.equal(s.ship.contract.progress, 0.58);
   assert.equal(s.ship.activity['2026-11-14'], 0.5);
   onUndo({ ...g, c: 'o1', day: '2026-11-14' });
   assert.equal(s.ship.contract.progress, 0);

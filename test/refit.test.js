@@ -114,9 +114,9 @@ test('el Taller abarata el cambio y se cobra lo abaratado', () => {
   const s = fresh({ modules: { craft: { lv: 2, cond: 100 } }, wallet: { mc: 2000 } });
   s.cmd.xp = fragata;
   const c = startRefit('sombra');
-  assert.equal(c.paid, 800);
-  assert.equal(s.wallet.mc, 1200);
-  assert.equal(s.ship.books.days['2026-11-14'].out.yard, 800);
+  assert.equal(c.paid, 840);
+  assert.equal(s.wallet.mc, 1160);
+  assert.equal(s.ship.books.days['2026-11-14'].out.yard, 840);
 });
 
 test('la vuelta tarda las horas que llevaba, redondeadas hacia arriba, de 1 a 4', () => {

@@ -23,26 +23,32 @@ export const AREA_RES = {Spirit:'ecos',Social:'nexos',Craft:'ale',Health:'bio'};
 export const MATS = ['ecos','nexos','ale','bio'];
 
 /* ---------- nave: módulos y contratos (todos los números ajustables) ---------- */
-// Los generales se pagan solo con ¢: las áreas son opcionales y no deben cerrar
-// el paso a lo esencial (el Puente abre la tripulación; la Antena, las misiones).
-// Los de área son el único sumidero de materiales, y a cambio dan ventajas
-// generales que sirvan etiquetes o no por áreas.
+// Los generales niveles 1–2 se pagan solo con ¢ para no cerrar lo esencial (el
+// Puente abre la tripulación; la Antena, las misiones); a partir del nivel 3 piden
+// materiales, igual que los de área, que los piden en todos sus niveles.
 export const MODS = {
   bridge:  {name:'Puente',      the:'el Puente',      kind:'gen',  mcMult:1.2, desc:'+1 hueco en el tablón de misiones por nivel'},
-  engines: {name:'Motores',     the:'los Motores',    kind:'gen',  desc:'+6% de avance en misión por nivel'},
-  cargo:   {name:'Bodega',      the:'la Bodega',      kind:'gen',  desc:'+10% ¢ en recompensas de misión por nivel'},
-  comms:   {name:'Antena',      the:'la Antena',      kind:'gen',  mcMult:0.5, desc:'+0,5 misiones al día en el tablón por nivel'},
+  engines: {name:'Motores',     the:'los Motores',    kind:'gen',  desc:'+8% de avance en misión por nivel'},
+  cargo:   {name:'Bodega',      the:'la Bodega',      kind:'gen',  desc:'+8% ¢ en recompensas de misión por nivel'},
+  comms:   {name:'Antena',      the:'la Antena',      kind:'gen',  mcMult:0.5, desc:'+0,5 misiones al día en el tablón y +4% de paga en ofertas nuevas por nivel'},
   quarters:{name:'Camarotes',   the:'los Camarotes',  kind:'gen',  desc:'+1 litera para la tripulación por nivel'},
   spirit:  {name:'Observatorio', the:'el Observatorio', kind:'area', area:'Spirit', res:'ecos',  desc:'+8% de méritos por nivel'},
   social:  {name:'Salón',       the:'el Salón',       kind:'area', area:'Social', res:'nexos', desc:'−8% en los sueldos de la tripulación por nivel'},
-  craft:   {name:'Taller',      the:'el Taller',      kind:'area', area:'Craft',  res:'ale',   desc:'−10% en el coste ¢ del astillero por nivel'},
-  health:  {name:'Enfermería',  the:'la Enfermería',  kind:'area', area:'Health', res:'bio',   desc:'+1 punto de estado al día por nivel en el módulo más dañado'}
+  craft:   {name:'Taller',      the:'el Taller',      kind:'area', area:'Craft',  res:'ale',   desc:'−8% en el coste ¢ del astillero por nivel (no abarata sus mejoras)'},
+  health:  {name:'Enfermería',  the:'la Enfermería',  kind:'area', area:'Health', res:'bio',   desc:'+2 puntos de estado al día por nivel en el módulo más dañado'}
 };
 export const SHIP_LV_MAX = Object.keys(MODS).length*5;   // nivel total de la nave con todo al máximo
 // Sigue haciendo falta para repartir desgaste y reparación, no para ganar material.
 export const AREA_MOD = {Spirit:'spirit',Social:'social',Craft:'craft',Health:'health'};
 // Coste de subir cada nivel (0→1 … 4→5): los niveles altos concentran el gasto.
 export const MOD_MC = [60,125,280,650,1500], MOD_MAT = [1,2,4,8,16];
+// Niveles 3–5 de los generales: 4/8/16 uds. en total (2+2, 4+4, 8+8), repartidas
+// entre sus dos materiales temáticos. `GEN_MAT[lv]` es lo que pide cada uno.
+export const GEN_MATS = {
+  bridge:['ecos','nexos'], engines:['ale','bio'], cargo:['nexos','ale'],
+  comms:['ecos','bio'], quarters:['nexos','bio']
+};
+export const GEN_MAT = [0,0,2,4,8];
 export const REPAIR_MC = 2, HEAL = 2, WEAR_HABIT = 5, WEAR_TASK = 2;
 // Cada caída de un hábito negativo (× puntos de esfuerzo). Menos que fallar un
 // hábito diario: se puede caer varias veces el mismo día.
@@ -55,9 +61,11 @@ export const CRUISE_PTS = 10, OVERLOAD_PTS = 10, OVERLOAD_WEAR = 5;
 export const NOTES_MAX = 4000;   // notas de tareas y hábitos (texto plano)
 export const HABIT_TYPES = ['daily','weekly','monthly','free','neg'];
 // ventajas de los módulos de área, por nivel efectivo
-export const XP_BONUS = 0.08, WAGE_CUT = 0.08, YARD_CUT = 0.10, SELFHEAL = 1;
+export const XP_BONUS = 0.08, WAGE_CUT = 0.08, YARD_CUT = 0.08, SELFHEAL = 2;
 // tablón: las misiones llegan con la señal y esperan hasta que caducan (días contando el de llegada)
 export const BOARD_BASE = 3, SIGNAL_DAY = 1, SIGNAL_LV = 0.5, SWEEP_MC = 15, OFFER_TTL = [3,6], AGE_BONUS = 0.05;
+// Antena: paga extra en las ofertas nuevas por nivel efectivo (+4 %/nivel, +20 % a nivel 5).
+export const OFFER_PAY = 0.04;
 // Tipos de contrato. `away`: mientras dura estás fuera del sistema (sin tablón, mercado ni astillero; salvo `port`).
 // `deadline`: vence a una hora (endsAt); sin plazo, termina solo al reunir la cuota o al abandonarla.
 // `quota:false`: sin cuota (el salto y el cambio de casco en el muelle orbital): no suma avance,
@@ -87,7 +95,8 @@ export const SIZES = {
 // Desde diciembre de 2026, una misión media (60) y el final una larga (90); eran 50 y 75.
 export const STORY_PTS = 60, STORY_WINDOW = 6;
 export const STORY_FINAL_PTS = 90, STORY_FINAL_WINDOW = 9;
-export const ENGINE_PUSH = 0.06;   // Motores: avance extra en misión por nivel efectivo
+export const ENGINE_PUSH = 0.08;   // Motores: avance extra en misión por nivel efectivo
+export const CARGO_PUSH = 0.08;    // Bodega: ¢ extra al cobrar misiones por nivel efectivo
 // Amenazas de las misiones sin plazo (fase B; docs/plan-impactos-tramos.md): un impacto de daño
 // fijo a mitad de cada tramo (HIT, puntos de estado según la dificultad; ×2 si es fuerte) en un
 // módulo general. Cada misión recibe tantos impactos como tramos tiene, vaya rápida o lenta.
