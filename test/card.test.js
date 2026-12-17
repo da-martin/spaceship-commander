@@ -31,7 +31,7 @@ test('lleva lo justo para dibujar la nave y decir dónde está', () => {
 });
 
 test('en el muelle, de qué casco a cuál y cuánto lleva, de 5 en 5 %', () => {
-  const s = fresh({ wallet: { mc: 2000 } });
+  const s = fresh({ wallet: { mc: 2000, ale: 8, ecos: 6 } });
   s.cmd.xp = 2400;
   startRefit('halcon');
   clock(new Date(Date.now() + 0.33 * 24 * 36e5).toISOString());

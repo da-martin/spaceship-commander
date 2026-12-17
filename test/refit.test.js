@@ -21,9 +21,9 @@ const H = 36e5;
 const T0 = new Date('2026-11-14T10:00:00').getTime();
 const at = (h) => clock(new Date(T0 + h * H).toISOString());
 const fragata = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
-// Partida con la Antena (para que haya tablón), el rango del Halcón y ¢ de sobra.
+// Partida con la Antena (para que haya tablón), el rango del Halcón, ¢ y materiales de sobra.
 const ready = (mc = 2000) => {
-  const s = fresh({ modules: { comms: { lv: 1, cond: 100 } }, wallet: { mc } });
+  const s = fresh({ modules: { comms: { lv: 1, cond: 100 } }, wallet: { mc, ale: 100, ecos: 100, nexos: 100, bio: 100 } });
   s.cmd.xp = fragata;
   return s;
 };
@@ -39,6 +39,8 @@ test('empezar: se paga, se anota en el astillero y el casco nuevo queda comprado
   assert.equal(c.first, true);
   assert.equal(c.endsAt - c.acceptedAt, 24 * H);
   assert.equal(s.wallet.mc, 1000);
+  assert.equal(s.wallet.ale, 92);
+  assert.equal(s.wallet.ecos, 94);
   assert.equal(s.ship.books.days['2026-11-14'].out.yard, 1000);
   assert.deepEqual(s.ship.hulls.halcon, { worn: false });
   assert.equal(s.ship.hull, 'faro');   // sigue con el de antes hasta terminar
@@ -111,7 +113,7 @@ test('volver a un casco ya llevado: 150 ¢ y 12 h', () => {
 });
 
 test('el Taller abarata el cambio y se cobra lo abaratado', () => {
-  const s = fresh({ modules: { craft: { lv: 2, cond: 100 } }, wallet: { mc: 2000 } });
+  const s = fresh({ modules: { craft: { lv: 2, cond: 100 } }, wallet: { mc: 2000, ecos: 8, nexos: 6 } });
   s.cmd.xp = fragata;
   const c = startRefit('sombra');
   assert.equal(c.paid, 840);
@@ -161,7 +163,24 @@ test('cancelar: la nave vuelve a su casco, no se devuelve nada y el nuevo queda 
   assert.equal(refitLog(s).at(-1).title, 'Vuelta al Faro terminada');
   assert.match(refitLog(s).at(-1).lines[0], /montar el Halcón costará 150 ¢ y 1 día/);
   // sin estrenar: 150 ¢, pero sigue tardando 1 día (el primer montaje)
-  assert.deepEqual(hullQuote('halcon'), { mc: 150, hours: 24, first: true });
+  assert.deepEqual(hullQuote('halcon'), { mc: 150, mats: {}, hours: 24, first: true });
+});
+
+test('el remontaje de un casco ya pagado no vuelve a pedir materiales', () => {
+  const s = ready();
+  s.wallet.ale = 8; s.wallet.ecos = 6;
+  startRefit('halcon');
+  assert.equal(s.wallet.ale, 0); assert.equal(s.wallet.ecos, 0);
+  cancelRefit();
+  at(1);
+  assert.equal(finishRefit(), true);
+  assert.equal(s.ship.hull, 'faro');
+  s.wallet.mc = 150;
+  const c = startRefit('halcon');
+  assert.ok(c);
+  assert.equal(c.paid, 150);
+  assert.equal(s.wallet.mc, 0);
+  assert.equal(s.wallet.ale, 0); assert.equal(s.wallet.ecos, 0);
 });
 
 test('cancelar tarde nunca pasa de 4 horas', () => {

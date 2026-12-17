@@ -39,7 +39,7 @@ test('en Aquerón no hay puerto, también de misión; saliendo de allí en un sa
 });
 
 test('cambiando de casco Starport sigue abierta', () => {
-  const s = fresh({ wallet: { mc: 2000 } });
+  const s = fresh({ wallet: { mc: 2000, ale: 8, ecos: 6 } });
   s.cmd.xp = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];
   assert.ok(startRefit('halcon'));
   assert.equal(portClosed(), null);
@@ -93,6 +93,14 @@ test('el horizonte se ve en Commander y Forster y se oculta en toda la parte del
   assert.match(src, /inGame\s*=\s*gameView\(uiMode\)/);
   assert.match(src, /classList\.toggle\('hidden',\s*inGame\)/);
   assert.doesNotMatch(src, /uiMode\s*===\s*'ship'/);
+});
+
+test('mercado: solo compra y venta de 1 en 1, sin +5 ni textos de tope diario, con aviso de presión', async () => {
+  const src = await readFile(new URL('../public/js/ui/starport-view.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /data-act="b5"|buyLeft/);
+  assert.doesNotMatch(src, /quedan .* hoy|agotado hoy/);
+  assert.match(src, /sube al comprar y baja al vender/i);
+  assert.match(src, /base hoy/);
 });
 
 test('la bitácora decide con gameView, no solo con la pestaña Nave', async () => {
