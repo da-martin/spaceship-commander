@@ -127,6 +127,14 @@ test('sin módulos generales construidos el golpe se cuenta pero no daña ni ens
   for (const k of Object.keys(s.ship.modules)) assert.equal(s.ship.modules[k].cond, 100);
 });
 
+test('la caja de sobrecarga solo muestra el próximo golpe, sin la explicación', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const view = await readFile(new URL('../public/js/ui/ship-view.js', import.meta.url), 'utf8');
+  const box = view.slice(view.indexOf('function overloadBox()'), view.indexOf('// Rasgos'));
+  assert.match(box, /Próximo golpe de sobrecarga/);
+  assert.doesNotMatch(box, /son de crucero|Cada golpe quita/);
+});
+
 test('los atajos y maniobras que suman avance también cuentan para la sobrecarga', () => {
   const s = fresh({ modules: { engines: { lv: 1 } } });
   s.ship.contract = mission({ quota: 30, route: { legs: [
