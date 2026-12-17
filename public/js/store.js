@@ -407,19 +407,25 @@ export function normReactor(a){
       diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
   }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
 }
-// Compras del mercado: el día y, por sistema, cuántas unidades de cada material
-// ({day, bought:{madre:{bio:4}}}). Antes solo se guardaba el último sistema
-// ({day, sys, bought:{bio:4}}): se pasa al formato nuevo sin perder lo de hoy.
+// Movimientos del mercado: el día y, por sistema y material, lo comprado y lo vendido
+// ({day, bought:{madre:{bio:4}}, sold:{madre:{ecos:2}}}). Antes solo se guardaba lo
+// comprado y el último sistema ({day, sys, bought:{bio:4}}): se pasa al formato nuevo
+// sin perder lo de hoy.
 export function normMarket(m){
   if(!m||!DAY_RE.test(m.day)) return null;
-  const old=typeof m.sys==='string', per=old?{[m.sys]:m.bought}:(m.bought&&typeof m.bought==='object'?m.bought:{});
-  const bought={};
-  for(const [sys,b] of Object.entries(per)){
-    if(!Object.hasOwn(SYSTEMS,sys)) continue;
-    const o={}; for(const k of Object.keys(RES)){ const n=clampInt(b?.[k],0,1e6,0); if(n&&k!=='mc') o[k]=n; }
-    if(Object.keys(o).length) bought[sys]=o;
-  }
-  return Object.keys(bought).length?{day:m.day,bought}:null;
+  const old=typeof m.sys==='string', perBought=old?{[m.sys]:m.bought}:(m.bought&&typeof m.bought==='object'?m.bought:{});
+  const perSold=old?{}:(m.sold&&typeof m.sold==='object'?m.sold:{});
+  const clean=(per)=>{
+    const out={};
+    for(const [sys,b] of Object.entries(per)){
+      if(!Object.hasOwn(SYSTEMS,sys)) continue;
+      const o={}; for(const k of Object.keys(RES)){ const n=clampInt(b?.[k],0,1e6,0); if(n&&k!=='mc') o[k]=n; }
+      if(Object.keys(o).length) out[sys]=o;
+    }
+    return out;
+  };
+  const bought=clean(perBought), sold=clean(perSold);
+  return Object.keys(bought).length||Object.keys(sold).length?{day:m.day,bought,sold}:null;
 }
 // Barra de cada material: [0, 1) con dos decimales.
 export function normFill(x){

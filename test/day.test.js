@@ -122,6 +122,17 @@ test('la novedad de la ronda sin tramos cuenta la fatiga, las horas extra y la s
   assert.doesNotMatch(txt, /\bcalor\b/i);
 });
 
+test('la novedad de cascos, materiales y mercado resume los cambios importantes', async () => {
+  const { UPDATES } = await import('../public/js/config.js');
+  const u = UPDATES.find((x) => x.id === 'equilibrio-cascos-materiales-2026-12');
+  assert.ok(u, 'falta la novedad de cascos, materiales y mercado');
+  const txt = [u.title, ...u.lines].join(' ');
+  assert.match(txt, /Blindaje y Maniobra/);
+  assert.match(txt, /materiales/i);
+  assert.match(txt, /según la demanda/);
+  assert.match(txt, /ajustes menores/);
+});
+
 test('ninguna novedad del juego habla de Aquerón, y la que se retiró se borra de las bitácoras', async () => {
   const { UPDATES } = await import('../public/js/config.js');
   const { normLog, WITHDRAWN_UPDATES } = await import('../public/js/store.js');

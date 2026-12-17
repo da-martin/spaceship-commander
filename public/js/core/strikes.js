@@ -19,6 +19,7 @@
 import { hasDeadline, MODS, RES, THREATS, TRAITS } from '../config.js';
 import { missionTotal } from './chapters.js';
 import { logShip } from './log.js';
+import { hullArmor } from './hulls.js';
 import { heavyP, hitOf, shieldGap, traitKey, traitOn } from './missions.js';
 import { legCount, legEnd } from './route.js';
 import { wear } from './ship.js';
@@ -78,7 +79,11 @@ function strike(c,i,n){
   }
   c.hits++;
   if(sh.wait>0) sh.wait--;
-  const w=wear({},hitOf(c,heavy)), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
+  const raw=hitOf(c,heavy), armor=hullArmor(), hit=Math.max(1,raw-armor);
+  const w=wear({},hit), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
+  const pts=(n)=>`${n} ${n===1?'punto':'puntos'}`;
+  if(armor>0) lines.push(`Blindaje: absorbe ${pts(raw-hit)} (${raw} → ${hit})`);
+  else if(armor<0) lines.push(`Casco frágil: +${pts(hit-raw)} (${raw} → ${hit})`);
   // Saqueadores: el impacto se lleva 1 material de la recompensa
   const loot=traitOn(c,'looters')&&Object.keys(c.reward.mats||{}).filter(k=>c.reward.mats[k]>0);
   if(loot&&loot.length){ const k=pick(loot); if(!--c.reward.mats[k]) delete c.reward.mats[k]; const lost=`1 ${RES[k].sym} ${RES[k].name}`;

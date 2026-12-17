@@ -8,7 +8,7 @@ import { logShip } from './log.js';
 import { finishContract, logBoardNews, missionStory, traitMult } from './missions.js';
 import { checkLegs, finishLeg } from './route.js';
 import { checkBeats } from './beats.js';
-import { SPEC_PCT } from './hulls.js';
+import { SPEC_PCT, hullManeuver } from './hulls.js';
 import { hullPrep } from './refit.js';
 import { addFatigue, undoFatigue } from './fatigue.js';
 import { addOverload, undoOverload } from './overload.js';
@@ -117,7 +117,7 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
   // la carrera del final de Aquerón: lo guardado en el reactor antes de salir no mueve la barra (sí paga)
   if(isRace(c)&&(src.mk||day)<c.acceptedOn) return null;
-  let cef=c.size?r2(ef*enginePush()*traitMult(c,src,day)):ef;
+  let cef=c.size?r2(ef*enginePush()*Math.max(0,1+hullManeuver()/100)*traitMult(c,src,day)):ef;
   // Doble turno (fase E): lo próximo que se completa cuenta ×2. Solo lo que se puede deshacer (con `g`).
   if(c.size&&c.boost&&g){ cef=r2(cef*2); c.boost=false; g.boost=true; }
   const added=c.size?cef:ef;

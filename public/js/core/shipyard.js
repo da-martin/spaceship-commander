@@ -1,6 +1,6 @@
 /* Astillero y mercado: mejorar y reparar módulos, comprar y vender materiales. */
-import { GEN_MAT, GEN_MATS, MARKET_BUY_DAY, MOD_MAT, MOD_MC, MODS, REPAIR_MC, RES, SELL_RATE, YARD_CUT } from '../config.js';
-import { spend } from './books.js';
+import { GEN_MAT, GEN_MATS, MARKET_BUY_STEP, MARKET_FACTOR_MAX, MARKET_FACTOR_MIN, MARKET_SELL_STEP, MOD_MAT, MOD_MC, MODS, REPAIR_MC, RES, SELL_RATE, YARD_CUT } from '../config.js';
+import { earn, spend } from './books.js';
 import { addW, perk, subW } from './rewards.js';
 import { eff, here, mod } from './ship.js';
 import { marketMult } from '../systems.js';
@@ -52,24 +52,48 @@ export function priceStats(h){
   const pos=max===min?0.5:(p-min)/(max-min);
   return {min,max,avg,tag:pos<=1/3?'low':pos>=2/3?'high':'mid'};
 }
+// Precio del día con la presión del mercado (docs/plan-equilibrio.md, fase 5a):
+// +2 % por unidad comprada y −1 % por unidad vendida hoy en este sistema y material,
+// con el factor entre 0,5× y 2×. Las existencias no tienen tope diario.
+const marketToday=()=>{ const m=state.ship.market; return m&&m.day===todayStr()?m:null; };
+const marketCount=(side,k)=>{ const m=marketToday(); return m?.[side]?.[state.ship.system]?.[k]||0; };
+const pressureFactor=(bought,sold)=>Math.min(MARKET_FACTOR_MAX,Math.max(MARKET_FACTOR_MIN,1+MARKET_BUY_STEP*bought-MARKET_SELL_STEP*sold));
+export const marketPressure=(k)=>pressureFactor(marketCount('bought',k),marketCount('sold',k));
+const buyUnit=(k,bought,sold)=>Math.max(1,Math.round(priceOf(k)*pressureFactor(bought,sold)));
+const sellUnit=(k,bought,sold)=>Math.max(1,Math.floor(priceOf(k)*pressureFactor(bought,sold)*SELL_RATE*(1+perk('trader'))));
 // Comercio bonifica la venta (ya no rebaja la compra): +10/15/20/25 % al vender.
-export const sellOf=(k)=>Math.max(1,Math.floor(priceOf(k)*SELL_RATE*(1+perk('trader'))));
-export const buyPrice=(k)=>Math.max(1,Math.round(priceOf(k)));
-
-// Lo comprado hoy en cada sistema (ship.market.bought, por sistema): de otro día, nada.
-// Se guarda por sistema para que ir y volver el mismo día por una ruta conocida no
-// devuelva el tope (docs/plan-rutas-conocidas.md, «El tope del mercado»).
-const marketToday=()=>{ const m=state.ship.market; return m&&m.day===todayStr()?m.bought:{}; };
-const boughtToday=()=>marketToday()[state.ship.system]||{};
-// Cuántas unidades de `k` se pueden comprar todavía hoy aquí.
-export const buyLeft=(k)=>Math.max(0,MARKET_BUY_DAY-(boughtToday()[k]||0));
-// Compra `n` de `k` a precio de hoy. Devuelve {mc} con lo pagado, o {why:'sale'|'left'|'mc'}.
-export function buyMat(k,n){
+export const sellOf=(k)=>sellUnit(k,marketCount('bought',k),marketCount('sold',k));
+export const buyPrice=(k)=>buyUnit(k,marketCount('bought',k),marketCount('sold',k));
+// Apunta las unidades compradas o vendidas hoy en este sistema, conservando el resto
+// del día. Viajar a otro sistema no borra lo de este (cada sistema tiene su presión).
+function moveMarket(k,side,n){
+  const cur=marketToday(), sys=state.ship.system;
+  const next={day:todayStr(),bought:{...(cur?.bought||{})},sold:{...(cur?.sold||{})}};
+  const per={...(next[side]||{})}, c={...(per[sys]||{})};
+  c[k]=(c[k]||0)+n; per[sys]=c; next[side]=per;
+  state.ship.market=next;
+}
+// Compra `n` (por defecto 1) de `k`. Si son varias, cada unidad paga su precio con la
+// presión acumulada. Devuelve {mc} con lo pagado, o {why:'sale'|'units'|'mc'}.
+export function buyMat(k,n=1){
   if(!onSale(k)) return {why:'sale'};
-  if(!(n>0)||n>buyLeft(k)) return {why:'left'};
-  const mc=buyPrice(k)*n; if(state.wallet.mc<mc) return {why:'mc'};
-  const b={...boughtToday()}; b[k]=(b[k]||0)+n;
-  state.ship.market={day:todayStr(),bought:{...marketToday(),[state.ship.system]:b}};
+  if(!Number.isInteger(n)||n<1) return {why:'units'};
+  const b=marketCount('bought',k), s=marketCount('sold',k);
+  let mc=0; for(let i=0;i<n;i++) mc+=buyUnit(k,b+i,s);
+  if(state.wallet.mc<mc) return {why:'mc'};
+  moveMarket(k,'bought',n);
   subW('mc',mc); spend(mc,'buy'); addW(k,n);
+  return {mc};
+}
+// Vende `n` (por defecto 1) de `k`. Cada unidad baja la presión de la siguiente.
+// Devuelve {mc} con lo cobrado, o {why:'sale'|'units'|'stock'}.
+export function sellMat(k,n=1){
+  if(!onSale(k)) return {why:'sale'};
+  if(!Number.isInteger(n)||n<1) return {why:'units'};
+  if(state.wallet[k]<n) return {why:'stock'};
+  const b=marketCount('bought',k), s=marketCount('sold',k);
+  let mc=0; for(let i=0;i<n;i++) mc+=sellUnit(k,b,s+i);
+  moveMarket(k,'sold',n);
+  subW(k,n); addW('mc',mc); earn(mc,'sale');
   return {mc};
 }

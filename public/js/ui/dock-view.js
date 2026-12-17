@@ -5,10 +5,10 @@
  *
  * Se ve con HULLS_ON o, para probarla antes, con localStorage
  * 'spaceship-commander:hulls' = '1'. */
-import { HULL_REMOUNT_MC, HULLS, HULLS_ON, REFIT_H, TRAVEL_ON } from '../config.js';
+import { HULL_REMOUNT_MC, HULLS, HULLS_ON, REFIT_H, RES, TRAVEL_ON } from '../config.js';
 import { crewUnlocked } from '../core/crew.js';
 import { hangarCut, hangarHours } from '../core/flagship.js';
-import { hullLock, hullQuote, hullsHere, ownsHull, refitBlock, shownHulls, specTxt, woreHull } from '../core/hulls.js';
+import { armorTxt, hullArmor, hullLock, hullManeuver, hullQuote, hullsHere, maneuverTxt, ownsHull, refitBlock, shownHulls, specTxt, woreHull } from '../core/hulls.js';
 import { backHours, hullPrep, isRefit, spanTxt } from '../core/refit.js';
 import { yardMult } from '../core/shipyard.js';
 import { state } from '../store.js';
@@ -41,14 +41,23 @@ const ARROW=(color)=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none
 const LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="shrink-0 mt-px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
 /* ---------- los cascos del Astillero ---------- */
-// La especialidad, debajo del nombre (docs/plan-naves.md, fase 6).
+// La especialidad y los stats, debajo del nombre (docs/plan-naves.md y docs/plan-cascos-stats.md).
 const spec=(id,dim=false)=>`<span class="mono text-[11px] ${dim?'text-slate-400':'text-slate-300'}">${escapeHtml(specTxt(id))}</span>`;
-const priceTxt=(q)=>`${fmtN(q.mc)} ¢ · ${dur(q.hours)}`;
+const statCls=(v,dim=false)=>dim?'text-slate-500':v>0?'text-emerald-300':v<0?'text-amber-300':'text-slate-400';
+const stats=(id,dim=false)=>`<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mono text-[11px]"><span class="${statCls(hullArmor(id),dim)}">${escapeHtml(armorTxt(id))}</span><span class="${statCls(hullManeuver(id),dim)}">${escapeHtml(maneuverTxt(id))}</span></span>`;
+const info=(id,dim=false)=>`<span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">${spec(id,dim)}${stats(id,dim)}</span>`;
+const matsTxt=(mats)=>Object.entries(mats||{}).map(([k,n])=>`${fmtN(n)} ${RES[k].sym}`).join(' + ');
+const costTxt=(q)=>`${fmtN(q.mc)} ¢${matsTxt(q.mats)?` + ${matsTxt(q.mats)}`:''}`;
+const priceTxt=(q)=>`${costTxt(q)} · ${dur(q.hours)}`;
 const lockTxt=(l)=>l.kind==='rank'?`Llega a ${l.rank} · te faltan ${l.need} méritos`:`Acaba la historia ${sysPrep(sysOf(l.system),'de')}`;
 // El botón de montar, o lo que lo sustituye: «Faltan 580 ¢» o, con una votación abierta, desactivado.
 function mountBtn(id,wide){
   const why=refitBlock(id,{voting:allianceVoting()}), q=hullQuote(id);
-  if(why==='funds') return `<span class="mono text-[11px] text-slate-400 text-center ${wide?'py-2':'w-20'}">Faltan ${fmtN(q.mc-state.wallet.mc)} ¢</span>`;
+  if(why==='funds'){
+    const cost={mc:q.mc,...q.mats};
+    const miss=Object.entries(cost).filter(([k,n])=>state.wallet[k]<n).map(([k,n])=>`${fmtN(n-state.wallet[k])} ${k==='mc'?'¢':RES[k].sym}`).join(' + ');
+    return `<span class="mono text-[11px] text-slate-400 text-center ${wide?'py-2':'w-20'}">Faltan ${miss}</span>`;
+  }
   return `<button type="button" data-mount="${id}" class="btn-primary h-11 px-3.5 rounded-lg text-sm font-semibold ${wide?'w-full':''}" ${why?'disabled':''} aria-label="Montar ${escapeHtml(HULLS[id].the)}">Montar</button>`;
 }
 function fleetCard(id){
@@ -57,13 +66,13 @@ function fleetCard(id){
       <span class="flex justify-center">${hullThumb(id,96)}</span>
       <span class="flex items-center gap-1.5"><span class="font-semibold">${H.name}</span><span class="ml-auto mono text-[10px] px-1.5 py-0.5 rounded border border-emerald-700 text-emerald-300">EN USO</span></span>
       <span class="mono text-[11px] text-slate-400">${id==='faro'?'De serie':'El casco que llevas'}</span>
-      ${spec(id)}
+      ${info(id)}
     </li>`;
   const q=hullQuote(id);
   return `<li class="rounded-xl border border-slate-700 bg-slate-900 p-2.5 flex flex-col gap-1.5">
       <span class="flex justify-center">${hullThumb(id,96)}</span>
       <span class="font-semibold">${H.name}</span>
-      ${spec(id)}
+      ${info(id)}
       ${woreHull(id)?'':'<span class="mono text-[11px] text-cyan-200">Sin estrenar</span>'}
       <span class="mono text-xs text-amber-300">${priceTxt(q)}</span>
       <span class="mt-auto flex flex-col">${mountBtn(id,true)}</span>
@@ -75,9 +84,9 @@ function getRow(id){
       ${hullThumb(id,64,true)}
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
         <span class="font-semibold text-slate-300">${H.name}</span>
-        ${spec(id,true)}
+        ${info(id,true)}
         <span class="flex gap-1.5 items-start mono text-[11px] leading-snug text-slate-300">${LOCK}<span>${escapeHtml(lockTxt(l))}</span></span>
-        <span class="mono text-xs text-slate-400">${fmtN(H.mc)} ¢ · ${dur(hangarHours(REFIT_H.first))}</span>
+        <span class="mono text-xs text-slate-400">${priceTxt({mc:H.mc,mats:H.mats||{},hours:hangarHours(REFIT_H.first)})}</span>
       </span>
     </li>`;
   const from=H.unlock.story?` · historia ${sysPrep(sysOf(H.unlock.story),'de')}`:'';
@@ -85,7 +94,7 @@ function getRow(id){
       ${hullThumb(id,64)}
       <span class="flex-1 min-w-0 flex flex-col gap-0.5">
         <span class="font-semibold">${H.name}</span>
-        ${spec(id)}
+        ${info(id)}
         <span class="mono text-[11px] text-cyan-200">Desbloqueado${escapeHtml(from)}</span>
         <span class="mono text-xs text-amber-300">${priceTxt(hullQuote(id))}</span>
       </span>
@@ -166,16 +175,17 @@ export function paintDockSheet(){
   if(sheet.kind==='mount'){
     const id=sheet.id, q=hullQuote(id), why=refitBlock(id,{voting:allianceVoting()});
     if(!q||why){ closeDockSheet(); return; }
+    const matsAfter=matsTxt(Object.fromEntries(Object.entries(q.mats||{}).map(([k,n])=>[k,state.wallet[k]-n])));
     label.style.color=''; label.textContent='Muelle orbital';
     title.textContent=`Montar ${HULLS[id].the}`;
     html=`
       <div class="flex items-center justify-center gap-3.5 mt-4">${hullThumb(state.ship.hull,96)}${ARROW('#67e8f9')}${hullThumb(id,96)}</div>
       <div class="mono text-[13px] rounded-lg border border-slate-700 bg-slate-900 p-3 mt-4 space-y-2">
-        ${row('Coste',`${fmtN(q.mc)} ¢`,'text-amber-300')}${row('Saldo después',`${fmtN(state.wallet.mc-q.mc)} ¢`)}
+        ${row('Coste',costTxt(q),'text-amber-300')}${row('Saldo después',`${fmtN(state.wallet.mc-q.mc)} ¢${matsAfter?` · ${matsAfter}`:''}`)}
         ${row('Tiempo',dur(q.hours))}${hangarTxt()?row('Hangar',`−${Math.round(hangarCut()*100)} %`,'text-cyan-200'):''}${row('Listo',atTxt(Date.now()+q.hours*36e5))}
       </div>
       <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en el muelle orbital no podrás aceptar misiones, viajar ni mejorar módulos. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'}. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
-      <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${fmtN(q.mc)} ¢</button>
+      <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${costTxt(q)}</button>
       <button type="button" data-ds-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
   } else {
     if(!isRefit(c)||c.back){ closeDockSheet(); return; }

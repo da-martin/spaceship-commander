@@ -2,19 +2,19 @@
  * aplican la regla de core/, guardan, repintan y avisan. */
 import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
-import { earn, spend } from '../core/books.js';
+import { spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, overtimeCost, payDebt, payOvertime, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { overtimePaid } from '../core/fatigue.js';
 import { advanceDebt, armShield, contractFrom, docked, inPort, portOpen, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
-import { addW, checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
+import { checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod, portPrep } from '../core/ship.js';
 import { dismissAnswer, pickLeg, resolveEvent } from '../core/route.js';
 import { resolveBeat } from '../core/beats.js';
 import { REFIT_WHY, refitBlock } from '../core/hulls.js';
 import { cancelRefit, startRefit } from '../core/refit.js';
-import { buyLeft, buyMat as buyCore, canAfford, modCost, onSale, repairQuote, sellOf, yardClosed } from '../core/shipyard.js';
+import { buyMat as buyCore, canAfford, modCost, onSale, repairQuote, sellMat as sellCore, yardClosed } from '../core/shipyard.js';
 import { dropFocusRef } from '../features/focus.js';
 import { allyAct } from '../sync/alliance.js';
 import { emit } from '../core/events.js';
@@ -241,17 +241,18 @@ export function repairMod(k){
   if(q.pts<=0){ toast('Recursos insuficientes'); return; }
   subW('mc',q.mc); spend(q.mc,'repair'); m.cond+=q.pts; save(); render(); toast(`${MODS[k].name} reparado +${q.pts}%`);
 }
-export function buyMat(k,n){
+export function buyMat(k,n=1){
   if(!portOpen()) return;
   const r=buyCore(k,n);
   if(r.why==='mc'){ toast('Recursos insuficientes'); return; }
-  if(r.why==='left'){ toast(`Hoy solo quedan ${buyLeft(k)} de ${RES[k].name} a la venta aquí`); return; }
   if(r.why) return;
   save(); render(); toast(`+${n} ${RES[k].sym} ${RES[k].name} · −${fmtN(r.mc)} ¢`);
 }
 export function sellMat(k){
   if(state.wallet[k]<1||!portOpen()||!onSale(k)) return;
-  const p=sellOf(k); subW(k,1); addW('mc',p); earn(p,'sale'); save(); render(); toast(`−1 ${RES[k].sym} · +${fmtN(p)} ¢`);
+  const r=sellCore(k);
+  if(r.why) return;
+  save(); render(); toast(`−1 ${RES[k].sym} · +${fmtN(r.mc)} ¢`);
 }
 
 /* ---------- listas de Commander ---------- */

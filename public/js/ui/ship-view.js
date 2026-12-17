@@ -6,7 +6,7 @@ import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } fro
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
-import { SPEC_PCT, specFits, specMult } from '../core/hulls.js';
+import { SPEC_PCT, hullArmor, hullManeuver, specFits, specMult } from '../core/hulls.js';
 import { nextOverloadAt, overloadOf } from '../core/overload.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
@@ -148,7 +148,7 @@ const impTxt=(n)=>`${n} ${n===1?'impacto':'impactos'}`;
 function threatBox(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
   const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next;
-  const dmg=Math.round(hitOf(c)*(1-perk('engineer')));
+  const dmg=Math.round(Math.max(1,hitOf(c)-hullArmor())*(1-perk('engineer')));
   const stTxt=sh.armed?'<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>'
     :ready?'Escudo listo':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
   const btn=sh.armed?'<button data-shield class="ml-auto text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button>'
@@ -336,7 +336,7 @@ function renderJump(c,el){
 export function renderMission(c){
   if(isJump(c)){ renderJump(c,document.getElementById('homeMission')); return; }
   if(isRefit(c)){ renderRefit(c,document.getElementById('homeMission')); return; }
-  const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid];
+  const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid], man=hullManeuver();
   const el=document.getElementById('homeMission');
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
@@ -359,7 +359,7 @@ export function renderMission(c){
     ${routeBox(c)}
     ${beatBox(c)}
     ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)+1e-9),mats:c.reward.mats})}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
+    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:'',c.size&&man?`<span class="${man>0?'text-cyan-300':'text-amber-300'}">${man>0?'+':'−'}${Math.abs(man)} % de avance por Maniobrabilidad</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)+1e-9),mats:c.reward.mats})}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
     ${threatBox(c)}
     ${abilityBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.

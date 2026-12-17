@@ -54,6 +54,7 @@ const title=(c)=>`Muelle orbital: ${HULLS[c.from].name} → ${HULLS[c.to].name}`
 export function startRefit(id,now=new Date(),{voting=false}={}){
   if(refitBlock(id,{voting})) return null;
   const sh=state.ship, q=hullQuote(id), end=new Date(now.getTime()+q.hours*H);
+  for(const [k,n] of Object.entries(q.mats)) subW(k,n);
   subW('mc',q.mc); spend(q.mc,'yard',todayStr(now));
   if(!ownsHull(id)) sh.hulls[id]={worn:false};
   const c={id:uid(),kind:'refit',from:sh.hull,to:id,topic:'Muelle orbital',flavor:title({from:sh.hull,to:id}),quota:0,progress:0,

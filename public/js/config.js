@@ -352,9 +352,9 @@ export const payRound = (v,ef) => ef<1 ? Math.floor(v+1e-9) : Math.round(v);
 // Lo que se paga al vender material en el Mercado, sobre el precio del día. Era 0,6:
 // con la barra de material, lo difícil y lo épico dan más material (docs/plan-tramos-material.md).
 export const SELL_RATE = 0.5;
-// Tope de compra: unidades de cada material por sistema y día (vender no tiene tope).
-// Sin él, comprar en un sistema y vender en otro daba dinero sin fin (docs/plan-urgentes.md).
-export const MARKET_BUY_DAY = 10;
+// Mercado dinámico (docs/plan-equilibrio.md, fase 5a): cada compra sube el precio un
+// 2 % y cada venta lo baja un 1 %, por sistema y material; el factor queda entre 0,5× y 2×.
+export const MARKET_BUY_STEP = 0.02, MARKET_SELL_STEP = 0.01, MARKET_FACTOR_MIN = 0.5, MARKET_FACTOR_MAX = 2;
 // Días de puntos de esfuerzo marcados que se guardan (core/marked.js): el repaso
 // de ayer y deshacer miran hoy y ayer.
 export const MARKED_DAYS = 7;
@@ -378,20 +378,22 @@ export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teni
 export const HULLS_ON = true;
 export const HULL_START = 'faro';
 // `the`: el nombre con su artículo. `unlock`: rango (nombre en RANKS) o sistema cuya historia hay que acabar. `mc`: el primer montaje.
+// `mats`: materiales del primer montaje (solo la primera compra; remontar es solo ¢).
 // `spec`: la especialidad, un tamaño (SIZES), dos temas o una dificultad (easy/normal/hard); da HULL_SPEC más ¢ al cobrar.
+// `armor`: puntos que resta (o suma, si es negativo) a cada impacto; `maneuver`: % de avance en misiones con cuota.
 // `secret`: no sale en el Astillero hasta desbloquearlo (el Yunque, premio de Aquerón).
 export const HULLS = {
-  faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto'},
-  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{size:'short'}, reactor:'Postquemador'},
-  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
-  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
-  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
-  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
-  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, spec:{size:'long'}, reactor:'Sala de Calderas'},
-  mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
-  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, spec:{size:'mid'}, reactor:'Púa de Salto'},
-  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, spec:{diff:'easy'}, reactor:'Horno de Carga'},
-  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
+  faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto', armor:0, maneuver:0},
+  halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ale:8,ecos:6}, armor:-2, maneuver:10, spec:{size:'short'}, reactor:'Postquemador'},
+  sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ecos:8,nexos:6}, armor:-1, maneuver:5, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, mats:{ale:8,ecos:8}, armor:1, maneuver:-5, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
+  bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, mats:{ale:8,bio:8}, armor:3, maneuver:-10, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, mats:{ale:8,bio:8}, armor:1, maneuver:-5, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, mats:{ale:8,nexos:8}, armor:2, maneuver:-10, spec:{size:'long'}, reactor:'Sala de Calderas'},
+  mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
+  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{size:'mid'}, reactor:'Púa de Salto'},
+  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, mats:{nexos:10,bio:8}, armor:1, maneuver:-5, spec:{diff:'easy'}, reactor:'Horno de Carga'},
+  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, mats:{ale:12,bio:8}, armor:2, maneuver:-10, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
 };
 export const HULL_SPEC = 0.08;
 // Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
@@ -651,7 +653,7 @@ export const UPDATES = [
   ]},
   {id:'known-routes-2026-12', kind:'travel', title:'Novedad: rutas conocidas', lines:[
     'Cuando tu alianza ha ido y vuelto a un sistema, la ruta queda conocida y desde entonces el salto es mucho más corto. Si fundas una alianza, te llevas las rutas que conocías.',
-    `En el Mercado puedes comprar hasta ${MARKET_BUY_DAY} unidades de cada material por sistema y día. Vender no tiene tope.`,
+    'En el Mercado puedes comprar hasta 10 unidades de cada material por sistema y día. Vender no tiene tope.',
   ]},
   {id:'ship-order-2026-12', kind:'settings', title:'Cambio en Spaceship: el esquema de la nave, primero', lines:[
     'En Spaceship, el esquema de la nave va ahora el primero y la situación táctica debajo.',
@@ -674,6 +676,12 @@ export const UPDATES = [
     'Mejorar los módulos cuesta ahora más ¢ y más material en los niveles altos.',
     'La tripulación se cansa al llegar a 15 pts de esfuerzo pagado en el día: sus bonos y habilidades se apagan hasta el cambio de día. Puedes pagar horas extra una vez al día, por una jornada de sueldo de la tripulación activa, para mantenerlos hasta mañana. Los pagos, la XP, los sueldos y la misión no se detienen.',
     'El avance de misión también sobrecarga la nave: el primer golpe llega a los 20 pts en un día y después uno cada 10. Cada golpe quita un 5 % (menos con Ingeniería) a un módulo general construido, con rotación. Deshacer ese avance el mismo día lo revierte y la misión nunca se detiene.',
+  ]},
+  {id:'equilibrio-cascos-materiales-2026-12', kind:'market', title:'Novedad: cascos, materiales y mercado', lines:[
+    'Cada casco tiene ahora Blindaje y Maniobra con ventajas y contrapartidas; el Faro queda neutro.',
+    'Los materiales se usan en el primer montaje de cascos y en los niveles 3–5 de módulos generales; el remontaje sigue costando solo ¢.',
+    'Los precios de los materiales varían según la demanda: comprar sube el precio y vender lo baja.',
+    'Y otros ajustes menores de equilibrio.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

@@ -160,7 +160,7 @@ import { RANKS } from '../public/js/config.js';
 
 // Una partida con la copia de la nave insignia: botada y con la alianza, salvo que se diga.
 const withFlag = (lv = {}, o = {}) => {
-  const s = fresh({ wallet: { mc: 5000 } });
+  const s = fresh({ wallet: { mc: 5000, ale: 8, ecos: 6 } });
   s.cmd.xp = RANKS.find((r) => r[0] === 'Capitán de fragata')[1];   // el Halcón, desbloqueado
   s.ship.flag = { built: true, arrivesAt: null, lv: { hangar: 0, academy: 0, nav: 0, bridge: 0, ...lv }, ...o };
   return s;
