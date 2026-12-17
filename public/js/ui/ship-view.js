@@ -1,6 +1,6 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
  * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CRUISE_PTS, CREW_LV, OVERLOAD_PTS, OVERLOAD_WEAR, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
@@ -177,7 +177,6 @@ function overloadBox(){
         <span class="mono text-[11px] text-slate-400 ml-auto">${fmtEf(f.pts)} pts hoy · ${hits} ${hits===1?'golpe':'golpes'}</span>
       </div>
       <div class="mono text-[11px] mt-1.5 ${hits?'text-amber-300':'text-slate-300'}">Próximo golpe de sobrecarga a los ${fmtEf(next)} pts de avance en misión hoy${left>0?` (faltan ${fmtEf(left)})`:''}.</div>
-      <div class="mono text-[11px] text-slate-500 mt-1.5">Hasta ${CRUISE_PTS} pts al día son de crucero; el primer golpe llega a los ${CRUISE_PTS+OVERLOAD_PTS} pts y luego uno cada ${OVERLOAD_PTS} pts. Cada golpe quita ${OVERLOAD_WEAR} % (menos por Ingeniería) a un módulo general construido, con rotación. La misión sigue; deshacer ese avance el mismo día lo revierte.</div>
     </div>`;
 }
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
