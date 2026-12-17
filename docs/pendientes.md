@@ -66,8 +66,13 @@ Una vez construidos los módulos de área, el material es la mayor fuente de ¢.
 
 ### Historia y textos
 
-- En Aquerón «no hay nadie», pero salen piratas, saboteadores y eventos con gente: patrulla aduanera, mercader, colonos.
-- Las frases de los cascos al volver hablan de atracar y de café también en Aquerón, que no tiene puerto.
+- **Aquerón no está tan vacío.** «No hay nadie» es la lectura de los sensores; que después haya naves quietas, voces, el Barquero e Iria es trama. Pero el sistema genérico mete gente sin filtrar:
+  - **Amenazas por tema.** `threatFor` (`config.js:152`) elige la amenaza solo por el tema de la misión, sin mirar el sistema (`core/missions.js:180`, `core/chapters.js:68`). En Aquerón salen **Piratas** en `aq-salto`, `aq-cerco`, `aq-escolta`, `aq-h04` y el final `aq-h08-sellar` («Una corbeta pirata…», «Dos cazas piratas…», «Casco enemigo»), y **Saboteadores** en `aq-restos`, `aq-reserva` y `aq-h01` (pasajeros, explosivos, cargas de corte). Las frases de casco de piratas y saboteadores (`core/voice.js`) también hablan de disparos y abordajes.
+  - **Eventos de ruta.** `rollEvent` (`core/route.js:121-126`) tampoco filtra por sistema: en cualquier misión del catálogo pueden salir `beacon`, `smugglers`, `customs`, `settlers`, `peddler`, `ambush`, `transmission`, `station` y `wreck`, con supervivientes, contrabandistas, aduanas, colonos y muelles. Los de final (`shore-ship` y `seal-cracks`) sí son intencionados.
+  - **Ambiente.** Exploración y Reconocimiento usan «Radiación» y «llamarada estelar» (`config.js:126`), y `plasma` habla de un río de plasma solar (`route-events.js:49`), aunque Aquerón no tiene estrella.
+  - **Por qué no lo detecta el test.** `test/aqueron.test.js:72-89` solo revisa el texto de las 16 misiones del catálogo; no mira amenazas, eventos ni frases de casco.
+  - **Arreglo posible:** filtrar amenazas y eventos por sistema (o dar a Aquerón amenazas y eventos propios sin personas: señales, ecos, polvo, fallos) y excluir las frases de puerto y pasajeros cuando `here().port` sea `false`.
+- Las frases de los cascos al volver hablan de atracar y de café también en Aquerón, que no tiene puerto (mismo filtro por `here().port`).
 - Salen «junto a el Puente» y «de el Puente» (`strikes.js:81`).
 - «Los impactos fuertes salen la mitad de las veces» se entiende al revés: en realidad pasan del 30 % al 50 %.
 - Dos reglas distintas se llaman «Escudos restringidos» (`config.js:153` y `:170`): una se puede anular con Moral alta y la otra no.
