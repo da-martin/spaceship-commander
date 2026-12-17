@@ -407,7 +407,7 @@ export const REFIT_BACK_MAX = 4;   // cancelar: tantas horas como llevaba, de 1 
 export const BERTHS = 2, CANDS_N = 4, CREW_DAYS = 7;
 // Fatiga de la tripulación: cada día, al llegar a FATIGUE_PTS puntos de esfuerzo
 // pagados, sus bonos y habilidades se apagan hasta el cambio de día.
-export const FATIGUE_PTS = 10;
+export const FATIGUE_PTS = 15;
 // Horas extra: una jornada de sueldo de la tripulación activa (suma de dayWage por
 // OVERTIME_WAGE_DAYS), una vez al día; mantienen bonos y habilidades hasta mañana.
 export const OVERTIME_WAGE_DAYS = 1;
@@ -660,7 +660,7 @@ export const UPDATES = [
   {id:'sin-tramos-fatiga-sobrecarga-2026-12', kind:'settings', title:'Cambio en el esfuerzo y la nave: sin tramos, fatiga y sobrecarga', lines:[
     'Cada punto de esfuerzo vale completo todo el día: se quitaron los tramos diarios y la rebaja del 20 % por marcar mucho.',
     'Mejorar los módulos cuesta ahora más ¢ y más material en los niveles altos.',
-    'La tripulación se cansa al llegar a 10 pts de esfuerzo pagado en el día: sus bonos y habilidades se apagan hasta el cambio de día. Puedes pagar horas extra una vez al día, por una jornada de sueldo de la tripulación activa, para mantenerlos hasta mañana. Los pagos, la XP, los sueldos y la misión no se detienen.',
+    'La tripulación se cansa al llegar a 15 pts de esfuerzo pagado en el día: sus bonos y habilidades se apagan hasta el cambio de día. Puedes pagar horas extra una vez al día, por una jornada de sueldo de la tripulación activa, para mantenerlos hasta mañana. Los pagos, la XP, los sueldos y la misión no se detienen.',
     'El avance de misión también sobrecarga la nave: el primer golpe llega a los 20 pts en un día y después uno cada 10. Cada golpe quita un 5 % (menos con Ingeniería) a un módulo general construido, con rotación. Deshacer ese avance el mismo día lo revierte y la misión nunca se detiene.',
   ]},
 ];
