@@ -273,7 +273,7 @@ export const EVENT_P = 0.08, EVENT_ROLE_BONUS = 0.1, EVENT_P_MAX = 0.95, EVENT_R
 // recarga: el efecto es el mismo con cualquier nivel.
 export const ABILITIES = {
   engineer:  {name:'Reparación de emergencia', desc:'+15 % de estado al módulo más dañado'},
-  medic:     {name:'Refuerzo del escudo',      desc:'El escudo vuelve a estar listo ya', once:true},
+  medic:     {name:'Puenteo del escudo',       desc:'Una carga extra del escudo: bloquea la mitad del próximo impacto; no toca la recarga', once:true},
   pilot:     {name:'Maniobra evasiva',         desc:'El próximo impacto fuerte pasa a normal'},
   navigator: {name:'Recalcular rumbo',         desc:'Cambia el tipo del tramo en curso por cualquier otro'},
   quarter:   {name:'Doble turno',              desc:'Lo próximo que completes cuenta ×2 para la misión'},
@@ -370,6 +370,9 @@ export const BOOKS_WEEKS = 4;   // la previsión de cada día: media de ese día
 
 /* ---------- rango del comandante: méritos que no se gastan ---------- */
 export const XP_PROGRESS = 1, XP_ROUND = 5, XP_CONTRACT = 25;   // tareas y hábitos: EF_XP por punto de esfuerzo
+// XP de una misión: la de una media, escalada por su tamaño. Los contratos sin
+// tamaño (los de los tests) cuentan como media; los capítulos llevan size 'mid'.
+export const missionXp=(c)=>Math.round(XP_CONTRACT*((c?.size&&SIZES[c.size]?.pts)||60)/60);
 export const RANKS = [['Cadete',0],['Guardiamarina',100],['Alférez',250],['Teniente',500],['Capitán de corbeta',900],['Capitán de fragata',1500],
   ['Capitán de navío',2400],['Comodoro',3700],['Contraalmirante',5500],['Vicealmirante',8000],['Almirante',11500]];
 
@@ -386,14 +389,14 @@ export const HULLS = {
   faro:    {name:'Faro',     the:'el Faro',     reactor:'Llama Piloto', armor:0, maneuver:0},
   halcon:  {name:'Halcón',   the:'el Halcón',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ale:8,ecos:6}, armor:-2, maneuver:10, spec:{size:'short'}, reactor:'Postquemador'},
   sombra:  {name:'Sombra',   the:'la Sombra',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ecos:8,nexos:6}, armor:-1, maneuver:5, spec:{topics:['Reconocimiento','Patrulla']}, reactor:'Núcleo Eidolon'},
-  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, mats:{ale:8,ecos:8}, armor:1, maneuver:-5, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
+  halo:    {name:'Halo',     the:'el Halo',     unlock:{story:'umbral'},          mc:2000, mats:{ale:8,ecos:8}, armor:1, maneuver:0, spec:{topics:['Exploración','Minería']}, reactor:'Corazón del Eje'},
   bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, mats:{ale:8,bio:8}, armor:3, maneuver:-10, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
-  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, mats:{ale:8,bio:8}, armor:1, maneuver:-5, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
-  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, mats:{ale:8,nexos:8}, armor:2, maneuver:-10, spec:{size:'long'}, reactor:'Sala de Calderas'},
+  tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, mats:{ale:8,bio:8}, armor:0, maneuver:5, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
+  arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, mats:{ale:8,nexos:8}, armor:2, maneuver:-5, spec:{size:'long'}, reactor:'Sala de Calderas'},
   mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
   dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{size:'mid'}, reactor:'Púa de Salto'},
-  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, mats:{nexos:10,bio:8}, armor:1, maneuver:-5, spec:{diff:'easy'}, reactor:'Horno de Carga'},
-  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, mats:{ale:12,bio:8}, armor:2, maneuver:-10, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
+  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, mats:{nexos:10,bio:8}, armor:2, maneuver:-10, spec:{diff:'easy'}, reactor:'Horno de Carga'},
+  yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, mats:{ale:12,bio:8}, armor:3, maneuver:-5, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
 };
 export const HULL_SPEC = 0.08;
 // Reactor (docs/plan-reactor.md): lo de hace más de REACTOR_DAYS días o lo que pasa
@@ -410,8 +413,9 @@ export const REACTOR_STATES = [
 ];
 // Volver a montar un casco ya pagado; el primer montaje (pagado o no) tarda REFIT_H.first.
 export const HULL_REMOUNT_MC = 150;
-export const REFIT_H = {first:24, worn:12};
-export const REFIT_BACK_MAX = 4;   // cancelar: tantas horas como llevaba, de 1 a 4
+export const REFIT_H = {first:12, worn:4};
+export const REFIT_BACK_MAX = 4;      // cancelar: la mitad de lo trabajado, de 15 min a 4 h (el Hangar descuenta este máximo)
+export const REFIT_BACK_MIN = 0.25;   // 15 min: cancelar nunca es gratis
 
 /* ---------- tripulación: contratos semanales prepagados ---------- */
 // BERTHS: literas de serie; los Camarotes suman una más por nivel
@@ -682,6 +686,13 @@ export const UPDATES = [
     'Los materiales se usan en el primer montaje de cascos y en los niveles 3–5 de módulos generales; el remontaje sigue costando solo ¢.',
     'Los precios de los materiales varían según la demanda: comprar sube el precio y vender lo baja.',
     'Y otros ajustes menores de equilibrio.',
+  ]},
+  {id:'equilibrio-ajustes-2026-12', kind:'refit', title:'Más ajustes para mejorar el equilibrio del juego', lines:[
+    'Se han afinado los minerales y XP que dan las misiones',
+    'Se ha nerfeado la habilidad de un solo uso de Mantenimiento (ahora: «Puenteo del escudo»)',
+    'Se han ajustado las ventajas y desventajas de los cascos',
+    'El tiempo de cambio de casco se ha reducido a la mitad',
+    'Otros pequeños ajustes',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

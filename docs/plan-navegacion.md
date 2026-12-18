@@ -25,7 +25,7 @@ Yacimiento y Parada técnica miden 1,2 veces un tramo directo (`LEG_KINDS.mult`)
 | Élite | 75 % | ×1,05 | 10,5 | En cada punto de ruta salen **las cuatro cartas** |
 
 - **Fórmula:** `mult = 1 + (mult − 1) × (1 − perk('navigator'))`, solo en el Yacimiento. Directo, Maniobra arriesgada y Parada técnica no cambian.
-- **Por qué la Parada técnica no:** recarga el escudo al completarse, y hay un impacto a mitad de cada tramo. Con el rodeo a 0,5 puntos, encadenar Paradas técnicas y armar el escudo cada vez bloquearía casi todos los impactos por unos 2,5 puntos en una misión media: la amenaza dejaría de importar, y Navegación pisaría a Mantenimiento (Refuerzo del escudo). Así la pasiva va de material y tiempo, no de defensa.
+- **Por qué la Parada técnica no:** recarga el escudo al completarse, y hay un impacto a mitad de cada tramo. Con el rodeo a 0,5 puntos, encadenar Paradas técnicas y armar el escudo cada vez bloquearía casi todos los impactos por unos 2,5 puntos en una misión media: la amenaza dejaría de importar, y Navegación pisaría a Mantenimiento (Puenteo del escudo). Así la pasiva va de material y tiempo, no de defensa.
 - **No llega a quitar todo el rodeo:** con el rodeo a 0, el Yacimiento no tendría coste y siempre ganaría a Directo. El Élite gana otra cosa: hoy salen 3 cartas de 4 tipos (`LEG_CARDS`), y con un Élite salen las 4, así que siempre se puede elegir cualquier tipo.
 - **Cuándo cuenta:** al elegir el tramo, como ahora. La medida queda guardada en el tramo (`l.len`), así que contratar o despedir a un navegante no cambia los tramos ya elegidos. Las cartas enseñan la medida con la pasiva (`legLenOf` → `legLen`).
 - **Lo que suman o restan los eventos** (`adj`) no cambia.

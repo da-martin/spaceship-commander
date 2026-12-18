@@ -204,16 +204,24 @@ test('Hangar: las horas de la tabla con los cinco niveles', () => {
     s.ship.hulls.halcon = { worn: true };
     rows.push([first, hullQuote('halcon').hours, hangarHours(REFIT_BACK_MAX), hangarHours(1)]);
   }
-  assert.deepEqual(rows, [[24, 12, 4, 1], [22, 11, 4, 1], [19, 10, 3, 1], [17, 8, 3, 1], [14, 7, 2, 1], [12, 6, 2, 1]]);
+  assert.deepEqual(rows, [[12, 4, 4, 1], [10.8, 3.6, 3.6, 0.9], [9.6, 3.2, 3.2, 0.8], [8.4, 2.8, 2.8, 0.7], [7.2, 2.4, 2.4, 0.6], [6, 2, 2, 0.5]]);
 });
 
-test('Hangar: la vuelta al cancelar, de 1 h a su máximo', () => {
+test('Hangar: la vuelta al cancelar, mitad de lo trabajado con máximo y mínimo', () => {
   const s = withFlag({ hangar: 4 });
-  const c = { acceptedAt: Date.now() - 3.5 * H };
-  assert.equal(backHours(c), 2);   // llevaba 4 h; con el Hangar a 4, como mucho 2
-  assert.equal(backHours({ acceptedAt: Date.now() - 0.2 * H }), 1);
+  const now = Date.now();
+  const c = { acceptedAt: now - 8 * H };   // llevaba 8 h → la mitad, 4 h; con Hangar 4 (40 %), 2 h 24 min
+  assert.equal(backHours(c), 2.4);
+  assert.equal(backHours({ acceptedAt: now }), 0.25);   // el mínimo sigue en 15 min
+  assert.equal(backHours({ acceptedAt: now - 0.2 * H }), 0.25);
+  s.ship.flag.lv.hangar = 5;
+  assert.equal(backHours(c), 2);   // máximo con Hangar 5: 2 h
+  assert.equal(backHours({ acceptedAt: now }), 0.25);
+  s.ship.flag.lv.hangar = 1;
+  assert.equal(backHours(c), 3.6);   // 3 h 36 min
   s.ship.flag.lv.hangar = 0;
   assert.equal(backHours(c), 4);
+  assert.equal(backHours({ acceptedAt: now - 3.5 * H }), 1.75);   // 3 h 30 min → 1 h 45 min
 });
 
 test('Hangar: fuera del Sistema Madre se paga el precio de casa; el Taller sí cuenta', () => {

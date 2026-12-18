@@ -30,10 +30,10 @@ export const flagLv = (room, now) => (flagBuilt(now) ? state.ship.flag.lv[room] 
 /* ---------- los efectos (fase 3) ---------- */
 // Hangar: el recorte del tiempo en el muelle orbital (0,1 por nivel).
 export const hangarCut = (now) => FLAGSHIP_ROOMS.hangar.cut * flagLv('hangar', now);
-// Unas horas en el muelle con el Hangar: redondeadas a la hora, con un mínimo de 1.
+// Unas horas en el muelle con el Hangar: redondeadas al minuto, sin mínimo propio (los mínimos los pone quien llama).
 export function hangarHours(h, now) {
   const cut = hangarCut(now);
-  return cut > 0 ? Math.max(1, Math.round(h * (1 - cut))) : h;
+  return cut > 0 ? Math.round(h * (1 - cut) * 60) / 60 : h;
 }
 // Con el Hangar a nivel 1, los cascos se cambian fuera del Sistema Madre: en el hangar de la
 // nave insignia, donde esté la alianza, también en un sistema sin puerto.

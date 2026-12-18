@@ -34,8 +34,8 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 
 ### Escudo
 
-- `shield: {armed, wait}`. Bloquea el próximo impacto y después deja pasar `SHIELD_GAP` = 3 (antes 2 noches). `wait` cuenta los que faltan; `shieldReady` = sin activar y `wait` a 0.
-- Refuerzo del escudo, la Parada técnica y los eventos que lo recargan ponen `wait` a 0.
+- `shield: {armed, wait}` y, si está activa, la carga extra del puenteo (`extra: true`). Bloquea el próximo impacto y después deja pasar `SHIELD_GAP` = 3 (antes 2 noches). `wait` cuenta los que faltan; `shieldReady` = sin activar y `wait` a 0.
+- Puenteo del escudo (Mantenimiento) ya no pone `wait` a 0: da una carga extra que bloquea la mitad del próximo impacto no bloqueado, sin tocar `wait` ni `armed`. La Parada técnica y los eventos que recargan siguen poniendo `wait` a 0.
 
 ### Habilidades
 

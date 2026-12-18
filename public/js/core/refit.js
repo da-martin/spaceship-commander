@@ -7,12 +7,13 @@
  * comprado; al empezar llega un informe a la bitácora y, al cumplirse el plazo,
  * la nave sale con el casco nuevo puesto.
  *
- * Se puede cancelar: el contrato pasa a la vuelta (`back`), que tarda tantas
- * horas como llevaba, de 1 a REFIT_BACK_MAX, y al terminar la nave sigue con su
- * casco de antes. No se devuelve nada, pero el casco nuevo sigue pagado.
+ * Se puede cancelar: el contrato pasa a la vuelta (`back`), que tarda la mitad de lo
+ * trabajado, redondeada al minuto, de REFIT_BACK_MIN a REFIT_BACK_MAX (con el Hangar,
+ * menos), y al terminar la nave sigue con su casco de antes. No se devuelve nada, pero
+ * el casco nuevo sigue pagado.
  *
  * Mientras se cambia, state.ship.hull sigue siendo el de antes (`from`). */
-import { HULLS, REFIT_BACK_MAX } from '../config.js';
+import { HULLS, REFIT_BACK_MAX, REFIT_BACK_MIN } from '../config.js';
 import { spend } from './books.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
@@ -34,16 +35,19 @@ export function hullPrep(id,prep){
   if(the.startsWith('el ')&&(prep==='a'||prep==='de')) return (prep==='a'?'al ':'del ')+the.slice(3);
   return prep+' '+the;
 }
-const dayTxt=(h)=>h%24?`${h} h`:h===24?'1 día':`${h/24} días`;
 // «2 h 40 min», «20 min», «3 h»
 export function spanTxt(ms){
   const m=Math.max(0,Math.floor(ms/6e4)), h=Math.floor(m/60), r=m%60;
   return [h&&`${h} h`,(r||!h)&&`${r} min`].filter(Boolean).join(' ');
 }
 
-// Cuánto tardaría la vuelta si se cancela en `now`: las horas que lleva, redondeadas
-// hacia arriba, de 1 a REFIT_BACK_MAX (con el Hangar de la nave insignia, menos).
-export const backHours=(c,now=Date.now())=>Math.min(hangarHours(REFIT_BACK_MAX,now),Math.max(1,Math.ceil(Math.max(0,now-c.acceptedAt)/H)));
+// La vuelta: la mitad de lo que llevaba trabajando, redondeada al minuto, de 15 min a
+// REFIT_BACK_MAX. Con el Hangar, se descuenta el máximo; el mínimo se queda en 15 min.
+export const backHours=(c,now=Date.now())=>{
+  const half=Math.round((Math.max(0,now-c.acceptedAt)/6e4)/2)/60;   // horas, al minuto
+  const h=Math.max(REFIT_BACK_MIN,Math.min(REFIT_BACK_MAX,half));
+  return Math.max(REFIT_BACK_MIN,hangarHours(h,now));
+};
 
 // El relato del informe de salida: lo único que se cuenta mientras dura el cambio.
 const refitStory=(c)=>`Los remolcadores acercan la nave al muelle orbital. Los técnicos sueltan los módulos uno a uno y los brazos del anillo los sujetan mientras retiran las placas ${hullPrep(c.from,'de')}.`;
@@ -72,7 +76,7 @@ export function tellRefit(){
   const c=state.ship.contract; if(!isRefit(c)||c.back||c.told>0) return;
   c.told=1;
   logShip({kind:'refit',big:true,tone:'warn',title:title(c),story:refitStory(c),
-    lines:[`Pagas ${fmtN(c.paid)} ¢. El cambio estará listo en ${dayTxt(c.hours)}.`,
+    lines:[`Pagas ${fmtN(c.paid)} ¢. El cambio estará listo en ${spanTxt(c.hours*H)}.`,
       'Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starport.']});
 }
 
@@ -82,7 +86,7 @@ export function cancelRefit(now=new Date()){
   const c=state.ship.contract; if(!isRefit(c)||c.back) return null;
   const h=backHours(c,now.getTime()), end=new Date(now.getTime()+h*H);
   logShip({kind:'refit',tone:'warn',title:`Cambio cancelado: vuelta ${hullPrep(c.from,'a')}`,
-    lines:[`Llevabas ${spanTxt(now.getTime()-c.acceptedAt)}. Tardaremos ${h} h en volver a montar ${HULLS[c.from].the}.`,
+    lines:[`Llevabas ${spanTxt(now.getTime()-c.acceptedAt)}. Tardaremos ${spanTxt(h*H)} en volver a montar ${HULLS[c.from].the}.`,
       `No se devuelven los ¢, pero ${HULLS[c.to].the} sigue en tu flota: podrás volver a pedirlo más adelante.`]});
   Object.assign(c,{back:true,backAt:now.getTime(),backH:h,endsAt:end.getTime(),endsOn:todayStr(end)});
   return h;
@@ -97,7 +101,7 @@ export function finishRefit(now=Date.now()){
   if(c.back){
     const q=hullQuote(c.to);
     logShip({kind:'refit',tone:'info',title:`Vuelta ${hullPrep(c.from,'a')} terminada`,
-      lines:[`Sigue en tu flota: montar ${T.the} costará ${fmtN(q.mc)} ¢ y ${dayTxt(q.hours)}.`,home].filter(Boolean)});
+      lines:[`Sigue en tu flota: montar ${T.the} costará ${fmtN(q.mc)} ¢ y ${spanTxt(q.hours*H)}.`,home].filter(Boolean)});
   } else {
     sh.hull=c.to; sh.hulls[c.to]={worn:true};
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,

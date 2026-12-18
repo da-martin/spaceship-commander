@@ -79,9 +79,13 @@ function strike(c,i,n){
   }
   c.hits++;
   if(sh.wait>0) sh.wait--;
-  const raw=hitOf(c,heavy), armor=hullArmor(), hit=Math.max(1,raw-armor);
+  const raw0=hitOf(c,heavy), extra=!sh.armed&&!!sh.extra;
+  if(extra) sh.extra=false;
+  const raw=extra?Math.max(1,Math.round(raw0/2)):raw0;
+  const armor=hullArmor(), hit=Math.max(1,raw-armor);
   const w=wear({},hit), lines=[w?hullHit(c.threat,T.hits).replace('{m}',MODS[w.k].the):T.hit+'.'];   // sin daño (Ingeniería lo absorbe todo), la frase general
   const pts=(n)=>`${n} ${n===1?'punto':'puntos'}`;
+  if(extra) lines.push(`Puenteo del escudo: absorbe ${pts(raw0-raw)} (${raw0} → ${raw})`);
   if(armor>0) lines.push(`Blindaje: absorbe ${pts(raw-hit)} (${raw} → ${hit})`);
   else if(armor<0) lines.push(`Casco frágil: +${pts(hit-raw)} (${raw} → ${hit})`);
   // Saqueadores: el impacto se lleva 1 material de la recompensa

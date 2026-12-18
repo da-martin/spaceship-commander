@@ -149,8 +149,9 @@ function threatBox(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
   const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next;
   const dmg=Math.round(Math.max(1,hitOf(c)-hullArmor())*(1-perk('engineer')));
-  const stTxt=sh.armed?'<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>'
+  const stBase=sh.armed?'<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>'
     :ready?'Escudo listo':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
+  const stTxt=stBase+(sh.extra?' <span class="text-cyan-300">· puenteo listo: el próximo impacto costará la mitad</span>':'');
   const btn=sh.armed?'<button data-shield class="ml-auto text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button>'
     :`<button data-shield class="${btnCls(ready&&!!next)} ml-auto" ${ready&&next?'':'disabled'}>Activar escudo</button>`;
   const nextTxt=!next?'Ya no quedan impactos en esta misión'

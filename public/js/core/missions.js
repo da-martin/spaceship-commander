@@ -161,8 +161,10 @@ export function stormLoss(h,day=todayStr()){
   return {c:c.id,n};
 }
 export function stormUndo(x){ const c=state.ship.contract; if(x&&c?.id===x.c) c.progress=r2(c.progress+x.n); }
-export function rollMats(days,D){
-  const mats={}, units=1+Math.floor(Math.random()*3)+Math.floor(days/3)+D.mats;
+export function rollMats(quota,D){
+  const n=Math.max(1,Math.round((+quota||0)/30));
+  const mats={}; let units=D.mats;
+  for(let i=0;i<n;i++) units+=1+Math.floor(Math.random()*3);
   for(let i=0;i<units;i++){ const k=pick(MATS); mats[k]=(mats[k]||0)+1; }
   return mats;
 }
@@ -176,7 +178,7 @@ export function genOpenOffer(day,safe=false){
   const m=pickMission(), size=pickSize(), S=SIZES[size];
   const diff=safe?pickDiff(['easy','normal']):pickDiff(), D=DIFFS[diff];
   const quota=S.pts, mc=Math.round(quota*12*D.pay*offerPayMult());
-  const mats=rollMats(S.days,D), [tlo,thi]=OFFER_TTL;
+  const mats=rollMats(S.pts,D), [tlo,thi]=OFFER_TTL;
   return {id:uid(),kind:'open',mid:m.id,topic:m.topic,flavor:m.flavor,size,window:S.days,threat:threatFor(m.topic),traits:rollTraits(diff),quota,diff,reward:{mc,mats},postedOn:day,expiresOn:addDays(day,tlo+Math.floor(Math.random()*(thi-tlo+1))-1)};
 }
 // Historia del sistema: sus capítulos ya no llegan al tablón. Son de la alianza

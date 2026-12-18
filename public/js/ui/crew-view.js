@@ -1,6 +1,6 @@
 /* Hoja de servicios: rango y tripulación. La tripulación a bordo se pinta en
  * Spaceship (renderCrew); los candidatos de la semana, en Starport (renderCands). */
-import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, FATIGUE_PTS, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_CONTRACT, XP_PROGRESS, XP_ROUND } from '../config.js';
+import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, FATIGUE_PTS, missionXp, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, overtimeCost, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
 import { crewTired, fatigueOf } from '../core/fatigue.js';
@@ -48,7 +48,7 @@ export function renderRank(){
       <span class="mono text-[11px] text-slate-300">${next?`${next[1]-xp} para ${next[0]}`:'rango máximo'}</span>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">${stats.map(([k,v])=>`<div class="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2"><div class="text-xl font-bold">${v}</div><div class="mono text-[11px] text-slate-400">${k}</div></div>`).join('')}</div>
-    <p class="mono text-[11px] text-slate-400 mt-3">Méritos: +${EF_XP} por punto de esfuerzo (micro +${payRound(EF_XP*EFFORT.micro,EFFORT.micro)} · fácil +${payRound(EF_XP*EFFORT.easy,EFFORT.easy)} · normal +${EF_XP} · difícil +${EF_XP*EFFORT.hard} · épica +${EF_XP*EFFORT.epic}) · progreso +${XP_PROGRESS} · ronda Forster +${XP_ROUND}${missionsUnlocked()?` · misión +${XP_CONTRACT}`:''}. Nunca se gastan.</p>
+    <p class="mono text-[11px] text-slate-400 mt-3">Méritos: +${EF_XP} por punto de esfuerzo (micro +${payRound(EF_XP*EFFORT.micro,EFFORT.micro)} · fácil +${payRound(EF_XP*EFFORT.easy,EFFORT.easy)} · normal +${EF_XP} · difícil +${EF_XP*EFFORT.hard} · épica +${EF_XP*EFFORT.epic}) · progreso +${XP_PROGRESS} · ronda Forster +${XP_ROUND}${missionsUnlocked()?` · misión +${missionXp({size:'short'})} / +${missionXp({size:'mid'})} / +${missionXp({size:'long'})} según el tamaño`:''}. Nunca se gastan.</p>
     ${crewUnlocked()?`<p class="mono text-[11px] text-slate-400 mt-1">Tripulación ${CREW_LV[1].name.toLowerCase()} desde ${RANKS[CREW_LV[1].rank][0]} · ${CREW_LV[2].name.toLowerCase()} desde ${RANKS[CREW_LV[2].rank][0]} · ${CREW_LV[3].name.toLowerCase()} desde ${RANKS[CREW_LV[3].rank][0]}, solo ascendiendo. Experiencia de la tripulación con contrato: +${CREW_XP_DAY} XP por día de misión · +${CREW_XP_RUN} XP por simulación de VR Training.</p>`:''}`;
 }
 // Sueldo pendiente: ocupa su litera sin trabajar y su deuda crece cada día.

@@ -147,6 +147,36 @@ test('deshacer no repite ni devuelve el impacto', () => {
   assert.equal(s.ship.contract.hits, 1);
 });
 
+test('Puenteo del escudo: el siguiente impacto no bloqueado cuesta la mitad', () => {
+  const s = withComms();
+  s.ship.contract = mission({ heavy: false, shield: { armed: false, wait: 2, extra: true } });
+  addEffort(5);
+  const c = s.ship.contract, half = Math.round(HIT.normal / 2);
+  assert.equal(cond(s), 100 - half);   // 9 → 5, sin blindaje
+  assert.deepEqual([c.hits, c.blocked, c.shield.wait, c.shield.extra], [1, 0, 1, false]);
+  assert.ok(s.ship.log.at(-1).lines.includes(`Puenteo del escudo: absorbe ${HIT.normal - half} puntos (${HIT.normal} → ${half})`), s.ship.log.at(-1).lines.join(' | '));
+});
+
+test('Puenteo del escudo: el impacto fuerte también baja a la mitad (18 → 9)', () => {
+  const s = withComms();
+  s.ship.contract = mission({ heavy: true, shield: { armed: false, wait: 0, extra: true } });
+  addEffort(5);
+  const raw = 2 * HIT.normal;
+  assert.equal(cond(s), 100 - Math.round(raw / 2));
+  assert.ok(s.ship.log.at(-1).lines.includes(`Puenteo del escudo: absorbe ${Math.round(raw / 2)} puntos (${raw} → ${Math.round(raw / 2)})`), s.ship.log.at(-1).lines.join(' | '));
+});
+
+test('Puenteo del escudo: el escudo armado bloquea primero y la carga extra sigue para el siguiente', () => {
+  const s = withComms();
+  s.ship.contract = mission({ heavy: false, shield: { armed: true, wait: 0, extra: true } });
+  addEffort(5);
+  const c = s.ship.contract;
+  assert.deepEqual([c.hits, c.blocked, cond(s), c.shield.extra, c.shield.wait], [0, 1, 100, true, SHIELD_GAP]);
+  c.heavy = false;   // el siguiente impacto, normal
+  addEffort(10);
+  assert.deepEqual([c.hits, c.blocked, cond(s), c.shield.extra, c.shield.wait], [1, 1, 100 - Math.round(HIT.normal / 2), false, SHIELD_GAP - 1]);
+});
+
 test('una misión de antes del cambio no recibe los impactos que ya quedaron atrás', () => {
   const s = withComms();
   const { struck, ...old } = mission({ progress: 22 });
@@ -183,6 +213,9 @@ test('las partidas guardan la amenaza, el escudo y los impactos; una amenaza des
   const sh = normShip({ contract: mission({ hits: 2, blocked: 1, heavy: true, struck: 3, shield: { armed: true, wait: 2 } }) });
   assert.deepEqual([sh.contract.threat, sh.contract.hits, sh.contract.blocked, sh.contract.heavy, sh.contract.struck], ['pirates', 2, 1, true, 3]);
   assert.deepEqual(sh.contract.shield, { armed: true, wait: 2 });
+  // la carga extra del puenteo solo se conserva si es exactamente `true`
+  assert.deepEqual(normShip({ contract: mission({ shield: { armed: false, wait: 1, extra: true } }) }).contract.shield, { armed: false, wait: 1, extra: true });
+  assert.deepEqual(normShip({ contract: mission({ shield: { armed: false, wait: 1, extra: 'sí' } }) }).contract.shield, { armed: false, wait: 1 });
   // el escudo de antes (una fecha) queda listo; una espera imposible, también acotada
   assert.deepEqual(normShip({ contract: mission({ shield: { armed: false, readyOn: '2026-11-20' } }) }).contract.shield, { armed: false, wait: 0 });
   assert.equal(normShip({ contract: mission({ shield: { wait: 99 } }) }).contract.shield.wait, SHIELD_GAP);

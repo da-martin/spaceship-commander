@@ -106,15 +106,23 @@ test('una habilidad que no hace falta no se gasta', () => {
   assert.equal(stateOf('engineer').why, 'Todos los módulos al 100 %');
   assert.equal(stateOf('pilot').why, 'El próximo impacto ya es normal');
   assert.equal(stateOf('medic').why, 'El escudo ya está listo');
+  // con el escudo armado o sin escudo, Mantenimiento sigue bloqueada
+  s.ship.contract.shield = { armed: true, wait: 0 };
+  assert.equal(stateOf('medic').why, 'El escudo ya está listo');
+  assert.equal(useAbility('medic'), null);
+  s.ship.contract = accept({ threat: undefined });
+  assert.equal(stateOf('medic').why, 'Esta misión no tiene escudo');
+  assert.equal(useAbility('medic'), null);
 });
 
-test('Refuerzo del escudo: lo deja listo, una vez por misión', () => {
+test('Puenteo del escudo: carga extra a media potencia, una vez por misión', () => {
   const s = fresh();
   s.ship.contract = accept();
   s.ship.crew = [member('medic')];
   s.ship.contract.shield.wait = 2;
   assert.ok(useAbility('medic'));
-  assert.equal(s.ship.contract.shield.wait, 0);
+  assert.equal(s.ship.contract.shield.wait, 2);
+  assert.equal(s.ship.contract.shield.extra, true);
   assert.deepEqual(s.ship.contract.used, ['medic']);
   s.ship.contract.shield.wait = 2;
   assert.equal(stateOf('medic').state, 'used');

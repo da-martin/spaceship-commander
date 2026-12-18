@@ -1,5 +1,5 @@
 /* Nave: nivel efectivo de los módulos, desgaste y reparación, esfuerzo del día. */
-import { AREA_MOD, BERTHS, BOARD_BASE, CARGO_PUSH, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, OFFER_PAY, payRound, PILOT_PROGRESS_DAY, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV, XP_CONTRACT } from '../config.js';
+import { AREA_MOD, BERTHS, BOARD_BASE, CARGO_PUSH, DIFFS, EF_XP, ENGINE_PUSH, hasDeadline, hasQuota, HEAL, isAway, MEDIC_EXTRA_DAY, MISSION_BY_ID, missionXp, MODS, OFFER_PAY, payRound, PILOT_PROGRESS_DAY, RES, SELFHEAL, SIGNAL_DAY, SIGNAL_LV } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
@@ -139,7 +139,7 @@ export function finishIfDone(day=todayStr()){
   // cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
   const when=day===todayStr()?Date.now():dayParse(day).getTime();
   finishLeg(c);   // el último tramo da lo suyo (material, reparación) antes de cobrar
-  const p=finishContract(1,true); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  const p=finishContract(1,true); state.cmd.stats.missions++; p.xp=addXP(missionXp(c));
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
   if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when}); }
   logShip({kind:'mission',big:true,tone:'win',title:ch?`Capítulo ${ch.chapter} completado: ${ch.title}`:`Misión ${c.topic} (${(DIFFS[c.diff]||DIFFS.normal).name.toLowerCase()}) completada`,rew:p,story:missionStory(c,'win'),lines:[...(p.spec?[`Especialidad ${hullPrep(p.spec,'de')}: +${SPEC_PCT} % de ¢`]:[]),...(p.academy?[`Academia de la nave insignia: +${p.academy} XP a cada tripulante con contrato.`]:[]),...(ch?[]:[hullSays('report')]),...(isAway(c)?['De vuelta '+herePrep('en'),hullSays('back'),returnHome()].filter(Boolean):[])]});

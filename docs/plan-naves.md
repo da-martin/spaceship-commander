@@ -151,11 +151,11 @@ El cambio no es inmediato. La nave pasa un tiempo en el **muelle orbital**, para
 - Al empezar llega a la bitácora un informe grande («los técnicos retiran las placas del casco…») y no hay fragmentos intermedios. Al terminar llega otro informe grande que enseña la nave con el casco nuevo por primera vez.
 - Mientras dura no se pueden aceptar misiones ni viajar. Las tareas y los hábitos siguen dando ¢, y la tripulación sigue cobrando su sueldo (el aviso de impago de Contabilidad lo tiene en cuenta como cualquier otro día).
 - La tripulación y los módulos se conservan con su nivel y su estado.
-- **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **lo mismo que llevaba el cambio, en horas completas, con un mínimo de 1 hora y un máximo de 4**:
-  - Las horas que llevaba se redondean hacia arriba: a los 20 minutos, tardas 1 hora; a las 2 h 40 min, tardas 3.
-  - Nunca menos de 1 hora (aunque se cancele en el mismo minuto) ni más de 4: a las 20 horas, tardas 4.
-  - Es decir, `min(4, max(1, ceil(horas que llevaba)))`.
-  - Antes de cancelar sale una confirmación con ese tiempo: «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el casco nuevo queda pagado».
+- **Se puede cancelar** en cualquier momento, también al volver a un casco que ya has llevado. Volver a montar el casco anterior tarda **la mitad de lo que llevaba el cambio, con un mínimo de 15 minutos y un máximo de 4 horas**:
+  - La mitad de lo trabajado se redondea al minuto: a los 20 minutos, tardas 15 minutos (el mínimo); a 1 hora, tardas 30 minutos; a 2 h 40 min, tardas 1 h 20 min; a 10 horas, tardas 4 horas (el máximo).
+  - Nunca menos de 15 minutos (aunque se cancele en el mismo minuto) ni más de 4 horas: a las 20 horas, tardas 4.
+  - Es decir, `min(4, max(0.25, (horas que llevaba) / 2))`, redondeado al minuto y con el Hangar aplicado al máximo (el mínimo de 15 min no baja).
+  - Antes de cancelar sale una confirmación con ese tiempo: «Tardaremos 1 h 20 min en volver a montar tu casco anterior. No se devuelven los ¢: el casco nuevo queda pagado».
   - Mientras se vuelve, la nave sigue en el muelle orbital: no se pueden aceptar misiones ni viajar. Al terminar llega una entrada a la bitácora.
   - No se devuelve nada de lo pagado, pero un casco nuevo queda comprado: más adelante se puede montar sin volver a pagarlo (tabla de abajo).
 
@@ -180,13 +180,13 @@ Mientras dura el cambio, el dibujo de la nave (`shipArt()` en `public/js/ui/ship
 
 | Cambio | Precio | Tiempo |
 |---|---|---|
-| Halcón o Sombra (por rango), la primera vez | 1000 ¢ | 1 día |
-| Halo, Bastión, Tridente o Arca (por historia), la primera vez | 2000 ¢ | 1 día |
-| Montar un casco ya pagado que aún no has llevado (porque cancelaste su primer montaje) | 150 ¢ | 1 día |
-| Volver a un casco que ya has llevado (el Faro incluido) | 150 ¢ | 12 h |
+| Halcón o Sombra (por rango), la primera vez | 1000 ¢ | 12 h |
+| Halo, Bastión, Tridente o Arca (por historia), la primera vez | 2000 ¢ | 12 h |
+| Montar un casco ya pagado que aún no has llevado (porque cancelaste su primer montaje) | 150 ¢ | 12 h |
+| Volver a un casco que ya has llevado (el Faro incluido) | 150 ¢ | 4 h |
 
 - Desbloquear un casco no basta: hay que pagarlo la primera vez que se monta. Desde entonces es tuyo.
-- **El primer montaje de un casco siempre tarda 1 día**, aunque ya esté pagado. El cambio de 12 h solo vale para cascos que ya has llevado. Así cancelar nunca sirve de atajo: empezar un cambio, cancelarlo y volver a pedirlo nunca es más rápido que esperar el día entero.
+- **El primer montaje de un casco siempre tarda 12 h**, aunque ya esté pagado. El cambio de 4 h solo vale para cascos que ya has llevado. Así cancelar nunca sirve de atajo: empezar un cambio, cancelarlo y volver a pedirlo nunca es más rápido que esperar 12 h (y la vuelta cuesta la mitad de lo trabajado, de 15 min a 4 h).
 - Los de historia cuestan más porque piden acabar un sistema concreto; 2000 ¢ es más que el último nivel de un módulo (1000 ¢).
 - Es un gasto de astillero: lo abarata el Taller (`yardMult`) y se anota en el libro de cuentas como `yard`.
 
@@ -200,18 +200,18 @@ Es la propuesta D del lienzo, página «Tienda»: https://claude.ai/artifact/B1b
 
 De arriba abajo:
 
-1. **Texto de entrada:** «Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda un día, o medio si vuelves a un casco que ya has llevado.»
+1. **Texto de entrada:** «Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en el muelle orbital y tarda 12 h, o 4 h si vuelves a un casco que ya has llevado.»
 2. **Colección de cascos:** cuántos tienes de los 7 («3 de 7»), con una barra, y el saldo de ¢. Cuentan los cascos pagados, el Faro incluido.
 3. **Tu flota:** los cascos que ya tienes, en tarjetas de dos columnas con el dibujo grande.
    - El que llevas: borde verde y marca «EN USO», sin botón.
-   - Uno que ya has llevado: «150 ¢ · 12 h» y **Montar**.
-   - Uno pagado que aún no has llevado (porque cancelaste su primer montaje): «Sin estrenar», «150 ¢ · 1 día» y **Montar**.
+   - Uno que ya has llevado: «150 ¢ · 4 h» y **Montar**.
+   - Uno pagado que aún no has llevado (porque cancelaste su primer montaje): «Sin estrenar», «150 ¢ · 12 h» y **Montar**.
 4. **Por conseguir:** los demás, en filas con una miniatura a la izquierda, en dos grupos:
    - **Por rango:** Halcón y Sombra.
    - **Por historia:** Halo, Bastión, Tridente y Arca.
 
    Cada fila, según su estado:
-   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («1000 ¢ · 1 día») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
+   - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («1000 ¢ · 12 h») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
    - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de fragata · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
 Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
@@ -242,8 +242,8 @@ El resto de la pestaña se ve apagado, con los botones desactivados y la nota «
 Al pulsar **Cancelar el cambio** sale otra hoja, en ámbar:
 
 - «¿Volver al Faro?», con el casco nuevo → el anterior.
-- Cuánto llevas («2 h 40 min»), cuánto tarda la vuelta («3 h», con la regla de «Cuánto tarda») y lo que se devuelve («0 ¢»).
-- «Tardaremos 3 h en volver a montar tu casco anterior. No se devuelven los ¢: el Sombra queda pagado y podrás montarlo más adelante por 150 ¢ (1 día).»
+- Cuánto llevas («2 h 40 min»), cuánto tarda la vuelta («1 h 20 min», con la regla de «Cuánto tarda») y lo que se devuelve («0 ¢»).
+- «Tardaremos 1 h 20 min en volver a montar tu casco anterior. No se devuelven los ¢: el Sombra queda pagado y podrás montarlo más adelante por 150 ¢ (12 h).»
 - Botones **Cancelar el cambio** y **Seguir con el Sombra**.
 
 Mientras se vuelve, la tarjeta de arriba pasa a ámbar: «Volviendo al Faro · faltan 3 h», sin botón de cancelar.

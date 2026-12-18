@@ -105,14 +105,14 @@ Los precios son fijos, sea la alianza de uno o de cinco. Una alianza grande la t
 Cambiar de casco donde esté la alianza, y más deprisa.
 
 - **Nivel 1:** los cascos se pueden cambiar **en cualquier sistema** en el que esté la alianza, no solo en el Sistema Madre. También en Aquerón, que no tiene puerto: la nave insignia lleva su propio muelle.
-- **Tiempo en el muelle:** **−10 % por nivel**, hasta −50 % al nivel 5. Vale para el primer montaje (1 día), los remontajes (12 h) y la vuelta al cancelar. Se redondea a la hora más cercana, con un mínimo de 1 h.
+- **Tiempo en el muelle:** **−10 % por nivel**, hasta −50 % al nivel 5. Vale para el primer montaje (12 h), los remontajes (4 h) y la vuelta al cancelar. **Sin redondear (al minuto)**: así los niveles bajos no pierden su efecto con tiempos cortos. El mínimo de 15 min de la vuelta no baja.
 
   | Cambio | Sin Hangar | Nv. 1 | Nv. 2 | Nv. 3 | Nv. 4 | Nv. 5 |
   |---|---:|---:|---:|---:|---:|---:|
-  | Primer montaje | 24 h | 22 h | 19 h | 17 h | 14 h | 12 h |
-  | Casco ya llevado | 12 h | 11 h | 10 h | 8 h | 7 h | 6 h |
-  | Vuelta máxima al cancelar | 4 h | 4 h | 3 h | 3 h | 2 h | 2 h |
-  | Vuelta mínima | 1 h | 1 h | 1 h | 1 h | 1 h | 1 h |
+  | Primer montaje | 12 h | 10 h 48 min | 9 h 36 min | 8 h 24 min | 7 h 12 min | 6 h |
+  | Casco ya llevado | 4 h | 3 h 36 min | 3 h 12 min | 2 h 48 min | 2 h 24 min | 2 h |
+  | Vuelta máxima al cancelar | 4 h | 3 h 36 min | 3 h 12 min | 2 h 48 min | 2 h 24 min | 2 h |
+  | Vuelta mínima | 15 min | 15 min | 15 min | 15 min | 15 min | 15 min |
 
 - **Precio:** el del Sistema Madre. Fuera de casa, el multiplicador del astillero del sistema no cuenta (el hangar es de la alianza, no del puerto); el descuento del Taller sí. Dentro del Sistema Madre, el precio de siempre.
 - **Lo que no cambia:** hace falta no tener misión ni salto en curso (`busy`) y que no haya un viaje en votación (`voting`). El precio del casco, el tiempo de las misiones y los saltos no cambian.

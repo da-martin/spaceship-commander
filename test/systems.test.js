@@ -210,7 +210,7 @@ test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a
   assert.match(ch('zeta', 10).brief, /se habla de una expedición/);
   // Zeta: Brumal era una luna que nadie visitaba, así que la colonia llega después del informe
   assert.match(SYSTEMS.zeta.desc, /nadie visita/);
-  assert.match(ch('zeta', 6).brief, /después de archivar vuestro informe/);
+  assert.match(ch('zeta', 6).brief, /archivó vuestro informe sin leerlo/);
   // la refinería llegó a su órbita en el capítulo 1: ya no va a remolque
   assert.match(ch('zeta', 1).win, /llegó a su órbita/);
   assert.doesNotMatch(ch('zeta', 5).brief, /remolque/);

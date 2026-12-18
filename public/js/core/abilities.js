@@ -29,7 +29,7 @@ function why(role,c){
   const mods=state.ship.modules;
   switch(role){
     case 'engineer': return Object.keys(MODS).some(k=>mods[k].lv>0&&mods[k].cond<100)?null:'Todos los módulos al 100 %';
-    case 'medic': return !c.shield?'Esta misión no tiene escudo':c.shield.armed||shieldReady(c)?'El escudo ya está listo':null;
+    case 'medic': return !c.shield?'Esta misión no tiene escudo':c.shield.extra?'El puenteo del escudo ya está activo':c.shield.armed||shieldReady(c)?'El escudo ya está listo':null;
     case 'pilot': return !c.shield?'Esta misión no tiene amenaza':c.heavy?null:'El próximo impacto ya es normal';
     case 'navigator': return relegWhy(c);
     case 'quarter': return c.boost?'Ya hay un Doble turno esperando':null;
@@ -65,7 +65,7 @@ export function abilitiesFor(c=state.ship.contract){
 // Lo que hace cada una. Devuelve el texto para la bitácora, o null si no ha podido.
 const EFFECTS={
   engineer(){ const h=repairWorst(EMERGENCY_REPAIR); return h?`${MODS[h.k].name} +${h.n} %.`:null; },
-  medic(c){ c.shield.wait=0; return 'El escudo vuelve a estar listo.'; },
+  medic(c){ c.shield.extra=true; return 'El puenteo del escudo bloqueará la mitad del próximo impacto.'; },
   pilot(c){ c.heavy=false; return 'El próximo impacto será normal.'; },
   // Recalcular rumbo (docs/plan-navegacion.md): el tramo en curso pasa al tipo `opt`.
   navigator(c,opt){
