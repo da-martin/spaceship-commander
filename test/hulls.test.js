@@ -34,18 +34,22 @@ test('el catálogo apunta a rangos, sistemas, tamaños, temas y dificultades que
   assert.deepEqual(new Set(used), topics);
 });
 
-test('stats de casco: Faro 0/0, cada casco tiene contrapartida y valores de la tabla', () => {
+test('stats de casco: Faro 0/0, contrapartida salvo Halo y Tridente, y valores de la tabla', () => {
   const STATS = {
-    faro: [0, 0], halcon: [-2, 10], sombra: [-1, 5], halo: [1, -5], bastion: [3, -10], tridente: [1, -5],
-    arca: [2, -10], mantis: [-1, 5], dardo: [-1, 5], mula: [1, -5], yunque: [2, -10],
+    faro: [0, 0], halcon: [-2, 10], sombra: [-1, 5], halo: [1, 0], bastion: [3, -10], tridente: [0, 5],
+    arca: [2, -5], mantis: [-1, 5], dardo: [-1, 5], mula: [2, -10], yunque: [3, -5],
   };
+  const NO_DRAWBACK = new Set(['halo', 'tridente']);
   for (const [id, h] of Object.entries(HULLS)) {
     assert.deepEqual([h.armor, h.maneuver], STATS[id], id);
     assert.deepEqual([hullArmor(id), hullManeuver(id)], STATS[id], id);
     const a = hullArmor(id), m = hullManeuver(id);
     assert.ok(Number.isInteger(a) && Number.isInteger(m), id);
     if (id === 'faro') assert.deepEqual([a, m], [0, 0]);
-    else {
+    else if (NO_DRAWBACK.has(id)) {
+      assert.ok(a >= 0 && m >= 0 && (a > 0 || m > 0), `${id}: ${a}/${m}`);
+      assert.ok(a <= 3 && m <= 10, `${id}: ${a}/${m}`);
+    } else {
       assert.ok((a > 0 && m < 0) || (a < 0 && m > 0), `${id}: ${a}/${m}`);
       assert.ok(a >= -3 && a <= 3 && m >= -10 && m <= 10, `${id}: ${a}/${m}`);
     }
@@ -140,20 +144,20 @@ test('los de historia se desbloquean al acabar la de su sistema', () => {
 test('precio y tiempo: primer montaje, sin estrenar y ya llevado', () => {
   const s = fresh();
   assert.equal(hullQuote('faro'), null);   // es el que llevas
-  assert.deepEqual(hullQuote('halcon'), { mc: 1000, mats: { ale: 8, ecos: 6 }, hours: 24, first: true });
-  assert.deepEqual(hullQuote('arca'), { mc: 2000, mats: { ale: 8, nexos: 8 }, hours: 24, first: true });
+  assert.deepEqual(hullQuote('halcon'), { mc: 1000, mats: { ale: 8, ecos: 6 }, hours: 12, first: true });
+  assert.deepEqual(hullQuote('arca'), { mc: 2000, mats: { ale: 8, nexos: 8 }, hours: 12, first: true });
   s.ship.hulls.halcon = { worn: false };   // pagado, se canceló su primer montaje
-  assert.deepEqual(hullQuote('halcon'), { mc: 150, mats: {}, hours: 24, first: true });
+  assert.deepEqual(hullQuote('halcon'), { mc: 150, mats: {}, hours: 12, first: true });
   s.ship.hulls.halcon.worn = true;
-  assert.deepEqual(hullQuote('halcon'), { mc: 150, mats: {}, hours: 12, first: false });
+  assert.deepEqual(hullQuote('halcon'), { mc: 150, mats: {}, hours: 4, first: false });
   s.ship.hull = 'halcon';
-  assert.deepEqual(hullQuote('faro'), { mc: 150, mats: {}, hours: 12, first: false });
+  assert.deepEqual(hullQuote('faro'), { mc: 150, mats: {}, hours: 4, first: false });
   assert.equal(hullQuote('nave'), null);
 });
 
 test('el Taller abarata el cambio de casco, pero no los materiales', () => {
   fresh({ modules: { craft: { lv: 2, cond: 100 } } });   // −16 %
-  assert.deepEqual(hullQuote('halcon'), { mc: 840, mats: { ale: 8, ecos: 6 }, hours: 24, first: true });
+  assert.deepEqual(hullQuote('halcon'), { mc: 840, mats: { ale: 8, ecos: 6 }, hours: 12, first: true });
   fresh({ modules: { craft: { lv: 2, cond: 50 } } });    // dañado: −8 %
   assert.equal(hullQuote('arca').mc, 1840);
   assert.deepEqual(hullQuote('arca').mats, { ale: 8, nexos: 8 });

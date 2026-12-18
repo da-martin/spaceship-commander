@@ -93,12 +93,12 @@ test('Maniobra +10 % multiplica el avance de la misión y se apila con Motores',
   assert.equal(h.cef, 0.64);
   assert.equal(t.ship.contract.progress, 0.64);
 
-  // El Faro no tiene maniobra; el Halo pesa −5 %.
+  // El Faro no tiene maniobra; el Arca pesa −5 %.
   const f = withHull('faro');
   f.ship.contract = mission();
   const fg = { ef: 0.5 }; addEffort(0.5, D, fg);
   assert.equal(fg.cef, 0.5);
-  const slow = withHull('halo');
+  const slow = withHull('arca');
   slow.ship.contract = mission();
   const sg = { ef: 0.5 }; addEffort(0.5, D, sg);
   assert.equal(sg.cef, Math.round(0.5 * 0.95 * 100) / 100);

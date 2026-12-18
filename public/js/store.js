@@ -1,10 +1,10 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
 import { UPDATES } from './config.js';
-import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, PILOT_PROGRESS_DAY, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
+import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, PILOT_PROGRESS_DAY, REFIT_BACK_MAX, REFIT_BACK_MIN, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
-import { clampInt, todayStr, uid } from './util.js';
+import { clampInt, clampMin, todayStr, uid } from './util.js';
 import { normRpg } from './rpg/state.js';
 import { ROUTE_EVENT_BY_ID } from './route-events.js';
 import { HOME, SYSTEMS } from './systems.js';
@@ -148,7 +148,7 @@ export function normShip(s){
     // pasar; el escudo de antes (`readyOn`, una fecha) queda listo. `struck`, los impactos ya llegados:
     // sin él (misión de antes del cambio) se cuentan al subir la barra los que ya quedaron atrás.
     // `strikes`, cuántos tiene una misión sin ruta.
-    return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,tr.some(k=>(TRAITS[k].as||k)==='shieldlock')?SHIELD_GAP_LOCK:SHIELD_GAP,0)},
+    return {...x,shield:{armed:!!shield?.armed,wait:clampInt(shield?.wait,0,tr.some(k=>(TRAITS[k].as||k)==='shieldlock')?SHIELD_GAP_LOCK:SHIELD_GAP,0),...(shield?.extra===true?{extra:true}:{})},
       heavy:!!heavy,hits:clampInt(hits,0,999,0),blocked:clampInt(blocked,0,999,0),
       ...(Number.isInteger(struck)&&struck>=0&&struck<=99?{struck}:{}),
       ...(!rt&&Number.isInteger(strikes)&&strikes>0&&strikes<=18?{strikes}:{})};   // hasta 18: margen para las reglas de historia que suben los impactos
@@ -189,8 +189,8 @@ export function normShip(s){
     if(c?.kind!=='refit') return c;
     if(!Object.hasOwn(hh.hulls,c.to)) hh.hulls[c.to]={worn:false};   // ya se pagó al empezar
     const back=!!c.back;
-    return {...c,hours:clampInt(c.hours,1,72,48),paid:clampInt(c.paid,0,1e6,0),first:!!c.first,told:clampInt(c.told,0,9,0),back,
-      ...(back?{backAt:Number.isFinite(+c.backAt)?+c.backAt:+c.acceptedAt,backH:clampInt(c.backH,1,24,1)}:{})};
+    return {...c,hours:clampMin(c.hours,1/60,72,48),paid:clampInt(c.paid,0,1e6,0),first:!!c.first,told:clampInt(c.told,0,9,0),back,
+      ...(back?{backAt:Number.isFinite(+c.backAt)?+c.backAt:+c.acceptedAt,backH:clampMin(c.backH,REFIT_BACK_MIN,REFIT_BACK_MAX,1)}:{})};
   };
   // salto por ruta conocida (docs/plan-rutas-conocidas.md): `known` solo si es true
   const jumped=(c)=>{ if(c?.kind!=='jump') return c; const {known,...r}=c; return known===true?{...r,known:true}:r; };

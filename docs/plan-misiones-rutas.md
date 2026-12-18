@@ -133,7 +133,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 | Rol | Habilidad | Efecto | Recarga | Se puede usar si… |
 |---|---|---|---|---|
 | Ingeniería | Reparación de emergencia | +15 % de estado al módulo construido más dañado | Enfriamiento | Hay algún módulo por debajo del 100 % |
-| Mantenimiento | Refuerzo del escudo | El escudo vuelve a estar listo ya | 1 por misión | La misión tiene escudo y está recargando |
+| Mantenimiento | Puenteo del escudo | Una carga extra del escudo que bloquea la mitad del próximo impacto, sin tocar la recarga normal | 1 por misión | La misión tiene escudo y está recargando |
 | Pilotaje | Maniobra evasiva | El próximo impacto, que es fuerte, pasa a normal | Enfriamiento | El próximo impacto es fuerte |
 | Navegación | Recalcular rumbo (antes Rumbo alternativo, ver docs/plan-navegacion.md) | Cambia el tipo del tramo en curso por cualquier otro | Enfriamiento | La misión tiene tramos, no hay cartas por elegir y el tramo no es una Maniobra arriesgada |
 | Intendencia | Doble turno | Lo próximo que completes cuenta ×2 para la misión | Enfriamiento | No hay otro Doble turno esperando |
@@ -152,7 +152,7 @@ Cuando no se cumple la condición, el botón sale apagado con el motivo («Todos
 ### Detalle de cada efecto
 
 - **Reparación de emergencia** y la Parada técnica reparan igual: el módulo construido con menos estado, sin pasar de 100. Se saca `repairWorst(n)` a `core/ship.js` y lo usan las dos.
-- **Refuerzo del escudo**: `c.shield.readyOn = hoy`. Si ya está activado o listo, no se puede usar.
+- **Puenteo del escudo** (antes Refuerzo del escudo): `c.shield.extra = true`. Bloquea la mitad del próximo impacto no bloqueado por el escudo normal (9 → 5, 18 → 9), sin tocar `wait` ni `armed`; cuenta como impacto recibido. Si el escudo normal está armado, bloquea primero él entero y la carga extra queda para el siguiente. Solo se puede usar si el escudo está recargando (`wait > 0`).
 - **Maniobra evasiva**: `c.heavy = false`. Anula también el impacto fuerte de una Maniobra arriesgada. Esa noche el siguiente impacto se sortea como siempre (con Artillería pesada, la mitad de las veces fuerte).
 - **Rumbo alternativo**: `c.progress += 3` (`ALT_ROUTE_PTS`). Ni la cuota ni la recompensa cambian.
   - Después, `checkLegs()` (los tramos que se completen dan lo suyo) y `finishIfDone()`: si con eso se llega a la cuota, la misión termina.
@@ -210,7 +210,7 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
 - Enfriamiento según el nivel: 72, 60, 48 y 36 h. Las de 1 por misión se gastan y vuelven en la misión siguiente. Despedir y volver a contratar el rol no recarga.
 - Cada efecto:
   - Reparación de emergencia, en el módulo más dañado y sin pasar de 100.
-  - Refuerzo del escudo, solo si está recargando.
+  - Puenteo del escudo, solo si está recargando: carga extra que bloquea la mitad del próximo impacto.
   - Maniobra evasiva, solo con impacto fuerte.
   - Rumbo alternativo: +3 de avance sin tocar cuota ni recompensa; completa tramos y puede terminar la misión; no evita el Regenerativo.
   - Sondeo, en la recompensa. Anticipo: ver docs/plan-anticipo.md.

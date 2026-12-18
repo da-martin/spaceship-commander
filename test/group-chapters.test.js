@@ -343,6 +343,22 @@ test('en grupo, los impactos van con la barra de la alianza: 6 por capítulo par
   assert.equal(s.ship.log.filter((e) => /^(Piratas|Lluvia|Radiación|Fallos|Saboteadores).*impacto/.test(e.title) || /^Escudo/.test(e.title)).length, 6);
 });
 
+test('cada misión de grupo da 25 XP; el final, 38', () => {
+  const s = ready();
+  const xp = s.cmd.xp;
+  followChapter(snap(), 'me');
+  s.ship.contract.progress = 60;
+  followChapter(snap({ status: 'done', story: { zeta: 1 }, doneAt: Date.now(), crew: [['me', 60], ['u2', 60]] }), 'me');
+  assert.equal(s.cmd.xp - xp, 25);
+
+  const f = ready(), n = ZETA.finale;
+  const xp2 = f.cmd.xp;
+  followChapter(snap({ n, quota: 180, story: { zeta: n - 1 } }), 'me');
+  f.ship.contract.progress = 90;
+  followChapter(snap({ n, quota: 180, status: 'done', story: { zeta: n }, doneAt: Date.now(), crew: [['me', 90], ['u2', 90]] }), 'me');
+  assert.equal(f.cmd.xp - xp2, 38);
+});
+
 test('el capítulo final trae 9 impactos y uno de antes sin `strikes`, los de una persona', () => {
   const s = ready();
   followChapter(snap({ n: ZETA.finale, quota: 180 }), 'me');

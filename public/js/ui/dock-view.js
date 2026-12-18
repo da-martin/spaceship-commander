@@ -28,7 +28,7 @@ const hangarTxt=()=>{ const c=hangarCut(); return c>0?`Hangar de la nave insigni
 // Un viaje o un capítulo de la alianza en votación: no se empieza ningún cambio.
 export const allianceVoting=()=>TRAVEL_ON&&!!ally.data?.alliance?.trip;
 
-const dur=(h)=>h%24?`${h} h`:h===24?'1 día':`${h/24} días`;
+const dur=(h)=>h%24?spanTxt(h*36e5):h===24?'1 día':`${h/24} días`;
 
 /* ---------- miniaturas ---------- */
 const COLORS={on:{F:'#16243b',S:'#4fd0e8',L:'#2a4c68',G:'#9fe7f5'},off:{F:'#0d1424',S:'#334155',L:'#1e293b',G:'#1e293b'}};
@@ -110,7 +110,7 @@ export function renderDock(){
   el.innerHTML=`
     ${away?'<p class="mono text-[11px] tracking-[.15em] uppercase text-cyan-300 mb-2">En el hangar de la nave insignia</p>':''}
     ${hang?`<p class="text-sm text-cyan-200 border border-cyan-800/70 bg-cyan-950/30 rounded-lg p-3 mb-3">${hang}. ${away?'El precio es el del Sistema Madre.':''}</p>`:''}
-    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en ${away?'el hangar de la nave insignia':'el muelle orbital'} y tarda un día, o medio si vuelves a un casco que ya has llevado${hang?', menos con el Hangar':''}.</p>
+    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en ${away?'el hangar de la nave insignia':'el muelle orbital'} y tarda 12 h, o 4 h si vuelves a un casco que ya has llevado${hang?', menos con el Hangar':''}.</p>
     ${allianceVoting()?'<p class="text-sm text-amber-200 border border-amber-700/70 bg-amber-950/30 rounded-lg p-3 mb-3">Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.</p>':''}
     <div class="rounded-xl border border-slate-700 bg-slate-900 p-3 mb-4">
       <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ids.length}</span></div>
@@ -195,9 +195,9 @@ export function paintDockSheet(){
     html=`
       <div class="flex items-center justify-center gap-3.5 mt-4">${hullThumb(c.to,96)}${ARROW('#fcd34d')}${hullThumb(c.from,96)}</div>
       <div class="mono text-[13px] rounded-lg border border-slate-700 bg-slate-900 p-3 mt-4 space-y-2">
-        ${row('Llevas',spanTxt(Date.now()-c.acceptedAt))}${row(`Vuelta ${hullPrep(c.from,'a')}`,`${h} h`,'text-amber-300')}${row('Se devuelve','0 ¢')}
+        ${row('Llevas',spanTxt(Date.now()-c.acceptedAt))}${row(`Vuelta ${hullPrep(c.from,'a')}`,spanTxt(h*36e5),'text-amber-300')}${row('Se devuelve','0 ¢')}
       </div>
-      <p class="text-sm text-slate-300 leading-relaxed mt-4">Tardaremos ${h} h en volver a montar ${escapeHtml(F.the)}. No se devuelven los ¢: ${escapeHtml(T.the)} sigue en tu flota y podrás volver a montar ese casco más adelante por ${fmtN(later)} ¢ (${dur(REFIT_H.first)}).</p>
+      <p class="text-sm text-slate-300 leading-relaxed mt-4">Tardaremos ${spanTxt(h*36e5)} en volver a montar ${escapeHtml(F.the)}. No se devuelven los ¢: ${escapeHtml(T.the)} sigue en tu flota y podrás volver a montar ese casco más adelante por ${fmtN(later)} ¢ (${dur(hangarHours(REFIT_H.first))}).</p>
       <button type="button" data-ds-go class="w-full min-h-[48px] rounded-lg font-semibold mt-4 bg-amber-800 hover:bg-amber-700 text-white">Cancelar el cambio</button>
       <button type="button" data-ds-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Seguir con ${escapeHtml(T.the)}</button>`;
   }

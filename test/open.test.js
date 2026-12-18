@@ -2,9 +2,9 @@
 // como cualquier otra y terminan al reunir la cuota o al abandonarlas.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIFFS, OFFER_PAY, OFFER_TTL, SIZES, XP_CONTRACT } from '../public/js/config.js';
+import { DIFFS, missionXp, OFFER_PAY, OFFER_TTL, SIZES, XP_CONTRACT } from '../public/js/config.js';
 import { crewPayroll, missionCrewXp, returnHome } from '../public/js/core/crew.js';
-import { agedMc, checkContractEnd, contractFrom, docked, freshOffer, genOpenOffer } from '../public/js/core/missions.js';
+import { agedMc, checkContractEnd, contractFrom, docked, freshOffer, genOpenOffer, rollMats } from '../public/js/core/missions.js';
 import { addEffort, onUndo } from '../public/js/core/ship.js';
 import { VOICE } from '../public/js/core/voice.js';
 import { normShip } from '../public/js/store.js';
@@ -28,6 +28,39 @@ test('sale cualquier misión del catálogo, también las que antes solo eran urg
   assert.equal(OPEN_IDS.size, 8);
   const mids = Array.from({ length: 200 }, () => genOpenOffer('2026-11-14').mid);
   assert.ok(mids.some((id) => OPEN_IDS.has(id)) && mids.some((id) => !OPEN_IDS.has(id)));
+});
+
+test('la XP de una misión depende de su tamaño: 13 / 25 / 38', () => {
+  assert.deepEqual([missionXp({ size: 'short' }), missionXp({ size: 'mid' }), missionXp({ size: 'long' }), missionXp({})], [13, 25, 38, 25]);
+  for (const [size, xp] of [['short', 13], ['mid', 25], ['long', 38]]) {
+    const s = fresh(), pts = SIZES[size].pts;
+    s.ship.contract = open({ size, window: SIZES[size].days, quota: pts, progress: pts - 1 });
+    addEffort(1);
+    assert.equal(s.ship.contract, null, size);
+    assert.equal(s.cmd.xp, xp, size);
+  }
+});
+
+test('el material son 1–3 tiradas por cada 30 puntos de cuota, mínimo una, más el extra de dificultad', () => {
+  const total = (m) => Object.values(m).reduce((a, n) => a + n, 0);
+  for (const [quota, lo, hi] of [[0, 1, 3], [undefined, 1, 3], [30, 1, 3], [60, 2, 6], [90, 3, 9]]) {
+    for (let i = 0; i < 150; i++) {
+      const n = total(rollMats(quota, DIFFS.normal));
+      assert.ok(n >= lo && n <= hi, `${quota}: ${n}`);
+    }
+  }
+  // Difícil suma 1 unidad extra
+  for (let i = 0; i < 150; i++) {
+    const n = total(rollMats(90, DIFFS.hard));
+    assert.ok(n >= 4 && n <= 10, `difícil: ${n}`);
+  }
+  // De media, ~6 por 90 puntos (y ~2 / ~4 por 30 / 60)
+  for (const [quota, mean] of [[30, 2], [60, 4], [90, 6]]) {
+    let sum = 0;
+    for (let i = 0; i < 3000; i++) sum += total(rollMats(quota, DIFFS.normal));
+    const avg = sum / 3000;
+    assert.ok(Math.abs(avg - mean) < 0.25, `${quota}: media ${avg}`);
+  }
 });
 
 test('una oferta sin plazo: sin días, con la distancia de su tamaño y su caducidad', () => {

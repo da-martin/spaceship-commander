@@ -65,7 +65,7 @@ export function chapterContract(sys,n,t,quota,now=new Date(),pts=chapterPts(sys,
   const ch=chapterOf(sys,n,ending); if(!ch) return null;
   const D=DIFFS.normal;
   const o={id:uid(),kind:'open',story:true,group:t,chapter:n,mid:ch.id,topic:ch.topic,flavor:ch.flavor,size:'mid',window:chapterWindow(sys,n),
-    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(chapterWindow(sys,n),D)},
+    threat:threatFor(ch.topic),quota,diff:'normal',reward:{mc:Math.round(pts*12*D.pay),mats:rollMats(pts,D)},
     postedOn:todayStr(now),expiresOn:todayStr(now)};
   // la regla de historia del capítulo, fija y la misma para todos (docs/plan-viajes.md, «Capítulos jugables»)
   if(ch.traits?.length) o.traits=[...ch.traits];
@@ -136,7 +136,7 @@ const ruleLines=(c)=>chapterRules(c).map(k=>`Regla del capítulo: ${TRAITS[k].na
 function finish(c,ch){
   const sh=state.ship, m=MISSION_BY_ID[c.mid];
   const per=perHead(c), frac=per>0?Math.min(1,Math.max(0,c.progress/per)):0;
-  const p=finishContract(frac,true); state.cmd.stats.missions++; p.xp=addXP(XP_CONTRACT);
+  const p=finishContract(frac,true); state.cmd.stats.missions++; p.xp=addXP(Math.round(XP_CONTRACT*per/60));
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   if(ch.ending) sh.endings[ch.system]=ch.ending;   // el final es el tuyo: no hace falta contártelo otra vez (noteEnding)
   const end=isFinale(ch.system,ch.chapter);

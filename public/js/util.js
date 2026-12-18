@@ -12,6 +12,7 @@ export const fmtN = (v, dec=0) => new Intl.NumberFormat('es-ES',{maximumFraction
 export const fmtEf = (v) => fmtN(v,1);
 export const pctTxt = (v) => Math.round(v*100)+'%';
 export const clampInt=(v,lo,hi,dflt)=> Number.isFinite(+v)?Math.max(lo,Math.min(hi,Math.floor(+v))):dflt;
+export const clampMin=(v,lo,hi,dflt)=> Number.isFinite(+v)?Math.round(Math.max(lo,Math.min(hi,+v))*60)/60:dflt;
 export const dayParse=(s)=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
 export const addDays=(s,n)=>{ const d=dayParse(s); d.setDate(d.getDate()+n); return todayStr(d); };
 export const pick=(a)=>a[Math.floor(Math.random()*a.length)];
