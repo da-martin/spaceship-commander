@@ -39,8 +39,11 @@ export function yesterdayPending(){
 // hasta repasarlo, porque lo que se marque como hecho ya no desgasta y cuenta
 // para la misión que vencía ayer.
 export function dailyTick(){
-  if(needsReview()){ openReview(); return; }
+  if(needsReview()){ if(!rv.open) openReview(); return; }
   if(rv.open) closeReview();   // otro dispositivo ya lo repasó (llega con la nube)
+  // Con la ventana abierta, el intervalo llama a diario: el día solo se
+  // procesa una vez (lastTick deja de ser menor que ayer).
+  if(state.ship.lastTick===addDays(todayStr(),-1)) return;
   processDays();
   save({auto:true});   // se vuelve a calcular sobre la partida que llegue de la nube
 }
@@ -62,14 +65,14 @@ export function openReview(){
   const star=(x)=>x.priority?'<span class="text-amber-300">★ </span>':'';
   const sec=(label,rows)=>rows?`<div><div class="sys-label mb-2">${label}</div><div class="flex flex-col gap-1.5">${rows}</div></div>`:'';
   const check=(x,meta)=>`<label class="flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2.5 cursor-pointer hover:border-slate-500">
-      <input type="checkbox" data-rv="${x.id}" ${rv.sel[x.id]?'checked':''} class="w-[18px] h-[18px] accent-cyan-600 shrink-0">
+      <input type="checkbox" data-rv="${escapeHtml(x.id)}" ${rv.sel[x.id]?'checked':''} class="w-[18px] h-[18px] accent-cyan-600 shrink-0">
       <span class="flex-1 min-w-0"><span class="block text-sm break-words">${star(x)}${escapeHtml(x.title)}</span>${meta?`<span class="block mono text-[11px] text-slate-400 mt-0.5">${meta}</span>`:''}</span></label>`;
   const step=(h)=>{ const n=rv.sel[h.id]||0;
     return `<div class="flex items-center gap-3 rounded-lg border ${n?'border-cyan-700':'border-slate-700'} bg-slate-900/60 px-3 py-2">
       <span class="flex-1 min-w-0 text-sm break-words">${star(h)}${escapeHtml(h.title)}</span>
-      <button type="button" data-rvf="${h.id}" data-d="-1" aria-label="Una vez menos: ${escapeHtml(h.title)}" class="w-8 h-8 rounded-lg border border-slate-700 text-slate-300 ${n?'hover:border-slate-500':'opacity-40 cursor-not-allowed'}" ${n?'':'disabled'}>−</button>
+      <button type="button" data-rvf="${escapeHtml(h.id)}" data-d="-1" aria-label="Una vez menos: ${escapeHtml(h.title)}" class="w-8 h-8 rounded-lg border border-slate-700 text-slate-300 ${n?'hover:border-slate-500':'opacity-40 cursor-not-allowed'}" ${n?'':'disabled'}>−</button>
       <span class="mono text-sm w-5 text-center ${n?'text-cyan-200':'text-slate-500'}" aria-live="polite">${n}</span>
-      <button type="button" data-rvf="${h.id}" data-d="1" aria-label="Una vez más: ${escapeHtml(h.title)}" class="w-8 h-8 rounded-lg border border-slate-700 text-slate-300 hover:border-slate-500">+</button>
+      <button type="button" data-rvf="${escapeHtml(h.id)}" data-d="1" aria-label="Una vez más: ${escapeHtml(h.title)}" class="w-8 h-8 rounded-lg border border-slate-700 text-slate-300 hover:border-slate-500">+</button>
     </div>`; };
   const t=todayStr(), late=(x)=>x.dueDate===p.y?'vencía ayer':`vencía el ${fmtDate(x.dueDate)} · hace ${Math.round((dayParse(t)-dayParse(x.dueDate))/864e5)} días`;
   const list=document.getElementById('rvList');

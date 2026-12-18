@@ -154,6 +154,20 @@ export function untapNeg(h,k){
   stormUndo(h.g?.[k]?.storm?.pop());
   if(h.log[k]===0){ delete h.log[k]; if(h.g) delete h.g[k]; }
 }
+// Al cambiar el tipo de un hábito entre libre y de comprobación (o al revés),
+// los días que ya tienen marcas dejan de contar: se devuelven sus ¢ y se
+// desmarcan cada día (la forma en que el propio hábito lo desmarca).
+export function revokeHabitMarks(h){
+  if(!h) return;
+  const days=new Set([...Object.keys(h.log||{}),...Object.keys(h.g||{})]);
+  for(const k of days){
+    if((h.log?.[k]||0)>0){
+      if(h.type==='free') untapFree(h,k);
+      else if(h.type==='neg') untapNeg(h,k);
+      else { uncheckHabit(h,k); h.log[k]=0; }
+    }
+  }
+}
 // Lo que resta la Tormenta iónica, o la regla de historia que hace lo mismo (Tormentas de Brumal).
 const stormName=()=>{ const k=traitKey(state.ship.contract,'storm'); return k&&k!=='storm'?`la regla «${TRAITS[k].name}»`:'la Tormenta iónica'; };
 export const negText=(hit,st)=>[hit?`−${hit.n} % ${MODS[hit.k].name}`:'Caída anotada',...(st?[`−${fmtEf(st.n)} a la misión por ${stormName()}`]:[])].join(' · ');

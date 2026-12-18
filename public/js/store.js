@@ -5,12 +5,18 @@ import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, cre
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { clampInt, clampMin, todayStr, uid } from './util.js';
+// Id seguro para meter en atributos HTML (data-id, data-rv…): sin comillas ni etiquetas.
+const SAFE_ID=/^[A-Za-z0-9_-]+$/;
+const normId=(x)=>typeof x==='string'&&SAFE_ID.test(x)?x:uid();
 import { normRpg } from './rpg/state.js';
 import { ROUTE_EVENT_BY_ID } from './route-events.js';
 import { HOME, SYSTEMS } from './systems.js';
 import AQUERON from './systems/aqueron.js';
 
 export const KEY = 'spaceship-commander:v1';
+// Copia que falló al normalizarse (la de KEY): se guarda aparte para no pujarla
+// con una partida nueva en el siguiente guardado.
+export const FAILED_KEY = KEY + ':failed';
 export const SHIP_NAME_MAX = 20;
 export const SHIP_NAME_DEFAULT = 'Tu nave';
 export function normShipName(x){ return typeof x==='string'?x.replace(/\s+/g,' ').trim().slice(0,SHIP_NAME_MAX).trim():''; }
@@ -240,9 +246,9 @@ export function normShip(s){
     lastTick:typeof s?.lastTick==='string'?s.lastTick:null,
     rot:clampInt(s?.rot,0,1e9,0),
     crew:(Array.isArray(s?.crew)?s.crew:[]).filter(m=>m&&ROLES[m.role]&&typeof m.name==='string'&&typeof m.until==='string')
-      .map(m=>{ const lv=clampInt(m.lv,1,CREW_LV.length,1); return {id:String(m.id||uid()),name:crewName(m.name)||'Tripulante',role:m.role,lv,xp:Math.max(CREW_LV[lv-1].xp,clampInt(m.xp,0,1e7,0)),wage:clampInt(m.wage,0,1e6,CREW_LV[0].wage),until:m.until,cancel:!!m.cancel,...owedOf(m)}; }),
+      .map(m=>{ const lv=clampInt(m.lv,1,CREW_LV.length,1); return {id:normId(m.id),name:crewName(m.name)||'Tripulante',role:m.role,lv,xp:Math.max(CREW_LV[lv-1].xp,clampInt(m.xp,0,1e7,0)),wage:clampInt(m.wage,0,1e6,CREW_LV[0].wage),until:m.until,cancel:!!m.cancel,...owedOf(m)}; }),
     crewBoard:(s?.crewBoard&&typeof s.crewBoard.week==='string'&&Array.isArray(s.crewBoard.cands))
-      ?{week:s.crewBoard.week,cands:s.crewBoard.cands.filter(x=>x&&ROLES[x.role]&&typeof x.name==='string').map(x=>({id:String(x.id||uid()),name:x.name,role:x.role,lv:clampInt(x.lv,1,CREW_HIRE_MAX,1)}))}
+      ?{week:s.crewBoard.week,cands:s.crewBoard.cands.filter(x=>x&&ROLES[x.role]&&typeof x.name==='string').map(x=>({id:normId(x.id),name:x.name,role:x.role,lv:clampInt(x.lv,1,CREW_HIRE_MAX,1)}))}
       :{week:null,cands:[]},
     log:normLog(s?.log),
     books:normBooks(s?.books),
@@ -352,7 +358,7 @@ export function normWallet(w){ const d={mc:0,ecos:0,nexos:0,ale:0,bio:0}; if(w) 
 export function normProjects(a){
   const seen=new Set();
   return (Array.isArray(a)?a:[]).filter(p=>p&&typeof p==='object'&&typeof p.name==='string'&&p.name.trim())
-    .map(p=>({id:typeof p.id==='string'&&p.id?p.id:uid(), name:p.name.trim().slice(0,80),
+    .map(p=>({id:normId(p.id), name:p.name.trim().slice(0,80),
       due:/^\d{4}-\d{2}-\d{2}$/.test(p.due||'')?p.due:null,
       hideTasks:p.hideTasks===true,
       ...(clampInt(p.donePast,0,1e6,0)?{donePast:clampInt(p.donePast,0,1e6,0)}:{}),
@@ -363,6 +369,10 @@ export function normProjects(a){
 export function normState(s){
   const items=(a)=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&typeof x.title==='string'):[];
   const st={tasks:items(s?.tasks),habits:items(s?.habits)};
+  // `normId`: un id inyectado (o que no es cadena) se regenera en uno seguro,
+  // porque las vistas lo meten en atributos HTML.
+  st.tasks.forEach(x=>{ if(typeof x.id!=='string'||!SAFE_ID.test(x.id)) x.id=uid(); });
+  st.habits.forEach(h=>{ if(typeof h.id!=='string'||!SAFE_ID.test(h.id)) h.id=uid(); });
   [...st.tasks,...st.habits].forEach(x=>{ if(typeof x.notes==='string'&&x.notes.trim()) x.notes=x.notes.slice(0,NOTES_MAX); else delete x.notes; });
   st.habits.forEach(h=>{ if(!HABIT_TYPES.includes(h.type)) h.type='daily'; const p=clampInt(h.past,0,1e6,0); if(p) h.past=p; else delete h.past; });
   // Mensuales: días del mes 1–31, sin repetir y en orden. Sin ninguno válido, pasa a diario.
@@ -441,7 +451,19 @@ export function retroXP(st){
   for(const h of st.habits) if(h.type!=='neg') xp+=Object.values(h.log||{}).filter(n=>n>=1).length*5;
   return xp;
 }
-export function load(){ try{ const raw=localStorage.getItem(KEY); if(!raw) return freshState(); return normState(JSON.parse(raw)); }catch{ return freshState(); } }
+export function load(){
+  let raw=null;
+  try{ raw=localStorage.getItem(KEY); }catch{}
+  if(!raw) return freshState();
+  try{ return normState(JSON.parse(raw)); }
+  catch(err){
+    // La copia que falló se guarda aparte (FAILED_KEY) para no pujarla con una
+    // partida nueva en el siguiente guardado, y se avisa.
+    try{ localStorage.setItem(FAILED_KEY, raw); }catch{}
+    emit('loadFailed',{raw});
+    return freshState();
+  }
+}
 // La partida en curso. Otros módulos la importan, así que nunca se reasigna:
 // para cambiarla entera se sustituye su contenido con setState().
 export const state = {};

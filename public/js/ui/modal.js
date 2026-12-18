@@ -3,6 +3,7 @@ import { EFFORT, NOTES_MAX } from '../config.js';
 import { on } from '../core/events.js';
 import { projById, projDue } from '../core/projects.js';
 import { hasHistory } from '../core/habits.js';
+import { revokeHabitMarks } from '../core/rewards.js';
 import { closeSaveModal } from '../features/saves.js';
 import { thc, thIsLinked } from '../integrations/taskhero.js';
 import { areaName, save, state } from '../store.js';
@@ -143,6 +144,9 @@ export function init(){
         const h=state.habits.find(y=>y.id===editingId);
         // El historial de uno se leería al revés en el otro: cumplimientos como caídas.
         if((h.type==='neg')!==(type==='neg')&&hasHistory(h)){toast('Con historial, un hábito no puede pasar de positivo a negativo ni al revés');return;}
+        // Cambiar entre libre y de comprobación: los días que ya tienen marcas dejan
+        // de contar y se devuelven sus ¢.
+        if((h.type==='free')!==(type==='free')) revokeHabitMarks(h);
         setThLink(setNotes(Object.assign(h,{title,priority:pri,diff:pickedDiff,type,...sched,areas})));
         if(type!=='monthly') delete h.mdays;
       }

@@ -39,6 +39,8 @@ import { init as initIntegrationsCalendars } from './integrations/calendars.js';
 import { init as initSyncAuth } from './sync/auth.js';
 import { init as initSyncVersion } from './sync/version.js';
 
+// Si la copia guardada no se puede leer, se conserva aparte y se avisa.
+on('loadFailed',()=>{ toast('La partida guardada no se pudo leer: se ha abierto una partida nueva. La copia fallida se guarda aparte.'); });
 // La partida se carga antes de enganchar nada, como cuando todo iba en un solo script.
 setState(load());
 // Lo que hace la vista cuando la lógica avisa (core/events.js).
@@ -139,6 +141,9 @@ addEventListener('focus',async()=>{
 initCloud().then(allianceBoot);
 // cada minuto avanza la señal: si llega o caduca algo se guarda y se avisa; si no, solo se repinta la barra
 setInterval(()=>{
+  // Con la ventana abierta, el día pasa aunque no haya foco: el tick solo hace
+  // algo el primer día, pero con el intervalo corre al cambiar de día.
+  dailyTick();
   // la misión vence a su hora (salvo con el repaso de ayer pendiente: lo marcado allí aún cuenta)
   if(state.ship.contract&&!needsReview()&&checkContractEnd()){ if(docked()) logBoardNews(); save({auto:true}); render(); return; }
   paintMissionLeft();

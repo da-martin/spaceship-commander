@@ -303,7 +303,7 @@ test('Canopo: el final sale con sus dos reglas, Escudos restringidos y Arena en 
   c.heavy = false;
   assert.equal(hitOf(c), 14);   // 9 × 1,5, redondeado
   const lines = s.ship.log.at(-1).lines;
-  assert.ok(lines.includes('Regla del capítulo: Escudos restringidos. Tras bloquear, el escudo deja pasar 6 impactos en vez de 3.'));
+  assert.ok(lines.includes('Regla del capítulo: Escudos fijos. Tras bloquear, el escudo deja pasar 6 impactos en vez de 3.'));
   assert.ok(lines.some((l) => /^Regla del capítulo: Arena en los motores\./.test(l)));
   // ni Moral alta las anula
   assert.deepEqual(badTraits(c), []);
