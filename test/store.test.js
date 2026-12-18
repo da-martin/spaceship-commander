@@ -210,3 +210,19 @@ test('Spaceship: en el HTML el esquema de la nave va antes que la situación tá
   assert.ok(ship < tac);
   assert.ok(html.includes('id="setTacticalFirst"'));
 });
+
+// P7: un id inyectado (o que no es cadena) se regenera en uno seguro, porque
+// las vistas lo meten en atributos HTML.
+test('los ids de tareas, hábitos, proyectos y tripulantes se validan', () => {
+  clock('2026-11-14T10:00:00'); seed();
+  const s = normState({
+    tasks: [{ id: 'x"><script>', title: 'A' }, { id: 42, title: 'B' }],
+    habits: [{ id: '"><script>', title: 'H', type: 'daily' }],
+    projects: [{ id: 'p"><script>', name: 'P' }],
+    ship: { crew: [{ id: '"><script>', name: 'C', role: 'pilot', until: '2099-01-01' }] },
+  });
+  const safe=/^[A-Za-z0-9_-]+$/;
+  for (const x of [...s.tasks, ...s.habits, ...s.projects]) assert.match(x.id, safe, JSON.stringify(x.id));
+  assert.equal(s.ship.crew.length, 1);
+  assert.match(s.ship.crew[0].id, safe, s.ship.crew[0].id);
+});

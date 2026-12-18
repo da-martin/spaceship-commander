@@ -3,6 +3,7 @@ node_modules/
 .wrangler/
 .dev.vars
 .claude/
+.opencode/
 
 # APK generado por npm run apk
 *.apk

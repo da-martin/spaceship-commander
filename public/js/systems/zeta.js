@@ -151,7 +151,7 @@ export default {
        {label:'Limpiar la grabación', role:'engineer', fx:{dist:-2, crewXp:20}, txt:'Ingeniería quita el ruido capa a capa. Debajo hay una voz de niña que cuenta en voz baja. Nadie dice nada, y la nave acelera.'},
        {label:'Parar a revisar la carga y el casco', fx:{dist:2, repair:10}, txt:'Un día parados, con las herramientas fuera. Si algo os espera en Alba, mejor llegar enteros.'},
      ]}],
-     brief:'El Consorcio archivó vuestro informe sin leerlo. Meses después, os contrata para llevar suministros a la colonia Alba, un puesto de terraformación que instaló en Brumal poco después de archivar vuestro informe. Ha dejado de transmitir. Nadie menciona el casco antiguo.',
+     brief:'El Consorcio archivó vuestro informe sin leerlo. Meses después, os contrata para llevar suministros a la colonia Alba, un puesto de terraformación que instaló en Brumal. Ha dejado de transmitir. Nadie menciona el casco antiguo.',
      win:'Las bodegas llegaron a la órbita de Brumal llenas de suministros. La colonia Alba no respondió a ninguna llamada: sus luces seguían encendidas y sus esclusas estaban abiertas. La nave volvió a informar y esta vez el Consorcio sí escuchó.'},
     {id:'zr-h07', chapter:7, title:'La colonia callada', topic:'Escolta', flavor:'Llevar un destacamento de seguridad a la colonia Alba', open:true,
      traits:['lightning'],

@@ -164,7 +164,7 @@ export const TRAITS = {
   regen:    {name:'Regenerativo',           kind:'bad',  desc:'Una noche sin avance, la misión retrocede un 10 %'},
   storm:    {name:'Tormenta iónica',        kind:'bad',  desc:'Cada caída de un hábito negativo resta sus puntos a la misión'},
   looters:  {name:'Saqueadores',            kind:'bad',  desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
-  artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen la mitad de las veces'},
+  artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen del 30 % al 50 %'},
   // Diciembre de 2026, con la historia de Canopo (docs/plan-viajes.md, «Capítulos jugables»)
   rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   routine:  {name:'Ruta diaria',            kind:'mid',  desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
@@ -178,7 +178,7 @@ export const TRAITS = {
   ice:      {name:'El hielo se cierra',     kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
   tonnage:  {name:'Cada tonelada cuenta',   kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   listen:   {name:'Escucha paciente',       kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
-  sima:     {name:'Rozar la Sima',          kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  sima:     {name:'Rozar la Sima',          kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
   pulse:    {name:'Cada pulso cuenta',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
   // Canopo
   court:    {name:'Corte exigente',         kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
@@ -186,7 +186,7 @@ export const TRAITS = {
   port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   water:    {name:'Agua racionada',         kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   hondos:   {name:'Los hondos borran el rastro', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
-  restricted:{name:'Escudos restringidos',  kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
+  restricted:{name:'Escudos fijos',       kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   sand:     {name:'Arena en los motores',   kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   dawn:     {name:'Volar al amanecer',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
   // Zeta Reticuli
@@ -197,7 +197,7 @@ export const TRAITS = {
   escape:   {name:'A toda potencia',        kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
   sealed:   {name:'Carga precintada',       kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   lightning:{name:'Escudos saturados',      kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
-  reactor:  {name:'Calor bajo el reactor',  kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  reactor:  {name:'Calor bajo el reactor',  kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
   countdown:{name:'El reactor cuenta los minutos', kind:'story', as:'rush', desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   gear:     {name:'Algo en el tren de aterrizaje', kind:'story', as:'hardhits', desc:'Cada impacto hace un 50 % más de daño'},
   drawings: {name:'Un dibujo cada mañana',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
@@ -210,7 +210,7 @@ export const TRAITS = {
   salvage:  {name:'Lo que queda en Trigal', kind:'story', as:'vein',      desc:'+1 material a la recompensa cada 15 puntos de tu avance'},
   beacons:  {name:'Baliza a baliza',        kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
   dust:     {name:'Antes del polvo',        kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
-  patrols:  {name:'Patrullas de Aldane',    kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  patrols:  {name:'Patrullas de Aldane',    kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
   glare:    {name:'El resplandor',          kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   frames:   {name:'Un fotograma cada vez',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
   // Aquerón. Las dos versiones del final traen las mismas reglas con otro nombre: es una carrera.
@@ -221,9 +221,9 @@ export const TRAITS = {
   hours:    {name:'Horas que faltan',       kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
   thickdust:{name:'Polvo espeso',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   beckon:   {name:'Antes de que calle',     kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
-  mimicry:  {name:'La voz aprendida',       kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  mimicry:  {name:'La voz aprendida',       kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
   lastcoin: {name:'Hasta la última moneda', kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
-  farshore: {name:'Hacia la otra orilla',   kind:'story', as:'artillery', desc:'Los impactos fuertes salen la mitad de las veces'},
+  farshore: {name:'Hacia la otra orilla',   kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
   names:    {name:'Vuestros nombres',       kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
 };
 // Cerca del horizonte: cuánto cuenta lo que haces y por cuánto se multiplican los impactos.
@@ -478,7 +478,7 @@ export const UPDATES = [
     'El aviso de impago de la tripulación sale siempre, en Nave: en rojo si un sueldo no llega ni con lo que sueles ganar, en ámbar si llega solo si ganas lo de siempre.',
   ]},
   {id:'missions-2026-11', kind:'mission', title:'Novedades: misiones sin plazo', lines:[
-    'Las misiones ya no tienen plazo. Cada una es una distancia fija en puntos de esfuerzo: corta (20), media (40) o larga (60). Termina cuando la reúnes, tardes lo que tardes.',
+    'Las misiones ya no tienen plazo. Cada una es una distancia fija en puntos de esfuerzo: corta (30), media (60) o larga (90). Termina cuando la reúnes, tardes lo que tardes.',
     'La dificultad ya no sube los puntos que pide una misión: cambia la paga y el material. Hacer más tampoco agranda las misiones siguientes.',
     'Si llegas en los días que marca la misión (3, 4 o 7 desde que la aceptas), cobras un 25 % más. Si tardas más, no pasa nada: cobras lo normal.',
     'Las urgentes siguen igual: tienen plazo, pagan más y, si fallan, dañan la reputación.',
@@ -501,7 +501,7 @@ export const UPDATES = [
     'Los ves en el tablón antes de aceptar y en el panel de la misión. Los capítulos de historia no traen rasgos.',
   ]},
   {id:'missions-route-2026-11', kind:'mission', title:'Novedades: rutas por etapas', lines:[
-    'Las misiones sin plazo se dividen en tramos de 10 puntos: la corta en 2, la media en 4 y la larga en 6. El primero siempre es directo.',
+    'Las misiones sin plazo se dividen en tramos de 10 puntos: la corta en 3, la media en 6 y la larga en 9. El primero siempre es directo.',
     'Al acabar cada tramo eliges el siguiente entre 3 cartas: Directo (sin sorpresas), Maniobra arriesgada (suma a tu avance un 20 % del tramo, pero el próximo impacto será fuerte), Yacimiento (un 20 % más largo, con 1 material más) o Parada técnica (un 20 % más larga, repara un 5 % el módulo más dañado y recarga el escudo).',
     'Elegir cambia la distancia total, así que también cuenta para la bonificación de rapidez.',
     'Nada se bloquea: si no eliges, lo que haces sigue sumando, y el tramo cuenta como Directo.',
@@ -543,7 +543,7 @@ export const UPDATES = [
     'Al elegir carta, tocar otra opción cancela la confirmación de la anterior.',
   ]},
   {id:'missions-sizes-2026-12', kind:'mission', title:'Cambio en las misiones: más largas', lines:[
-    'Las misiones nuevas del tablón son más largas: corta 20 puntos (antes 15), media 40 (antes 30) y larga 60, como antes.',
+    'Las misiones nuevas del tablón son más largas: corta 30 puntos (antes 20), media 60 (antes 40) y larga 90, como antes.',
     'Pagan en proporción: la corta y la media, un tercio más.',
     'La bonificación de rapidez es más exigente: 2 días la corta, 4 la media y 6 la larga. Hay que ir a unos 10 puntos al día.',
     'Todos los tramos miden 10 puntos: la corta tiene 2, la media 4 y la larga 6. Hay más puntos de ruta donde elegir.',
@@ -635,7 +635,7 @@ export const UPDATES = [
   ]},
   {id:'betelgeuse-play-2026-12', kind:'travel', title:'Novedad: capítulos de Betelgeuse con reglas y señales', lines:[
     'Los diez capítulos de Betelgeuse traen ahora su regla y sus señales. Por ejemplo, Lo que queda en Trigal: +1 material a la recompensa cada 15 puntos de tu avance.',
-    'El final, Lo que nadie debía saber, trae dos reglas a la vez: Patrullas de Aldane (los impactos fuertes salen la mitad de las veces) y El resplandor (tras bloquear, el escudo deja pasar 6 impactos en vez de 3).',
+    'El final, Lo que nadie debía saber, trae dos reglas a la vez: Patrullas de Aldane (los impactos fuertes salen del 30 % al 50 %) y El resplandor (tras bloquear, el escudo deja pasar 6 impactos en vez de 3).',
     'Los capítulos que ya estaban en marcha siguen como estaban.',
   ]},
   {id:'navigation-2026-12', kind:'mission', title:'Cambio en la tripulación: Navegación', lines:[

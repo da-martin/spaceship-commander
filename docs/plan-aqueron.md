@@ -72,7 +72,7 @@ Escritos en `public/js/systems/aqueron.js`: del 1 al 7 en `story` y el final, en
 No se vota: cada jugador elige lo que haría, y gana el grupo que antes lo consigue.
 
 1. **La elección.** Cualquier miembro propone el final y se abre un plazo de 3 días, como en las votaciones de viaje. Cada miembro elige «Sellar», «Abrir» o no ir. Elegir no saca a nadie de la alianza.
-2. **La salida.** Al cerrarse el plazo salen los dos grupos a la vez, cada uno a su capítulo, con la cuota del capítulo final por cada miembro del grupo (`STORY_FINAL_PTS`, hoy 90), sin plazo y con la bonificación del capítulo final (`STORY_FINAL_WINDOW`, hoy 9 días). Si todos eligen lo mismo, no hay carrera: sale un solo grupo y ese es el final. Si nadie elige, no hay final y se puede volver a proponer.
+2. **La salida.** Al cerrarse el plazo salen los dos grupos a la vez, cada uno a su capítulo, con la cuota del capítulo final por cada miembro del grupo (`STORY_FINAL_PTS`, hoy 90), sin plazo y con el tope de la experiencia del capítulo final (`STORY_FINAL_WINDOW`, hoy 9 días). Si todos eligen lo mismo, no hay carrera: sale un solo grupo y ese es el final. Si nadie elige, no hay final y se puede volver a proponer.
 3. **La carrera.** El primer grupo que reúne su cuota decide el final, y el capítulo del otro se cancela. Como la cuota es por persona, un grupo grande no tiene ventaja: gana el que más avanza por persona.
    Desde diciembre de 2026, cada versión trae dos reglas de historia y dos señales (docs/plan-viajes.md, «Capítulos jugables»), con el mismo efecto en las dos, para que ninguna salga con ventaja.
 4. **Quien pierde cobra la parte hecha**, como al cancelar una misión, sin daño a la reputación. Antes del final recibe un texto propio:

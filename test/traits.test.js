@@ -116,7 +116,7 @@ test('Saqueadores: cada impacto sin bloquear se lleva 1 material de la recompens
   assert.deepEqual(s.ship.contract.reward.mats, { ale: 1 });   // bloqueado: no se llevan nada
 });
 
-test('Artillería pesada: los impactos fuertes salen la mitad de las veces', () => {
+test('Artillería pesada: los impactos fuertes salen del 30 % al 50 %', () => {
   fresh();
   assert.equal(heavyP(mission(['artillery'])), HEAVY_P_ART);
   assert.equal(heavyP(mission([])), HEAVY_P);
