@@ -76,7 +76,7 @@ test('el Yacimiento elegido con navegante conserva su medida al despedirlo', () 
   assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota], [10.5, 30.5]);
 });
 
-test('con un navegante Élite salen las cuatro cartas; con un Oficial, tres', () => {
+test('con un navegante Élite salen todas las cartas; con un Oficial, tres', () => {
   const s = fresh();
   s.ship.crew = [nav(3)];
   assert.equal(legCards().length, 3);
@@ -86,10 +86,21 @@ test('con un navegante Élite salen las cuatro cartas; con un Oficial, tres', ()
   assert.deepEqual([...c].sort(), Object.keys(LEG_KINDS).sort());
 });
 
-test('el texto de Navegación dice el rodeo y, en el Élite, las cuatro cartas', () => {
+test('el texto de Navegación dice el rodeo y, en el Élite, todas las cartas', () => {
   const R = ROLES.navigator;
   assert.equal(R.desc(R.eff[0], 1), 'Yacimiento: 25% menos de rodeo');
-  assert.equal(R.desc(R.eff[3], 4), 'Yacimiento: 75% menos de rodeo y ves las cuatro cartas');
+  assert.equal(R.desc(R.eff[3], 4), 'Yacimiento: 75% menos de rodeo y ves todas las cartas');
+});
+
+test('la Travesía de instrucción no sale sin tripulación activa; entre todas salen los tipos nuevos', () => {
+  const s = fresh();
+  for (let i = 0; i < 80; i++) assert.ok(!legCards().includes('training'));
+  s.ship.crew = [nav(1, { owed: true })];
+  for (let i = 0; i < 80; i++) assert.ok(!legCards().includes('training'));
+  s.ship.crew = [nav(1)];
+  const seen = new Set();
+  for (let i = 0; i < 120; i++) legCards().forEach((k) => seen.add(k));
+  assert.deepEqual([...seen].sort(), Object.keys(LEG_KINDS).sort());
 });
 
 test('al acabar un tramo llega el punto de ruta, y lo que sobra ya cuenta para el siguiente', () => {
@@ -158,6 +169,70 @@ test('el yacimiento da sus materiales al completarse, una sola vez aunque se des
   assert.equal(mats(), LEG_MATS);
   onUndo(g); addEffort(13, '2026-11-14', {}, {});
   assert.equal(mats(), LEG_MATS);
+});
+
+test('la travesía de instrucción alarga el tramo y da 5 XP a cada tripulante activo al completarla', () => {
+  const s = fresh();
+  s.ship.crew = [nav(1), nav(1, { id: 'n2' }), nav(1, { id: 'n3', owed: true })];
+  s.ship.contract = accept();
+  go(10);
+  s.ship.contract.route.pick = ['direct', 'training', 'station'];
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'training'), { len: 12, gain: 0 });
+  pickLeg('training');
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota], [12, 32]);
+  assert.deepEqual(s.ship.crew.map((m) => m.xp), [0, 0, 0]);
+  go(10);
+  assert.deepEqual(s.ship.crew.map((m) => m.xp), [0, 0, 0]);   // aún no ha terminado
+  go(2);
+  assert.deepEqual(s.ship.crew.map((m) => m.xp), [5, 5, 0]);   // el que no cobra no gana XP
+  assert.ok(s.ship.log.some((e) => e.lines?.includes('Travesía de instrucción: +5 XP a la tripulación.')));
+});
+
+test('la travesía de instrucción del último tramo da su XP al completar la misión', () => {
+  const s = fresh();
+  s.ship.crew = [nav(1)];
+  s.ship.contract = accept();
+  go(10); s.ship.contract.route.pick = ['direct', 'training', 'station']; pickLeg('direct');
+  go(10); s.ship.contract.route.pick = ['direct', 'training', 'station']; pickLeg('training');   // tercer tramo: 12, acaba en 32
+  assert.equal(s.ship.crew[0].xp, 0);
+  go(12);
+  assert.equal(s.ship.contract, null);
+  assert.ok(s.ship.log.some((e) => e.lines?.includes('Travesía de instrucción: +5 XP a la tripulación.')));
+  assert.equal(s.ship.crew[0].xp, 15);   // 5 de la travesía + 10 del día de misión al cobrar
+});
+
+test('el paso de escombros suma +2 de avance al elegirlo y daña un 10 % al completarse, una sola vez', () => {
+  const s = fresh({ modules: { comms: { lv: 1, cond: 50 } } });
+  s.ship.contract = { ...accept({ threat: null }), heavy: false };   // sin amenaza: solo cuenta el daño del paso
+  go(10);
+  const c = s.ship.contract;
+  c.route.pick = ['direct', 'debris', 'station'];
+  assert.deepEqual(legPlan(c.route.legs[1], 'debris'), { len: 10, gain: 2 });
+  assert.equal(pickLeg('debris'), true);
+  // mide como Directo y suma +2 al avance, sin tocar el impacto fuerte
+  assert.deepEqual([c.route.legs[1].len, c.route.legs[1].gain, c.quota, c.progress, c.heavy], [10, 2, 30, 12, false]);
+  assert.equal(s.ship.modules.comms.cond, 50);   // aún no ha terminado
+  clock('2026-11-15T10:00:00');   // otro día: la sobrecarga de hoy no se mezcla con el daño del tramo
+  const g = { c: 'm1', day: '2026-11-15', ef: 8 };
+  addEffort(8, '2026-11-15', g, {});
+  assert.equal(s.ship.modules.comms.cond, 40);
+  assert.ok(s.ship.log.some((e) => e.lines?.includes('Paso de escombros: Antena −10 %.')));
+  onUndo(g); addEffort(8, '2026-11-15', {}, {});
+  assert.equal(s.ship.modules.comms.cond, 40);   // no se repite al deshacer y rehacer
+});
+
+test('el paso de escombros del último tramo daña antes de cerrar la misión', () => {
+  const s = fresh({ modules: { comms: { lv: 1, cond: 50 } } });
+  s.ship.contract = accept({ threat: null });
+  go(10); s.ship.contract.route.pick = ['direct', 'debris', 'station']; pickLeg('direct');
+  clock('2026-11-15T10:00:00');
+  addEffort(10, '2026-11-15', {}, {});   // tramo 2 completo
+  s.ship.contract.route.pick = ['direct', 'debris', 'station'];
+  pickLeg('debris');   // +2 de avance: 22 de 30
+  clock('2026-11-16T10:00:00');
+  addEffort(8, '2026-11-16', {}, {});   // 30: completa la misión
+  assert.equal(s.ship.contract, null);
+  assert.equal(s.ship.modules.comms.cond, 40);
 });
 
 test('la parada técnica alarga el tramo, repara el módulo más dañado y recarga el escudo', () => {

@@ -91,7 +91,7 @@ Con las decisiones de este plan (Taller sin autodescuento y tope −40 %, materi
 | **Comercio** | −10/15/20/25 % al comprar | **+10/15/20/25 % al vender** (sustituye el descuento de compra) | +13,8/20,6/27,5/34,4; neto +7,3/+7,8/+6,1/+2,2 |
 | **Pilotaje** | +1/2/3/4 ¢ por Progreso | Mantener, con tope de 15 Progresos pagados/día | 15–60; neto +8,6/+17,1/+23,6/+27,9 |
 | **Mantenimiento** | +1/2/3/4 % de reparación extra al completar, solo módulo de área | **La cura base de área sigue igual. Además, el módulo más dañado (general o de área) recupera 1/2/3/4 puntos por tarea o hábito completado, con tope de 20 puntos al día.** Es una cura extra aparte, con su contador diario. | Con 10 tareas: +20/40/40/40 ¢/día; neto +13,6/+27,1/+18,6/+7,9 |
-| **Navegación** | Yacimiento 25/50/75/75 % menos de rodeo; lv4 ve las cuatro cartas; recorta saltos de alianza 2/3/4/5 % | **Mantener como rol de nicho** (rutas, Yacimiento y saltos). Si se quiere que compita en ¢, la palanca es subir `NAV_JUMP` o el descuento de Yacimiento, no tocar su sueldo. | Depende de la ruta; no se promete payback diario |
+| **Navegación** | Yacimiento 25/50/75/75 % menos de rodeo; lv4 ve todas las cartas; recorta saltos de alianza 2/3/4/5 % | **Mantener como rol de nicho** (rutas, Yacimiento y saltos). Si se quiere que compita en ¢, la palanca es subir `NAV_JUMP` o el descuento de Yacimiento, no tocar su sueldo. | Depende de la ruta; no se promete payback diario |
 
 **Alternativa descartada:** bajar los sueldos base (por ejemplo 30/60/100/150 ¢/semana) haría que todos los roles se paguen solos sin subir bonos, pero abarata Salón y horas extra y cambia el equilibrio general.
 

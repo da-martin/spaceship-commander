@@ -180,6 +180,20 @@ test('Recalcular rumbo: a Maniobra arriesgada suma lo que acorta y el próximo i
   assert.equal(stateOf('navigator').why, 'La maniobra ya está en marcha');
 });
 
+test('Recalcular rumbo: a Travesía de instrucción alarga 2 puntos y a Paso de escombros suma +2 de avance', () => {
+  const s = fresh();
+  s.ship.contract = accept();
+  s.ship.crew = [member('navigator')];
+  const c = s.ship.contract;
+  const a = useAbility('navigator', 'training');
+  assert.equal(a.text, 'El tramo 1 pasa de Directo a Travesía de instrucción: 12 puntos.');
+  assert.deepEqual([c.route.legs[0].kind, c.route.legs[0].len, c.quota], ['training', 12, 32]);
+  c.cd = {};
+  const b = useAbility('navigator', 'debris');
+  assert.equal(b.text, 'El tramo 1 pasa de Travesía de instrucción a Paso de escombros: +2 de avance.');
+  assert.deepEqual([c.route.legs[0].kind, c.route.legs[0].len, c.route.legs[0].gain, c.quota, c.progress], ['debris', 10, 2, 30, 2]);
+});
+
 test('Recalcular rumbo: de Yacimiento a Directo con el tramo ya hecho, se completa sin material', () => {
   const s = fresh();
   s.ship.contract = accept();

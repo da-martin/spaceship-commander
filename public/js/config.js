@@ -247,12 +247,14 @@ export const LEG_PTS = 10;   // la cuota se parte en tramos de 10 (30 → 3, 60 
 export const LEG_MAX = Math.max(...Object.values(SIZES).map(S=>Math.max(2,Math.round(S.pts/LEG_PTS))));
 export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
-  direct: {name:'Directo',             mult:1,   desc:'Sin sorpresas'},
-  short:  {name:'Maniobra arriesgada', mult:0.8, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
-  mine:   {name:'Yacimiento',          mult:1.2, nav:true, desc:'Al completarlo, +1 material a la recompensa'},
-  station:{name:'Parada técnica',      mult:1.2, desc:'Al completarla, repara un 5 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 5 % el módulo más dañado'},
+  direct:  {name:'Directo',                 mult:1,   desc:'Sin sorpresas'},
+  short:   {name:'Maniobra arriesgada',     mult:0.8, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
+  mine:    {name:'Yacimiento',              mult:1.2, nav:true, desc:'Al completarlo, +1 material a la recompensa'},
+  station: {name:'Parada técnica',          mult:1.2, desc:'Al completarla, repara un 5 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 5 % el módulo más dañado'},
+  training:{name:'Travesía de instrucción', mult:1.2, desc:'Al completarla, +5 XP a la tripulación que trabaja'},
+  debris:  {name:'Paso de escombros',       mult:0.8, desc:'Al completarlo, un módulo construido pierde un 10 %'},
 };
-export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5;
+export const LEG_CARDS = 3, LEG_MATS = 1, LEG_REPAIR = 5, LEG_XP = 5, LEG_WEAR = 10;
 // Navegación (docs/plan-navegacion.md): con un navegante de este nivel trabajando salen todas las cartas.
 // `nav` en LEG_KINDS: el rodeo que la pasiva de Navegación acorta (solo el Yacimiento).
 export const NAV_ALL_CARDS_LV = 4;
@@ -444,7 +446,7 @@ export const ROLES = {
   instructor:{code:'INS', name:'Instrucción',   eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por punto de esfuerzo en hábitos`},
   engineer:  {code:'ING', name:'Ingeniería',    eff:[.25,.4,.55,.7], desc:(v)=>`−${pctTxt(v)} de desgaste en los módulos`},
   medic:     {code:'MNT', name:'Mantenimiento', eff:[1,2,3,4],      desc:(v)=>`+${v} pts al módulo más dañado por tarea o hábito (máx. ${MEDIC_EXTRA_DAY}/día)`},
-  navigator: {code:'NAV', name:'Navegación',    eff:[.25,.5,.75,.75], desc:(v,lv)=>`Yacimiento: ${pctTxt(v)} menos de rodeo${lv>=NAV_ALL_CARDS_LV?' y ves las cuatro cartas':''}`},
+  navigator: {code:'NAV', name:'Navegación',    eff:[.25,.5,.75,.75], desc:(v,lv)=>`Yacimiento: ${pctTxt(v)} menos de rodeo${lv>=NAV_ALL_CARDS_LV?' y ves todas las cartas':''}`},
   prospector:{code:'PRO', name:'Prospección',   eff:[.1,.15,.2,.25], desc:(v)=>`+${pctTxt(v)} de material`},
   trader:    {code:'COM', name:'Comercio',      eff:[.1,.15,.2,.25], desc:(v)=>`+${pctTxt(v)} al vender en el mercado`},
   pilot:     {code:'PIL', name:'Pilotaje',      eff:[1,2,3,4],      desc:(v)=>`+${fmtN(v)} ¢ por Progreso en el Protocolo Forster (máx. ${PILOT_PROGRESS_DAY} pagados al día)`}

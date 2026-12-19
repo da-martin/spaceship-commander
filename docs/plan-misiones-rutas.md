@@ -44,10 +44,12 @@ Las misiones que ya estén en marcha siguen como hasta ahora: sin `route`, no ha
 | Maniobra arriesgada | ×1, y +20 % del tramo al avance (+2) | El próximo impacto será fuerte |
 | Yacimiento | ×1,2 (+2) | Al completarlo, +1 material a la recompensa |
 | Parada técnica | ×1,2 (+2) | Al completarla, repara un 5 % el módulo más dañado y recarga el escudo |
+| Travesía de instrucción | ×1,2 (+2) | Al completarla, +5 XP a cada tripulante que trabaja (`LEG_XP`). No se ofrece si no hay tripulación activa |
+| Paso de escombros | ×1, y +20 % del tramo al avance (+2) | Al completarlo, un módulo construido pierde un 10 % (`LEG_WEAR`; lo reduce Ingeniería) |
 
-**Rebaja tras jugarlas (dic. 2026):** las cartas eran ×0,7 / ×1,3, el Yacimiento daba 2 materiales y la Parada técnica reparaba un 10 %. Con tramos de 10 puntos y más puntos de ruta pesaban demasiado; se bajaron a ±2 puntos, 1 material y 5 %.
+**Rebaja tras jugarlas (dic. 2026):** las cartas eran ×0,7 / ×1,3, el Yacimiento daba 2 materiales y la Parada técnica reparaba un 10 %. Con tramos de 10 puntos y más puntos de ruta pesaban demasiado; se bajaron a ±2 puntos, 1 material y 5 %. Las dos cartas nuevas (dic. 2026) siguen esa misma escala: +5 XP por tripulante y un 10 % de daño a cambio de +2 de avance.
 
-- Las 3 cartas no se repiten. Directo sale siempre, para que nunca falte una opción neutra.
+- Las 3 cartas no se repiten. Directo sale siempre, para que nunca falte una opción neutra. Salen de los 6 tipos, así que hay 10 manos posibles (C(5, 2)); la Travesía de instrucción se queda fuera del sorteo si no hay tripulación activa.
 - Cada carta dice cuánto mide el tramo en puntos de esfuerzo, lo que da o cuesta respecto a Directo y en cuánto queda la misión (p. ej. «Tramo de 13 puntos · 3 más por hacer · misión de 33» o «Tramo de 10 puntos · +3 de avance · misión de 30»), y aparte lo que hace al completarse. Una línea recuerda que 1 punto = 1 tarea normal. Sin amenaza, la Maniobra arriesgada y la Parada técnica no hablan de impactos ni de escudo.
 - Una carta se confirma con un segundo toque, para no elegir rumbo por error: la carta conserva sus datos y añade «Toca otra vez para confirmar». Solo una opción espera confirmación a la vez: tocar otra devuelve la anterior a su estado normal. Mientras hay cartas, la línea de puntos de esfuerzo de debajo de la misión no se repite. En la tira de tramos, el que se está eligiendo sale como «Por elegir» (sus puntos están en las cartas) y los que aún no han llegado, como «Por decidir».
 - La distancia de cada tramo se redondea a medio punto (mínimo 1).
@@ -100,7 +102,7 @@ route: {
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `LEG_PTS = 10` (tramos de 10 puntos) y `LEG_KINDS` (nombre, ×distancia, efecto, peso). |
+| `config.js` | `LEG_PTS = 10` (tramos de 10 puntos), `LEG_KINDS` (nombre, ×distancia, efecto, peso), `LEG_XP = 5` y `LEG_WEAR = 10`. |
 | `core/route.js` (nuevo) | `newRoute(c)`, `legEnd(r, i)`, `checkLegs(c)` (marca tramos hechos, aplica sus efectos y prepara las cartas), `pickLeg(i)` y, en D2, `resolveEvent(opt)`. |
 | `core/missions.js` | `contractFrom()` crea la ruta. `missionNight()` aplica el «próximo impacto fuerte» de la maniobra arriesgada. |
 | `core/ship.js` | `addEffort()` llama a `checkLegs()` después de sumar. La parte de «misión completada» pasa a `finishIfDone()`, que también se usa al elegir un tramo más corto. |
@@ -240,6 +242,9 @@ D1:
 - Sin elegir, lo hecho sigue contando y el tramo cuenta como Directo.
 - Cruzar dos puntos de ruta con un solo avance grande.
 - Las misiones sin `route` y los capítulos de historia siguen como antes.
+- Travesía de instrucción: +2 puntos de rodeo y +5 XP a cada tripulante activo al completarla; no sale sin tripulación activa; funciona en el último tramo.
+- Paso de escombros: mide como Directo, suma +2 de avance al elegirla y al completarla un módulo pierde un 10 %; funciona sin amenaza y en el último tramo.
+- Con un navegante Élite salen todas las cartas (también las nuevas). Recalcular rumbo puede cambiar a cualquiera de los dos tipos nuevos.
 
 D2:
 - Las opciones con rol solo están disponibles con ese rol a bordo.
