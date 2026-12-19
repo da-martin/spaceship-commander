@@ -698,10 +698,6 @@ export const UPDATES = [
     'La misión en curso es más corta de leer: arriba quedan el avance por tramos, el tramo en curso, el próximo impacto con el escudo y los rasgos. Las decisiones pendientes, como las cartas del punto de ruta o una habilidad lista, siguen a la vista.',
     'La recompensa, los efectos de los rasgos, la amenaza, la sobrecarga y las reglas pasan a «Detalles de la misión», plegado hasta que lo necesitas.',
   ]},
-  {id:'abilities-xp-2026-12', kind:'crew', title:'Cambio en las habilidades: ya no dan XP', lines:[
-    'Usar una habilidad de la tripulación ya no da 5 XP a quien la usa. El efecto y la recarga de la habilidad no cambian.',
-    `La experiencia de la tripulación sigue llegando por los días de misión con contrato (+${CREW_XP_DAY} XP) y por las simulaciones de VR Training (+${CREW_XP_RUN} XP).`,
-  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));
