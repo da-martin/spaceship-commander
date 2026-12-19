@@ -1,10 +1,10 @@
 /* Rutas por etapas (docs/plan-misiones-rutas.md, fases D1 y D2): la misión sin plazo se
  * divide en tramos. Al acabar cada uno, menos el último, hay un punto de ruta con
  * cartas para elegir el siguiente y, a veces, un evento. `quota` es siempre la suma de los tramos.
- * Lo que acorta (Maniobra arriesgada, los atajos de los eventos) no encoge el tramo: suma esos
- * puntos al avance. Lo que alarga sí alarga el tramo. Para acabar la misión es lo mismo, pero así
- * lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». */
-import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, MATS, MODS, NAV_ALL_CARDS_LV, RES, ROLES, SIZES } from '../config.js';
+ * Lo que acorta (Maniobra arriesgada, Paso de escombros, los atajos de los eventos) no encoge el
+ * tramo: suma esos puntos al avance. Lo que alarga sí alarga el tramo. Para acabar la misión es lo
+ * mismo, pero así lo bueno siempre se ve como «+ avance» y lo malo como «más por hacer». */
+import { EVENT_P, EVENT_P_MAX, EVENT_RARE_W, EVENT_ROLE_BONUS, LEG_CARDS, LEG_KINDS, LEG_MATS, LEG_PTS, LEG_REPAIR, LEG_WEAR, LEG_XP, MATS, MODS, NAV_ALL_CARDS_LV, RES, ROLES, SIZES } from '../config.js';
 import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { addOverload } from './overload.js';
@@ -53,10 +53,13 @@ export const routeTotal=(r)=>Math.round(r.legs.reduce((a,l)=>a+l.len,0)*2)/2;
 // Dónde acaba el tramo i, en puntos de la misión
 export const legEnd=(r,i)=>r.legs.slice(0,i+1).reduce((a,l)=>a+l.len,0);
 
+// Una carta que no puede hacer nada ahora no se ofrece: la Travesía de instrucción sin
+// tripulación activa solo alargaría el tramo.
+const legFits=(k)=>k!=='training'||crewActive().length>0;
 // Cartas de un punto de ruta: Directo siempre, y el resto sorteado sin repetir. Con un navegante
-// Élite trabajando (NAV_ALL_CARDS_LV), todas.
+// Élite trabajando (NAV_ALL_CARDS_LV), todas las que pueden hacer algo.
 export function legCards(){
-  const rest=Object.keys(LEG_KINDS).filter(k=>k!=='direct'), out=['direct'];
+  const rest=Object.keys(LEG_KINDS).filter(k=>k!=='direct'&&legFits(k)), out=['direct'];
   const n=bestLv('navigator')>=NAV_ALL_CARDS_LV?rest.length+1:LEG_CARDS;
   while(out.length<n&&rest.length) out.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
   return out;
@@ -72,6 +75,13 @@ function legDone(c,l,i){
   if(l.kind==='station'){
     const h=repairWorst(LEG_REPAIR); if(h) lines.push(`Parada técnica: ${MODS[h.k].name} +${h.n} %.`);
     if(c.shield){ c.shield.wait=0; lines.push('Parada técnica: el escudo vuelve a estar listo.'); }
+  }
+  if(l.kind==='training'){
+    const got=gainCrewXp(crewActive(),LEG_XP);
+    if(got.length) lines.push(`Travesía de instrucción: +${LEG_XP} XP a la tripulación.`);
+  }
+  if(l.kind==='debris'){
+    const w=wear({},LEG_WEAR); if(w) lines.push(`Paso de escombros: ${MODS[w.k].name} −${w.n} %.`);
   }
   logShip({kind:'mission',tone:'info',title:`Tramo ${i+1} de ${n} completado`,lines:[...lines,...(i+1<n?['Elige el siguiente tramo en el panel de la misión.']:[])]});
 }

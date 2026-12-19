@@ -22,14 +22,14 @@ Yacimiento y Parada técnica miden 1,2 veces un tramo directo (`LEG_KINDS.mult`)
 | Aprendiz | 25 % | ×1,15 | 11,5 | |
 | Veterano | 50 % | ×1,1 | 11 | |
 | Oficial | 75 % | ×1,05 | 10,5 | |
-| Élite | 75 % | ×1,05 | 10,5 | En cada punto de ruta salen **las cuatro cartas** |
+| Élite | 75 % | ×1,05 | 10,5 | En cada punto de ruta salen **todas las cartas** |
 
-- **Fórmula:** `mult = 1 + (mult − 1) × (1 − perk('navigator'))`, solo en el Yacimiento. Directo, Maniobra arriesgada y Parada técnica no cambian.
+- **Fórmula:** `mult = 1 + (mult − 1) × (1 − perk('navigator'))`, solo en el Yacimiento. Directo, Maniobra arriesgada, Parada técnica, Travesía de instrucción y Paso de escombros no cambian.
 - **Por qué la Parada técnica no:** recarga el escudo al completarse, y hay un impacto a mitad de cada tramo. Con el rodeo a 0,5 puntos, encadenar Paradas técnicas y armar el escudo cada vez bloquearía casi todos los impactos por unos 2,5 puntos en una misión media: la amenaza dejaría de importar, y Navegación pisaría a Mantenimiento (Puenteo del escudo). Así la pasiva va de material y tiempo, no de defensa.
-- **No llega a quitar todo el rodeo:** con el rodeo a 0, el Yacimiento no tendría coste y siempre ganaría a Directo. El Élite gana otra cosa: hoy salen 3 cartas de 4 tipos (`LEG_CARDS`), y con un Élite salen las 4, así que siempre se puede elegir cualquier tipo.
+- **No llega a quitar todo el rodeo:** con el rodeo a 0, el Yacimiento no tendría coste y siempre ganaría a Directo. El Élite gana otra cosa: hoy salen 3 cartas de 6 tipos (`LEG_CARDS`), y con un Élite salen todas las que pueden hacer algo, así que siempre se puede elegir cualquier tipo disponible.
 - **Cuándo cuenta:** al elegir el tramo, como ahora. La medida queda guardada en el tramo (`l.len`), así que contratar o despedir a un navegante no cambia los tramos ya elegidos. Las cartas enseñan la medida con la pasiva (`legLenOf` → `legLen`).
 - **Lo que suman o restan los eventos** (`adj`) no cambia.
-- **Texto del rol** (`ROLES.navigator.desc`): «Yacimiento: 25 % menos de rodeo». En el Élite: «… y ves las cuatro cartas».
+- **Texto del rol** (`ROLES.navigator.desc`): «Yacimiento: 25 % menos de rodeo». En el Élite: «… y ves todas las cartas».
 - **Cuánto vale** (misión media normal: 60 puntos, 720 ¢, 12 ¢ por punto; un material, unos 27 ¢ en el mercado): el tiempo ahorrado en los Yacimientos que salen (unos 3 de 5 puntos de ruta; los 5 con un Élite) son unos 20 / 40 / 60 / 90 ¢ por misión, de Aprendiz a Élite. Con la pasiva de ahora son 108 / 180 / 288 / 396 ¢. Es mucho más débil en ¢, como se decidió: lo completan Recalcular rumbo y el salto (fase 3).
 
 ## La habilidad: Recalcular rumbo
@@ -39,9 +39,9 @@ Sustituye a Rumbo alternativo.
 - **Efecto:** cambia el tipo del **tramo en curso** por cualquier otro, aunque no saliera en las cartas. Por ejemplo, de Directo a Parada técnica si el próximo impacto te va a pillar con la nave dañada, o a Yacimiento si te falta material.
 - **Recarga:** enfriamiento por avance, como Ingeniería o Pilotaje: 30, 25, 20 y 15 puntos según el nivel (`ABILITY_CD`). En una misión media (60 puntos), un aprendiz la usa dos veces y un élite, cuatro. Ya no es «1 por misión».
 - **Cómo mide el tramo nuevo:** lo mismo que si se hubiera elegido en las cartas (`legPlan`, con la pasiva):
-  - **A Yacimiento o Parada técnica:** el tramo se alarga y la cuota también (la Parada técnica, siempre 2 puntos de cada 10). Lo hecho en el tramo se conserva.
+  - **A Yacimiento, Parada técnica o Travesía de instrucción:** el tramo se alarga y la cuota también (siempre 2 puntos de cada 10). Lo hecho en el tramo se conserva.
   - **A Directo:** el tramo se acorta. Si con eso ya se ha llegado al final, el tramo se completa (`checkLegs`) y da lo del tipo nuevo.
-  - **A Maniobra arriesgada:** el tramo mide como Directo y suma lo que acorta al avance (`gain`). Con escudo, el próximo impacto será fuerte (`c.heavy`), como al elegirla en las cartas.
+  - **A Maniobra arriesgada o Paso de escombros:** el tramo mide como Directo y suma lo que acorta al avance (`gain`). La Maniobra arriesgada, con escudo, hace fuerte el próximo impacto (`c.heavy`); el Paso de escombros, al completarse, daña un módulo un 10 %, como al elegirlas en las cartas.
 - **Cuándo no se puede** (el botón sale apagado con el motivo, como las demás):
   - La misión no tiene tramos (capítulos de historia y misiones antiguas): «Esta misión no tiene tramos».
   - Hay cartas por elegir en un punto de ruta: «Antes, elige el tramo en las cartas».
@@ -82,12 +82,12 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 | Dónde | Qué |
 |---|---|
 | `config.js` | `ROLES.navigator`: `eff: [.25, .5, .75, .75]` y el texto nuevo. `NAV_ALL_CARDS_LV = 4`. `ABILITIES.navigator`: `{name:'Recalcular rumbo', desc:'Cambia el tipo del tramo en curso'}`, sin `once`. Se quita `ALT_ROUTE_PTS`. Novedad `navigation-2026-12`. |
-| `core/route.js` | `legLen()` aplica la pasiva solo al Yacimiento. `legCards()` da los cuatro tipos con un Élite de Navegación trabajando. `relegLeg(c, kind)`: cambia el tramo en curso con la misma lógica que `pickLeg()` (las dos usan un helper común), recalcula la cuota y llama a `checkLegs()`. `finishLeg(c)` para el último tramo. |
+| `core/route.js` | `legLen()` aplica la pasiva solo al Yacimiento. `legCards()` da todos los tipos disponibles con un Élite de Navegación trabajando. `relegLeg(c, kind)`: cambia el tramo en curso con la misma lógica que `pickLeg()` (las dos usan un helper común), recalcula la cuota y llama a `checkLegs()`. `finishLeg(c)` para el último tramo. |
 | `core/abilities.js` | `why('navigator')`: sin ruta, con cartas por elegir o con Maniobra arriesgada en curso. `EFFECTS.navigator(c, kind)` llama a `relegLeg()` y devuelve el texto para la bitácora. Un helper `relegOpts(c)` da, para cada tipo, `{kind, len, gain}` para los botones. |
 | `core/missions.js` | `finishContract()`: se quita `perk('navigator')` de la paga. |
 | `core/ship.js` | `finishIfDone()`: `finishLeg(c)` antes de `finishContract(1)`. |
 | `ui/ship-view.js` | Botones de la tarjeta de Navegación con `data-opt` = tipo, como Moral alta. Se quita «+X % ¢ por Navegación» de la recompensa. |
-| `ui/crew-view.js` | El texto del Élite («… y ves las cuatro cartas»). |
+| `ui/crew-view.js` | El texto del Élite («… y ves todas las cartas»). |
 | `docs/plan-misiones-rutas.md` | La fila de Navegación y su detalle apuntan aquí. |
 | `docs/plan-anticipo.md` | Quitar «Navegación» de lo que se aplica a la recompensa. |
 | `docs/pendientes.md` | Al terminar, se borra «Revisar las habilidades de Navegación». |
@@ -98,7 +98,7 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 - Con un navegante de cada nivel, un Yacimiento de 10 mide 11,5 / 11 / 10,5 / 10,5. Sin navegante, 12. Directo, Maniobra arriesgada y Parada técnica (12) no cambian con ningún nivel.
 - El navegante que no cobra no cuenta (`crewActive`).
 - Un tramo elegido conserva su medida al despedir al navegante.
-- Con un Élite, `legCards()` da los cuatro tipos; con un Oficial, tres.
+- Con un Élite, `legCards()` da todos los tipos disponibles (sin tripulación activa, todos menos la Travesía de instrucción); con un Oficial, tres.
 - El último tramo da lo suyo al terminar: material con Yacimiento y reparación con Parada técnica.
 
 **`test/abilities.test.js`** (sustituye a las pruebas de Rumbo alternativo)
@@ -115,7 +115,7 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 ## Fases
 
 1. **El último tramo** da lo suyo. Es un error de ahora y se puede publicar solo. Hecha: `finishLeg()` en core/route.js, llamada desde `finishIfDone()`, y sus pruebas en test/route.test.js.
-2. **La pasiva y Recalcular rumbo**, juntas y con la novedad. Juntas para que nadie vea solo que el navegante ha dejado de dar ¢. Hecha: el rodeo va en `legLen()` con `nav: true` en el Yacimiento (`LEG_KINDS`); las cuatro cartas en `legCards()` (`NAV_ALL_CARDS_LV`); el cambio de tramo en `relegLeg()`, `relegWhy()` y `relegOpts()` (core/route.js), con `setLeg()` compartido con `pickLeg()`. El texto del rol recibe el nivel (`desc(v, lv)`). Novedad `navigation-2026-12`. Pruebas en test/route.test.js, test/abilities.test.js y test/missions.test.js.
+2. **La pasiva y Recalcular rumbo**, juntas y con la novedad. Juntas para que nadie vea solo que el navegante ha dejado de dar ¢. Hecha: el rodeo va en `legLen()` con `nav: true` en el Yacimiento (`LEG_KINDS`); todas las cartas en `legCards()` (`NAV_ALL_CARDS_LV`); el cambio de tramo en `relegLeg()`, `relegWhy()` y `relegOpts()` (core/route.js), con `setLeg()` compartido con `pickLeg()`. El texto del rol recibe el nivel (`desc(v, lv)`). Novedad `navigation-2026-12`. Pruebas en test/route.test.js, test/abilities.test.js y test/missions.test.js.
 3. **Los saltos**: el mejor navegante de cada nave acorta un poco el salto de toda la alianza (abajo). Toca el cliente y el Worker; se puede publicar antes o después de la fase 2. Hecha: `nav` en la tarjeta (`shipCard`, `cleanCard`, `cleanShip`); `navCut()` y `jumpMs()` en src/alliance.js, que `sail()` aplica con las tarjetas de los que zarpan; `navCut()`, `navSaved()`, `jumpSaved()` y `savedTxt()` en core/travel.js; `bestLv()` en core/rewards.js. Los textos, en la propuesta de viaje y en el panel del salto (ui/alliance-view.js) y en el informe al zarpar. La novedad va en el mismo anuncio de la fase 2 (`navigation-2026-12`). Pruebas en test/trips.test.js, test/alliance.test.js, test/card.test.js y test/jump.test.js.
 
 ## Fase 3: los navegantes acortan el salto
@@ -173,7 +173,7 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 
 ## Decidido
 
-- **La pasiva acorta solo el Yacimiento:** 25 / 50 / 75 / 75 % de su rodeo, y el Élite ve las cuatro cartas. La Parada técnica no tiene descuento, para que la amenaza siga importando.
+- **La pasiva acorta solo el Yacimiento:** 25 / 50 / 75 / 75 % de su rodeo, y el Élite ve todas las cartas. La Parada técnica no tiene descuento, para que la amenaza siga importando.
 - **No se compensa la pérdida de ¢:** se gana en tiempo.
 - **Los capítulos en grupo** se quedan sin habilidad de Navegación.
 - **El salto:** el mejor navegante de cada nave que zarpa acorta el salto de toda la alianza un 2 / 3 / 4 / 5 %, con un tope del 15 % (fase 3).
