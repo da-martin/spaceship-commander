@@ -14,15 +14,15 @@ La idea: Navegación deja de dar dinero y pasa a hacer mejores **rutas**. La pas
 
 ## La pasiva: Yacimientos más cortos
 
-Yacimiento y Parada técnica miden 1,2 veces un tramo directo (`LEG_KINDS.mult`). Navegación quita parte de ese 20 % de rodeo **solo en el Yacimiento**, según el nivel:
+El Yacimiento mide 1,4 veces un tramo directo y la Parada técnica 1,2 (`LEG_KINDS.mult`). Navegación quita parte de ese 40 % de rodeo **solo en el Yacimiento**, según el nivel:
 
 | Nivel | Rodeo que quita (`eff`) | Multiplicador del Yacimiento | Yacimiento de 10 puntos | Además |
 |---|---|---|---|---|
-| Sin Navegación | — | ×1,2 | 12 | |
-| Aprendiz | 25 % | ×1,15 | 11,5 | |
-| Veterano | 50 % | ×1,1 | 11 | |
-| Oficial | 75 % | ×1,05 | 10,5 | |
-| Élite | 75 % | ×1,05 | 10,5 | En cada punto de ruta salen **todas las cartas** |
+| Sin Navegación | — | ×1,4 | 14 | |
+| Aprendiz | 25 % | ×1,3 | 13 | |
+| Veterano | 50 % | ×1,2 | 12 | |
+| Oficial | 75 % | ×1,1 | 11 | |
+| Élite | 75 % | ×1,1 | 11 | En cada punto de ruta salen **todas las cartas** |
 
 - **Fórmula:** `mult = 1 + (mult − 1) × (1 − perk('navigator'))`, solo en el Yacimiento. Directo, Maniobra arriesgada, Parada técnica, Travesía de instrucción y Paso de escombros no cambian.
 - **Por qué la Parada técnica no:** recarga el escudo al completarse, y hay un impacto a mitad de cada tramo. Con el rodeo a 0,5 puntos, encadenar Paradas técnicas y armar el escudo cada vez bloquearía casi todos los impactos por unos 2,5 puntos en una misión media: la amenaza dejaría de importar, y Navegación pisaría a Mantenimiento (Puenteo del escudo). Así la pasiva va de material y tiempo, no de defensa.
@@ -39,7 +39,7 @@ Sustituye a Rumbo alternativo.
 - **Efecto:** cambia el tipo del **tramo en curso** por cualquier otro, aunque no saliera en las cartas. Por ejemplo, de Directo a Parada técnica si el próximo impacto te va a pillar con la nave dañada, o a Yacimiento si te falta material.
 - **Recarga:** enfriamiento por avance, como Ingeniería o Pilotaje: 30, 25, 20 y 15 puntos según el nivel (`ABILITY_CD`). En una misión media (60 puntos), un aprendiz la usa dos veces y un élite, cuatro. Ya no es «1 por misión».
 - **Cómo mide el tramo nuevo:** lo mismo que si se hubiera elegido en las cartas (`legPlan`, con la pasiva):
-  - **A Yacimiento, Parada técnica o Travesía de instrucción:** el tramo se alarga y la cuota también (siempre 2 puntos de cada 10). Lo hecho en el tramo se conserva.
+  - **A Yacimiento, Parada técnica o Travesía de instrucción:** el tramo se alarga y la cuota también (Yacimiento, según el nivel del navegante; Parada técnica y Travesía, siempre 2 puntos de cada 10). Lo hecho en el tramo se conserva.
   - **A Directo:** el tramo se acorta. Si con eso ya se ha llegado al final, el tramo se completa (`checkLegs`) y da lo del tipo nuevo.
   - **A Maniobra arriesgada o Paso de escombros:** el tramo mide como Directo y suma lo que acorta al avance (`gain`). La Maniobra arriesgada, con escudo, hace fuerte el próximo impacto (`c.heavy`); el Paso de escombros, al completarse, daña un módulo un 10 %, como al elegirlas en las cartas.
 - **Cuándo no se puede** (el botón sale apagado con el motivo, como las demás):
@@ -95,7 +95,7 @@ Hoy elegir Yacimiento o Parada técnica en el último punto de ruta solo alarga 
 ## Pruebas
 
 **`test/route.test.js`**
-- Con un navegante de cada nivel, un Yacimiento de 10 mide 11,5 / 11 / 10,5 / 10,5. Sin navegante, 12. Directo, Maniobra arriesgada y Parada técnica (12) no cambian con ningún nivel.
+- Con un navegante de cada nivel, un Yacimiento de 10 mide 13 / 12 / 11 / 11. Sin navegante, 14. Directo, Maniobra arriesgada y Parada técnica (12) no cambian con ningún nivel.
 - El navegante que no cobra no cuenta (`crewActive`).
 - Un tramo elegido conserva su medida al despedir al navegante.
 - Con un Élite, `legCards()` da todos los tipos disponibles (sin tripulación activa, todos menos la Travesía de instrucción); con un Oficial, tres.

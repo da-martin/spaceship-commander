@@ -279,6 +279,12 @@ export function relegOpts(c){
   const l=c.route.legs[c.route.at];
   return Object.keys(LEG_KINDS).filter(k=>k!==l.kind).map(k=>({kind:k,...legPlan(l,k)}));
 }
+// Lo que deja una opción de Recalcular rumbo, para el botón de la tarjeta de Navegación.
+export function relegOptionText(c,o){
+  if(!o.gain) return `el tramo pasa de ${fmtEf(c.route.legs[c.route.at].len)} a ${fmtEf(o.len)} puntos`;
+  const K=LEG_KINDS[o.kind], effect=(!c.shield&&K.calm)||K.desc;
+  return `+${fmtEf(o.gain)} de avance · ${effect.charAt(0).toLowerCase()}${effect.slice(1)}`;
+}
 // Cambia el tipo del tramo en curso. Lo hecho en el tramo se conserva; si el tramo nuevo ya
 // está hecho, se completa con lo del tipo nuevo. Devuelve {from, to, i, len, gain} o null.
 export function relegLeg(c,kind){

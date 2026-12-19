@@ -249,7 +249,7 @@ export const LEG_KINDS = {
 // `desc`: lo que hace aparte de la distancia, que la carta enseña en puntos. `calm`: sin amenaza ni escudo.
   direct:  {name:'Directo',                 mult:1,   desc:'Sin sorpresas'},
   short:   {name:'Maniobra arriesgada',     mult:0.8, desc:'El próximo impacto será fuerte', calm:'Sin efectos extra'},
-  mine:    {name:'Yacimiento',              mult:1.2, nav:true, desc:'Al completarlo, +1 material a la recompensa'},
+  mine:    {name:'Yacimiento',              mult:1.4, nav:true, desc:'Al completarlo, +1 material a la recompensa'},
   station: {name:'Parada técnica',          mult:1.2, desc:'Al completarla, repara un 5 % el módulo más dañado y recarga el escudo', calm:'Al completarla, repara un 5 % el módulo más dañado'},
   training:{name:'Travesía de instrucción', mult:1.2, desc:'Al completarla, +5 XP a la tripulación que trabaja'},
   debris:  {name:'Paso de escombros',       mult:0.8, desc:'Al completarlo, un módulo construido pierde un 10 %'},

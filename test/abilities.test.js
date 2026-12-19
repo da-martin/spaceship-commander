@@ -158,7 +158,7 @@ test('Recalcular rumbo: a Parada técnica, el tramo y la cuota crecen 2 puntos c
 });
 
 test('Recalcular rumbo: a Yacimiento, el rodeo según el nivel del navegante', () => {
-  for (const [lv, len] of [[1, 11.5], [2, 11], [3, 10.5], [4, 10.5]]) {
+  for (const [lv, len] of [[1, 13], [2, 12], [3, 11], [4, 11]]) {
     const s = fresh();
     s.ship.contract = accept();
     s.ship.crew = [member('navigator', { lv })];
@@ -200,7 +200,7 @@ test('Recalcular rumbo: de Yacimiento a Directo con el tramo ya hecho, se comple
   const c = s.ship.contract;
   addEffort(10, '2026-11-14', {}, { kind: 'task', diff: 'normal' });
   c.route.pick = ['direct', 'mine', 'station'];
-  pickLeg('mine');   // sin navegante: 12, acaba en 22
+  pickLeg('mine');   // sin navegante: 14, acaba en 24
   c.progress = 21;
   s.ship.crew = [member('navigator')];
   useAbility('navigator', 'direct');   // ahora acaba en 20
