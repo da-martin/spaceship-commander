@@ -374,3 +374,10 @@ test('Ajustes: la sección Reactor va entre Hábitos y Áreas', async () => {
   assert.ok(at('setStreaks') < at('setReactor'));
   assert.ok(at('setReactorCount') < at('setAreas'));
 });
+
+test('la tarjeta del reactor no explica cuánto daría «Liberar todo»', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const view = await readFile(new URL('../public/js/ui/reactor-view.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(view, /Liberar todo: <span/);
+  assert.doesNotMatch(view, /hasQuota/);
+});

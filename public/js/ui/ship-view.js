@@ -146,22 +146,21 @@ const openTag=(o)=>[o.group?'en grupo':'',SIZES[o.size]?SIZES[o.size].name.toLow
 // Amenaza y escudo (fase B): el próximo impacto se conoce antes, para decidir cuándo usar el escudo.
 // Llega a mitad de cada tramo (core/strikes.js): se dice cuántos puntos de barra faltan.
 const impTxt=(n)=>`${n} ${n===1?'impacto':'impactos'}`;
-// En la línea principal: el próximo impacto y el botón del escudo. El resto de la explicación
-// (impactos, bloqueados, recarga, daño) vive en «Detalles de la misión».
+// Lo que quitaría de un módulo el próximo impacto, con el blindaje y la rebaja de Ingeniería.
+const strikeDmg=(c)=>Math.round(Math.max(1,hitOf(c)-hullArmor())*(1-perk('engineer')));
+// En la línea principal: el próximo impacto siempre a la vista y el estado del escudo aparte.
+// Armar el escudo no sustituye el aviso del impacto; solo añade «Escudo activo» y «Desactivar».
+// El resto de la explicación (impactos, bloqueados, recarga) vive en «Detalles de la misión».
 function nextImpactRow(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
-  const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next;
-  let txt, btn='';
-  if(sh.armed) txt='<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>';
-  else if(!next) txt='Ya no quedan impactos en esta misión';
-  else{
-    const left=`${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}`;
-    txt=`Próximo impacto: <b class="font-medium text-amber-300">tramo ${next.k+1}</b> · <b class="font-medium text-amber-300">${left}</b>${c.group?' de la barra':''}${heavy?' · <span class="text-red-300">FUERTE</span>':''}`;
-    btn=ready
+  const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next, dmg=strikeDmg(c);
+  const txt=!next?'Sin impactos pendientes'
+    :`Próximo impacto: <b class="font-medium text-amber-300">tramo ${next.k+1}</b> · <b class="font-medium text-amber-300">${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}</b>${c.group?' de la barra':''}${heavy?' · <span class="text-red-300">FUERTE</span>':''} · −${dmg} % a un módulo`;
+  const btn=sh.armed
+    ?`<span class="ml-auto flex items-center gap-2 shrink-0"><span class="mono text-[11px] text-cyan-300">Escudo activo</span><button data-shield class="text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button></span>`
+    :!next?'':ready
       ?'<button data-shield class="ml-auto shrink-0 text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200">Activar escudo</button>'
       :`<button data-shield class="ml-auto shrink-0 text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-500 cursor-not-allowed" disabled title="Escudo recargando: listo dentro de ${impTxt(sh.wait)}">Escudo recargando</button>`;
-  }
-  if(sh.armed) btn='<button data-shield class="ml-auto shrink-0 text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button>';
   return `<div class="flex flex-wrap items-center gap-2 mt-3 rounded-lg border ${heavy&&!sh.armed?'border-red-800':'border-slate-700'} bg-[#0b1322] px-2.5 py-2">
       <span class="w-1.5 h-1.5 rounded-full shrink-0 ${sh.armed?'bg-cyan-400':'bg-amber-500'}"></span>
       <span class="mono text-[11px] text-slate-300 min-w-0 flex-1 leading-snug">${txt}</span>${btn}
@@ -171,7 +170,7 @@ function nextImpactRow(c){
 function threatBox(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
   const sh=c.shield, next=nextStrike(c), heavy=!!c.heavy&&!!next;
-  const dmg=Math.round(Math.max(1,hitOf(c)-hullArmor())*(1-perk('engineer')));
+  const dmg=strikeDmg(c);
   const stBase=sh.armed?'<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>'
     :shieldReady(c)?'<span class="text-emerald-300">Escudo listo</span>':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
   const stTxt=stBase+(sh.extra?' · <span class="text-cyan-300">puenteo listo: el próximo impacto costará la mitad</span>':'');

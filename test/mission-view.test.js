@@ -39,3 +39,17 @@ test('la línea principal lleva avance, tramo, próximo impacto y rasgos; lo pes
   assert.match(body, /Fuera de puerto/);
   assert.ok(main.includes('routePick(c)'), 'las cartas del punto de ruta siguen a la vista');
 });
+
+test('el próximo impacto sigue a la vista con el escudo armado e incluye el daño estimado', async () => {
+  const view = await read('js/ui/ship-view.js');
+  const fn = view.slice(view.indexOf('function nextImpactRow'), view.indexOf('// La amenaza'));
+  const txt = fn.slice(fn.indexOf('const txt='), fn.indexOf('const btn='));
+  assert.match(txt, /Próximo impacto:/);
+  assert.match(txt, /−\$\{dmg\} % a un módulo/, 'la línea principal estima el daño');
+  assert.match(txt, /Sin impactos pendientes/);
+  assert.doesNotMatch(txt, /sh\.armed/, 'el estado del escudo no sustituye el texto del impacto');
+  assert.match(fn, /Escudo activo/);
+  const dmg = view.slice(view.indexOf('const strikeDmg'), view.indexOf('function nextImpactRow'));
+  assert.match(dmg, /hitOf\(c\)/);
+  assert.match(view, /function threatBox[\s\S]*dmg=strikeDmg\(c\)/);
+});
