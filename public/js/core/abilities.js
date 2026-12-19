@@ -3,10 +3,9 @@
  * el de más nivel de ese rol. Se recarga con tu avance en la misión (el nivel acorta la recarga;
  * docs/plan-impactos-tramos.md) o una vez por misión. Todo se guarda en el contrato (`cd`, `used`, `boost`, `suppress`): la misión siguiente
  * empieza con todo listo. */
-import { ABILITIES, ABILITY_CD, ABILITY_XP, EMERGENCY_REPAIR, hasDeadline, hasQuota, MATS, MODS, MORALE_PTS, RES, TRAITS } from '../config.js';
+import { ABILITIES, ABILITY_CD, EMERGENCY_REPAIR, hasDeadline, hasQuota, MATS, MODS, MORALE_PTS, RES, TRAITS } from '../config.js';
 import { earn } from './books.js';
 import { crewTired } from './fatigue.js';
-import { gainCrewXp } from './crew.js';
 import { logShip } from './log.js';
 import { advanceQuote, shieldReady, suppressed } from './missions.js';
 import { addW, crewActive } from './rewards.js';
@@ -89,7 +88,7 @@ const EFFECTS={
 
 // Usar la habilidad de un rol. `opt`: el rasgo que anula Moral alta si hay más de uno, o el tipo
 // de tramo de Recalcular rumbo.
-// Pone la recarga (o la marca como gastada), da la experiencia y lo apunta en la bitácora.
+// Pone la recarga (o la marca como gastada) y lo apunta en la bitácora.
 // Devuelve {role, m, text} o null si no se puede usar ahora. No cobra la misión: si
 // Recalcular rumbo la deja cumplida, quien llama usa finishIfDone().
 export function useAbility(role,opt=null){
@@ -99,7 +98,6 @@ export function useAbility(role,opt=null){
   const A=ABILITIES[role];
   if(A.once) c.used=[...(c.used||[]),role];
   else c.cd={...(c.cd||{}),[role]:r2((+c.progress||0)+cooldownPts(a.m))};
-  gainCrewXp([a.m],ABILITY_XP);
   logShip({kind:'mission',tone:'info',title:`${a.m.name} usa ${A.name}`,lines:[text]});
   return {role,m:a.m,text};
 }

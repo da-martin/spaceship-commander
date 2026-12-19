@@ -1,6 +1,6 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
  * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
-import { ABILITIES, ABILITY_XP, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
@@ -321,26 +321,36 @@ function relegBtn(c,o){
 }
 // Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
 const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${fmtN(q.mc)} ¢ · al cobrar se descuentan ${fmtN(q.due)} ¢`; };
-// Habilidades de la tripulación (fase E): una tarjeta por rol a bordo. Las apagadas y las ya
-// gastadas en esta misión, más tenues. Si hay alguna lista, la sección va en la línea principal
-// (es una decisión que se puede tomar); si no, vive en «Detalles de la misión».
-function abilityCards(c){
-  const list=abilitiesFor(c); if(!list.length) return '';
-  const cards=list.map(a=>{
-    const A=ABILITIES[a.role], ready=a.state==='ready';
-    const st=ready?'<span class="text-emerald-300">Lista</span>':a.state==='cooldown'?`Recargando · faltan ${fmtEf(a.left)} ${a.left===1?'punto':'puntos'} de avance`:a.state==='used'?'Usada en esta misión':escapeHtml(a.why);
-    const bad=ready&&a.role==='instructor'?badTraits(c):[], rel=ready&&a.role==='navigator'?relegOpts(c):[];
-    const btns=!ready?'':rel.length?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
-      :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
-    return `<div class="rounded-lg border ${ready?'border-cyan-800':a.state==='tired'?'border-amber-700':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'||a.state==='tired'?' opacity-60':''}">
+// Habilidades de la tripulación (fase E): una tarjeta por rol a bordo. Las que se pueden usar
+// ahora salen en la línea principal; el resto se pliega bajo «Resto de la tripulación» (también
+// cuando no hay ninguna lista) para que la sección siga a la vista.
+function abilityCard(a,c){
+  const A=ABILITIES[a.role], ready=a.state==='ready';
+  const st=ready?'<span class="text-emerald-300">Lista</span>':a.state==='cooldown'?`Recargando · faltan ${fmtEf(a.left)} ${a.left===1?'punto':'puntos'} de avance`:a.state==='used'?'Usada en esta misión':escapeHtml(a.why);
+  const bad=ready&&a.role==='instructor'?badTraits(c):[], rel=ready&&a.role==='navigator'?relegOpts(c):[];
+  const btns=!ready?'':rel.length?'':bad.length>1?bad.map(k=>`<button data-ability="${a.role}" data-opt="${k}" class="${btnCls(true)} px-3">Anular ${TRAITS[k].name}</button>`).join('')
+    :`<button data-ability="${a.role}" class="${btnCls(true)} px-3">Usar</button>`;
+  return `<div class="rounded-lg border ${ready?'border-cyan-800':a.state==='tired'?'border-amber-700':'border-slate-700'} bg-slate-900/70 p-2.5${a.state==='off'||a.state==='used'||a.state==='tired'?' opacity-60':''}">
       <div class="flex flex-wrap items-center gap-x-2"><span class="mono text-[11px] font-bold text-cyan-300">${ROLES[a.role].code}</span><span class="font-semibold text-sm">${A.name}</span><span class="mono text-[11px] text-slate-400 ml-auto">${A.once?'1 por misión':`recarga ${cooldownPts(a.m)} puntos`}</span></div>
       <div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(a.m.name)} · ${CREW_LV[a.m.lv-1].name}</div>
       <div class="text-sm text-slate-300 mt-1">${a.role==='trader'&&ready?advanceTxt(c):rel.length?relegTxt(c):A.desc}</div>
       <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400">${st}</span><span class="ml-auto flex flex-wrap gap-1.5">${btns}</span></div>
       ${rel.length?`<div class="flex flex-col gap-1.5 mt-2">${rel.map(o=>relegBtn(c,o)).join('')}</div>`:''}
-    </div>`; }).join('');
-  return `<div class="grid sm:grid-cols-2 gap-2">${cards}</div>
-    <div class="mono text-[11px] text-slate-500 mt-1.5">Cada uso da +${ABILITY_XP} XP a quien la usa. El nivel acorta la recarga.</div>`;
+    </div>`;
+}
+function abilityCards(c){
+  const list=abilitiesFor(c); if(!list.length) return '';
+  const ready=list.filter(a=>a.state==='ready'), rest=list.filter(a=>a.state!=='ready');
+  const grid=(items)=>`<div class="grid sm:grid-cols-2 gap-2">${items.map(a=>abilityCard(a,c)).join('')}</div>`;
+  const note='<div class="mono text-[11px] text-slate-500 mt-1.5">El nivel acorta la recarga.</div>';
+  const more=rest.length?`<details data-crew-more class="group mt-3 border-t border-[#162033]">
+      <summary class="list-none flex items-center gap-2 cursor-pointer select-none py-2.5 text-sm font-semibold text-slate-200 hover:text-white">
+        <span class="text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">▸</span>
+        <span>Resto de la tripulación · ${rest.length}</span>
+      </summary>
+      <div class="pb-1">${grid(rest)}${ready.length?'':note}</div>
+    </details>`:'';
+  return `${ready.length?grid(ready)+note:''}${more}`;
 }
 export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5); return h>48?`${Math.round(h/24)}d`:ms>=36e5?`${h}h`:'<1h'; };
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
@@ -397,12 +407,12 @@ const rulesBody=(c)=>`<div class="text-[12.5px] leading-relaxed text-slate-400">
 const outsideBody=()=>`<div class="text-[12.5px] leading-relaxed text-slate-400">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.</div>
       <div class="mono text-[11px] text-slate-300 mt-1.5">${boardLine()}</div>`;
 // El desplegable de detalles sobrevive a los repintados de la misión (escudo, habilidades…).
-let missionDetOpen=false;
+let missionDetOpen=false, crewFoldOpen=false;
 export function renderMission(c){
   if(isJump(c)){ renderJump(c,document.getElementById('homeMission')); return; }
   if(isRefit(c)){ renderRefit(c,document.getElementById('homeMission')); return; }
   const ch=c.story&&MISSION_BY_ID[c.mid], el=document.getElementById('homeMission');
-  const abil=abilityCards(c), abilReady=abilitiesFor(c).some(a=>a.state==='ready');
+  const abil=abilityCards(c);
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
     ${ch?`<div class="mt-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${ch.chapter}${isGroup(c)?' · EN GRUPO':''}</span></div>`:''}
@@ -418,7 +428,7 @@ export function renderMission(c){
     ${groupBox(c)}
     ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-2">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-2">Anticipo cobrado: al terminar se descuentan ${fmtN(c.advance.due)} ¢</div>`:''}
-    ${routePick(c)}${eventBox(c)}${beatBox(c)}${abilReady&&abil?`<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>${abil}</div>`:''}
+    ${routePick(c)}${eventBox(c)}${beatBox(c)}${abil?`<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>${abil}</div>`:''}
     <details data-mission-det class="group mt-3 border-t border-[#162033]">
       <summary class="list-none flex items-center gap-2 cursor-pointer select-none py-2.5 text-sm font-semibold text-slate-200 hover:text-white">
         <span class="text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">▸</span>
@@ -429,7 +439,6 @@ export function renderMission(c){
         ${detSec('Rasgos',missionTraits(c))}
         ${detSec('Amenaza',threatBox(c))}
         ${detSec('Sobrecarga',overloadBox())}
-        ${abil&&!abilReady?detSec('Tripulación en misión',abil):''}
         ${detSec('Reglas',rulesBody(c))}
         ${detSec('Fuera de puerto',outsideBody())}
       </div>
@@ -445,6 +454,8 @@ export function renderMission(c){
   wireAbandon(el.querySelector('[data-act="abandon"]'),(isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago')+adv);
   const det=el.querySelector('[data-mission-det]');
   if(det){ det.open=missionDetOpen; det.addEventListener('toggle',()=>{ missionDetOpen=det.open; }); }
+  const more=el.querySelector('[data-crew-more]');
+  if(more){ more.open=crewFoldOpen; more.addEventListener('toggle',()=>{ crewFoldOpen=more.open; }); }
 }
 // Capítulo en grupo: lo que lleva cada uno (de la última foto de la alianza; lo tuyo, de tu partida).
 function groupBox(c){

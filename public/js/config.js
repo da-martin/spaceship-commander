@@ -281,7 +281,7 @@ export const ABILITIES = {
   prospector:{name:'Sondeo',                   desc:'+1 material a la recompensa', once:true},
   trader:    {name:'Anticipo',                 desc:'Cobras ya el 30 % de los ¢; al terminar se descuenta con un 20 % más', once:true},
 };
-export const ABILITY_CD = [30,25,20,15], ABILITY_XP = 5;
+export const ABILITY_CD = [30,25,20,15];
 export const EMERGENCY_REPAIR = 15, MORALE_PTS = 10;
 // Anticipo (Comercio, docs/plan-anticipo.md): la parte de los ¢ de la recompensa base que se
 // adelanta y la comisión sobre lo adelantado que se descuenta al cobrar (en total, un 6 % menos).
@@ -697,6 +697,10 @@ export const UPDATES = [
   {id:'mission-view-2026-12', kind:'mission', title:'Novedad: rediseño de la interfaz de misión', lines:[
     'La misión en curso es más corta de leer: arriba quedan el avance por tramos, el tramo en curso, el próximo impacto con el escudo y los rasgos. Las decisiones pendientes, como las cartas del punto de ruta o una habilidad lista, siguen a la vista.',
     'La recompensa, los efectos de los rasgos, la amenaza, la sobrecarga y las reglas pasan a «Detalles de la misión», plegado hasta que lo necesitas.',
+  ]},
+  {id:'abilities-xp-2026-12', kind:'crew', title:'Cambio en las habilidades: ya no dan XP', lines:[
+    'Usar una habilidad de la tripulación ya no da 5 XP a quien la usa. El efecto y la recarga de la habilidad no cambian.',
+    `La experiencia de la tripulación sigue llegando por los días de misión con contrato (+${CREW_XP_DAY} XP) y por las simulaciones de VR Training (+${CREW_XP_RUN} XP).`,
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

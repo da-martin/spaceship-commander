@@ -1,7 +1,7 @@
 // Habilidades de la tripulación (docs/plan-misiones-rutas.md, fase E).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { ABILITY_XP, CREW_LV } from '../public/js/config.js';
+import { CREW_LV } from '../public/js/config.js';
 import { abilitiesFor, useAbility } from '../public/js/core/abilities.js';
 import { dropChapter } from '../public/js/core/chapters.js';
 import { advanceDebt, checkContractEnd, contractFrom, finishContract, missionNight, payAdvanceDebt, settleAdvance, stormLoss, traitMult } from '../public/js/core/missions.js';
@@ -410,13 +410,15 @@ test('la deuda del anticipo bloquea el tablón hasta saldarla, también a plazos
   assert.equal(s.ship.books.days['2026-11-14'].out.debt, 100);
 });
 
-test(`cada uso da ${ABILITY_XP} XP a quien la usa, con el aviso de ascenso`, () => {
+test('usar una habilidad no da XP ni provoca aviso de ascenso', () => {
   const s = fresh();
   s.ship.contract = accept();
   s.ship.crew = [member('trader', { xp: 98 }), member('prospector')];
-  useAbility('trader');
-  assert.deepEqual(s.ship.crew.map((m) => m.xp), [103, 0]);
-  assert.ok(s.ship.log.some((e) => e.title === 'Tripulante listo para ascender'));
+  const r = useAbility('trader');
+  assert.ok(r);
+  assert.deepEqual(s.ship.crew.map((m) => m.xp), [98, 0]);
+  assert.ok(s.ship.log.some((e) => e.title === 'Ana trader usa Anticipo'));
+  assert.ok(!s.ship.log.some((e) => /listos? para ascender/.test(e.title)));
 });
 
 test('normShip: basura en las habilidades, recargas de antes (en horas) y misiones de antes', () => {
