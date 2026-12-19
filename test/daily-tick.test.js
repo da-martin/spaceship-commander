@@ -30,3 +30,21 @@ test('dailyTick solo procesa el día una vez', () => {
   assert.equal(saves, 1);   // no vuelve a guardar
   assert.equal(state.ship.lastTick, '2026-11-13');
 });
+
+test('una novedad nueva llega aunque el día ya esté procesado', async () => {
+  clock('2026-11-14T10:00:00'); seed();
+  const { UPDATES } = await import('../public/js/config.js');
+  fresh();
+  const last = UPDATES.at(-1);
+  state.ship.lastTick = '2026-11-13';   // el día de hoy ya se procesó antes del despliegue
+  state.ship.updates = state.ship.updates.filter((id) => id !== last.id);
+  state.ship.log = [];
+  saves = 0;
+  dailyTick();
+  assert.equal(state.ship.log.filter((e) => e.upd && e.title === last.title).length, 1);
+  assert.ok(state.ship.updates.includes(last.id));
+  assert.equal(saves, 1);
+  dailyTick();
+  assert.equal(state.ship.log.filter((e) => e.upd && e.title === last.title).length, 1);
+  assert.equal(saves, 1);
+});
