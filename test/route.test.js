@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEG_KINDS, LEG_MATS, ROLES, SIZES } from '../public/js/config.js';
 import { contractFrom } from '../public/js/core/missions.js';
-import { legCards, legCount, legLen, legPlan, newRoute, pendingLeg, pickLeg, resolveEvent } from '../public/js/core/route.js';
+import { legCards, legCount, legLen, legPlan, newRoute, pendingLeg, pickLeg, relegOpts, relegOptionText, resolveEvent } from '../public/js/core/route.js';
 import { addEffort, finishIfDone, onUndo } from '../public/js/core/ship.js';
 import { normShip } from '../public/js/store.js';
 import { clock, seed, fresh, restore } from './helpers.js';
@@ -55,13 +55,28 @@ const nav = (lv, over = {}) => ({ id: 'n' + lv, name: 'Ana', role: 'navigator', 
 
 test('Navegación acorta el Yacimiento según el nivel; los demás tipos no cambian', () => {
   const s = fresh();
-  assert.deepEqual(['direct', 'short', 'mine', 'station'].map((k) => legLen(10, k)), [10, 8, 12, 12]);
-  for (const [lv, len] of [[1, 11.5], [2, 11], [3, 10.5], [4, 10.5]]) {
+  assert.deepEqual(['direct', 'short', 'mine', 'station'].map((k) => legLen(10, k)), [10, 8, 14, 12]);
+  for (const [lv, len] of [[1, 13], [2, 12], [3, 11], [4, 11]]) {
     s.ship.crew = [nav(lv)];
     assert.deepEqual(['direct', 'short', 'mine', 'station'].map((k) => legLen(10, k)), [10, 8, len, 12], `nivel ${lv}`);
   }
   s.ship.crew = [nav(4, { owed: true })];   // quien no cobra no cuenta
-  assert.equal(legLen(10, 'mine'), 12);
+  assert.equal(legLen(10, 'mine'), 14);
+});
+
+test('los botones de Recalcular rumbo dicen lo que hace cada tramo, también los nuevos', () => {
+  const s = fresh();
+  s.ship.contract = { ...accept(), heavy: false };
+  s.ship.crew = [nav(1)];
+  const c = s.ship.contract;
+  const opts = Object.fromEntries(relegOpts(c).map((o) => [o.kind, o]));
+  assert.equal(relegOptionText(c, opts.mine), 'el tramo pasa de 10 a 13 puntos');
+  assert.equal(relegOptionText(c, opts.station), 'el tramo pasa de 10 a 12 puntos');
+  assert.equal(relegOptionText(c, opts.short), '+2 de avance · el próximo impacto será fuerte');
+  assert.equal(relegOptionText(c, opts.debris), '+2 de avance · al completarlo, un módulo construido pierde un 10 %');
+  const calm = { ...c, shield: null };
+  assert.equal(relegOptionText(calm, opts.short), '+2 de avance · sin efectos extra');
+  assert.equal(relegOptionText(calm, opts.debris), '+2 de avance · al completarlo, un módulo construido pierde un 10 %');
 });
 
 test('el Yacimiento elegido con navegante conserva su medida al despedirlo', () => {
@@ -70,10 +85,10 @@ test('el Yacimiento elegido con navegante conserva su medida al despedirlo', () 
   s.ship.crew = [nav(3)];
   go(10);
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
-  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 10.5, gain: 0 });
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 11, gain: 0 });
   pickLeg('mine');
   s.ship.crew = [];
-  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota], [10.5, 30.5]);
+  assert.deepEqual([s.ship.contract.route.legs[1].len, s.ship.contract.quota], [11, 31]);
 });
 
 test('con un navegante Élite salen todas las cartas; con un Oficial, tres', () => {
@@ -138,7 +153,7 @@ test('la maniobra arriesgada suma al avance lo que acorta, y el próximo impacto
   go(10);
   s.ship.contract.route.pick = ['direct', 'short', 'mine'];
   assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'short'), { len: 10, gain: 2 });
-  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 12, gain: 0 });
+  assert.deepEqual(legPlan(s.ship.contract.route.legs[1], 'mine'), { len: 14, gain: 0 });
   assert.equal(pickLeg('short'), true);
   const c = s.ship.contract;
   // el tramo mide como Directo y la misión sigue en 30: los 2 puntos van al avance
@@ -163,11 +178,11 @@ test('el yacimiento da sus materiales al completarse, una sola vez aunque se des
   s.ship.contract = accept();
   go(10);
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
-  pickLeg('mine');   // 12 puntos: acaba en 22
-  const g = {}; addEffort(13, '2026-11-14', g, {}); g.c = 'm1'; g.day = '2026-11-14'; g.ef = 13;
+  pickLeg('mine');   // 14 puntos: acaba en 24
+  const g = {}; addEffort(14, '2026-11-14', g, {}); g.c = 'm1'; g.day = '2026-11-14'; g.ef = 14;
   const mats = () => Object.values(s.ship.contract.reward.mats).reduce((a, n) => a + n, 0);
   assert.equal(mats(), LEG_MATS);
-  onUndo(g); addEffort(13, '2026-11-14', {}, {});
+  onUndo(g); addEffort(14, '2026-11-14', {}, {});
   assert.equal(mats(), LEG_MATS);
 });
 
@@ -252,8 +267,8 @@ test('la parada técnica alarga el tramo, repara el módulo más dañado y recar
 // (addEffort la cobra en cuanto llega a la cuota).
 const lastLeg = (s, kind) => {
   go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg('direct');
-  go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg(kind);   // tercer tramo: 12, acaba en 32
-  go(12);
+  go(10); s.ship.contract.route.pick = ['direct', 'mine', 'station']; pickLeg(kind);   // tercer tramo: 12 o 14
+  go(kind === 'mine' ? 14 : 12);
 };
 const won = (s) => s.ship.log.find((e) => e.tone === 'win' && e.big);
 

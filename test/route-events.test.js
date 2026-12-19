@@ -172,9 +172,9 @@ test('elegir carta después de un evento mantiene los puntos del evento', () => 
   s.ship.contract.route.pick = ['direct', 'mine', 'station'];
   resolveEvent(1);   // rodearla: +1
   assert.equal(s.ship.contract.route.legs[1].len, 11);
-  pickLeg('mine');   // 12 + 1
-  assert.equal(s.ship.contract.route.legs[1].len, 13);
-  assert.equal(s.ship.contract.quota, 33);
+  pickLeg('mine');   // 14 + 1
+  assert.equal(s.ship.contract.route.legs[1].len, 15);
+  assert.equal(s.ship.contract.quota, 35);
 });
 
 test('efectos: materiales, ¢ sin bajar de 0, XP a la tripulación', () => {

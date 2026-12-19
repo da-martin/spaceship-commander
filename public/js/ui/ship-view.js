@@ -10,7 +10,7 @@ import { SPEC_PCT, hullArmor, hullManeuver, specFits, specMult } from '../core/h
 import { nextOverloadAt, overloadOf } from '../core/overload.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
-import { answerOf, eventOpts, legCount, legEnd, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
+import { answerOf, eventOpts, legCount, legEnd, legLenOf, legName, legPlan, pendingEvent, relegOpts, relegOptionText } from '../core/route.js';
 import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
@@ -315,8 +315,7 @@ function answerBox(a,label){
 // Recalcular rumbo: el tramo en curso y un botón por cada tipo al que puede pasar, con lo que deja.
 const relegTxt=(c)=>{ const r=c.route, l=r.legs[r.at]; return `Tramo ${r.at+1}: ${legName(l.kind)}, ${fmtEf(l.len)} puntos. Cámbialo por:`; };
 function relegBtn(c,o){
-  const l=c.route.legs[c.route.at];
-  const what=o.gain?`+${fmtEf(o.gain)} de avance${c.shield?' · el próximo impacto será fuerte':''}`:`el tramo pasa de ${fmtEf(l.len)} a ${fmtEf(o.len)} puntos`;
+  const what=relegOptionText(c,o);
   return `<button data-ability="navigator" data-opt="${o.kind}" class="text-left rounded-lg border border-slate-700 hover:border-cyan-400 bg-slate-900 px-2 py-1.5 text-sm">${LEG_KINDS[o.kind].name} <span class="mono text-[11px] text-slate-400">· ${what}</span></button>`;
 }
 // Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
