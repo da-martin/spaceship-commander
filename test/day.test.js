@@ -140,3 +140,11 @@ test('ninguna novedad del juego habla de Aquerón, y la que se retiró se borra 
   const old = { kind: 'travel', title: WITHDRAWN_UPDATES[0], lines: ['• …'], big: true, upd: true, at: 1 };
   assert.deepEqual(normLog([old, { kind: 'crew', title: 'Sueldos', at: 2 }]).map((e) => e.title), ['Sueldos']);
 });
+
+test('la novedad retirada del cambio de XP de habilidades no aparece ni queda en la bitácora', async () => {
+  const { UPDATES } = await import('../public/js/config.js');
+  const { normLog } = await import('../public/js/store.js');
+  assert.ok(!UPDATES.some((u) => u.id === 'abilities-xp-2026-12'));
+  const old = { kind: 'crew', title: 'Cambio en las habilidades: ya no dan XP', lines: ['• …'], big: true, upd: true, at: 1 };
+  assert.deepEqual(normLog([old]), []);
+});

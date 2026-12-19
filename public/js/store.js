@@ -307,7 +307,7 @@ export function seedChronicle(sh){
 // `read`: ya se abrió en la bitácora (o se aceptó, si es un informe).
 export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor','flagship'], LOG_TONES=['win','warn','bad','info'];
 // Novedades retiradas: si ya llegaron a una partida, se borran de su bitácora.
-export const WITHDRAWN_UPDATES=['Novedad: capítulos de Aquerón con reglas y señales'];
+export const WITHDRAWN_UPDATES=['Novedad: capítulos de Aquerón con reglas y señales','Cambio en las habilidades: ya no dan XP'];
 export function normLog(a){
   const num=(v)=>Number.isFinite(+v)?+v:0;
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)&&!(e.upd&&WITHDRAWN_UPDATES.includes(e.title))).map(e=>({
