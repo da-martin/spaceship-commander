@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuestas · interfaz de misión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    color-scheme:dark;
+    --bg:#070b13; --phone:#0a0f1a; --inner:#0b1322; --line:#1f2a3d; --line2:#334155;
+    --ink:#e5e7eb; --ink2:#cbd5e1; --ink3:#94a3b8; --ink4:#64748b;
+    --cyan:#67e8f9; --cyan2:#22d3ee; --amber:#fbbf24; --red:#fca5a5; --emerald:#6ee7b7; --violet:#c4b5fd;
+  }
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;padding:28px 20px 60px;-webkit-font-smoothing:antialiased}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .page-head{max-width:1320px;margin:0 auto 26px}
+  .page-head h1{font-size:22px;font-weight:700;margin:0 0 6px}
+  .page-head p{margin:0;color:var(--ink3);font-size:13.5px;line-height:1.5;max-width:78ch}
+  .wrap{max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start;justify-content:center}
+  .col{width:390px;max-width:100%}
+  .colhead{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;min-height:74px}
+  .badge{flex:0 0 auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:14px;background:#0e2233;border:1px solid #155e75;color:var(--cyan)}
+  .colhead h2{font-size:15px;font-weight:700;margin:0 0 3px;line-height:1.3}
+  .colhead p{margin:0;font-size:12px;color:var(--ink3);line-height:1.45}
+  .phone{position:relative;background:var(--phone);border:1px solid #1e293b;border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .topbar{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid #162033;background:#0b1120}
+  .brand{font-size:14px;font-weight:700;letter-spacing:-.01em}
+  .wallet{margin-left:auto;font-size:11px;color:var(--amber);border:1px solid #b45309;border-radius:7px;padding:2px 7px;background:#1a1003}
+  .pane{padding:16px 16px 18px}
+  .sys{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);opacity:.82}
+  .m-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+  .title{font-size:17px;font-weight:600;color:#cffafe}
+  .chip{font-family:"JetBrains Mono",monospace;font-size:10.5px;padding:2px 6px;border-radius:4px;border:1px solid #475569;color:#cbd5e1;white-space:nowrap;line-height:1.35}
+  .chip.hard{border-color:#b91c1c;color:#fca5a5;background:rgba(127,29,29,.25)}
+  .chip.neutral{border-color:#475569;color:#cbd5e1}
+  .chip.cy{border-color:#0e7490;color:#a5f3fc}
+  .chip.am{border-color:#b45309;color:#fde68a}
+  .muted11{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink3)}
+  .flavor{font-size:15px;color:#e2e8f0;margin-top:5px;line-height:1.35}
+
+  /* barra segmentada por tramos */
+  .segbar{display:flex;gap:3px;flex:1;min-width:0}
+  .seg{display:block;height:10px;border-radius:3px;background:#1e293b;overflow:hidden;position:relative}
+  .seg.done{background:#047857}
+  .seg.current{background:#0e4a5c;box-shadow:0 0 0 1px #0891b2 inset}
+  .seg.current i{display:block;height:100%;background:var(--cyan2);border-radius:0 2px 2px 0}
+  .score{font-family:"JetBrains Mono",monospace;font-size:13px;color:#a5f3fc;white-space:nowrap}
+  .score small{font-size:11px;color:#7dd3fc;opacity:.8}
+
+  /* A */
+  .progress-row{display:flex;align-items:center;gap:10px;margin-top:15px}
+  .legline{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin-top:7px}
+  .legline b{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:500;color:#67e8f9}
+  .nextline{display:flex;align-items:center;gap:8px;margin-top:13px;padding:9px 10px;border:1px solid #1e293b;border-radius:10px;background:#0b1322;font-size:12.5px;line-height:1.35;color:#cbd5e1}
+  .nextline .txt{flex:1;min-width:0}
+  .nextline b{color:#fde68a;font-weight:600;white-space:nowrap}
+  .nextline .btn-ghost{margin-left:auto;flex:0 0 auto}
+  .btn-ghost{font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;white-space:nowrap;cursor:pointer}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+  .tag{font-family:"JetBrains Mono",monospace;font-size:10.5px;padding:2px 7px;border-radius:5px;border:1px solid #475569;color:#e2e8f0;white-space:nowrap}
+  .tag.warn{border-color:#92400e;color:#fcd34d;background:rgba(120,53,15,.18)}
+  .tag .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#f59e0b;margin-right:5px;vertical-align:1px}
+  .reward{margin-top:13px;padding-top:12px;border-top:1px solid #162033}
+  .reward-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px}
+  .reward-main .amt{font-family:"JetBrains Mono",monospace;font-size:13.5px;color:#fcd34d;font-weight:500}
+  .mods{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+
+  /* details */
+  details.det{margin-top:13px;border-top:1px solid #162033;padding-top:2px}
+  details.det summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px 0 3px;font-size:13px;font-weight:600;color:#cbd5e1;user-select:none}
+  details.det summary::-webkit-details-marker{display:none}
+  details.det summary .chev{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ink4);transition:transform .15s}
+  details.det[open] summary .chev{transform:rotate(90deg)}
+  details.det summary .hint{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:400;color:var(--ink4)}
+  .det-body{padding:4px 0 2px;font-size:12.5px;line-height:1.45;color:#cbd5e1}
+  .det-sec{padding:9px 0;border-top:1px solid #131d2e}
+  .det-sec:first-child{border-top:0}
+  .det-sec h4{margin:0 0 4px;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7dd3fc;font-weight:500;opacity:.85}
+  .kv{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .kv .right{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink3)}
+  .trait-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;margin-top:4px}
+  .trait-row .tn{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.04em;padding:1px 5px;border-radius:4px;border:1px solid #475569;color:#e2e8f0;text-transform:uppercase;white-space:nowrap}
+  .trait-row .td{font-size:12px;color:var(--ink3)}
+  .help{font-size:11.5px;color:var(--ink4);line-height:1.45;margin-top:5px}
+  .footer-row{display:flex;justify-content:flex-end;margin-top:14px}
+  .btn-abandon{font-size:12px;padding:6px 11px;border-radius:8px;border:1px solid #1e293b;background:transparent;color:var(--ink4);cursor:pointer}
+
+  /* mini sobrecarga */
+  .mini-track{height:6px;border-radius:99px;background:#1e293b;overflow:hidden;flex:1;min-width:60px}
+  .mini-track i{display:block;height:100%;background:#22d3ee;border-radius:99px}
+
+  /* B */
+  .threat{margin-top:14px;border-top:1px solid #162033;border-bottom:1px solid #162033;padding:11px 0}
+  .threat-head{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+  .threat-head .nm{font-size:14px;font-weight:600}
+  .threat-head .right{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink3)}
+  .threat-next{font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.45;color:#cbd5e1;margin-top:5px}
+  .threat-next b{color:#fde68a;font-weight:500}
+  .threat-shield{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .threat-shield .st{font-size:12.5px;color:var(--ink3)}
+  .threat-shield .st b{color:var(--emerald);font-weight:600}
+  .threat-shield .btn-ghost{margin-left:auto}
+  .traits{margin-top:2px}
+  .trait{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;padding:8px 0;border-bottom:1px solid #131d2e}
+  .trait .tn{font-family:"JetBrains Mono",monospace;font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid #475569;color:#e2e8f0;letter-spacing:.03em;white-space:nowrap}
+  .trait .tn i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#f59e0b;margin-right:5px;vertical-align:1px}
+  .trait .td{font-size:12.5px;color:var(--ink3);line-height:1.4;flex:1;min-width:0}
+  .overload-line{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid #131d2e;flex-wrap:wrap}
+  .overload-line .txt{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink3)}
+  .overload-line .txt b{color:#cbd5e1;font-weight:500}
+  .reward-block{padding:12px 0 2px}
+  .reward-block .main{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+  .reward-block .amt{font-family:"JetBrains Mono",monospace;font-size:14px;color:#fcd34d;font-weight:500}
+  .reward-block .plain{font-size:12px;color:var(--ink3);margin-top:6px;line-height:1.4}
+  .outside{margin-top:11px;font-size:11.5px;line-height:1.45;color:var(--ink4);border-top:1px solid #131d2e;padding-top:10px}
+  .outside .mono{font-size:10.5px;color:var(--ink3)}
+
+  /* C */
+  .hud-score{display:flex;align-items:baseline;gap:8px;margin-top:13px}
+  .hud-score .big{font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:500;color:#a5f3fc;line-height:1}
+  .hud-score .of{font-family:"JetBrains Mono",monospace;font-size:13px;color:#67e8f9;opacity:.7}
+  .hud-score .leg{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink3);text-align:right}
+  .hud-next{display:flex;align-items:center;gap:8px;margin-top:13px;font-size:12.5px;color:#cbd5e1;line-height:1.35}
+  .hud-next .amber-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#f59e0b}
+  .hud-next .txt{flex:1;min-width:0}
+  .hud-next b{color:#fde68a;font-weight:600;white-space:nowrap}
+  .hud-next .btn-ghost{margin-left:auto;flex:0 0 auto}
+  .hud-reward{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;margin-top:13px;padding-top:12px;border-top:1px solid #162033}
+  .hud-reward .amt{font-family:"JetBrains Mono",monospace;font-size:13px;color:#fcd34d;font-weight:500}
+  .btn-dossier{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:15px;padding:11px 12px;border-radius:10px;border:1px solid #1f3a4d;background:#0b1826;color:#cffafe;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+  .btn-dossier .r{font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:400;color:var(--ink3);white-space:nowrap}
+  .btn-dossier span{white-space:nowrap}
+  .btn-dossier:hover{border-color:#0e7490}
+
+  /* sheet */
+  .sheet-wrap{position:absolute;inset:0;display:none;z-index:10}
+  .sheet-wrap.open{display:block}
+  .sheet-bg{position:absolute;inset:0;background:rgba(2,6,23,.72)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:#0b1120;border-top:1px solid #1f2a3d;border-radius:18px 18px 0 0;padding:12px 16px 18px;box-shadow:0 -18px 40px rgba(0,0,0,.55)}
+  .sheet-head{display:flex;align-items:center;gap:8px;padding-bottom:8px}
+  .sheet-head .x{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#94a3b8;font-size:13px;cursor:pointer;line-height:1}
+  .sheet-title{font-size:15px;font-weight:600;color:#cffafe;margin:2px 0 10px}
+
+  .colfoot{margin-top:11px;font-size:12px;line-height:1.45;color:var(--ink3)}
+  .colfoot b{color:var(--ink2);font-weight:600}
+  .colfoot .bad{color:#fca5a5}
+  .colfoot .good{color:#6ee7b7}
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>Propuestas para la interfaz de misión</h1>
+  <p>Mismo estado que tu captura: Chárter <b>DIFÍCIL</b> · media, tramo 4 de 6, 37,7/62. Toca «Detalles de la misión» en <b>A</b> o «Dossier de la misión» en <b>C</b> para ver lo plegado.</p>
+</div>
+
+<div class="wrap">
+
+  <!-- ===================== A ===================== -->
+  <div class="col">
+    <div class="colhead">
+      <span class="badge">A</span>
+      <div>
+        <h2>Ahora · Decisión · Detalles</h2>
+        <p>Lo que cambia o exige atención, arriba. El resto se pliega tras una fila.</p>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="topbar"><span class="brand">Spaceship Commander</span><span class="wallet mono">¢ 1.059</span></div>
+      <div class="pane">
+        <div class="sys">Situación táctica</div>
+        <div class="m-row" style="margin-top:5px">
+          <span class="title">Chárter</span>
+          <span class="chip hard">DIFÍCIL</span>
+          <span class="muted11">media</span>
+        </div>
+        <div class="flavor">Trasladar una delegación diplomática</div>
+
+        <div class="progress-row">
+          <div class="segbar" aria-label="Ruta: 6 tramos">
+            <span class="seg done" style="flex:10"></span>
+            <span class="seg done" style="flex:11.5"></span>
+            <span class="seg done" style="flex:10.5"></span>
+            <span class="seg current" style="flex:10"><i style="width:57%"></i></span>
+            <span class="seg" style="flex:10"></span>
+            <span class="seg" style="flex:10"></span>
+          </div>
+          <span class="score">37,7<small>/62</small></span>
+        </div>
+        <div class="legline">
+          <span class="muted11">Tramo 4 de 6</span>
+          <b>Maniobra arriesgada</b>
+          <span class="muted11">· 10 pts</span>
+        </div>
+
+        <div class="nextline">
+          <span class="amber-dot" style="width:7px;height:7px;border-radius:50%;background:#f59e0b;flex:0 0 auto"></span>
+          <span class="txt">Próximo impacto: <b>tramo 5</b> · <b>7,3 pts</b></span>
+          <button class="btn-ghost">Activar escudo</button>
+        </div>
+
+        <div class="tags">
+          <span class="tag warn">Saqueadores</span>
+          <span class="tag warn">Tormenta iónica</span>
+        </div>
+
+        <details class="det">
+          <summary>Detalles de la misión <span class="hint">toca para abrir</span><span class="chev">▸</span></summary>
+          <div class="det-body">
+            <div class="det-sec">
+              <h4>Recompensa</h4>
+              <div class="kv"><span class="mono" style="color:#fcd34d">1.562 ¢ + 2 + 1 + 1 + 1</span></div>
+              <div class="mods">
+                <span class="chip cy">+30 % de avance por Motores</span>
+                <span class="chip cy">+5 % de avance por Maniobrabilidad</span>
+              </div>
+            </div>
+            <div class="det-sec">
+              <h4>Sobrecarga</h4>
+              <div class="kv"><span>7,4 pts hoy · 0 golpes</span><span class="right">20 pts → golpe</span></div>
+              <div class="mini-track" style="margin-top:6px"><i style="width:37%"></i></div>
+              <div class="help">Próximo golpe a los 20 pts de avance en misión hoy (faltan 12,6).</div>
+            </div>
+            <div class="det-sec">
+              <h4>Rasgos</h4>
+              <div class="trait-row"><span class="tn">Saqueadores</span><span class="td">Cada impacto sin bloquear quita 1 material de la recompensa.</span></div>
+              <div class="trait-row"><span class="tn">Tormenta iónica</span><span class="td">Cada caída de un hábito negativo resta sus puntos a la misión.</span></div>
+            </div>
+            <div class="det-sec">
+              <h4>Amenaza · Saboteadores</h4>
+              <div class="kv"><span>3 impactos · 1 bloqueado</span><span class="right">normal · −9 %</span></div>
+              <div class="help">Próximo impacto a mitad del tramo 5 de 6, dentro de 7,3 puntos. <span style="color:#6ee7b7">Escudo listo.</span> El escudo bloquea uno y después deja pasar 3 impactos.</div>
+            </div>
+            <div class="det-sec">
+              <h4>Reglas</h4>
+              <div class="help">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2. Termina al reunir la cuota.</div>
+            </div>
+            <div class="det-sec">
+              <h4>Fuera de puerto</h4>
+              <div class="help">Misiones, tripulantes, mercado y astillero vuelven al terminar la misión. El tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.</div>
+              <div class="helper mono" style="margin-top:5px;font-size:10.5px;color:#94a3b8">Tablón: 3/4 · 1 caduca hoy · señal 42 %</div>
+            </div>
+          </div>
+        </details>
+
+        <div class="footer-row"><button class="btn-abandon">Abandonar misión</button></div>
+      </div>
+    </div>
+    <div class="colfoot"><b>Elegida.</b> La recompensa vive dentro de «Detalles de la misión» y no se anuncia «sin plazo».</div>
+  </div>
+
+  <!-- ===================== B ===================== -->
+  <div class="col">
+    <div class="colhead">
+      <span class="badge">B</span>
+      <div>
+        <h2>Adelgazar sin esconder</h2>
+        <p>Todo visible, pero cada cosa una sola vez y sin cajas dentro de cajas.</p>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="topbar"><span class="brand">Spaceship Commander</span><span class="wallet mono">¢ 1.059</span></div>
+      <div class="pane">
+        <div class="sys">Situación táctica</div>
+        <div class="m-row" style="margin-top:5px">
+          <span class="title">Chárter</span>
+          <span class="chip hard">DIFÍCIL</span>
+          <span class="muted11">media</span>
+        </div>
+        <div class="flavor">Trasladar una delegación diplomática</div>
+
+        <div class="progress-row">
+          <div class="segbar" aria-label="Ruta: 6 tramos">
+            <span class="seg done" style="flex:10"></span>
+            <span class="seg done" style="flex:11.5"></span>
+            <span class="seg done" style="flex:10.5"></span>
+            <span class="seg current" style="flex:10"><i style="width:57%"></i></span>
+            <span class="seg" style="flex:10"></span>
+            <span class="seg" style="flex:10"></span>
+          </div>
+          <span class="score">37,7<small>/62</small></span>
+        </div>
+        <div class="legline">
+          <span class="muted11">Tramo 4 de 6</span>
+          <b>Maniobra arriesgada</b>
+          <span class="muted11">· 10 pts</span>
+        </div>
+
+        <div class="threat">
+          <div class="threat-head">
+            <span class="sys">Amenaza</span>
+            <span class="nm">Saboteadores</span>
+            <span class="right">3 impactos · 1 bloqueado</span>
+          </div>
+          <div class="threat-next">Próximo impacto: a mitad del tramo 5 de 6, dentro de 7,3 puntos · <b>normal</b> · −9 % a un módulo</div>
+          <div class="threat-shield">
+            <span class="st"><b>Escudo listo</b> · bloquea un impacto</span>
+            <button class="btn-ghost">Activar escudo</button>
+          </div>
+        </div>
+
+        <div class="traits">
+          <div class="trait"><span class="tn"><i></i>Saqueadores</span><span class="td">Cada impacto sin bloquear quita 1 material de la recompensa.</span></div>
+          <div class="trait"><span class="tn"><i></i>Tormenta iónica</span><span class="td">Cada caída de un hábito negativo resta sus puntos a la misión.</span></div>
+        </div>
+
+        <div class="overload-line">
+          <span class="sys" style="opacity:.65">Sobrecarga</span>
+          <div class="mini-track" style="max-width:96px"><i style="width:37%"></i></div>
+          <span class="txt"><b>7,4</b> / 20 pts hoy · faltan 12,6 para el próximo golpe</span>
+        </div>
+
+        <div class="reward-block">
+          <div class="main">
+            <span class="sys">Recompensa</span>
+            <span class="amt">1.562 ¢ + 2 + 1 + 1 + 1</span>
+          </div>
+          <div class="mods">
+            <span class="chip cy">+30 % de avance por Motores</span>
+            <span class="chip cy">+5 % de avance por Maniobrabilidad</span>
+          </div>
+          <div class="plain">Termina al reunir la cuota.</div>
+        </div>
+
+        <div class="outside">Estás fuera del Sistema Madre: misiones, tripulantes, mercado y astillero vuelven al terminar la misión. El tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.<br><span class="mono">Tablón: 3/4 · 1 caduca hoy · señal 42 %</span></div>
+
+        <div class="footer-row"><button class="btn-abandon">Abandonar misión</button></div>
+      </div>
+    </div>
+    <div class="colfoot"><b>Gana:</b> <span class="good">nada se esconde; se aplica rápido y se nota al instante</span> · <b>Pierde:</b> sigue siendo una columna larga.</div>
+  </div>
+
+  <!-- ===================== C ===================== -->
+  <div class="col">
+    <div class="colhead">
+      <span class="badge">C</span>
+      <div>
+        <h2>Misión + Dossier</h2>
+        <p>HUD corto; todo el detalle en una hoja que se abre con un botón.</p>
+      </div>
+    </div>
+    <div class="phone" id="phoneC">
+      <div class="topbar"><span class="brand">Spaceship Commander</span><span class="wallet mono">¢ 1.059</span></div>
+      <div class="pane">
+        <div class="sys">Situación táctica</div>
+        <div class="m-row" style="margin-top:5px">
+          <span class="title">Chárter</span>
+          <span class="chip hard">DIFÍCIL</span>
+          <span class="muted11">media</span>
+        </div>
+        <div class="flavor">Trasladar una delegación diplomática</div>
+
+        <div class="hud-score">
+          <span class="big">37,7</span><span class="of">/ 62</span>
+          <span class="leg">tramo 4 de 6<br>Maniobra arriesgada · 10 pts</span>
+        </div>
+        <div class="segbar" style="margin-top:9px" aria-label="Ruta: 6 tramos">
+          <span class="seg done" style="flex:10"></span>
+          <span class="seg done" style="flex:11.5"></span>
+          <span class="seg done" style="flex:10.5"></span>
+          <span class="seg current" style="flex:10"><i style="width:57%"></i></span>
+          <span class="seg" style="flex:10"></span>
+          <span class="seg" style="flex:10"></span>
+        </div>
+
+        <div class="hud-next">
+          <span class="amber-dot"></span>
+          <span class="txt">Próximo impacto: <b>tramo 5</b> · a <b>7,3 pts</b></span>
+          <button class="btn-ghost">Activar escudo</button>
+        </div>
+
+        <div class="hud-reward">
+          <span class="sys">Recompensa</span>
+          <span class="amt">1.562 ¢ + 2 + 1 + 1 + 1</span>
+        </div>
+
+        <button class="btn-dossier" data-open-sheet="sheetC">
+          <span>Dossier de la misión</span>
+          <span class="r">rasgos · amenaza · más ›</span>
+        </button>
+
+        <div class="footer-row"><button class="btn-abandon">Abandonar misión</button></div>
+      </div>
+
+      <div class="sheet-wrap" id="sheetC">
+        <div class="sheet-bg" data-close-sheet></div>
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sys">Dossier de la misión</span>
+            <button class="x" data-close-sheet aria-label="Cerrar">✕</button>
+          </div>
+          <div class="sheet-title">Chárter · Trasladar una delegación diplomática</div>
+
+          <div class="det-sec">
+            <h4>Rasgos</h4>
+            <div class="trait-row"><span class="tn">Saqueadores</span><span class="td">Cada impacto sin bloquear quita 1 material de la recompensa.</span></div>
+            <div class="trait-row"><span class="tn">Tormenta iónica</span><span class="td">Cada caída de un hábito negativo resta sus puntos a la misión.</span></div>
+          </div>
+          <div class="det-sec">
+            <h4>Amenaza · Saboteadores</h4>
+            <div class="kv"><span>3 impactos · 1 bloqueado</span><span class="right">normal · −9 %</span></div>
+            <div class="help">Próximo impacto a mitad del tramo 5 de 6, dentro de 7,3 puntos. <span style="color:#6ee7b7">Escudo listo.</span> El escudo bloquea uno y después deja pasar 3 impactos.</div>
+            <div style="margin-top:8px"><button class="btn-ghost">Activar escudo</button></div>
+          </div>
+          <div class="det-sec">
+            <h4>Sobrecarga</h4>
+            <div class="kv"><span>7,4 pts hoy · 0 golpes</span><span class="right">20 pts → golpe</span></div>
+            <div class="mini-track" style="margin-top:6px"><i style="width:37%"></i></div>
+            <div class="help">Próximo golpe a los 20 pts de avance en misión hoy (faltan 12,6).</div>
+          </div>
+          <div class="det-sec">
+            <h4>Recompensa y modificadores</h4>
+            <div class="kv"><span class="mono" style="color:#fcd34d">1.562 ¢ + 2 + 1 + 1 + 1</span></div>
+            <div class="help">+30 % de avance por Motores · +5 % de avance por Maniobrabilidad. Termina al reunir la cuota.</div>
+          </div>
+          <div class="det-sec">
+            <h4>Reglas</h4>
+            <div class="help">Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2.</div>
+          </div>
+          <div class="det-sec">
+            <h4>Fuera de puerto</h4>
+            <div class="help">Misiones, tripulantes, mercado y astillero vuelven al terminar la misión. El tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.</div>
+            <div class="mono" style="margin-top:5px;font-size:10.5px;color:#94a3b8">Tablón: 3/4 · 1 caduca hoy · señal 42 %</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="colfoot"><b>Gana:</b> <span class="good">la pantalla de misión queda mínima</span> · <b>Pierde:</b> un toque más para consultar y más código (hoja nueva).</div>
+  </div>
+
+</div>
+
+<script>
+  document.querySelectorAll('[data-open-sheet]').forEach(btn=>{
+    btn.addEventListener('click',()=>document.getElementById(btn.dataset.openSheet).classList.add('open'));
+  });
+  document.querySelectorAll('[data-close-sheet]').forEach(btn=>{
+    btn.addEventListener('click',()=>btn.closest('.sheet-wrap').classList.remove('open'));
+  });
+</script>
+</body>
+</html>

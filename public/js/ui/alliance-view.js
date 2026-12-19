@@ -412,7 +412,7 @@ function yardLines(sys){
 
 const chTitle=(sys,n,e=null)=>escapeHtml(chapterOf(sys,n,e)?.title||(e?'':'El final'));
 const finaleTag=(sys,n)=>isFinale(sys,n)?tag('CAPÍTULO FINAL','border-amber-600 text-amber-300'):'';
-const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya · sin plazo`;
+const quotaTxt=(sys,n)=>`${chapterPts(sys,n)} puntos de esfuerzo por cada uno que vaya`;
 // La regla de historia del capítulo y cuántas señales trae (docs/plan-viajes.md, «Capítulos jugables»).
 function ruleTxt(ch){
   const rules=(ch?.traits||[]).filter(k=>TRAITS[k]?.kind==='story'), n=ch?.events?.length||0;

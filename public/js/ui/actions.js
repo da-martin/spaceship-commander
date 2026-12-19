@@ -1,6 +1,6 @@
 /* Lo que hacen los botones de la nave, la tripulación, los proyectos y las listas:
  * aplican la regla de core/, guardan, repintan y avisan. */
-import { ABILITIES, CREW_DAYS, CREW_LV, hasDeadline, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, RES } from '../config.js';
+import { ABILITIES, CREW_DAYS, CREW_LV, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
 import { spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, overtimeCost, payDebt, payOvertime, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
@@ -117,7 +117,7 @@ export function acceptOffer(id){
   onAccepted(sh.contract);   // capítulo de historia: su relato va a la bitácora
   save(); render(); scrollTo({top:0,behavior:'smooth'});
   const ch=o.story&&MISSION_BY_ID[o.mid];
-  toast(`${ch?`Capítulo ${ch.chapter} aceptado: ${ch.title}`:`${hasDeadline(o)?'Misión aceptada':'Misión sin plazo aceptada'}: ${o.topic}`} · zarpas ${herePrep('de')}`);
+  toast(`${ch?`Capítulo ${ch.chapter} aceptado: ${ch.title}`:`Misión aceptada: ${o.topic}`} · zarpas ${herePrep('de')}`);
 }
 // Punto de ruta: elegir el siguiente tramo. Si el nuevo tramo es más corto, la misión puede quedar ya cumplida.
 export function chooseLeg(kind){

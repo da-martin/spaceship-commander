@@ -10,7 +10,7 @@ import { SPEC_PCT, hullArmor, hullManeuver, specFits, specMult } from '../core/h
 import { nextOverloadAt, overloadOf } from '../core/overload.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
-import { answerOf, eventOpts, legCount, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
+import { answerOf, eventOpts, legCount, legEnd, legLenOf, legName, legPlan, pendingEvent, relegOpts } from '../core/route.js';
 import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
 import { nextStrike } from '../core/strikes.js';
@@ -140,45 +140,63 @@ export function missionLeftTxt(c){
 }
 export const atTxt=(ms)=>{ const d=new Date(ms); return `${fDate(todayStr(d))}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 export const missionEndTxt=(c)=>'hasta '+atTxt(c.endsAt);
-// Misiones sin plazo con tamaño: «media · sin plazo»
-const openTag=(o)=>o.group?'en grupo · sin plazo':(SIZES[o.size]?SIZES[o.size].name.toLowerCase()+' · ':'')+'sin plazo';
+// Lo que no es una fecha: el tamaño y si va en grupo («media», «en grupo · media»). Las
+// misiones del tablón no llevan plazo, así que no se anuncia nada cuando no hay nada que decir.
+const openTag=(o)=>[o.group?'en grupo':'',SIZES[o.size]?SIZES[o.size].name.toLowerCase():''].filter(Boolean).join(' · ');
 // Amenaza y escudo (fase B): el próximo impacto se conoce antes, para decidir cuándo usar el escudo.
 // Llega a mitad de cada tramo (core/strikes.js): se dice cuántos puntos de barra faltan.
 const impTxt=(n)=>`${n} ${n===1?'impacto':'impactos'}`;
-function threatBox(c){
+// En la línea principal: el próximo impacto y el botón del escudo. El resto de la explicación
+// (impactos, bloqueados, recarga, daño) vive en «Detalles de la misión».
+function nextImpactRow(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
   const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next;
+  let txt, btn='';
+  if(sh.armed) txt='<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>';
+  else if(!next) txt='Ya no quedan impactos en esta misión';
+  else{
+    const left=`${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}`;
+    txt=`Próximo impacto: <b class="font-medium text-amber-300">tramo ${next.k+1}</b> · <b class="font-medium text-amber-300">${left}</b>${c.group?' de la barra':''}${heavy?' · <span class="text-red-300">FUERTE</span>':''}`;
+    btn=ready
+      ?'<button data-shield class="ml-auto shrink-0 text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200">Activar escudo</button>'
+      :`<button data-shield class="ml-auto shrink-0 text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-500 cursor-not-allowed" disabled title="Escudo recargando: listo dentro de ${impTxt(sh.wait)}">Escudo recargando</button>`;
+  }
+  if(sh.armed) btn='<button data-shield class="ml-auto shrink-0 text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button>';
+  return `<div class="flex flex-wrap items-center gap-2 mt-3 rounded-lg border ${heavy&&!sh.armed?'border-red-800':'border-slate-700'} bg-[#0b1322] px-2.5 py-2">
+      <span class="w-1.5 h-1.5 rounded-full shrink-0 ${sh.armed?'bg-cyan-400':'bg-amber-500'}"></span>
+      <span class="mono text-[11px] text-slate-300 min-w-0 flex-1 leading-snug">${txt}</span>${btn}
+    </div>`;
+}
+// La amenaza en «Detalles de la misión»: cuántos impactos, cuándo llega el próximo y cómo va el escudo.
+function threatBox(c){
+  const T=THREATS[c.threat]; if(!T||!c.shield) return '';
+  const sh=c.shield, next=nextStrike(c), heavy=!!c.heavy&&!!next;
   const dmg=Math.round(Math.max(1,hitOf(c)-hullArmor())*(1-perk('engineer')));
   const stBase=sh.armed?'<span class="text-cyan-300">Escudo activo: bloqueará el próximo impacto</span>'
-    :ready?'Escudo listo':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
-  const stTxt=stBase+(sh.extra?' <span class="text-cyan-300">· puenteo listo: el próximo impacto costará la mitad</span>':'');
-  const btn=sh.armed?'<button data-shield class="ml-auto text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button>'
-    :`<button data-shield class="${btnCls(ready&&!!next)} ml-auto" ${ready&&next?'':'disabled'}>Activar escudo</button>`;
+    :shieldReady(c)?'<span class="text-emerald-300">Escudo listo</span>':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
+  const stTxt=stBase+(sh.extra?' · <span class="text-cyan-300">puenteo listo: el próximo impacto costará la mitad</span>':'');
   const nextTxt=!next?'Ya no quedan impactos en esta misión'
-    :`Próximo impacto: a mitad del tramo ${next.k+1} de ${next.n}, dentro de ${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}${c.group?' de la barra de la alianza':''} · ${heavy?'FUERTE':'normal'} · −${dmg} % a un módulo`;
-  return `<div class="rounded-lg border ${heavy&&!sh.armed?'border-red-800':'border-slate-700'} p-3 mt-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="sys-label">Amenaza</span><span class="font-semibold text-sm">${T.name}</span>
-        <span class="mono text-[11px] text-slate-400 ml-auto">${impTxt(c.hits)} · ${c.blocked} ${c.blocked===1?'bloqueado':'bloqueados'}</span>
-      </div>
-      <div class="mono text-[11px] mt-1.5 ${heavy?'text-red-300':'text-slate-300'}">${nextTxt}</div>
-      <div class="flex flex-wrap items-center gap-2 mt-2">
-        <span class="text-sm text-slate-400">${stTxt}</span>${btn}
-      </div>
-      <div class="mono text-[11px] text-slate-500 mt-1.5">Un impacto a mitad de cada tramo${c.group?', con lo que avancéis entre todos':''}. El escudo bloquea uno y después deja pasar ${shieldGap(c)} antes de poder usarlo otra vez.</div>
-    </div>`;
+    :`Próximo impacto: a mitad del tramo ${next.k+1} de ${next.n}, dentro de ${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}${c.group?' de la barra de la alianza':''} · ${heavy?'<span class="text-red-300">FUERTE</span>':'normal'} · −${dmg} % a un módulo`;
+  return `<div class="flex flex-wrap items-center gap-2">
+      <span class="font-semibold text-sm text-slate-100">${T.name}</span>
+      <span class="mono text-[11px] text-slate-400 ml-auto">${impTxt(c.hits)} · ${c.blocked} ${c.blocked===1?'bloqueado':'bloqueados'}</span>
+    </div>
+    <div class="mono text-[11px] mt-1.5 ${heavy?'text-red-300':'text-slate-300'}">${nextTxt}</div>
+    <div class="text-[12.5px] text-slate-400 mt-1.5">${stTxt}</div>
+    <div class="mono text-[11px] text-slate-500 mt-1.5">Un impacto a mitad de cada tramo${c.group?', con lo que avancéis entre todos':''}. El escudo bloquea uno y después deja pasar ${shieldGap(c)} antes de poder usarlo otra vez.</div>`;
 }
 // Sobrecarga de la nave: avance de misión de hoy, golpes dados y próximo umbral.
 function overloadBox(){
   const f=overloadOf(), hits=f.hits.length, next=nextOverloadAt();
   const left=Math.max(0,Math.round((next-f.pts)*100)/100);
-  return `<div class="rounded-lg border ${hits?'border-amber-700':'border-slate-700'} p-3 mt-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="sys-label">Sobrecarga</span>
-        <span class="mono text-[11px] text-slate-400 ml-auto">${fmtEf(f.pts)} pts hoy · ${hits} ${hits===1?'golpe':'golpes'}</span>
-      </div>
-      <div class="mono text-[11px] mt-1.5 ${hits?'text-amber-300':'text-slate-300'}">Próximo golpe de sobrecarga a los ${fmtEf(next)} pts de avance en misión hoy${left>0?` (faltan ${fmtEf(left)})`:''}.</div>
-    </div>`;
+  const pct=Math.min(100,Math.round(f.pts/next*100));
+  return `<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span class="mono text-[11px] text-slate-200">${fmtEf(f.pts)} pts hoy</span>
+      <span class="mono text-[11px] text-slate-400">· ${hits} ${hits===1?'golpe':'golpes'}</span>
+      <span class="mono text-[11px] text-slate-400 ml-auto">${fmtEf(next)} pts → golpe</span>
+    </div>
+    <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden mt-2" role="progressbar" aria-label="Sobrecarga de hoy" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full ${hits?'bg-amber-400':'bg-cyan-400'} rounded-full" style="width:${pct}%"></div></div>
+    <div class="mono text-[11px] mt-1.5 ${hits?'text-amber-300':'text-slate-300'}">Próximo golpe de sobrecarga a los ${fmtEf(next)} pts de avance en misión hoy${left>0?` (faltan ${fmtEf(left)})`:''}.</div>`;
 }
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
 // lanzamiento avisa si lo próximo de hoy aún cuenta doble.
@@ -198,6 +216,21 @@ function traitList(o,live=false){
     const off=live&&suppressed(o,k);   // Moral alta (fase E)
     return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(o.suppress.until)} puntos</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
 }
+// En la misión en curso los rasgos se enseñan en dos sitios según lo que pese su nombre: en la
+// línea principal solo los chips (para ver a qué te enfrentas de un vistazo) y en «Detalles» el
+// efecto de cada uno. El amarillo avisa de lo adverso sin competir con el rojo de una amenaza.
+const TRAIT_TAG={good:'border-emerald-700 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-amber-700 text-amber-300',story:'border-violet-600 text-violet-300'};
+function missionTags(c){
+  const ts=(c.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
+  return `<div class="flex flex-wrap gap-1.5 mt-3">${ts.map(k=>{ const T=TRAITS[k];
+    return `<span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_TAG[T.kind]||TRAIT_TAG.mid}" title="${escapeHtml(T.name)}: ${escapeHtml(T.desc)}">${T.name}</span>`; }).join('')}</div>`;
+}
+function missionTraits(c){
+  const ts=(c.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
+  return ts.map(k=>{ const T=TRAITS[k], now=liveTrait(c,T.as||k), off=suppressed(c,k);
+    return `<div class="mt-2 first:mt-0"><span class="mono text-[10px] px-1.5 py-0.5 rounded border ${TRAIT_TAG[T.kind]||TRAIT_TAG.mid}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span>
+      <div class="text-[12.5px] leading-snug text-slate-400 mt-1">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(c.suppress.until)} puntos</span>`:`${T.desc}${now}`}</div></div>`; }).join('');
+}
 // Una carta del punto de ruta: cuánto mide el tramo, lo que da o cuesta respecto a Directo (lo
 // que acorta suma al avance; lo que alarga es más por hacer) y en cuánto queda la misión, y aparte
 // lo que hace al completarse.
@@ -210,29 +243,44 @@ function legCard(c,k){
     <div class="mono text-[11px] text-slate-300 mt-0.5">Tramo de ${fmtEf(len)} puntos${diff} · misión de ${fmtEf(total)}</div>
     <div class="text-[13px] text-slate-400 mt-0.5">${!c.shield&&L.calm||L.desc}</div></button>`;
 }
-// Rutas por etapas (fase D): la tira de tramos y, en un punto de ruta, las cartas del siguiente.
-function routeBox(c){
+// Barra de avance: en las misiones con ruta, un segmento por tramo (de ancho proporcional a lo
+// que mide), los hechos en verde y el actual relleno con lo que lleves; sin ruta, la de siempre.
+function progressRow(c){
+  const total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), r=c.route;
+  if(r?.legs?.length){
+    const parts=r.legs.map((l,i)=>{
+      const before=i?legEnd(r,i-1):0;
+      const fill=i===r.at&&!l.done?Math.max(0,Math.min(1,(total-before)/l.len)):0;
+      const cls=l.done?'bg-emerald-700':i===r.at?'bg-cyan-900 ring-1 ring-inset ring-cyan-600':'bg-slate-800';
+      return `<span class="block h-2.5 rounded-[3px] overflow-hidden ${cls}" style="flex:${l.len}">${fill>0?`<i class="block h-full bg-cyan-400" style="width:${Math.round(fill*100)}%"></i>`:''}</span>`;
+    }).join('');
+    return `<div class="flex items-center gap-2 mt-3">
+      <div class="flex gap-[3px] flex-1 min-w-0" role="progressbar" aria-label="Ruta: ${r.legs.length} tramos" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">${parts}</div>
+      <span class="mono text-sm text-cyan-200">${fmtEf(total)}/${c.quota}</span>
+    </div>`;
+  }
+  return `<div class="flex items-center gap-2 mt-3">
+    <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="${THREATS[c.threat]?.bar||'Progreso de la misión'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-cyan-400 rounded-full transition-all" style="width:${pct}%"></div></div>
+    <span class="mono text-sm text-cyan-200">${fmtEf(total)}/${c.quota}</span>
+  </div>`;
+}
+// El tramo en curso, en una línea debajo de la barra.
+function routeNow(c){
   const r=c.route; if(!r) return '';
-  const n=r.legs.length, compact=n>4;
-  const strip=r.legs.map((l,i)=>{
-    const cls=l.done?'border-emerald-800 text-emerald-300':i===r.at?'border-cyan-600 text-cyan-200':'border-slate-700 text-slate-400';
-    // El tramo que se está eligiendo no repite nombre ni puntos: eso está en las cartas de abajo.
-    const choosing=r.pick&&i===r.at;
-    const name=choosing?'Por elegir ↓':l.kind?legName(l.kind):'Por decidir';
-    // Con más de 4 tramos (la larga tiene 6) no caben los nombres en un móvil: solo número y
-    // puntos, y el tramo en curso se cuenta en la línea de debajo.
-    if(compact) return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1 py-1 text-center" title="${i+1}. ${name} · ${fmtEf(l.len)} pts"><div class="mono text-[11px] truncate">${l.done?'✓':''}${i+1}</div><div class="mono text-[11px] text-slate-400">${choosing?'?':fmtEf(l.len)}</div></div>`;
-    return `<div class="flex-1 min-w-0 rounded border ${choosing?'border-amber-600 text-amber-300':cls} px-1.5 py-1"><div class="mono text-[11px] truncate">${l.done?'✓ ':''}${i+1}. ${name}</div><div class="mono text-[11px] text-slate-400">${choosing?'elige abajo':`${fmtEf(l.len)} pts`}</div></div>`;
-  }).join('');
-  const cur=r.legs[r.at];
-  const curLine=compact?`<div class="mono text-[11px] text-slate-400 mt-1">Tramo ${r.at+1} de ${n}: ${r.pick?'<span class="text-amber-300">por elegir ↓</span>':`${cur.kind?legName(cur.kind):'Por decidir'} · ${fmtEf(cur.len)} pts`}</div>`:'';
-  const cards=r.pick?`<div class="rounded-lg border border-amber-600 p-3 mt-3">
+  const n=r.legs.length, cur=r.legs[r.at];
+  const what=r.pick?'<span class="text-amber-300">por elegir ↓</span>':`<span class="text-cyan-300">${cur.kind?legName(cur.kind):'Por decidir'}</span> · ${fmtEf(cur.len)} pts`;
+  return `<div class="mono text-[11px] text-slate-400 mt-1.5">Tramo ${r.at+1} de ${n} · ${what}</div>`;
+}
+// Punto de ruta (fase D): las cartas del siguiente tramo, solo mientras hay que elegir.
+function routePick(c){
+  const r=c.route; if(!r?.pick) return '';
+  const n=r.legs.length;
+  return `<div class="rounded-lg border border-amber-600 p-3 mt-3">
       <div class="sys-label">Punto de ruta</div>
       <div class="text-sm text-slate-300 mt-1">Elige cómo será el tramo ${r.at+1} de ${n}. Lo que hagas mientras tanto ya cuenta; si no eliges, irá directo. Toca dos veces para confirmar.</div>
       <div class="mono text-[11px] text-slate-400 mt-1">Los puntos son de esfuerzo, lo que llena la barra: 1 punto = 1 tarea normal (fácil 0,5 · difícil 2).</div>
       <div class="grid sm:grid-cols-3 gap-2 mt-2">${r.pick.map(k=>legCard(c,k)).join('')}</div>
-    </div>`:'';
-  return `<div class="sys-label mt-3 mb-1">Ruta · ${n} tramos</div><div class="flex gap-1" aria-label="Ruta de la misión">${strip}</div>${curLine}${cards}${eventBox(c)}`;
+    </div>`;
 }
 // Evento del punto de ruta (fase D2): el texto y una opción por botón. No se dice qué hace cada
 // una; las de rol sin nadie que las haga salen apagadas, y las de suerte, con su probabilidad.
@@ -275,8 +323,9 @@ function relegBtn(c,o){
 // Anticipo: lo que adelanta y lo que se descontará, antes de usarlo.
 const advanceTxt=(c)=>{ const q=advanceQuote(c); return `Te adelantan ${fmtN(q.mc)} ¢ · al cobrar se descuentan ${fmtN(q.due)} ¢`; };
 // Habilidades de la tripulación (fase E): una tarjeta por rol a bordo. Las apagadas y las ya
-// gastadas en esta misión, más tenues.
-function abilityBox(c){
+// gastadas en esta misión, más tenues. Si hay alguna lista, la sección va en la línea principal
+// (es una decisión que se puede tomar); si no, vive en «Detalles de la misión».
+function abilityCards(c){
   const list=abilitiesFor(c); if(!list.length) return '';
   const cards=list.map(a=>{
     const A=ABILITIES[a.role], ready=a.state==='ready';
@@ -291,16 +340,15 @@ function abilityBox(c){
       <div class="flex flex-wrap items-center gap-2 mt-2"><span class="mono text-[11px] text-slate-400">${st}</span><span class="ml-auto flex flex-wrap gap-1.5">${btns}</span></div>
       ${rel.length?`<div class="flex flex-col gap-1.5 mt-2">${rel.map(o=>relegBtn(c,o)).join('')}</div>`:''}
     </div>`; }).join('');
-  return `<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>
-    <div class="grid sm:grid-cols-2 gap-2">${cards}</div>
-    <div class="mono text-[11px] text-slate-500 mt-1.5">Cada uso da +${ABILITY_XP} XP a quien la usa. El nivel acorta la recarga.</div></div>`;
+  return `<div class="grid sm:grid-cols-2 gap-2">${cards}</div>
+    <div class="mono text-[11px] text-slate-500 mt-1.5">Cada uso da +${ABILITY_XP} XP a quien la usa. El nivel acorta la recarga.</div>`;
 }
 export const shortLeft=(c)=>{ const ms=Math.max(0,msLeft(c)), h=Math.ceil(ms/36e5); return h>48?`${Math.round(h/24)}d`:ms>=36e5?`${h}h`:'<1h'; };
 export const leftTone=(c)=>msLeft(c)<864e5?'text-amber-300':'text-slate-400';
 // Lo que dice la línea de estado y el chip de la cabecera: el salto no tiene puntos.
 export const jumpTxt=(c)=>'Salto '+sysPrep(sysOf(c.to),'a');
 // El «·» va pegado a lo de antes: si la línea se parte, queda al final y no abre la siguiente.
-export const statusTxt=(c)=>(isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota} · ${hasDeadline(c)?missionLeftTxt(c):isGroup(c)?'en grupo':'sin plazo'}`).replaceAll(' · ','\u00a0· ');
+export const statusTxt=(c)=>(isJump(c)?`▶ ${jumpTxt(c)} · ${missionLeftTxt(c)}`:isRefit(c)?`▶ ${refitStatus(c)} · ${missionLeftTxt(c)}`:`▶ En misión · ${fmtEf(missionTotal(c))}/${c.quota}${hasDeadline(c)?' · '+missionLeftTxt(c):isGroup(c)?' · en grupo':''}`).replaceAll(' · ','\u00a0· ');
 const chipTxt=(c)=>isJump(c)?jumpTxt(c):isRefit(c)?refitChip(c):`${c.topic} ${fmtEf(missionTotal(c))}/${c.quota}`;
 // repinta cada minuto el tiempo que queda, sin volver a pintar toda la pantalla
 export function paintMissionLeft(){
@@ -333,38 +381,61 @@ function renderJump(c,el){
     </div>
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Durante el salto no hay tablón, mercado ni astillero, y el salto no se puede interrumpir. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}. Para reparar, toca un módulo en el esquema de la nave.</p>`;
 }
+// «Detalles de la misión» (opción A): lo que no hace falta para el vistazo diario. La recompensa
+// va aquí dentro, con la sobrecarga, los rasgos, la amenaza y las reglas.
+const detSec=(title,body)=>body?`<div class="border-t border-[#131d2e] py-2.5 first:border-t-0 first:pt-1"><div class="sys-label opacity-80 mb-1">${title}</div>${body}</div>`:'';
+function rewardDetail(c){
+  const man=hullManeuver();
+  const amt=rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)+1e-9),mats:c.reward.mats});
+  const mods=[c.size&&eff('engines')>0?`+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores`:'',c.size&&man?`${man>0?'+':'−'}${Math.abs(man)} % de avance por Maniobrabilidad`:''].filter(Boolean);
+  return `<div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <span class="mono text-[13px] text-amber-300">${amt}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>
+      ${specFits(c)?`<span class="mono text-[11px] text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''}
+    </div>
+    ${mods.length?`<div class="flex flex-wrap gap-1.5 mt-1.5">${mods.map(t=>`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-cyan-800 text-cyan-300">${t}</span>`).join('')}</div>`:''}`;
+}
+const rulesBody=(c)=>`<div class="text-[12.5px] leading-relaxed text-slate-400">${[c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2.',hasDeadline(c)?'Si expira, cobro parcial.':'Termina al reunir la cuota.'].filter(Boolean).join(' ')}</div>`;
+const outsideBody=()=>`<div class="text-[12.5px] leading-relaxed text-slate-400">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.</div>
+      <div class="mono text-[11px] text-slate-300 mt-1.5">${boardLine()}</div>`;
+// El desplegable de detalles sobrevive a los repintados de la misión (escudo, habilidades…).
+let missionDetOpen=false;
 export function renderMission(c){
   if(isJump(c)){ renderJump(c,document.getElementById('homeMission')); return; }
   if(isRefit(c)){ renderRefit(c,document.getElementById('homeMission')); return; }
-  const w=state.wallet, total=missionTotal(c), pct=Math.min(100,Math.round(total/c.quota*100)), ch=c.story&&MISSION_BY_ID[c.mid], man=hullManeuver();
-  const el=document.getElementById('homeMission');
+  const ch=c.story&&MISSION_BY_ID[c.mid], el=document.getElementById('homeMission');
+  const abil=abilityCards(c), abilReady=abilitiesFor(c).some(a=>a.state==='ready');
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
-    <h2 class="text-lg font-bold mt-1">En misión</h2>
+    ${ch?`<div class="mt-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${ch.chapter}${isGroup(c)?' · EN GRUPO':''}</span></div>`:''}
     <div class="flex flex-wrap items-center gap-2 mt-1">
-      ${ch?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${ch.chapter}${isGroup(c)?' · EN GRUPO':''}</span>`:''}
-      <h3 class="font-semibold text-cyan-100">${ch?escapeHtml(ch.title):c.topic}</h3>${diffChip(c.diff)}
-      ${hasDeadline(c)?`<span data-mission-left="panel" class="mono text-[11px] ${leftTone(c)}">${missionLeftTxt(c)} · ${missionEndTxt(c)}</span>`:`<span class="mono text-[11px] text-slate-400">${openTag(c)}</span>`}
+      <h2 class="text-lg font-semibold text-cyan-50">${ch?escapeHtml(ch.title):c.topic}</h2>${diffChip(c.diff)}
+      ${hasDeadline(c)?`<span data-mission-left="panel" class="mono text-[11px] ${leftTone(c)}">${missionLeftTxt(c)} · ${missionEndTxt(c)}</span>`:(openTag(c)?`<span class="mono text-[11px] text-slate-400">${openTag(c)}</span>`:'')}
     </div>
     <div class="text-slate-200 mt-1">${c.flavor}</div>
-    <div class="flex items-center gap-2 mt-3">
-      ${THREATS[c.threat]?`<span class="mono text-[11px] text-slate-400">${THREATS[c.threat].bar}</span>`:''}
-      <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="${THREATS[c.threat]?.bar||'Progreso de la misión'}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-cyan-400 rounded-full transition-all" style="width:${pct}%"></div></div>
-      <span class="mono text-sm text-cyan-200">${fmtEf(total)}/${c.quota}</span>
-    </div>
-    ${overloadBox()}
+    ${progressRow(c)}
+    ${routeNow(c)}
+    ${nextImpactRow(c)}
+    ${missionTags(c)}
     ${groupBox(c)}
-    ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-1">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
-    ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-1">Anticipo cobrado: al terminar se descuentan ${fmtN(c.advance.due)} ¢</div>`:''}
-    ${routeBox(c)}
-    ${beatBox(c)}
-    ${traitList(c,true)}
-    <div class="mono text-[11px] text-slate-400 mt-1.5">${(t=>t?t+'recompensa':'Recompensa')([c.route?.pick?'':'Puntos de esfuerzo: fácil 0,5 · normal 1 · difícil 2',c.size&&eff('engines')>0?`<span class="text-cyan-300">+${Math.round(ENGINE_PUSH*eff('engines')*100)} % de avance por Motores</span>`:'',c.size&&man?`<span class="${man>0?'text-cyan-300':'text-amber-300'}">${man>0?'+':'−'}${Math.abs(man)} % de avance por Maniobrabilidad</span>`:''].filter(Boolean).map(t=>t+' · ').join(''))} <span class="text-amber-300">${rewardText({mc:Math.floor(c.reward.mc*cargoMult()*specMult(c)+1e-9),mats:c.reward.mats})}${c.advance?` · −${fmtN(c.advance.due)} ¢ de anticipo`:''}</span>${specFits(c)?` <span class="text-cyan-300">+${SPEC_PCT} % ¢ por ${escapeHtml(HULLS[state.ship.hull].the)}</span>`:''} · ${hasDeadline(c)?'si expira, cobro parcial':'sin plazo: termina al reunir la cuota'}</div>
-    ${threatBox(c)}
-    ${abilityBox(c)}
-    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Estás fuera ${herePrep('de')}: misiones, ${crewUnlocked()?'tripulantes, ':''}mercado y astillero vuelven a estar disponibles al terminar la misión. ${crewUnlocked()?'La tripulación sigue a bordo y cobra su sueldo cada semana, y el':'El'} tablón sigue recibiendo transmisiones. Para reparar, toca un módulo en el esquema de la nave.
-      <span class="block mono text-[11px] text-slate-300 mt-2">${boardLine()}</span></p>
-    <div class="flex mt-5"><button data-act="abandon" class="ml-auto text-sm px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:border-red-500 text-slate-300">Abandonar misión</button></div>`;
+    ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-2">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
+    ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-2">Anticipo cobrado: al terminar se descuentan ${fmtN(c.advance.due)} ¢</div>`:''}
+    ${routePick(c)}${eventBox(c)}${beatBox(c)}${abilReady&&abil?`<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>${abil}</div>`:''}
+    <details data-mission-det class="group mt-3 border-t border-[#162033]">
+      <summary class="list-none flex items-center gap-2 cursor-pointer select-none py-2.5 text-sm font-semibold text-slate-200 hover:text-white">
+        <span class="text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">▸</span>
+        <span>Detalles de la misión</span>
+      </summary>
+      <div class="pb-1">
+        ${detSec('Recompensa',rewardDetail(c))}
+        ${detSec('Rasgos',missionTraits(c))}
+        ${detSec('Amenaza',threatBox(c))}
+        ${detSec('Sobrecarga',overloadBox())}
+        ${abil&&!abilReady?detSec('Tripulación en misión',abil):''}
+        ${detSec('Reglas',rulesBody(c))}
+        ${detSec('Fuera de puerto',outsideBody())}
+      </div>
+    </details>
+    <div class="flex mt-4"><button data-act="abandon" class="ml-auto text-sm px-3 py-2 rounded-lg border border-slate-800 hover:border-red-500 text-slate-400">Abandonar misión</button></div>`;
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
@@ -373,6 +444,8 @@ export function renderMission(c){
   el.querySelectorAll('[data-ability]').forEach(bt=>wireConfirm(bt,'¿Usar? Toca otra vez',()=>useCrewAbility(bt.dataset.ability,bt.dataset.opt),['ring-2','ring-amber-400']));
   const adv=c.advance?` · devuelves ${fmtN(c.advance.due)} ¢ del anticipo${state.wallet.mc<c.advance.due?', deuda y mala reputación':''}`:'';
   wireAbandon(el.querySelector('[data-act="abandon"]'),(isGroup(c)?'¿Seguro? Sin pago · lo tuyo sigue contando':'¿Seguro? Sin pago')+adv);
+  const det=el.querySelector('[data-mission-det]');
+  if(det){ det.open=missionDetOpen; det.addEventListener('toggle',()=>{ missionDetOpen=det.open; }); }
 }
 // Capítulo en grupo: lo que lleva cada uno (de la última foto de la alianza; lo tuyo, de tu partida).
 function groupBox(c){
@@ -440,7 +513,7 @@ export function renderShip(){
   // en Commander y en el Protocolo Forster, la cabecera queda limpia.
   const chipEl=document.getElementById('shipChip');
   chipEl.style.display=gameView(uiMode)?'':'none';
-  chipEl.innerHTML=`¢ ${fmtN(w.mc)}${c?`<span class="hidden sm:inline text-cyan-300"> · ${escapeHtml(chipTxt(c))} · ${hasDeadline(c)?`<span data-mission-left="chip">${shortLeft(c)}</span>`:'sin plazo'}</span>`:''}`;
+  chipEl.innerHTML=`¢ ${fmtN(w.mc)}${c?`<span class="hidden sm:inline text-cyan-300"> · ${escapeHtml(chipTxt(c))}${hasDeadline(c)?` · <span data-mission-left="chip">${shortLeft(c)}</span>`:''}</span>`:''}`;
   if(uiMode!=='ship') return;
 
   document.getElementById('walletBar').innerHTML=walletHtml();
@@ -519,12 +592,12 @@ export function renderShip(){
     el.innerHTML=`
       <div class="flex items-center gap-2">
         ${ch?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${ch.chapter}</span>`:`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-300">${o.topic.toUpperCase()}</span>`}${diffChip(o.diff)}
-        <span class="mono text-[11px] text-slate-400">${open?openTag(o):`${o.days} ${o.days===1?'día':'días'}`}</span>
+        ${open?(openTag(o)?`<span class="mono text-[11px] text-slate-400">${openTag(o)}</span>`:''):`<span class="mono text-[11px] text-slate-400">${o.days} ${o.days===1?'día':'días'}</span>`}
         ${ch?'':`<button data-drop="${o.id}" aria-label="Descartar misión" class="ml-auto mono text-[11px] px-1.5 py-0.5 rounded border ${drop?'border-red-700 text-red-300':'border-transparent text-slate-400 hover:text-red-300'}">${drop?'¿Descartar?':'✕'}</button>`}
       </div>
       ${ch?`<div class="text-sm font-semibold text-violet-100 mt-1.5">${escapeHtml(ch.title)}</div>`:''}
       <div class="text-sm font-medium mt-1.5">${o.flavor}</div>
-      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${SIZES[o.size]&&!o.story?` en ${legCount(o.quota)} tramos`:''}, sin plazo`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
+      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${SIZES[o.size]&&!o.story?` en ${legCount(o.quota)} tramos`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
       ${THREATS[o.threat]?`<div class="mono text-[11px] text-slate-400 mt-1">Amenaza: ${THREATS[o.threat].name} · un impacto a mitad de cada tramo, −${HIT[o.diff]||HIT.normal} % a un módulo</div>`:''}
       ${traitList(o)}
       ${ch?'':`<div class="mono text-[11px] mt-1 ${o.expiresOn<=todayStr()?'text-amber-300':'text-slate-400'}">${expiryTxt(o)}${age?` · <span class="text-emerald-300">+${Math.round(AGE_BONUS*age*100)}% por espera</span>`:''}</div>`}
