@@ -31,5 +31,7 @@ export const logText=(e)=>[e.title,...e.lines].join(' · ');
 // perdía con tocar cualquier cosa.
 export function logUpdates(){
   const done=state.ship.updates;
-  for(const u of UPDATES) if(!done.includes(u.id)){ done.push(u.id); logShip({kind:u.kind,tone:'info',big:true,upd:true,title:u.title,lines:u.lines.map(l=>'• '+l)}); }
+  let n=0;
+  for(const u of UPDATES) if(!done.includes(u.id)){ done.push(u.id); n++; logShip({kind:u.kind,tone:'info',big:true,upd:true,title:u.title,lines:u.lines.map(l=>'• '+l)}); }
+  return n;
 }

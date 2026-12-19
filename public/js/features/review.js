@@ -1,6 +1,7 @@
 /* Repaso de ayer: marcar lo olvidado antes de procesar el día. */
 import { processDays } from '../core/day.js';
 import { habitKind, isScheduledOn } from '../core/habits.js';
+import { logUpdates } from '../core/log.js';
 import { reactorOn } from '../core/reactor.js';
 import { checkHabit, grantTask, tapFree } from '../core/rewards.js';
 import { save, state } from '../store.js';
@@ -41,6 +42,9 @@ export function yesterdayPending(){
 export function dailyTick(){
   if(needsReview()){ if(!rv.open) openReview(); return; }
   if(rv.open) closeReview();   // otro dispositivo ya lo repasó (llega con la nube)
+  // Una novedad publicada con el día ya procesado llega igualmente al recargar:
+  // processDays() no vuelve a correr hoy, pero esto sí es idempotente.
+  if(logUpdates()) save({auto:true});
   // Con la ventana abierta, el intervalo llama a diario: el día solo se
   // procesa una vez (lastTick deja de ser menor que ayer).
   if(state.ship.lastTick===addDays(todayStr(),-1)) return;
