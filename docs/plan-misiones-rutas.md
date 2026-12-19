@@ -126,7 +126,7 @@ Hoy la tripulación da bonos fijos (`perk()`): se contrata, cobra y ya. Con las 
 - **Enfriamiento**: en horas reales desde que se usa. El nivel de quien la usa lo acorta: Aprendiz 72 h, Veterano 60 h, Oficial 48 h, Élite 36 h. Desde [plan-impactos-tramos.md](plan-impactos-tramos.md) se recarga con tu avance en la misión: 30, 25, 20 y 15 puntos. Se guarda por rol, así que despedir a alguien y contratar a otro del mismo rol no la recarga.
 - **1 por misión**: se gasta hasta la misión siguiente.
 - Todo se guarda en el contrato: al terminar la misión, todo vuelve a estar listo para la siguiente.
-- Usar una habilidad da **5 XP** a quien la usa (`ABILITY_XP`, con `gainCrewXp`, que ya avisa si puede ascender).
+- Usar una habilidad no da XP: la experiencia de la tripulación solo llega por los días de misión y VR Training.
 
 ### Habilidades
 
@@ -192,8 +192,8 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
 
 | Dónde | Qué |
 |---|---|
-| `config.js` | `ABILITIES`: rol → `{name, desc, once}`. `ABILITY_CD = [72, 60, 48, 36]` (horas por nivel), `ABILITY_XP = 5`, `EMERGENCY_REPAIR = 15`, `ALT_ROUTE_PTS = 3`, `MORALE_H = 24`, `GOOD_DEAL = 0.1`. |
-| `core/abilities.js` (nuevo) | `abilitiesFor(c, now)`: por cada rol con alguien a bordo, `{role, m, state, why, readyAt}`, donde `state` es `'ready'`, `'cooldown'`, `'used'`, `'blocked'` (no hace falta ahora, con `why`) o `'off'` (nadie trabajando). `useAbility(role, opt)`: comprueba, aplica el efecto, pone el enfriamiento o lo marca usado, da la XP y escribe en la bitácora. Devuelve `{ok, text}` o `null`. Un efecto por rol, en una tabla. |
+| `config.js` | `ABILITIES`: rol → `{name, desc, once}`. `ABILITY_CD = [72, 60, 48, 36]` (horas por nivel), `EMERGENCY_REPAIR = 15`, `ALT_ROUTE_PTS = 3`, `MORALE_H = 24`, `GOOD_DEAL = 0.1`. |
+| `core/abilities.js` (nuevo) | `abilitiesFor(c, now)`: por cada rol con alguien a bordo, `{role, m, state, why, readyAt}`, donde `state` es `'ready'`, `'cooldown'`, `'used'`, `'blocked'` (no hace falta ahora, con `why`) o `'off'` (nadie trabajando). `useAbility(role, opt)`: comprueba, aplica el efecto, pone el enfriamiento o lo marca usado y escribe en la bitácora. Devuelve `{ok, text}` o `null`. Un efecto por rol, en una tabla. |
 | `core/ship.js` | `repairWorst(n)`. `addEffort()` gasta `boost`; `onUndo()` lo devuelve. |
 | `core/route.js` | La Parada técnica usa `repairWorst()`. |
 | `core/missions.js` | `traitOn()`. `traitMult()`, `missionNight()`, `heavyP()` y `stormLoss()` lo usan. |
@@ -221,7 +221,7 @@ Las misiones que ya estén en marcha no traen nada: todo listo.
   - Regenerativo, Saqueadores y Artillería pesada miran la medianoche de esa noche, aunque se procese días después.
   - Tormenta iónica no resta mientras dura.
   - No se puede anular un rasgo favorable ni uno que la misión no tenga.
-- +5 XP a quien la usa, con el aviso de ascenso si llega.
+- Usar una habilidad no da XP ni provoca el aviso de ascenso.
 - `normShip`: basura en `cd`, `used`, `boost` y `suppress`; un `cd` a un año vista se recorta a 72 h; las misiones de antes siguen igual.
 
 ## Orden propuesto
@@ -252,4 +252,4 @@ D2:
 - **Sin energía**: las habilidades solo se recargan con el tiempo. Una barra que se carga con hábitos volvería a premiar hacer más al día.
 - **Sin módulo Escudos** por ahora: Mantenimiento ya permite recargar el escudo.
 - **El nivel solo acorta los enfriamientos.** Las habilidades de 1 por misión hacen lo mismo con cualquier nivel.
-- **5 XP por uso** para quien usa la habilidad.
+- **Sin XP por uso:** usar una habilidad no da experiencia; la tripulación la gana por días de misión y VR Training.

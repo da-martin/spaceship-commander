@@ -46,7 +46,7 @@ Sustituye a Rumbo alternativo.
   - La misión no tiene tramos (capítulos de historia y misiones antiguas): «Esta misión no tiene tramos».
   - Hay cartas por elegir en un punto de ruta: «Antes, elige el tramo en las cartas».
   - El tramo en curso es una Maniobra arriesgada: «La maniobra ya está en marcha». Sus puntos ya se han sumado al avance y quitarlos sería raro.
-- **Da 5 XP** a quien la usa, como todas.
+- **No da XP**, como ninguna habilidad.
 - **Puede terminar la misión:** si el tramo pasa a Directo en el último tramo y ya se ha llegado a la cuota nueva. Quien llama usa `finishIfDone()`, como ahora con Rumbo alternativo.
 
 ### Interfaz

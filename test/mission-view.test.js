@@ -40,6 +40,23 @@ test('la línea principal lleva avance, tramo, próximo impacto y rasgos; lo pes
   assert.ok(main.includes('routePick(c)'), 'las cartas del punto de ruta siguen a la vista');
 });
 
+test('«Tripulación en misión» siempre va en la línea principal y el resto se pliega', async () => {
+  const view = await read('js/ui/ship-view.js');
+  const fn = missionFn(view);
+  const det = fn.indexOf('<details');
+  const main = fn.slice(0, det), body = fn.slice(det, fn.indexOf('</details>'));
+  assert.match(main, /Tripulación en misión/);
+  assert.match(main, /abilityCards\(c\)/);
+  assert.doesNotMatch(body, /Tripulación en misión|abilityCards\(c\)/, 'no se duplica en «Detalles de la misión»');
+  const cards = view.slice(view.indexOf('function abilityCards'), view.indexOf('export const shortLeft'));
+  assert.ok(cards.includes("a.state==='ready'"));
+  assert.match(cards, /Resto de la tripulación · \$\{rest\.length\}/);
+  assert.match(cards, /data-crew-more/);
+  assert.match(fn, /data-crew-more/);
+  assert.match(fn, /crewFoldOpen/);
+  assert.doesNotMatch(view, /ABILITY_XP|Cada uso da/);
+});
+
 test('el próximo impacto sigue a la vista con el escudo armado e incluye el daño estimado', async () => {
   const view = await read('js/ui/ship-view.js');
   const fn = view.slice(view.indexOf('function nextImpactRow'), view.indexOf('// La amenaza'));
