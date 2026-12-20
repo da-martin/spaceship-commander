@@ -28,7 +28,7 @@ export default {
   id:'aqueron', name:'Aquerón', art:'',
   quote:'Abandonad toda esperanza, los que entráis.',
   desc:'Un sistema sin estrella al otro lado de todos los mapas: un hueco negro, un río de polvo que lo rodea y naves quietas en la orilla. Allí no hay muelles, ni mercado, ni nadie más. Quien va, va con lo que lleva a bordo.',
-  days:5, port:false,
+  days:5, port:false, inhabited:false,
   knownDays:1,   // por ruta conocida, 24 h y no un 10 % (docs/plan-rutas-conocidas.md): es un sistema especial
   travel:[
     'La nave salta hacia unas coordenadas que no tienen nombre en ninguna carta. El ordenador de a bordo pide confirmar el rumbo tres veces. A la tercera, alguien tarda en pulsar el botón.',

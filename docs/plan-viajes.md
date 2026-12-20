@@ -31,6 +31,7 @@ Cada sistema es una ficha en `public/js/systems.js`, como el catálogo de `missi
 | `missions` | Catálogo del tablón: las misiones con `system` igual al id del sistema (las que no lo llevan son del Sistema Madre), sin los capítulos |
 | `story[]` | Capítulos de la historia del sistema (misiones con `chapter`, ver abajo) |
 | `roles` | Opcional: roles de tripulación que salen en el tablón de tripulación |
+| `inhabited` | Opcional: `false` si en el sistema no hay otras personas. Por defecto, `true` (habitado). En un sistema deshabitado no salen las amenazas ni los rasgos generales que suponen gente (ver abajo) |
 
 El Sistema Madre también tiene ficha, con el catálogo de `missions.js`. Cada uno de los demás vive en `public/js/systems/<id>.js` (solo datos, con su catálogo y su historia); `missions.js` los junta todos en `MISSIONS`, marcados con `system`, para que una misión aceptada encuentre su relato esté donde esté.
 
@@ -61,6 +62,8 @@ Cada sistema tiene un catálogo de 16 misiones (2 por tema, 2 o 3 sin plazo) y s
 | Betelgeuse (`betelgeuse`) | Blade Runner | 2 días | nexos ×2 · biomasa ×1,5 · ecos ×0,7 | ×1 | 9 capítulos |
 
 Zeta Reticuli no tiene Instrucción ni Comercio en el tablón de tripulación; el Umbral, ni Comercio ni Intendencia.
+
+**Sistemas habitados y deshabitados.** El Sistema Madre, Zeta Reticuli, Canopo y Betelgeuse son habitados; el Umbral y Aquerón están deshabitados (`inhabited: false`). En un sistema deshabitado no salen las amenazas ni los rasgos generales que suponen otras personas: `THREATS` y `TRAITS` marcan con `inhabited: true` Piratas, Saboteadores, Saqueadores y Artillería pesada. Si a una misión de un tema que llevaba una de esas amenazas (Escolta, Patrulla, Transporte o Chárter) le toca en un sistema deshabitado, la amenaza se sortea al crear la oferta o el capítulo entre Lluvia de asteroides, Radiación y Fallos estructurales (`threatFor(topic, inhabited)` en `config.js`); `genOpenOffer()` y `chapterContract()` pasan la habitabilidad de su sistema, y `rollTraits(diff, inhabited)` filtra los rasgos vetados. Los rasgos de historia no cambian: son fijos de su capítulo.
 
 ## Propuesta y votación
 
@@ -163,7 +166,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 | Cap. del Umbral | Regla | Efecto | Hace lo de |
 |---|---|---|---|
 | 1. El mundo de agua | Cerca del horizonte | Todo cuenta ×1,5, pero hay un 50 % más de impactos: 9 en vez de 6 (`HORIZON_MULT`, `HORIZON_STRIKES`) | propia |
-| 2. El mundo helado | El hielo se cierra | Una noche sin avance, pierdes un 10 % de tu parte del capítulo | Regenerativo |
+| 2. El mundo helado | El hielo se cierra | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo | Regenerativo |
 | 3. Rozar el horizonte | Cada tonelada cuenta | Cada impacto sin bloquear quita 1 material de la recompensa | Saqueadores |
 | 4. Mensajes desde dentro | Escucha paciente | Hábitos ×1,5 y tareas ×0,5 | Ruta de hábitos |
 | 5. El tercer mundo | Rozar la Sima | Los impactos fuertes salen la mitad de las veces | Artillería pesada |
@@ -175,7 +178,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 | 2. Izar la cosechadora | Cables al límite | Lo Difícil y lo Épico cuenta ×1,5 | Viento solar |
 | 3. La noche del asalto | Puerto en llamas | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |
 | 4. Agua para el desierto | Agua racionada | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
-| 5. Lo que se mueve debajo | Los hondos borran el rastro | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 5. Lo que se mueve debajo | Los hondos borran el rastro | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
 | 6. El frente de arena (final) | Escudos restringidos + Arena en los motores | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 · cada impacto hace un 50 % más de daño | Escudos restringidos + Impactos duros |
 | 7. Lo que dice la arena | Volar al amanecer | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
 
@@ -184,7 +187,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 | 1. Carga pesada | Turnos de guardia | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
 | 2. La baliza | Descifrar a mano | Las tareas cuentan ×1,5 y los hábitos ×0,5 | Ruta de encargos |
 | 3. El casco antiguo | Tormentas de Brumal | Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo | Tormenta iónica |
-| 4. Ruidos en los conductos | Lo que vuelve por los conductos | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 4. Ruidos en los conductos | Lo que vuelve por los conductos | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
 | 5. Rumbo de escape | A toda potencia | Lo Difícil y lo Épico cuenta ×1,5 | Viento solar |
 | 6. Nadie os cree | Carga precintada | Cada impacto sin bloquear quita 1 material de la recompensa | Saqueadores |
 | 7. La colonia callada | Escudos saturados | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 | Escudos restringidos |
@@ -196,7 +199,7 @@ Zeta Reticuli no trae rasgos nuevos: sus reglas reparten los que ya había, y es
 
 | Cap. de Betelgeuse | Regla | Efecto | Hace lo de |
 |---|---|---|---|
-| 1. Un carguero sin transpondedor | Sin perder el rastro | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 1. Un carguero sin transpondedor | Sin perder el rastro | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
 | 2. Abordaje en órbita | Abordaje sin atajos | Lo Micro y lo Fácil cuenta ×0,5 | Blindado |
 | 3. La estación del fabricante | Protocolo de inspección | Las tareas cuentan ×1,5 y los hábitos ×0,5 | Ruta de encargos |
 | 4. El mercado de la nube | La canción de cada noche | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
@@ -214,7 +217,7 @@ Betelgeuse tampoco trae rasgos nuevos, y es la primera historia con la Veta rica
 | 1. La otra orilla | Una baliza cada día | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
 | 2. Las naves quietas | Casco a casco | Lo Micro y lo Fácil cuenta ×0,5 | Blindado |
 | 3. La voz | Turnos en la radio | Los hábitos cuentan ×1,5 y las tareas ×0,5 | Ruta de hábitos |
-| 4. El óbolo | Guardias día y noche | Una noche sin avance, pierdes un 10 % de tu parte | Regenerativo |
+| 4. El óbolo | Guardias día y noche | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
 | 5. Lo que falta | Horas que faltan | Cada caída de un hábito negativo resta sus puntos a tu parte | Tormenta iónica |
 | 6. El Barquero | Polvo espeso | Cada impacto hace un 50 % más de daño | Impactos duros |
 | 7. Una voz conocida | Antes de que calle | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |

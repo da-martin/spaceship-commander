@@ -133,7 +133,7 @@ Cada misión sin plazo trae rasgos que cambian cómo cuenta el esfuerzo **para l
 | Ruta de hábitos | neutro | Los hábitos cuentan ×1,5; las tareas, ×0,5 |
 | Ruta de encargos | neutro | Las tareas cuentan ×1,5; los hábitos, ×0,5 |
 | Blindado | adverso | Lo Micro y lo Fácil cuenta ×0,5 |
-| Regenerativo | adverso | Una noche sin avance, la amenaza recupera el 10 % de la distancia |
+| Regenerativo | adverso | Una noche sin avance o con una caída de un hábito negativo, la amenaza recupera el 10 % de la distancia |
 | Tormenta iónica | adverso | Cada caída de un hábito negativo resta sus puntos a la misión |
 | Saqueadores | adverso | Cada impacto que no se bloquea quita 1 material de la recompensa |
 | Artillería pesada | adverso | Los impactos fuertes salen el 50 % de las veces, no el 30 % |
@@ -156,7 +156,8 @@ Los rasgos van en la tarjeta de oferta, antes de aceptar, con una línea que exp
 
 - `addEffort(ef, día, g, src)` recibe el origen: `{kind:'task'|'habit', diff}`. `onComplete(x, g, día, kind)` lo arma: las acciones rápidas del Focus cuentan como tareas fáciles, y el Progreso del Focus, como tarea Micro.
 - El multiplicador de los rasgos se aplica después del de Motores. El resultado se guarda en `g.cef` (fase A), así que deshacer resta lo mismo que sumó aunque ya no sea «lo primero del día».
-- El contrato guarda `daily[día]`, los puntos que contaron para la misión cada día. Ventana de lanzamiento mira si `daily[hoy]` está vacío y Regenerativo mira `daily[ayer]` en `missionNight()`. Deshacer también resta de `daily`.
+- El contrato guarda `daily[día]`, los puntos que contaron para la misión cada día. Ventana de lanzamiento mira si `daily[hoy]` está vacío y Regenerativo mira `daily[ayer]` en `missionNight()`. Deshacer también resta de `daily`. Desde diciembre de 2026, Regenerativo también resta si ese día hubo una caída en un hábito negativo (`h.log[día] > 0` en un hábito de tipo `neg`), aunque haya avance: una vez por noche, el 10 % de la cuota (o de tu parte por persona en grupo). Las reglas de historia con `as:'regen'` lo heredan.
+- Los rasgos generales con `inhabited: true` (Saqueadores y Artillería pesada) solo salen en sistemas habitados (`rollTraits(diff, inhabited)`); las amenazas Piratas y Saboteadores, tampoco (docs/plan-viajes.md).
 - Tormenta iónica: en `core/rewards.js`, `tapNeg()` resta `effOf(h)` del progreso (sin bajar de 0) y lo guarda en `h.g[día].storm`, en paralelo a `hits`, para que `untapNeg()` lo devuelva. El aviso de la caída lo dice.
 - Saqueadores: en `missionNight()`, si el impacto no se bloquea, quitar 1 unidad de un material sorteado de `c.reward.mats`.
 - Contra reloj (`rushMult()`): cuenta los días desde `acceptedOn`; en un capítulo, desde la salida, igual para todos.
@@ -198,7 +199,7 @@ Fase B:
 
 Fase C:
 - Cada multiplicador, con deshacer en medio.
-- Regenerativo solo resta si `daily[ayer]` está vacío, y el repaso de ayer lo evita.
+- Regenerativo solo resta si `daily[ayer]` está vacío o si hubo una caída en un hábito negativo ese día, y el repaso de ayer lo evita.
 - Los capítulos de historia no traen rasgos.
 - `normShip()` descarta amenazas y rasgos que no existen.
 

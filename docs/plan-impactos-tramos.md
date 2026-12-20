@@ -29,7 +29,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 - Con ruta (`c.route`), el impacto k cae a mitad del tramo k con lo que mida en ese momento (un Yacimiento o un evento lo alargan). Sin ruta, la barra se parte en `c.strikes` partes iguales.
 - `c.struck` cuenta los impactos ya llegados. Deshacer un hábito no quita el impacto ni lo repite al volver a marcarlo, igual que un tramo completado no se deshace.
 - Si un avance cruza varias mitades a la vez (una tarea épica, el repaso de ayer), llegan todos. Si cruza la del último tramo y termina la misión, el impacto llega igual, antes de cobrar.
-- La noche ya no trae impacto. `missionNight` se queda para el **Regenerativo** (un día sin avance hace retroceder la misión) y para limpiar `c.daily`.
+- La noche ya no trae impacto. `missionNight` se queda para el **Regenerativo** (un día sin avance o con una caída de un hábito negativo hace retroceder la misión, una vez por noche) y para limpiar `c.daily`.
 - El daño sigue siendo `HIT` según la dificultad, doble si es fuerte. El siguiente se sortea al llegar cada impacto, para poder avisar.
 
 ### Escudo
@@ -54,7 +54,7 @@ Pasar los impactos a tramos los hace justos (la misma misión, el mismo daño); 
 ### Código
 
 - `core/strikes.js` (nuevo): `strikeCount`, `strikeAt`, `nextStrike` y `checkStrikes`. Lo llama `checkLegs` (core/route.js) después de marcar los tramos, también en las misiones sin ruta, así que vale para todo lo que sube la barra: tareas y hábitos, Rumbo alternativo, cartas y eventos.
-- `core/missions.js`: `missionNight` solo con el Regenerativo; `shieldReady` y `armShield` con `wait`; `suppressed` y `traitOn` miran el avance, no la hora.
+- `core/missions.js`: `missionNight` solo con el Regenerativo (también con una caída de un hábito negativo); `shieldReady` y `armShield` con `wait`; `suppressed` y `traitOn` miran el avance, no la hora.
 - `core/abilities.js`: `cooldownPts` en lugar de `cooldownH`; `abilitiesFor` da `left` (puntos que faltan) en lugar de `readyAt`.
 
 ### Partidas guardadas

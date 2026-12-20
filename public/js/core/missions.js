@@ -106,10 +106,11 @@ export function pickSize(){
   return 'mid';
 }
 // Rasgos (fase C): uno por casilla de TRAIT_ROLL, sin repetir, de los tipos que admite la casilla.
-export function rollTraits(diff){
+// En un sistema deshabitado (`inhabited` false) no salen los que suponen otras personas.
+export function rollTraits(diff, inhabited=true){
   const out=[];
   for(const kinds of TRAIT_ROLL[diff]||TRAIT_ROLL.normal){
-    const pool=Object.keys(TRAITS).filter(k=>kinds.includes(TRAITS[k].kind)&&!out.includes(k));
+    const pool=Object.keys(TRAITS).filter(k=>kinds.includes(TRAITS[k].kind)&&!out.includes(k)&&(inhabited||!TRAITS[k].inhabited));
     if(pool.length) out.push(pick(pool));
   }
   return out;
@@ -175,11 +176,11 @@ export function rollMats(quota,D){
 // `safe`: fácil o normal, para que el tablón nunca se quede solo con retos.
 // Es la única oferta del tablón: ya no hay urgentes (docs/plan-sin-urgentes.md).
 export function genOpenOffer(day,safe=false){
-  const m=pickMission(), size=pickSize(), S=SIZES[size];
+  const m=pickMission(), size=pickSize(), S=SIZES[size], inhabited=here().inhabited;
   const diff=safe?pickDiff(['easy','normal']):pickDiff(), D=DIFFS[diff];
   const quota=S.pts, mc=Math.round(quota*12*D.pay*offerPayMult());
   const mats=rollMats(S.pts,D), [tlo,thi]=OFFER_TTL;
-  return {id:uid(),kind:'open',mid:m.id,topic:m.topic,flavor:m.flavor,size,window:S.days,threat:threatFor(m.topic),traits:rollTraits(diff),quota,diff,reward:{mc,mats},postedOn:day,expiresOn:addDays(day,tlo+Math.floor(Math.random()*(thi-tlo+1))-1)};
+  return {id:uid(),kind:'open',mid:m.id,topic:m.topic,flavor:m.flavor,size,window:S.days,threat:threatFor(m.topic,inhabited),traits:rollTraits(diff,inhabited),quota,diff,reward:{mc,mats},postedOn:day,expiresOn:addDays(day,tlo+Math.floor(Math.random()*(thi-tlo+1))-1)};
 }
 // Historia del sistema: sus capítulos ya no llegan al tablón. Son de la alianza
 // y se proponen y se votan como un viaje (core/chapters.js).
@@ -283,15 +284,16 @@ export function checkVein(c){
 }
 export const heavyP=(c)=>traitOn(c,'artillery')?HEAVY_P_ART:HEAVY_P;
 // La noche que cierra `day` en una misión sin plazo: ya no trae impacto, solo el Regenerativo
-// (un día entero sin avance hace retroceder la misión) y la limpieza de los días viejos.
-// El día en que se acepta no cuenta.
+// (un día entero sin avance o con una caída de un hábito negativo hace retroceder la misión,
+// una vez por noche) y la limpieza de los días viejos. El día en que se acepta no cuenta.
 export function missionNight(day){
   const c=state.ship.contract;
   if(!c||!hasQuota(c)||hasDeadline(c)||!c.daily||day<=c.acceptedOn) return;
-  if(traitOn(c,'regen')&&!(c.daily[day]>0)&&c.progress>0){
+  const fell=state.habits.some(h=>h.type==='neg'&&(h.log?.[day]||0)>0);
+  if(traitOn(c,'regen')&&(!(c.daily[day]>0)||fell)&&c.progress>0){
     // en grupo, el 10 % de lo que te toca a ti (la cuota es la de todos) y lo pierde tu avance
     const n=Math.min(c.progress,r2((c.group?perHead(c):c.quota)*REGEN)); c.progress=r2(c.progress-n);
-    logShip({kind:'mission',tone:'warn',title:`${TRAITS[traitKey(c,'regen')].name}: ${c.group?'tu avance':'la misión'} retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:['Un día entero sin avanzar.']});
+    logShip({kind:'mission',tone:'warn',title:`${TRAITS[traitKey(c,'regen')].name}: ${c.group?'tu avance':'la misión'} retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:[fell?'Una caída en un hábito negativo.':'Un día entero sin avanzar.']});
   }
   for(const d of Object.keys(c.daily)) if(d<addDays(day,-7)) delete c.daily[d];   // solo hacen falta los últimos días
 }

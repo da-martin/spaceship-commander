@@ -102,8 +102,10 @@ export const CARGO_PUSH = 0.08;    // Bodega: ¢ extra al cobrar misiones por ni
 // módulo general. Cada misión recibe tantos impactos como tramos tiene, vaya rápida o lenta.
 // `bar`: lo que mide la barra de progreso; `hit`: la frase del impacto en la bitácora.
 // `hits`: frases del impacto, con {m} = el módulo dañado con su artículo; `blocks`: las del escudo.
+// `inhabited`: la amenaza supone otras personas en la zona, así que solo sale en sistemas
+// habitados. En uno deshabitado, su tema sortea una de las que no lo llevan.
 export const THREATS = {
-  pirates:  {name:'Piratas', bar:'Casco enemigo', hit:'Los piratas abren fuego contra la nave', topics:['Escolta','Patrulla'], hits:[
+  pirates:  {name:'Piratas', bar:'Casco enemigo', hit:'Los piratas abren fuego contra la nave', topics:['Escolta','Patrulla'], inhabited:true, hits:[
     'Un misil pirata estalla junto a {m}.',
     'Una corbeta pirata sale de detrás de un asteroide y dispara contra {m}.',
     'Dos cazas piratas pasan rozando el casco y ametrallan {m}.',
@@ -139,7 +141,7 @@ export const THREATS = {
     'El campo del escudo sujeta el casco justo cuando un mamparo empieza a ceder.',
     'El escudo mantiene la presión mientras la tripulación sella una grieta.',
   ]},
-  saboteurs:{name:'Saboteadores', bar:'Distancia', hit:'Los saboteadores dañan la nave', topics:['Transporte','Chárter'], hits:[
+  saboteurs:{name:'Saboteadores', bar:'Distancia', hit:'Los saboteadores dañan la nave', topics:['Transporte','Chárter'], inhabited:true, hits:[
     'Alguien ha manipulado los conductos de {m}.',
     'Un bulto de la carga resulta ser un explosivo y estalla junto a {m}.',
     'Un pasajero desaparece después de cortar los cables de {m}.',
@@ -149,22 +151,31 @@ export const THREATS = {
     'El escudo contiene la explosión de una carga trampa.',
   ]},
 };
-export const threatFor = (topic) => Object.keys(THREATS).find(k=>THREATS[k].topics.includes(topic)) || 'radiation';
+// Amenaza para el tema `topic` en un sistema habitado. En uno deshabitado (`inhabited` false),
+// si la del tema supone gente (Piratas, Saboteadores), se sortea una de las que no.
+export const threatFor = (topic, inhabited = true) => {
+  const k=Object.keys(THREATS).find(k=>THREATS[k].topics.includes(topic))||'radiation';
+  if(inhabited||!THREATS[k].inhabited) return k;
+  const any=Object.keys(THREATS).filter(k=>!THREATS[k].inhabited);
+  return any[Math.floor(Math.random()*any.length)];
+};
 export const HIT = {easy:6, normal:9, hard:12};   // antes 4/6/8 (docs/plan-impactos-tramos.md, fase 3)
 export const HEAVY_P = 0.3;     // probabilidad de que el siguiente impacto sea fuerte (se avisa antes)
 export const SHIELD_GAP = 3;    // tras bloquear, impactos que pasan antes de poder volver a usar el escudo
 // Rasgos de las misiones sin plazo (fase C): cambian cuánto cuenta el esfuerzo PARA LA MISIÓN
 // (¢, méritos y material no cambian). `kind`: good (favorable), mid (neutro) o bad (adverso).
+// `inhabited`: el rasgo supone otras personas en la zona; solo sale en sistemas habitados
+// (los rasgos de historia no lo llevan: son fijos de su capítulo).
 export const TRAITS = {
   solar:    {name:'Viento solar',           kind:'good', desc:'Lo Difícil y lo Épico cuenta ×1,5'},
   window:   {name:'Ventana de lanzamiento', kind:'good', desc:'Lo primero que completas cada día cuenta ×2'},
   habits:   {name:'Ruta de hábitos',        kind:'mid',  desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
   errands:  {name:'Ruta de encargos',       kind:'mid',  desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
   armored:  {name:'Blindado',               kind:'bad',  desc:'Lo Micro y lo Fácil cuenta ×0,5'},
-  regen:    {name:'Regenerativo',           kind:'bad',  desc:'Una noche sin avance, la misión retrocede un 10 %'},
+  regen:    {name:'Regenerativo',           kind:'bad',  desc:'Una noche sin avance o con una caída de un hábito negativo, la misión retrocede un 10 %'},
   storm:    {name:'Tormenta iónica',        kind:'bad',  desc:'Cada caída de un hábito negativo resta sus puntos a la misión'},
-  looters:  {name:'Saqueadores',            kind:'bad',  desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
-  artillery:{name:'Artillería pesada',      kind:'bad',  desc:'Los impactos fuertes salen del 30 % al 50 %'},
+  looters:  {name:'Saqueadores',            kind:'bad',  inhabited:true, desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
+  artillery:{name:'Artillería pesada',      kind:'bad',  inhabited:true, desc:'Los impactos fuertes salen del 30 % al 50 %'},
   // Diciembre de 2026, con la historia de Canopo (docs/plan-viajes.md, «Capítulos jugables»)
   rush:     {name:'Contra reloj',           kind:'mid',  desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   routine:  {name:'Ruta diaria',            kind:'mid',  desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
@@ -175,7 +186,7 @@ export const TRAITS = {
   // fija, la misma para todos los que van. Nunca salen al azar ni se anulan con Moral alta.
   // `as`: hacen lo mismo que ese rasgo, con su propio nombre. Sin `as`, su efecto es propio.
   horizon:  {name:'Cerca del horizonte',    kind:'story', desc:'Todo cuenta ×1,5 para la misión, pero hay un 50 % más de impactos'},
-  ice:      {name:'El hielo se cierra',     kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  ice:      {name:'El hielo se cierra',     kind:'story', as:'regen',     desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
   tonnage:  {name:'Cada tonelada cuenta',   kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   listen:   {name:'Escucha paciente',       kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
   sima:     {name:'Rozar la Sima',          kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
@@ -185,7 +196,7 @@ export const TRAITS = {
   cables:   {name:'Cables al límite',       kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
   port:     {name:'Puerto en llamas',       kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   water:    {name:'Agua racionada',         kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
-  hondos:   {name:'Los hondos borran el rastro', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  hondos:   {name:'Los hondos borran el rastro', kind:'story', as:'regen', desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
   restricted:{name:'Escudos fijos',       kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   sand:     {name:'Arena en los motores',   kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   dawn:     {name:'Volar al amanecer',      kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
@@ -193,7 +204,7 @@ export const TRAITS = {
   watch:    {name:'Turnos de guardia',      kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   cipher:   {name:'Descifrar a mano',       kind:'story', as:'errands',   desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
   brumal:   {name:'Tormentas de Brumal',    kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
-  ducts:    {name:'Lo que vuelve por los conductos', kind:'story', as:'regen', desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  ducts:    {name:'Lo que vuelve por los conductos', kind:'story', as:'regen', desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
   escape:   {name:'A toda potencia',        kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
   sealed:   {name:'Carga precintada',       kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   lightning:{name:'Escudos saturados',      kind:'story', as:'shieldlock', desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
@@ -202,7 +213,7 @@ export const TRAITS = {
   gear:     {name:'Algo en el tren de aterrizaje', kind:'story', as:'hardhits', desc:'Cada impacto hace un 50 % más de daño'},
   drawings: {name:'Un dibujo cada mañana',  kind:'story', as:'window',    desc:'Lo primero que completas cada día cuenta ×2'},
   // Betelgeuse
-  trail:    {name:'Sin perder el rastro',   kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  trail:    {name:'Sin perder el rastro',   kind:'story', as:'regen',     desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
   boarding: {name:'Abordaje sin atajos',    kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
   inspection:{name:'Protocolo de inspección', kind:'story', as:'errands', desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
   lullaby:  {name:'La canción de cada noche', kind:'story', as:'routine', desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
@@ -217,7 +228,7 @@ export const TRAITS = {
   breadcrumbs:{name:'Una baliza cada día',  kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   hulls:    {name:'Casco a casco',          kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
   radio:    {name:'Turnos en la radio',     kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
-  obolus:   {name:'Guardias día y noche',   kind:'story', as:'regen',     desc:'Una noche sin avance, pierdes un 10 % de tu parte del capítulo'},
+  obolus:   {name:'Guardias día y noche',   kind:'story', as:'regen',     desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
   hours:    {name:'Horas que faltan',       kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
   thickdust:{name:'Polvo espeso',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   beckon:   {name:'Antes de que calle',     kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
