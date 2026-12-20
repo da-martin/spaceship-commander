@@ -35,6 +35,9 @@
  *                `intro` sustituye a la de siempre al llegar, y `known.arrive`, a
  *                la llegada corta.
  *   roles      — roles que salen en el tablón de tripulación. Por defecto, todos.
+ *   inhabited  — false si no hay otras personas en el sistema: las amenazas y los
+ *                rasgos generales que las suponen (THREATS/TRAITS con `inhabited`)
+ *                no salen allí. Por defecto, true (habitado).
  *
  * Los demás sistemas viven en systems/<id>.js. Mientras TRAVEL_ON sea false no
  * se puede viajar a ninguno: `destinations()` no ofrece nada. */
@@ -55,7 +58,7 @@ export function makeSystem(d){
     yard:{mult:1, closed:[], ...(d.yard||{})},
     missions:d.missions||mine.filter(m=>!m.chapter),
     story, endings, finale:story.filter(m=>!m.epilogue).length+(endings.length?1:0),
-    port:d.port!==false, hidden:!!d.signal, after:d.after||{},
+    port:d.port!==false, hidden:!!d.signal, after:d.after||{}, inhabited:d.inhabited!==false,
     roles:d.roles||Object.keys(ROLES)
   };
 }

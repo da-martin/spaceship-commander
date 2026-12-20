@@ -6,7 +6,7 @@ export default {
   id:'umbral', name:'Umbral', art:'el ',
   quote:'No entres dócilmente en esa buena noche.',
   desc:'Al otro lado del Paso, en una galaxia que no sale en ningún mapa, un agujero negro gobierna un puñado de mundos. La estación Raíz lleva años esperando a alguien que la ayude a elegir uno.',
-  days:1,
+  days:1, inhabited:false,
   travel:[
     'Junto a los anillos del gigante gaseoso, el Paso parece una esfera de cristal que refleja estrellas que no son las vuestras. La nave entra despacio. Las luces del puente se estiran, el casco cruje sin moverse y durante un instante el espacio se dobla sobre sí mismo como una hoja. Cuando vuelve a desplegarse, el Sistema Madre ha desaparecido de las pantallas.',
   ],

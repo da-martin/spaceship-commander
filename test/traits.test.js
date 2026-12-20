@@ -106,6 +106,50 @@ test('Regenerativo: con algo hecho ese día, nada', () => {
   assert.equal(s.ship.contract.progress, 10);
 });
 
+test('Regenerativo: una caída en un hábito negativo resta aunque haya avance y varias caídas restan una vez', () => {
+  const s = withComms(), h = { id: 'n', type: 'neg', diff: 'normal', areas: [], log: {} };
+  s.habits.push(h);
+  s.ship.contract = mission(['regen'], { daily: { '2026-11-13': 4 } });
+  tapNeg(h, '2026-11-13'); tapNeg(h, '2026-11-14');
+  tapNeg(h, '2026-11-13'); tapNeg(h, '2026-11-13');
+  assert.equal(s.ship.contract.progress, 10);   // la caída no toca la misión por sí sola
+  missionNight('2026-11-13');
+  assert.equal(s.ship.contract.progress, 7);    // 10 − 10 % de 30, una sola vez
+  assert.ok(s.ship.log.some((e) => /Regenerativo: la misión retrocede 3 puntos/.test(e.title) && e.lines.includes('Una caída en un hábito negativo.')));
+  missionNight('2026-11-14');
+  assert.equal(s.ship.contract.progress, 4);    // la otra caída es de otra noche
+});
+
+test('Regenerativo: una caída deshecha antes de la noche no resta', () => {
+  const s = withComms(), h = { id: 'n', type: 'neg', diff: 'normal', areas: [], log: {} };
+  s.habits.push(h);
+  s.ship.contract = mission(['regen'], { daily: { '2026-11-13': 2 } });
+  tapNeg(h, '2026-11-13'); untapNeg(h, '2026-11-13');
+  missionNight('2026-11-13');
+  assert.equal(s.ship.contract.progress, 10);
+});
+
+test('Regenerativo: el día en que se acepta no cuenta, y Moral alta lo suprime aunque haya caída', () => {
+  const s = withComms(), h = { id: 'n', type: 'neg', diff: 'normal', areas: [], log: { '2026-11-13': 1 } };
+  s.habits.push(h);
+  s.ship.contract = mission(['regen'], { acceptedOn: '2026-11-13', daily: {} });
+  missionNight('2026-11-13');
+  assert.equal(s.ship.contract.progress, 10);
+  s.ship.contract = mission(['regen'], { progress: 8, suppress: { trait: 'regen', until: 20 } });
+  missionNight('2026-11-13');
+  assert.equal(s.ship.contract.progress, 8);
+});
+
+test('Regenerativo: la regla de historia y el capítulo en grupo restan el 10 % de la parte por persona con una caída', () => {
+  const s = withComms(), h = { id: 'n', type: 'neg', diff: 'normal', areas: [], log: { '2026-11-13': 1 } };
+  s.habits.push(h);
+  s.ship.contract = mission(['ice'], { group: 'g1', quota: 60, progress: 10, daily: { '2026-11-13': 3 },
+    crew: [{ name: 'Ana', points: 10 }, { name: 'Bea', points: 10, me: true }] });
+  missionNight('2026-11-13');
+  assert.equal(s.ship.contract.progress, 7);   // 10 % de 30 (su parte), no de 60
+  assert.ok(s.ship.log.some((e) => /El hielo se cierra: tu avance retrocede 3 puntos/.test(e.title) && e.lines.includes('Una caída en un hábito negativo.')));
+});
+
 test('Saqueadores: cada impacto sin bloquear se lleva 1 material de la recompensa', () => {
   const s = withComms();
   s.ship.contract = mission(['looters']);
