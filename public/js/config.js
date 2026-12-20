@@ -395,9 +395,9 @@ export const HULLS = {
   bastion: {name:'Bastión',  the:'el Bastión',  unlock:{story:'canopo'},          mc:2000, mats:{ale:8,bio:8}, armor:3, maneuver:-10, spec:{topics:['Transporte','Chárter']}, reactor:'Cámara de Trance'},
   tridente:{name:'Tridente', the:'el Tridente', unlock:{story:'betelgeuse'},      mc:2000, mats:{ale:8,bio:8}, armor:0, maneuver:5, spec:{topics:['Rescate','Escolta']}, reactor:'Núcleo de Neón'},
   arca:    {name:'Arca',     the:'el Arca',     unlock:{story:'zeta'},            mc:2000, mats:{ale:8,nexos:8}, armor:2, maneuver:-5, spec:{size:'long'}, reactor:'Sala de Calderas'},
-  mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{topics:['Patrulla','Escolta']}, reactor:'Tenaza'},
-  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{size:'mid'}, reactor:'Púa de Salto'},
-  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, mats:{nexos:10,bio:8}, armor:2, maneuver:-10, spec:{diff:'easy'}, reactor:'Horno de Carga'},
+  mantis:  {name:'Mantis',   the:'la Mantis',   unlock:{rank:'Capitán de fragata'}, mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{topics:['Patrulla','Escolta']}, reactor:'Inyector de Ráfaga'},
+  dardo:   {name:'Dardo',    the:'el Dardo',    unlock:{rank:'Capitán de navío'},   mc:1000, mats:{ale:8,ecos:6}, armor:-1, maneuver:5, spec:{size:'mid'}, reactor:'Inyector Lineal'},
+  mula:    {name:'Mula',     the:'la Mula',     unlock:{rank:'Comodoro'},           mc:1000, mats:{nexos:10,bio:8}, armor:2, maneuver:-10, spec:{diff:'easy'}, reactor:'Turbina de Arrastre'},
   yunque:  {name:'Yunque',   the:'el Yunque',   unlock:{story:'aqueron'},           mc:2000, mats:{ale:12,bio:8}, armor:3, maneuver:-5, spec:{diff:'hard'}, reactor:'La Forja', secret:true},
 };
 export const HULL_SPEC = 0.08;

@@ -34,6 +34,15 @@ test('el catálogo apunta a rangos, sistemas, tamaños, temas y dificultades que
   assert.deepEqual(new Set(used), topics);
 });
 
+test('cada casco tiene reactor con nombre propio; los tres nuevos, los suyos', () => {
+  const names = Object.values(HULLS).map((h) => h.reactor);
+  assert.ok(names.every((n) => typeof n === 'string' && n.trim() === n && n.length > 0));
+  assert.equal(new Set(names).size, names.length);
+  assert.equal(HULLS.dardo.reactor, 'Inyector Lineal');
+  assert.equal(HULLS.mantis.reactor, 'Inyector de Ráfaga');
+  assert.equal(HULLS.mula.reactor, 'Turbina de Arrastre');
+});
+
 test('stats de casco: Faro 0/0, contrapartida salvo Halo y Tridente, y valores de la tabla', () => {
   const STATS = {
     faro: [0, 0], halcon: [-2, 10], sombra: [-1, 5], halo: [1, 0], bastion: [3, -10], tridente: [0, 5],
