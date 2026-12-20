@@ -59,6 +59,8 @@
   .gear-menu button.danger{color:#fca5a5}
   .gear-menu button.danger:hover{background:#3b1212}
   .gear-menu button.danger[data-sure]{background:#3b1212;color:#fecaca;font-weight:600}   /* esperando el segundo toque (ui/confirm.js) */
+  .gear-menu button:disabled{opacity:.35;cursor:default}
+  .gear-menu button:disabled:hover{background:transparent}
   .acc-chev{transition:transform .15s}
   .proj-chev{transition:transform .15s}
   #projBox.open .proj-chev{transform:rotate(90deg)}
@@ -170,8 +172,15 @@
   /* Marca de «tiene notas»: va dentro de la línea del título, no suma altura. */
   .note-ic{display:inline-block;vertical-align:-1px;margin-left:5px;color:#94a3b8}
   .link-ic{display:inline-block;vertical-align:-1px;margin-left:5px;color:#67e8f9}
-  .row-hit:focus,.row-body:focus,.row-gear:focus{outline:none}
-  .row:has(.row-hit:focus-visible),.row:has(.row-body:focus-visible),.row:has(.row-gear:focus-visible){outline:2px solid #22d3ee;outline-offset:2px}
+  .row-hit:focus,.row-body:focus,.row-gear:focus,.row-grip:focus{outline:none}
+  .row:has(.row-hit:focus-visible),.row:has(.row-body:focus-visible),.row:has(.row-gear:focus-visible),.row:has(.row-grip:focus-visible){outline:2px solid #22d3ee;outline-offset:2px}
+  /* Asa de arrastre y marcas de inserción, como en Focus (features/focus.js). */
+  .row-grip{flex:none;box-sizing:content-box;display:grid;place-items:center;width:24px;height:44px;padding:0 3px;margin:-10px -3px -10px -9px;color:#64748b;cursor:grab;touch-action:none;user-select:none;border-radius:10px}
+  .row--lg .row-grip{width:28px;height:56px;padding:0 4px;margin:-12px -3px -12px -10px}
+  .row-grip:hover,.row-grip:focus-visible{color:#67e8f9}
+  .row-grip:active{cursor:grabbing}
+  .row.dragging{opacity:.35}
+  .row.drop-before{box-shadow:0 -3px 0 #22d3ee}.row.drop-after{box-shadow:0 3px 0 #22d3ee}
   /* Mecha de lo recién marcado: se consume durante el margen (RECENT_MS) y al
      acabarse la fila viaja a Completados. Duración y punto de partida, en línea. */
   .row-fuse{position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:#6ee7b7;opacity:.7;transform-origin:left center;pointer-events:none;animation-name:row-fuse;animation-timing-function:linear;animation-fill-mode:forwards}

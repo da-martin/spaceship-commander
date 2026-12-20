@@ -4,10 +4,11 @@ import { AREA_DOT, AREAS, EFFORT_NAME, RECENT_MS } from '../config.js';
 import { countToday, habitKind, isDoneToday, isScheduledToday, nextScheduled, streak } from '../core/habits.js';
 import { projBadge } from '../core/projects.js';
 import { pendingAt } from '../core/reactor.js';
+import { nextOrd } from '../core/order.js';
 import { cleanDays, revokeTask, untapFree, untapNeg } from '../core/rewards.js';
 import { thShow } from '../integrations/taskhero.js';
 import { areaName, save, state } from '../store.js';
-import { completeTask, deleteHabit, deleteTask, toggleHabitToday } from './actions.js';
+import { completeTask, deleteHabit, deleteTask, moveOrderedRow, moveOrderedRowTo, toggleHabitToday } from './actions.js';
 import { render } from './commander.js';
 import { wireConfirm } from './confirm.js';
 import { openModal } from './modal.js';
@@ -28,8 +29,10 @@ export const matchAreas=(x,set)=> set.size===0 || (x.areas||[]).some(a=>set.has(
 
 /* ---------- gear menu (un solo botón ⚙ por tarjeta/fila) ---------- */
 export const GEAR_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-export function gearMenuHTML(isPri){
+export const GRIP_SVG = '<svg width="11" height="17" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>';
+export function gearMenuHTML(isPri,order){
   return `<div data-act="menu" class="gear-menu hidden right-2 top-10">`
+    + (order?`<button data-m="up" ${order.canUp?'':'disabled'}>↑ Subir</button><button data-m="down" ${order.canDown?'':'disabled'}>↓ Bajar</button>`:'')
     + `<button data-m="pri">${isPri?'★ Quitar prioridad':'★ Marcar prioridad'}</button>`
     + `<button data-m="edit">✎ Editar</button>`
     + `<button data-m="del" class="danger">✕ Eliminar</button></div>`;
@@ -41,6 +44,9 @@ export function wireGear(el,acts){
   const disarm=wireConfirm(menu.querySelector('[data-m="del"]'),acts.delAsk||'¿Seguro? Toca otra vez',()=>{menu.classList.add('hidden');acts.del();},[],false,4000);
   gear.onclick=(e)=>{e.stopPropagation(); disarm(); document.querySelectorAll('.gear-menu').forEach(m=>{if(m!==menu)m.classList.add('hidden');}); menu.classList.toggle('hidden');};
   menu.onclick=(e)=>e.stopPropagation();
+  const up=menu.querySelector('[data-m="up"]'), down=menu.querySelector('[data-m="down"]');
+  if(up) up.onclick=()=>{menu.classList.add('hidden');acts.up?.();};
+  if(down) down.onclick=()=>{menu.classList.add('hidden');acts.down?.();};
   menu.querySelector('[data-m="pri"]').onclick=()=>{menu.classList.add('hidden');acts.pri();};
   menu.querySelector('[data-m="edit"]').onclick=()=>{menu.classList.add('hidden');acts.edit();};
 }
@@ -51,15 +57,17 @@ export function wireGear(el,acts){
    Protocolo Forster, y no por el color. `size:'lg'` es solo talla: misma fila.
    `title` y `meta` llegan ya escapados por quien llama. */
 export function rowHTML(o){
-  const lg=o.size==='lg';
+  const lg=o.size==='lg', ord=o.order;
   const cls=['row',lg?'row--lg':'',o.done?'done':'',o.over?'over':'',o.dim?'dim':''].filter(Boolean).join(' ');
   const mark=['row-mark',o.kind,o.tone||'',o.on?'on':'',o.off?'off':''].filter(Boolean).join(' ');
+  const ordAttr=ord?` data-ord-id="${escapeHtml(o.oid||'')}" data-ord-kind="${ord.kind}" data-ord-block="${escapeHtml(ord.block)}" data-ord-view="${escapeHtml(ord.view)}"`:'';
   // Recién marcado: la mecha se consume durante el margen y dice cuándo se irá.
   // El retraso negativo la retoma por donde iba aunque la fila se repinte.
   // `fuseUntil`: mecha sin plegado (hábitos libres): solo marca cuándo se sincroniza.
   const burn=o.until||o.fuseUntil;
   const fuse=burn?`<span class="row-fuse" aria-hidden="true" style="animation-duration:${RECENT_MS}ms;animation-delay:${Math.min(0,burn-RECENT_MS-Date.now())}ms"></span>`:'';
-  return `<div class="${cls}"${o.until?` data-until="${o.until}"`:''}>${fuse}
+  return `<div class="${cls}"${ordAttr}${o.until?` data-until="${o.until}"`:''}>${fuse}
+    ${ord?`<button type="button" data-act="grip" class="row-grip" title="Arrastra para mover" aria-label="Mover ${o.title} (flechas arriba y abajo)">${GRIP_SVG}</button>`:''}
     <button type="button" data-act="done" class="row-hit" aria-pressed="${!!o.on}" aria-label="${o.markLabel}"><span class="${mark}" aria-hidden="true">${o.markText||''}</span></button>
     <button type="button" data-act="body" class="row-body" aria-label="Opciones de ${o.title}">
       <span class="row-title ${lg?'text-[17px]':'text-sm'} font-medium leading-snug break-words">${o.pri?'<span class="text-amber-300">★ </span>':''}${o.title}${o.notes?NOTE_ICON:''}${o.linked?LINK_ICON:''}</span>
@@ -67,20 +75,22 @@ export function rowHTML(o){
     </button>
     ${o.extras||''}
     <button type="button" data-act="gear" class="row-gear" title="Opciones" aria-label="Opciones de ${o.title}">${GEAR_SVG}</button>
-    ${gearMenuHTML(o.pri)}</div>`;
+    ${gearMenuHTML(o.pri,ord)}</div>`;
 }
 // El control marca, el cuerpo abre el detalle y el engranaje sigue en wireGear.
 export function wireRow(el,acts){
   el.querySelector('[data-act="done"]').onclick=acts.done;
   el.querySelector('[data-act="body"]').onclick=acts.edit;
-  wireGear(el,{pri:acts.pri,edit:acts.edit,del:acts.del,delAsk:acts.delAsk});
+  wireGear(el,{pri:acts.pri,edit:acts.edit,del:acts.del,delAsk:acts.delAsk,up:acts.up,down:acts.down});
   return el;
 }
 // Construye la fila ya cableada, lista para colgar de la lista que toque.
 export function rowEl(o,acts){
   const el=document.createElement('div');
   el.innerHTML=rowHTML(o);
-  return wireRow(el.firstElementChild,acts);
+  const node=el.firstElementChild;
+  const wired=o.order?{...acts,up:()=>moveOrderedRow(node,-1,'gear'),down:()=>moveOrderedRow(node,1,'gear')}:acts;
+  return wireRow(node,wired);
 }
 // El −1 de los hábitos con contador: círculo de la misma talla que el control
 // de la izquierda (antes era un rectángulo y se confundía con una caja de
@@ -91,8 +101,8 @@ function minusHTML(tip,label){
 // Un hábito, en cualquiera de sus dos listas. Entre Hoy y la gestión solo cambia
 // la talla: en las dos se marca el día desde el mismo control, que es
 // justamente lo que faltaba en la de gestión.
-export function habitRowEl(h,size,t){
-  if(h.type==='neg') return negRowEl(h,size,t);
+export function habitRowEl(h,size,t,order=null){
+  if(h.type==='neg') return negRowEl(h,size,t,order);
   const c=countToday(h), d=isDoneToday(h), free=h.type==='free', sched=isScheduledToday(h), s=streak(h);
   const title=escapeHtml(h.title);
   const kind=habitKind(h), next=!sched&&h.type==='monthly'?nextScheduled(h,t):null;
@@ -106,7 +116,7 @@ export function habitRowEl(h,size,t){
   ].filter(Boolean).join('');
   const at=habitAt(h,t);
   const el=rowEl({
-    kind:'habit', size, title, pri:h.priority, notes:!!h.notes, linked:thShow(h),
+    kind:'habit', oid:h.id, order, size, title, pri:h.priority, notes:!!h.notes, linked:thShow(h),
     until:(!free&&d&&recentAt(at))?at+RECENT_MS:0,
     fuseUntil:(free&&c>0&&Number.isFinite(at)&&at+RECENT_MS>Date.now())?at+RECENT_MS:0,
     done:d&&!free, on:!free&&d, off:!d&&((free&&c===0)||!sched), dim:!sched&&!d,
@@ -127,7 +137,7 @@ export function habitRowEl(h,size,t){
 }
 // Hábito negativo: se pulsa cada vez que se cae. El círculo dice cuántas van
 // hoy y se pone rojo; en vez de racha, los días seguidos sin caer.
-export function negRowEl(h,size,t){
+export function negRowEl(h,size,t,order=null){
   const c=countToday(h), title=escapeHtml(h.title), clean=cleanDays(h);
   const meta=[
     '<span class="text-red-300">Negativo</span>',
@@ -137,7 +147,7 @@ export function negRowEl(h,size,t){
     areaBadges(h.areas)
   ].filter(Boolean).join('');
   const el=rowEl({
-    kind:'habit', tone:c?'neg':'', size, title, pri:h.priority, notes:!!h.notes, linked:thShow(h),
+    kind:'habit', oid:h.id, order, tone:c?'neg':'', size, title, pri:h.priority, notes:!!h.notes, linked:thShow(h),
     off:!c, markText:c?String(c):'−',
     markLabel:'Anotar una caída: '+title,
     meta,
@@ -171,7 +181,7 @@ export function welcomeEl(){
   el.querySelector('#wcNew').onclick=()=>openModal('habit');
   el.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{
     const s=SEED_HABITS[+b.dataset.seed];
-    state.habits.push({id:uid(),title:s.title,type:s.type,days:null,priority:false,diff:'normal',areas:[],log:{},createdAt:Date.now()});
+    state.habits.push({id:uid(),title:s.title,type:s.type,days:null,priority:false,diff:'normal',areas:[],log:{},ord:nextOrd(state.habits),createdAt:Date.now()});
     save(); render(); toast('Hábito creado: '+s.title);
   });
   return el;
@@ -294,7 +304,7 @@ export function doneStripEl(hechos,size,t){
 }
 // Una tarea. El atraso es ámbar, no rojo: el rojo queda para lo destructivo.
 // `stays`: la lista la enseña igual pasado el margen (filtro Completadas), así que no lleva mecha.
-export function taskRowEl(x,t,size,stays=false){
+export function taskRowEl(x,t,size,stays=false,order=null){
   const over=x.dueDate&&x.dueDate<t&&!x.done, eta=x.dueDate?etaDays(x.dueDate):null;
   const title=escapeHtml(x.title);
   const date=x.dueDate?('◷ '+fmtDate(x.dueDate)+(over?' · ATRASADA':x.dueDate===t?' · HOY':'')):'sin fecha';
@@ -305,7 +315,7 @@ export function taskRowEl(x,t,size,stays=false){
     projBadge(x.projectId), areaBadges(x.areas)
   ].filter(Boolean).join('');
   return rowEl({
-    kind:'task', size, title, pri:x.priority, notes:!!x.notes, linked:thShow(x), done:x.done, over, on:x.done,
+    kind:'task', oid:x.id, order, size, title, pri:x.priority, notes:!!x.notes, linked:thShow(x), done:x.done, over, on:x.done,
     until:(!stays&&x.done&&recentAt(taskAt(x)))?taskAt(x)+RECENT_MS:0,
     markText:x.done?'✓':'',
     markLabel:(x.done?'Desmarcar ':'Completar ')+title,
@@ -316,6 +326,55 @@ export function taskRowEl(x,t,size,stays=false){
     pri:()=>{x.priority=!x.priority;save();render();},
     del:()=>deleteTask(x.id),
     delAsk:'¿Seguro? Se borra la tarea'
+  });
+}
+
+/* ---------- arrastre y flechas sobre el asa (misma idea que Focus) ---------- */
+export function wireOrderDrag(list){
+  if(!list) return;
+  let drag=null;
+  const clearMarks=()=>list.querySelectorAll('.row.drop-before,.row.drop-after').forEach(x=>x.classList.remove('drop-before','drop-after'));
+  const sameBlock=(el,d)=>!!(el&&el!==d.row&&el.dataset.ordKind===d.kind&&el.dataset.ordBlock===d.block);
+  list.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('[data-act="grip"]'); if(!g||e.button>0) return;
+    const row=g.closest('.row'); if(!row||!row.dataset.ordId) return;
+    e.preventDefault(); e.stopPropagation();
+    drag={row,kind:row.dataset.ordKind,block:row.dataset.ordBlock,target:null,after:false};
+    g.setPointerCapture?.(e.pointerId);
+    row.classList.add('dragging');
+    noteTouch();
+  });
+  list.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    e.preventDefault();
+    const sc=list.closest('.cmd-full')||document.scrollingElement;
+    const rect=sc===document.scrollingElement?{top:0,bottom:innerHeight}:sc.getBoundingClientRect();
+    if(e.clientY<rect.top+70) sc.scrollBy(0,-14);
+    else if(e.clientY>rect.bottom-70) sc.scrollBy(0,14);
+    clearMarks();
+    const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.row[data-ord-id]');
+    if(!sameBlock(el,drag)){ drag.target=null; return; }
+    const r=el.getBoundingClientRect(), after=e.clientY>r.top+r.height/2;
+    el.classList.add(after?'drop-after':'drop-before');
+    drag.target=el; drag.after=after;
+  });
+  const endDrag=(commit)=>{
+    if(!drag) return;
+    const d=drag; drag=null;
+    clearMarks(); d.row.classList.remove('dragging');
+    if(commit&&sameBlock(d.target,d)) moveOrderedRowTo(d.row,d.target,d.after);
+  };
+  list.addEventListener('pointerup',()=>endDrag(true));
+  list.addEventListener('pointercancel',()=>endDrag(false));
+  list.addEventListener('keydown',e=>{
+    const g=e.target.closest('[data-act="grip"]'); if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')) return;
+    e.preventDefault(); e.stopPropagation();
+    const row=g.closest('.row'); if(!row) return;
+    moveOrderedRow(row,e.key==='ArrowUp'?-1:1,'grip');
+  });
+  // El asa no ejecuta ninguna acción al pulsarla: solo se arrastra o se mueve con flechas.
+  list.addEventListener('click',e=>{
+    if(e.target.closest('[data-act="grip"]')) e.preventDefault();
   });
 }
 

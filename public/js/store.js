@@ -4,6 +4,7 @@ import { UPDATES } from './config.js';
 import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, PILOT_PROGRESS_DAY, REFIT_BACK_MAX, REFIT_BACK_MIN, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
+import { normOrd } from './core/order.js';
 import { clampInt, clampMin, todayStr, uid } from './util.js';
 // Id seguro para meter en atributos HTML (data-id, data-rv…): sin comillas ni etiquetas.
 const SAFE_ID=/^[A-Za-z0-9_-]+$/;
@@ -383,6 +384,8 @@ export function normState(s){
   });
   // origen de lo importado de otra app ('taskhero:<id>'): evita duplicar al volver a importar
   [...st.tasks,...st.habits].forEach(x=>{ if(typeof x.src!=='string'||!x.src||x.src.length>200) delete x.src; if(x.thOff!==true) delete x.thOff; });
+  // orden manual de las listas: entero no negativo opcional; si no, orden automático
+  [...st.tasks,...st.habits].forEach(x=>{ const o=normOrd(x.ord); if(o===null) delete x.ord; else x.ord=o; });
   [...st.tasks,...st.habits].forEach(x=>{ if(!EFFORT[x.diff]) x.diff='normal'; if(!Array.isArray(x.areas)) x.areas=[]; x.areas=[...new Set(x.areas.map(a=>a==='Family'?'Social':a==='Work'?'Craft':a).filter(a=>AREAS.includes(a)))]; });
   st.projects=normProjects(s?.projects);
   // una tarea va en un proyecto como mucho; si el proyecto ya no existe, se queda sin él
