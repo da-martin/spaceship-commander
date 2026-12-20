@@ -3,6 +3,7 @@ import { RANKS } from '../config.js';
 import { on } from '../core/events.js';
 import { todayProgress } from '../core/day.js';
 import { isDoneToday, isScheduledToday } from '../core/habits.js';
+import { HABIT_CMP, OVER_CMP, PRI_DUE_CMP, PRI_TITLE_CMP, ordComparator, taskSection } from '../core/order.js';
 import { projById } from '../core/projects.js';
 import { rankIdx } from '../core/rewards.js';
 import { markedOn, todayPtsText } from '../core/marked.js';
@@ -13,14 +14,14 @@ import { addProject } from './actions.js';
 import { fillProjectSelect, openModal, paintAreaFilters, paintProjHint } from './modal.js';
 import { paintReactorCount, paintSignalAlert, uiMode } from './mode.js';
 import { renderProjects } from './projects.js';
-import { doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl } from './rows.js';
+import { doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl, wireOrderDrag } from './rows.js';
 import { renderShip } from './ship-view.js';
 import { renderStarport } from './starport-view.js';
 import { toast } from './toast.js';
 import { renderBooks } from './books-view.js';
 import { view } from './view.js';
 import { applyWeeks, closeWkModal, measureBars, renderWeeks, setWeeks, weeksOpen, wideMQ } from './weeks.js';
-import { etaDays, todayStr } from '../util.js';
+import { todayStr } from '../util.js';
 
 /* ---------- tareas: los grupos de «cuándo» ----------
    Es el orden que uno ya tiene en la cabeza. Dentro de cada grupo sigue
@@ -38,10 +39,15 @@ export const TGROUP_MAX = 6;   // filas abiertas antes de empezar a plegar
 export let tGroupOpen = {};    // solo lo que el usuario ha tocado a mano
 export function taskGroup(x,t){
   if(taskFolded(x)) return 'done';   // recién marcada: sigue en su grupo hasta que pasa el margen
-  if(!x.dueDate) return 'none';
-  if(x.dueDate<t) return 'over';
-  if(x.dueDate===t) return 'today';
-  return etaDays(x.dueDate)<=7 ? 'week' : 'later';
+  return taskSection(x,t);
+}
+// Un hábito cumplido hoy ya está en su franja (o a punto de plegarse): no se mueve.
+const movableHabit = (h) => !(h.type!=='free'&&h.type!=='neg'&&isDoneToday(h));
+// Plan del orden manual para las filas que se van a pintar: qué bloque comparten
+// y si tienen vecino arriba o abajo. Solo las filas movibles llevan asa.
+function orderInfos(kind,items,block,view,movable=()=>true){
+  const live=items.filter(movable);
+  return new Map(live.map((x,i)=>[x.id,{kind,block,view,canUp:i>0,canDown:i<live.length-1}]));
 }
 export function renderTaskGroups(tl,tasks,t){
   const by={};
@@ -65,7 +71,10 @@ export function renderTaskGroups(tl,tasks,t){
       <span class="mono text-[11px] px-1.5 py-px rounded border ${g.bd} ${g.cls}">${items.length}</span>`;
     head.onclick=()=>{ tGroupOpen[g.k]=!on; render(); };
     tl.appendChild(head);
-    if(on) items.forEach(x=>tl.appendChild(taskRowEl(x,t)));
+    if(on){
+      const om=orderInfos('task',items,'task:'+g.k,'tasks',x=>!x.done);
+      items.forEach(x=>tl.appendChild(taskRowEl(x,t,undefined,false,om.get(x.id))));
+    }
   }
 }
 // Las áreas son un filtro de segunda: viven detrás de su botón, que lleva la
@@ -97,11 +106,10 @@ export function render(){
   // Los libres no tienen día: viven en Hábitos. Las atrasadas se enseñan
   // arriba, pero no cuentan en el progreso: al cerrarlas dejan de ser de hoy y
   // el total encogería a media mañana.
-  const porPri = (a,b)=>(b.priority-a.priority)||a.title.localeCompare(b.title,'es');
-  const todays = state.habits.filter(h=>h.type!=='free'&&h.type!=='neg'&&isScheduledToday(h)).sort(porPri);
-  const dueTasks = state.tasks.filter(x=>x.dueDate===t).sort(porPri);
+  const todays = state.habits.filter(h=>h.type!=='free'&&h.type!=='neg'&&isScheduledToday(h)).sort(ordComparator(PRI_TITLE_CMP));
+  const dueTasks = state.tasks.filter(x=>x.dueDate===t).sort(ordComparator(PRI_TITLE_CMP));
   // Las atrasadas que se cierran hoy se quedan: a la vista el margen y luego en Completados.
-  const overTasks = state.tasks.filter(x=>x.dueDate&&x.dueDate<t&&(!x.done||x.doneOn===t)).sort((a,b)=>(b.priority-a.priority)||(a.dueDate<b.dueDate?-1:1));
+  const overTasks = state.tasks.filter(x=>x.dueDate&&x.dueDate<t&&(!x.done||x.doneOn===t)).sort(ordComparator(OVER_CMP));
   const {done,total} = todayProgress();
   document.getElementById('todayDone').textContent = done;
   document.getElementById('todayTotal').textContent = '/ '+total;
@@ -131,9 +139,15 @@ export function render(){
   // media mañana. El resto de la jerarquía —ser lo primero, el ancho completo,
   // el marco de esquinas y el número grande— no depende del número de filas.
   const hSize = total+overTasks.length>HOY_LG_MAX ? null : 'lg';
-  overTasks.filter(x=>!taskFolded(x)).forEach(x=>box.appendChild(taskRowEl(x,t,hSize)));
-  todays.filter(h=>!habitFolded(h,t)).forEach(h=>box.appendChild(habitRowEl(h,hSize,t)));
-  dueTasks.filter(x=>!taskFolded(x)).forEach(x=>box.appendChild(taskRowEl(x,t,hSize)));
+  const overShown=overTasks.filter(x=>!taskFolded(x));
+  const todayHabits=todays.filter(h=>!habitFolded(h,t));
+  const dueShown=dueTasks.filter(x=>!taskFolded(x));
+  const omOver=orderInfos('task',overShown,'task:over','today-over',x=>!x.done);
+  const omTodayH=orderInfos('habit',todayHabits,'habit','today-habit',movableHabit);
+  const omDue=orderInfos('task',dueShown,'task:today','today-due',x=>!x.done);
+  overShown.forEach(x=>box.appendChild(taskRowEl(x,t,hSize,false,omOver.get(x.id))));
+  todayHabits.forEach(h=>box.appendChild(habitRowEl(h,hSize,t,omTodayH.get(h.id))));
+  dueShown.forEach(x=>box.appendChild(taskRowEl(x,t,hSize,false,omDue.get(x.id))));
   const hechos = [...overTasks.filter(taskFolded), ...todays.filter(h=>habitFolded(h,t)), ...dueTasks.filter(taskFolded)];
   if(total && done===total && !overTasks.some(x=>!x.done)) box.insertAdjacentHTML('beforeend','<p class="mono text-[11px] text-emerald-300 text-center py-2">✓ Jornada completa</p>');
   if(hechos.length) box.appendChild(doneStripEl(hechos,hSize,t));
@@ -153,7 +167,7 @@ export function render(){
   const hiddenP=new Set(state.projects.filter(p=>p.hideTasks).map(p=>p.id));
   const shown=view.pFilter?tasks:tasks.filter(x=>!hiddenP.has(x.projectId));
   const hiddenN=tasks.length-shown.length; tasks=shown;
-  tasks.sort((a,b)=>(taskFolded(a)-taskFolded(b))||(b.priority-a.priority)||((a.dueDate||'9999')<(b.dueDate||'9999')?-1:1));
+  tasks.sort((a,b)=>(taskFolded(a)-taskFolded(b))||ordComparator(PRI_DUE_CMP)(a,b));
   const open=state.tasks.filter(x=>!x.done).length;
   document.getElementById('taskCount').textContent=open+' abiertas';
   const cv=document.getElementById('commander-view');
@@ -170,7 +184,9 @@ export function render(){
   else if(tFilter==='all' && !view.pFilter && tasks.length>TGROUP_MAX) renderTaskGroups(tl,tasks,t);
   else if(tFilter==='done') tasks.forEach(x=>tl.appendChild(taskRowEl(x,t,undefined,true)));
   else {
-    tasks.filter(x=>!taskFolded(x)).forEach(x=>tl.appendChild(taskRowEl(x,t)));
+    const pending=tasks.filter(x=>!taskFolded(x));
+    const om=orderInfos('task',pending,'task:flat','tasks',x=>!x.done);
+    pending.forEach(x=>tl.appendChild(taskRowEl(x,t,undefined,false,om.get(x.id))));
     const hechas=tasks.filter(taskFolded);
     if(hechas.length) tl.appendChild(doneFoldEl(hechas,view.tasksDoneOpen,()=>{ view.tasksDoneOpen=!view.tasksDoneOpen; },
       `${hechas.length} ${hechas.length===1?'completada':'completadas'}`,x=>taskRowEl(x,t)));
@@ -183,11 +199,12 @@ export function render(){
   if(hFilter!=='all') hs=hs.filter(h=>h.type===hFilter);
   if(aFilterHabits.size>0) hs=hs.filter(h=>matchAreas(h,aFilterHabits));
   // Primero lo que toca hoy (diarios, semanales, mensuales), luego libres y negativos, al final lo que no toca hoy.
-  const rango=h=>!isScheduledToday(h)?9:({daily:0,weekly:1,monthly:2,free:3,neg:4}[h.type]??2);
-  hs.sort((a,b)=>(rango(a)-rango(b))||(b.priority-a.priority)||a.title.localeCompare(b.title,'es'));
+  hs.sort(ordComparator(HABIT_CMP));
   const al=document.getElementById('allHabitsList'); al.innerHTML='';
   if(!hs.length) al.innerHTML='<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center">Sin hábitos. Crea el primero.</div>';
-  hs.filter(h=>!habitFolded(h,t)).forEach(h=>al.appendChild(habitRowEl(h,null,t)));
+  const shownH=hs.filter(h=>!habitFolded(h,t));
+  const omH=orderInfos('habit',shownH,'habit','habits',movableHabit);
+  shownH.forEach(h=>al.appendChild(habitRowEl(h,null,t,omH.get(h.id))));
   const cumplidos=hs.filter(h=>habitFolded(h,t));
   if(cumplidos.length) al.appendChild(doneFoldEl(cumplidos,view.habitsDoneOpen,()=>{ view.habitsDoneOpen=!view.habitsDoneOpen; },
     `${cumplidos.length} ${cumplidos.length===1?'completado':'completados'} hoy`,h=>habitRowEl(h,null,t)));
@@ -228,6 +245,7 @@ export function init(){
   // Tocar, desplazar o recorrer con el teclado una lista retiene la salida de lo completado.
   for(const id of ['todayList','allHabitsList','taskList']){
     const l=document.getElementById(id);
+    wireOrderDrag(l);
     for(const ev of ['pointerdown','touchmove','wheel','keydown']) l.addEventListener(ev,noteTouch,{passive:true});
     l.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') noteTouch(); },{passive:true});
   }

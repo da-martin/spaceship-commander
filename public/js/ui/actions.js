@@ -7,6 +7,7 @@ import { crewUnlocked, hireBlock, nextLv, overtimeCost, payDebt, payOvertime, pr
 import { overtimePaid } from '../core/fatigue.js';
 import { advanceDebt, armShield, contractFrom, docked, inPort, portOpen, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
 import { isGroup } from '../core/chapters.js';
+import { baseComparator, ensureKindOrd, moveByOrd, moveToOrd } from '../core/order.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
 import { checkHabit, gainText, grantTask, negText, subW, tapFree, tapNeg, uncheckHabit, wageOf } from '../core/rewards.js';
 import { boardCap, finishIfDone, herePrep, mod, portPrep } from '../core/ship.js';
@@ -270,3 +271,46 @@ export function releaseReactorAll(){ const r=releaseAll(); if(!r.n) return; save
 export function completeTask(x){ x.done=true; const g=grantTask(x); save(); render(); toast(gainText(g)); return g; }
 export function deleteTask(id){ state.tasks=state.tasks.filter(y=>y.id!==id); dropFocusRef(id); save(); render(); toast('Tarea eliminada'); }
 export function deleteHabit(id){ state.habits=state.habits.filter(y=>y.id!==id); dropFocusRef(id); save(); render(); toast('Hábito eliminado'); }
+
+/* ---------- orden manual de las filas (core/order.js) ---------- */
+// Las filas visibles del mismo bloque se leen del DOM en su orden actual: así
+// el filtro, el proyecto o lo plegado no cuentan como vecinos que mover.
+function orderRowInfo(rowEl){
+  const list=rowEl?.parentElement;
+  if(!list||!rowEl.classList?.contains('row')) return null;
+  const {ordId:id,ordKind:kind,ordBlock:block,ordView:view}=rowEl.dataset;
+  if(!id||!kind||!block||!view) return null;
+  const all=kind==='task'?state.tasks:state.habits;
+  const rows=[...list.querySelectorAll('.row[data-ord-id]')]
+    .filter(r=>r.dataset.ordKind===kind&&r.dataset.ordBlock===block);
+  const visible=rows.map(r=>all.find(x=>x.id===r.dataset.ordId)).filter(Boolean);
+  return {id,kind,block,view,listId:list.id,all,visible};
+}
+function prepareOrderedBlock(info){
+  ensureKindOrd(info.all, info.visible, baseComparator(info.kind));
+}
+function refocusOrderedRow(listId,id,act){
+  if(!listId||!id||!act) return;
+  const list=document.getElementById(listId);
+  const row=[...(list?.querySelectorAll('.row[data-ord-id]')||[])].find(r=>r.dataset.ordId===id);
+  row?.querySelector(`[data-act="${act}"]`)?.focus();
+}
+export function moveOrderedRow(rowEl,dir,focusAct=null){
+  const info=orderRowInfo(rowEl); if(!info) return false;
+  prepareOrderedBlock(info);
+  if(!moveByOrd(info.visible,info.id,dir)) return false;
+  const {listId,id}=info;
+  save(); render();
+  refocusOrderedRow(listId,id,focusAct);
+  return true;
+}
+export function moveOrderedRowTo(rowEl,targetEl,after){
+  const info=orderRowInfo(rowEl); if(!info) return false;
+  if(!targetEl||!targetEl.classList?.contains('row')) return false;
+  const tid=targetEl.dataset.ordId;
+  if(!tid||tid===info.id||targetEl.dataset.ordKind!==info.kind||targetEl.dataset.ordBlock!==info.block) return false;
+  prepareOrderedBlock(info);
+  if(!moveToOrd(info.visible,info.id,tid,after)) return false;
+  save(); render();
+  return true;
+}

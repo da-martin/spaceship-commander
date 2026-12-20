@@ -100,6 +100,26 @@ test('los contadores diarios de roles se normalizan; las partidas viejas empieza
   assert.deepEqual(freshState().ship.roleDay, { day: '2026-11-14', pilot: 0, medic: 0 });
 });
 
+test('el orden manual (ord) se conserva y descarta valores inválidos', () => {
+  clock('2026-11-14T10:00:00'); seed();
+  const s = normState({
+    tasks: [
+      { id: 't1', title: 'A', ord: 3 },
+      { id: 't2', title: 'B', ord: -1 },
+      { id: 't3', title: 'C', ord: '2' },
+      { id: 't4', title: 'D', ord: 1.5 },
+    ],
+    habits: [{ id: 'h1', title: 'H', type: 'daily', ord: 0 }, { id: 'h2', title: 'I', type: 'daily', ord: null }],
+  });
+  assert.equal(s.tasks[0].ord, 3);
+  assert.equal('ord' in s.tasks[1], false);
+  assert.equal('ord' in s.tasks[2], false);
+  assert.equal('ord' in s.tasks[3], false);
+  assert.equal(s.habits[0].ord, 0);
+  assert.equal('ord' in s.habits[1], false);
+  assert.deepEqual(normState(clone(s)), s);
+});
+
 test('el nombre de la nave se limpia y se recorta a 20 caracteres', () => {
   const name = (n) => normState({ ship: { name: n } }).ship.name;
   assert.equal(name('  Halcón   Milenario  '), 'Halcón Milenario');

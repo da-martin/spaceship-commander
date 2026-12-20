@@ -2,6 +2,7 @@
  * La conversión de cada elemento vive en lib/taskhero-map.js. */
 import { EFFORT_NAME } from '../config.js';
 import { habitKind } from '../core/habits.js';
+import { nextOrd } from '../core/order.js';
 import { BACKUPKEY, userErr } from '../features/saves.js';
 import { kindLock, thChanges, thHabit, thTask, thTitle } from '../lib/taskhero-map.js';
 import { thc, thConnect } from './taskhero.js';
@@ -202,12 +203,15 @@ function applyUpd(u){
 export function thApply(){
   // Otro dispositivo pudo importar entretanto: se vuelve a mirar antes de añadir.
   const have=thHave(), now=Date.now();
-  const pick=(arr)=>arr.filter(x=>thSel.has(x.src)&&!have.has(x.src)).map(({_done,_pick,_freq,...x})=>{
-    const y={id:uid(),...x,createdAt:now};
-    if(_pick&&thKind.get(x.src)==='neg') y.type='neg';
-    return y;
-  });
-  const hs=pick(thPending.habits), ts=pick(thPending.tasks);
+  const pick=(arr,list)=>{
+    let ord=nextOrd(list);
+    return arr.filter(x=>thSel.has(x.src)&&!have.has(x.src)).map(({_done,_pick,_freq,...x})=>{
+      const y={id:uid(),...x,ord:ord++,createdAt:now};
+      if(_pick&&thKind.get(x.src)==='neg') y.type='neg';
+      return y;
+    });
+  };
+  const hs=pick(thPending.habits,state.habits), ts=pick(thPending.tasks,state.tasks);
   const ups=thPending.upd.filter(u=>thUpd.has(u.src));
   if(!hs.length&&!ts.length&&!ups.length){ closeThModal(); return; }
   // misma copia que al cargar una partida: «Deshacer última carga» también deshace esto

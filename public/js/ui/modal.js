@@ -3,6 +3,7 @@ import { EFFORT, NOTES_MAX } from '../config.js';
 import { on } from '../core/events.js';
 import { projById, projDue } from '../core/projects.js';
 import { hasHistory } from '../core/habits.js';
+import { nextOrd } from '../core/order.js';
 import { revokeHabitMarks } from '../core/rewards.js';
 import { closeSaveModal } from '../features/saves.js';
 import { thc, thIsLinked } from '../integrations/taskhero.js';
@@ -134,7 +135,7 @@ export function init(){
       const due=document.getElementById('fDate').value||null, pri=document.getElementById('fPriority').checked, areas=[...pickedAreas];
       const pid=document.getElementById('fProject').value||null;
       if(editingId){const x=state.tasks.find(y=>y.id===editingId); setThLink(setNotes(Object.assign(x,{title,dueDate:due,priority:pri,diff:pickedDiff,areas,projectId:pid})));}
-      else state.tasks.push(setNotes({id:uid(),title,dueDate:due,priority:pri,diff:pickedDiff,done:false,areas,projectId:pid,createdAt:Date.now()}));
+      else state.tasks.push(setNotes({id:uid(),title,dueDate:due,priority:pri,diff:pickedDiff,done:false,areas,projectId:pid,ord:nextOrd(state.tasks),createdAt:Date.now()}));
     } else {
       const type=document.getElementById('fType').value, pri=document.getElementById('fPriority').checked, areas=[...pickedAreas];
       if(type==='weekly'&&pickedDays.size===0){toast('Elige al menos un día');return;}
@@ -150,7 +151,7 @@ export function init(){
         setThLink(setNotes(Object.assign(h,{title,priority:pri,diff:pickedDiff,type,...sched,areas})));
         if(type!=='monthly') delete h.mdays;
       }
-      else state.habits.push(setNotes({id:uid(),title,type,...sched,priority:pri,diff:pickedDiff,areas,log:{},createdAt:Date.now()}));
+      else state.habits.push(setNotes({id:uid(),title,type,...sched,priority:pri,diff:pickedDiff,areas,log:{},ord:nextOrd(state.habits),createdAt:Date.now()}));
     }
     save();closeModal();render();toast('Guardado ✓');
   };

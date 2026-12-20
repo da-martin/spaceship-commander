@@ -3,6 +3,7 @@ import { EF_PROGRESS, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { earn } from '../core/books.js';
 import { on } from '../core/events.js';
 import { countToday, habitKind, isDoneToday, isScheduledToday } from '../core/habits.js';
+import { nextOrd } from '../core/order.js';
 import { projBadge } from '../core/projects.js';
 import { addW, addXP, checkHabit, gainText, grantTask, tapFree } from '../core/rewards.js';
 import { addEffort, pilotProgressPay } from '../core/ship.js';
@@ -294,7 +295,7 @@ export function finishFocusExit(keep){
   f.lines=f.lines.filter(l=>!l.status);
   for(const ref of keep){
     const l=f.lines.find(x=>x.ref===ref); if(!l) continue;
-    const id=uid(); state.tasks.push({id,title:l.title,dueDate:null,priority:false,diff:'easy',done:false,areas:[],projectId:null,createdAt:Date.now()}); conv[ref]=id;
+    const id=uid(); state.tasks.push({id,title:l.title,dueDate:null,priority:false,diff:'easy',done:false,areas:[],projectId:null,ord:nextOrd(state.tasks),createdAt:Date.now()}); conv[ref]=id;
   }
   // las acciones guardadas se quedan en su sitio de la lista larga, ya como tareas
   f.lines=f.lines.filter(l=>l.kind!=='acc'||conv[l.ref]).map(({title,...l})=>l.kind==='acc'?{...l,kind:'task',ref:conv[l.ref]}:(title!==undefined?{...l,title}:l));
