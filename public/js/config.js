@@ -720,6 +720,10 @@ export const UPDATES = [
     'Tormenta iónica: cada hábito sin cumplir resta ahora la mitad de sus puntos a la misión al cerrar el día. Los pospuestos o saltados no restan.',
     'Nuevo rasgo adverso, Punto débil: los impactos dan siempre en el módulo más dañado que aún funcione.',
   ]},
+  {id:'put-off-habits-2026-12', kind:'settings', title:'Novedad: deja un hábito para mañana', lines:[
+    'En el menú ⚙ de un hábito que toca hoy puedes elegir «Dejar para mañana» o, si mañana ya toca, «Saltar hoy». Con «Volver a hoy» lo deshaces.',
+    'Conservas la racha y la nave se desgasta la mitad que si no lo cumples.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));
