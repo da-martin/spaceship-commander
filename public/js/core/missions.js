@@ -1,8 +1,9 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, portKept, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, portKept, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, STORM_MISS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
 import { gainCrewXp, missionCrewXp, returnHome } from './crew.js';
 import { academyXp } from './flagship.js';
 import { earn, spend } from './books.js';
 import { chronicle } from './chronicle.js';
+import { missedOn } from './habits.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
 import { boardCap, cargoMult, here, herePrep, mod, offerPayMult, signalRate } from './ship.js';
@@ -285,7 +286,7 @@ export function checkVein(c){
 export const heavyP=(c)=>traitOn(c,'artillery')?HEAVY_P_ART:HEAVY_P;
 // La noche que cierra `day` en una misión sin plazo: ya no trae impacto, solo el Regenerativo
 // (un día entero sin avance o con una caída de un hábito negativo hace retroceder la misión,
-// una vez por noche) y la limpieza de los días viejos. El día en que se acepta no cuenta.
+// una vez por noche), los hábitos sin cumplir de la Tormenta iónica y la limpieza de los días viejos. El día en que se acepta no cuenta.
 export function missionNight(day){
   const c=state.ship.contract;
   if(!c||!hasQuota(c)||hasDeadline(c)||!c.daily||day<=c.acceptedOn) return;
@@ -294,6 +295,14 @@ export function missionNight(day){
     // en grupo, el 10 % de lo que te toca a ti (la cuota es la de todos) y lo pierde tu avance
     const n=Math.min(c.progress,r2((c.group?perHead(c):c.quota)*REGEN)); c.progress=r2(c.progress-n);
     logShip({kind:'mission',tone:'warn',title:`${TRAITS[traitKey(c,'regen')].name}: ${c.group?'tu avance':'la misión'} retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:[fell?'Una caída en un hábito negativo.':'Un día entero sin avanzar.']});
+  }
+  // Tormenta iónica: cada hábito sin cumplir ese día resta la mitad de sus puntos (las caídas ya restaron al tocarlas)
+  if(traitOn(c,'storm')&&c.progress>0){
+    const miss=state.habits.filter(h=>missedOn(h,day)), n=Math.min(c.progress,r2(miss.reduce((a,h)=>a+effOf(h)*STORM_MISS,0)));
+    if(n>0){
+      c.progress=r2(c.progress-n);
+      logShip({kind:'mission',tone:'warn',title:`${TRAITS[traitKey(c,'storm')].name}: ${c.group?'tu avance':'la misión'} retrocede ${fmtEf(n)} ${n===1?'punto':'puntos'}`,lines:[`${miss.length} ${miss.length===1?'hábito':'hábitos'} sin cumplir.`]});
+    }
   }
   for(const d of Object.keys(c.daily)) if(d<addDays(day,-7)) delete c.daily[d];   // solo hacen falta los últimos días
 }

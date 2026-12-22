@@ -39,12 +39,20 @@ export const msLeft=(c)=>c.endsAt-Date.now();   // el plazo corre en horas reale
 // módulo afectado por un item: el de su área si está construido, si no uno general
 export function areaModFor(x){ for(const a of x.areas||[]){ const k=AREA_MOD[a]; if(k&&mod(k).lv>0) return k; } return null; }
 export const builtGeneral=()=>Object.keys(MODS).filter(k=>MODS[k].kind==='gen'&&mod(k).lv>0);
-export function wear(x,n){
+// `to`: el módulo que lo recibe, si ya está decidido (Punto débil).
+export function wear(x,n,to=null){
   n=Math.round(n*(1-perk('engineer')));
-  let k=areaModFor(x);
+  let k=to||areaModFor(x);
   if(!k){ const g=builtGeneral(); if(!g.length) return; k=g[state.ship.rot++%g.length]; }
   const before=mod(k).cond; mod(k).cond=Math.max(0,before-n);
   return before>mod(k).cond?{k,n:before-mod(k).cond}:null;
+}
+// Punto débil: el módulo construido con menos estado, general o de área. Los que están a 0 no
+// cuentan (absorberían los impactos sin daño); si hay empate, se turnan. null si no queda ninguno.
+export function weakestMod(){
+  const ks=Object.keys(MODS).filter(k=>mod(k).lv>0&&mod(k).cond>0); if(!ks.length) return null;
+  const min=Math.min(...ks.map(k=>mod(k).cond)), low=ks.filter(k=>mod(k).cond===min);
+  return low.length>1?low[state.ship.rot++%low.length]:low[0];
 }
 // Contador diario de los roles con tope (docs/plan-equilibrio.md, fase 2): Progresos
 // pagados por Pilotaje y puntos curados por Mantenimiento. Reinicio diferido por

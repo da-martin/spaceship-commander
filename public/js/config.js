@@ -175,7 +175,7 @@ export const TRAITS = {
   errands:  {name:'Ruta de encargos',       kind:'mid',  desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
   armored:  {name:'Blindado',               kind:'bad',  desc:'Lo Micro y lo Fácil cuenta ×0,5'},
   regen:    {name:'Regenerativo',           kind:'bad',  desc:'Una noche sin avance o con una caída de un hábito negativo, la misión retrocede un 10 %'},
-  storm:    {name:'Tormenta iónica',        kind:'bad',  desc:'Cada caída de un hábito negativo resta sus puntos a la misión'},
+  storm:    {name:'Tormenta iónica',        kind:'bad',  desc:'Cada caída de un hábito negativo resta sus puntos a la misión, y cada hábito sin cumplir en su día, la mitad de los suyos'},
   looters:  {name:'Saqueadores',            kind:'bad',  inhabited:true, desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
   artillery:{name:'Artillería pesada',      kind:'bad',  inhabited:true, desc:'Los impactos fuertes salen del 30 % al 50 %'},
   // Diciembre de 2026, con la historia de Canopo (docs/plan-viajes.md, «Capítulos jugables»)
@@ -184,6 +184,7 @@ export const TRAITS = {
   vein:     {name:'Veta rica',              kind:'good', desc:'+1 material a la recompensa cada 15 puntos de avance'},
   shieldlock:{name:'Escudos restringidos',  kind:'bad',  desc:'Tras bloquear, el escudo deja pasar 6 impactos en vez de 3'},
   hardhits: {name:'Impactos duros',         kind:'bad',  desc:'Cada impacto hace un 50 % más de daño'},
+  weakspot: {name:'Punto débil',            kind:'bad',  desc:'Los impactos dan siempre en el módulo más dañado que aún funcione'},
   // Reglas de historia (docs/plan-viajes.md, «Capítulos jugables»): cada capítulo trae la suya,
   // fija, la misma para todos los que van. Nunca salen al azar ni se anulan con Moral alta.
   // `as`: hacen lo mismo que ese rasgo, con su propio nombre. Sin `as`, su efecto es propio.
@@ -205,7 +206,7 @@ export const TRAITS = {
   // Zeta Reticuli
   watch:    {name:'Turnos de guardia',      kind:'story', as:'routine',   desc:'Los hábitos diarios cuentan ×2 y todo lo demás ×0,5'},
   cipher:   {name:'Descifrar a mano',       kind:'story', as:'errands',   desc:'Las tareas cuentan ×1,5 y los hábitos ×0,5'},
-  brumal:   {name:'Tormentas de Brumal',    kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
+  brumal:   {name:'Tormentas de Brumal',    kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo, y cada hábito sin cumplir en su día, la mitad de los suyos'},
   ducts:    {name:'Lo que vuelve por los conductos', kind:'story', as:'regen', desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
   escape:   {name:'A toda potencia',        kind:'story', as:'solar',     desc:'Lo Difícil y lo Épico cuenta ×1,5'},
   sealed:   {name:'Carga precintada',       kind:'story', as:'looters',   desc:'Cada impacto sin bloquear quita 1 material de la recompensa'},
@@ -231,7 +232,7 @@ export const TRAITS = {
   hulls:    {name:'Casco a casco',          kind:'story', as:'armored',   desc:'Lo Micro y lo Fácil cuenta ×0,5'},
   radio:    {name:'Turnos en la radio',     kind:'story', as:'habits',    desc:'Los hábitos cuentan ×1,5 y las tareas ×0,5'},
   obolus:   {name:'Guardias día y noche',   kind:'story', as:'regen',     desc:'Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte del capítulo'},
-  hours:    {name:'Horas que faltan',       kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo'},
+  hours:    {name:'Horas que faltan',       kind:'story', as:'storm',     desc:'Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo, y cada hábito sin cumplir en su día, la mitad de los suyos'},
   thickdust:{name:'Polvo espeso',           kind:'story', as:'hardhits',  desc:'Cada impacto hace un 50 % más de daño'},
   beckon:   {name:'Antes de que calle',     kind:'story', as:'rush',      desc:'El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5). Cuenta el día en que lo marcas, también con el reactor'},
   mimicry:  {name:'La voz aprendida',       kind:'story', as:'artillery', desc:'Los impactos fuertes salen del 30 % al 50 %'},
@@ -250,6 +251,8 @@ export const ROUTINE_MULT = 2, ROUTINE_REST = 0.5;
 export const VEIN_PTS = 15, SHIELD_GAP_LOCK = 6, HARD_HIT_MULT = 1.5;
 // Rasgos por dificultad: fácil, 1 favorable; normal, 1 neutro o adverso; difícil, 2 adversos.
 export const TRAIT_ROLL = {easy:[['good']], normal:[['mid','bad']], hard:[['bad'],['bad']]};
+// Tormenta iónica: qué parte de sus puntos resta un hábito sin cumplir (una caída, todos).
+export const STORM_MISS = 0.5;
 export const REGEN = 0.1, HEAVY_P_ART = 0.5, WINDOW_MULT = 2;   // Ventana de lanzamiento: lo primero del día
 // Rutas por etapas (docs/plan-misiones-rutas.md, fase D): tramos de LEG_PTS puntos y tipos de tramo.
 // El primero siempre es directo; al acabar cada uno se elige el siguiente entre LEG_CARDS cartas,
@@ -712,6 +715,10 @@ export const UPDATES = [
   {id:'mission-view-2026-12', kind:'mission', title:'Novedad: rediseño de la interfaz de misión', lines:[
     'La misión en curso es más corta de leer: arriba quedan el avance por tramos, el tramo en curso, el próximo impacto con el escudo y los rasgos. Las decisiones pendientes, como las cartas del punto de ruta o una habilidad lista, siguen a la vista.',
     'La recompensa, los efectos de los rasgos, la amenaza, la sobrecarga y las reglas pasan a «Detalles de la misión», plegado hasta que lo necesitas.',
+  ]},
+  {id:'traits-storm-weakspot-2026-12', kind:'mission', title:'Cambios en los rasgos de misión', lines:[
+    'Tormenta iónica: cada hábito sin cumplir resta ahora la mitad de sus puntos a la misión al cerrar el día. Los pospuestos o saltados no restan.',
+    'Nuevo rasgo adverso, Punto débil: los impactos dan siempre en el módulo más dañado que aún funcione.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

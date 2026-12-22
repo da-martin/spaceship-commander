@@ -2,7 +2,7 @@
 // cuenta el esfuerzo para la misión, no lo que se gana al completar.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { HEAVY_P, HEAVY_P_ART, HIT, SHIELD_GAP, TRAITS } from '../public/js/config.js';
+import { HEAVY_P, HEAVY_P_ART, HIT, MODS, SHIELD_GAP, TRAITS } from '../public/js/config.js';
 import { armShield, contractFrom, genOpenOffer, heavyP, hitOf, missionNight, rollTraits, rushMult, shieldGap, traitMult } from '../public/js/core/missions.js';
 import { chapterContract } from '../public/js/core/chapters.js';
 import { checkHabit, negText, tapNeg, untapNeg } from '../public/js/core/rewards.js';
@@ -263,4 +263,62 @@ test('Impactos duros: cada impacto hace un 50 % más de daño; con Moral alta, e
   s.ship.contract = mission(['hardhits']);
   addEffort(5);   // cruza 15
   assert.equal(s.ship.modules.comms.cond, 100 - 14);
+});
+
+test('Punto débil: el impacto da en el módulo más dañado que aún funcione, general o de área; con Moral alta, en el de siempre', () => {
+  const area = Object.keys(MODS).find((k) => MODS[k].kind !== 'gen');
+  const hit = (conds, over) => {
+    const s = fresh({ modules: Object.fromEntries(Object.entries(conds).map(([k, cond]) => [k, { lv: 1, cond }])) });
+    const before = Object.fromEntries(Object.keys(MODS).map((k) => [k, s.ship.modules[k].cond]));
+    s.ship.contract = mission(['weakspot'], over);
+    addEffort(5);   // cruza 15
+    assert.equal(s.ship.contract.hits, 1);
+    return Object.keys(MODS).filter((k) => s.ship.modules[k].cond < before[k]);
+  };
+  assert.deepEqual(hit({ comms: 80, cargo: 50 }), ['cargo']);
+  assert.deepEqual(hit({ comms: 50, cargo: 80 }), ['comms']);
+  assert.deepEqual(hit({ comms: 80, [area]: 40 }), [area]);
+  assert.deepEqual(hit({ comms: 80, [area]: 0 }), ['comms']);   // a 0 no absorbe el impacto
+  assert.deepEqual(hit({ comms: 80, [area]: 40 }, { suppress: { trait: 'weakspot', until: 20 } }), ['comms']);
+});
+
+test('Punto débil es adverso y sale también en sistemas deshabitados', () => {
+  fresh();
+  assert.equal(TRAITS.weakspot.kind, 'bad');
+  const got = new Set();
+  for (let i = 0; i < 200; i++) rollTraits('hard', false).forEach((k) => got.add(k));
+  assert.ok(got.has('weakspot'));
+});
+
+// 2026-11-13 es viernes: el semanal de los viernes toca; el de los lunes, no.
+const hab = (id, over = {}) => ({ id, type: 'daily', diff: 'normal', areas: [], log: {}, createdAt: 0, ...over });
+
+test('Tormenta iónica: al cerrar el día, cada hábito sin cumplir resta la mitad de sus puntos', () => {
+  const s = withComms();
+  s.habits.push(hab('a'), hab('b', { diff: 'hard' }), hab('c', { type: 'weekly', days: [5] }));   // 0,5 + 1 + 0,5
+  s.ship.contract = mission(['storm']);
+  missionNight('2026-11-13');
+  assert.equal(s.ship.contract.progress, 8);
+  assert.ok(s.ship.log.some((e) => /Tormenta iónica: la misión retrocede 2 puntos/.test(e.title) && e.lines.includes('3 hábitos sin cumplir.')));
+});
+
+test('Tormenta iónica: no restan los cumplidos, pospuestos, libres, negativos, los que no tocaban ni los creados ese día', () => {
+  const s = withComms(), d = '2026-11-13';
+  s.habits.push(hab('hecho', { log: { [d]: 1 } }), hab('saltado', { moved: { [d]: '' } }), hab('pospuesto', { type: 'weekly', days: [5], moved: { [d]: '2026-11-14' } }),
+    hab('libre', { type: 'free' }), hab('neg', { type: 'neg' }), hab('lunes', { type: 'weekly', days: [1] }), hab('nuevo', { createdAt: new Date(`${d}T09:00:00`).getTime() }));
+  s.ship.contract = mission(['storm']);
+  missionNight(d);
+  assert.equal(s.ship.contract.progress, 10);
+  assert.equal(s.ship.log.length, 0);
+});
+
+test('Tormenta iónica: los fallos no bajan de 0, no cuentan el día en que se acepta y Moral alta los anula', () => {
+  const s = withComms(), night = (traits, over) => { s.ship.contract = mission(traits, over); missionNight('2026-11-13'); return s.ship.contract.progress; };
+  s.habits.push(hab('a', { diff: 'hard' }));
+  assert.equal(night(['storm'], { progress: 0.4 }), 0);
+  assert.equal(night(['storm'], { acceptedOn: '2026-11-13' }), 10);
+  assert.equal(night(['storm'], { suppress: { trait: 'storm', until: 20 } }), 10);
+  assert.equal(night([]), 10);
+  assert.equal(night(['brumal']), 9);   // las reglas de historia lo heredan
+  assert.equal(night(['hours']), 9);
 });

@@ -134,7 +134,7 @@ Cada misión sin plazo trae rasgos que cambian cómo cuenta el esfuerzo **para l
 | Ruta de encargos | neutro | Las tareas cuentan ×1,5; los hábitos, ×0,5 |
 | Blindado | adverso | Lo Micro y lo Fácil cuenta ×0,5 |
 | Regenerativo | adverso | Una noche sin avance o con una caída de un hábito negativo, la amenaza recupera el 10 % de la distancia |
-| Tormenta iónica | adverso | Cada caída de un hábito negativo resta sus puntos a la misión |
+| Tormenta iónica | adverso | Cada caída de un hábito negativo resta sus puntos a la misión, y cada hábito sin cumplir en su día, la mitad de los suyos |
 | Saqueadores | adverso | Cada impacto que no se bloquea quita 1 material de la recompensa |
 | Artillería pesada | adverso | Los impactos fuertes salen el 50 % de las veces, no el 30 % |
 | Contra reloj | neutro | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos, hasta ×0,5 (diciembre de 2026) |
@@ -142,6 +142,7 @@ Cada misión sin plazo trae rasgos que cambian cómo cuenta el esfuerzo **para l
 | Veta rica | favorable | +1 material a la recompensa cada 15 puntos de avance (diciembre de 2026) |
 | Escudos restringidos | adverso | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 (diciembre de 2026) |
 | Impactos duros | adverso | Cada impacto hace un 50 % más de daño (diciembre de 2026) |
+| Punto débil | adverso | Los impactos dan siempre en el módulo más dañado que aún funcione (diciembre de 2026) |
 
 Reparto por dificultad (sin repetir rasgo):
 
@@ -158,12 +159,13 @@ Los rasgos van en la tarjeta de oferta, antes de aceptar, con una línea que exp
 - El multiplicador de los rasgos se aplica después del de Motores. El resultado se guarda en `g.cef` (fase A), así que deshacer resta lo mismo que sumó aunque ya no sea «lo primero del día».
 - El contrato guarda `daily[día]`, los puntos que contaron para la misión cada día. Ventana de lanzamiento mira si `daily[hoy]` está vacío y Regenerativo mira `daily[ayer]` en `missionNight()`. Deshacer también resta de `daily`. Desde diciembre de 2026, Regenerativo también resta si ese día hubo una caída en un hábito negativo (`h.log[día] > 0` en un hábito de tipo `neg`), aunque haya avance: una vez por noche, el 10 % de la cuota (o de tu parte por persona en grupo). Las reglas de historia con `as:'regen'` lo heredan.
 - Los rasgos generales con `inhabited: true` (Saqueadores y Artillería pesada) solo salen en sistemas habitados (`rollTraits(diff, inhabited)`); las amenazas Piratas y Saboteadores, tampoco (docs/plan-viajes.md).
-- Tormenta iónica: en `core/rewards.js`, `tapNeg()` resta `effOf(h)` del progreso (sin bajar de 0) y lo guarda en `h.g[día].storm`, en paralelo a `hits`, para que `untapNeg()` lo devuelva. El aviso de la caída lo dice.
+- Tormenta iónica: en `core/rewards.js`, `tapNeg()` resta `effOf(h)` del progreso (sin bajar de 0) y lo guarda en `h.g[día].storm`, en paralelo a `hits`, para que `untapNeg()` lo devuelva. El aviso de la caída lo dice. Además, `missionNight()` resta `STORM_MISS` (la mitad) de los puntos de cada hábito sin cumplir ese día (`missedOn()`, en `core/habits.js`): no cuentan los libres, los pospuestos o saltados ni los creados ese día.
 - Saqueadores: en `missionNight()`, si el impacto no se bloquea, quitar 1 unidad de un material sorteado de `c.reward.mats`.
 - Contra reloj (`rushMult()`): cuenta los días desde `acceptedOn`; en un capítulo, desde la salida, igual para todos.
 - Ruta diaria: `src` lleva también `type`, el tipo del hábito (`onComplete()` y `payFreeExtra()`).
 - Veta rica (`checkVein()`, al principio de `checkLegs()`): `c.vein` cuenta los materiales ya dados, para que deshacer y volver a hacer no los repita.
 - Escudos restringidos (`shieldGap()`) e Impactos duros (`hitOf()`): usan `traitOn()`, así que Moral alta los anula durante un tramo.
+- Punto débil (`weakestMod()`, en `strike()`): elige entre todos los módulos construidos, generales y de área. Los que están a 0 no cuentan, porque absorberían los impactos sin daño; los empates se turnan. También usa `traitOn()`.
 
 ### Cambios en el código
 

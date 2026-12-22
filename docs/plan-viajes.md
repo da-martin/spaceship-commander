@@ -186,7 +186,7 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 |---|---|---|---|
 | 1. Carga pesada | Turnos de guardia | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
 | 2. La baliza | Descifrar a mano | Las tareas cuentan ×1,5 y los hábitos ×0,5 | Ruta de encargos |
-| 3. El casco antiguo | Tormentas de Brumal | Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo | Tormenta iónica |
+| 3. El casco antiguo | Tormentas de Brumal | Cada caída de un hábito negativo resta sus puntos a tu parte del capítulo, y cada hábito sin cumplir en su día, la mitad de los suyos | Tormenta iónica |
 | 4. Ruidos en los conductos | Lo que vuelve por los conductos | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
 | 5. Rumbo de escape | A toda potencia | Lo Difícil y lo Épico cuenta ×1,5 | Viento solar |
 | 6. Nadie os cree | Carga precintada | Cada impacto sin bloquear quita 1 material de la recompensa | Saqueadores |
@@ -218,7 +218,7 @@ Betelgeuse tampoco trae rasgos nuevos, y es la primera historia con la Veta rica
 | 2. Las naves quietas | Casco a casco | Lo Micro y lo Fácil cuenta ×0,5 | Blindado |
 | 3. La voz | Turnos en la radio | Los hábitos cuentan ×1,5 y las tareas ×0,5 | Ruta de hábitos |
 | 4. El óbolo | Guardias día y noche | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
-| 5. Lo que falta | Horas que faltan | Cada caída de un hábito negativo resta sus puntos a tu parte | Tormenta iónica |
+| 5. Lo que falta | Horas que faltan | Cada caída de un hábito negativo resta sus puntos a tu parte, y cada hábito sin cumplir en su día, la mitad de los suyos | Tormenta iónica |
 | 6. El Barquero | Polvo espeso | Cada impacto hace un 50 % más de daño | Impactos duros |
 | 7. Una voz conocida | Antes de que calle | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |
 | 8. Sellar la orilla (final) | La voz aprendida + Hasta la última moneda | Los impactos fuertes salen la mitad de las veces · tras bloquear, el escudo deja pasar 6 impactos en vez de 3 | Artillería pesada + Escudos restringidos |
