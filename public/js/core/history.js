@@ -15,6 +15,8 @@
  *   siempre el último registrado (los negativos cuentan los días sin caer
  *   desde él).
  *
+ * Los días pospuestos (h.moved) duran lo mismo que h.log: los mira la racha.
+ *
  * Como todo en core/, no guarda: lo hace quien llama. */
 import { HABIT_LOG_DAYS, HIST_DAYS } from '../config.js';
 import { state } from '../store.js';
@@ -33,6 +35,7 @@ export function pruneHistory(t=todayStr()){
   if(gone.size) state.focus.lines=state.focus.lines.filter(l=>!gone.has(l.ref));
   for(const h of state.habits){
     if(h.g) for(const k of Object.keys(h.g)) if(k<cut) delete h.g[k];
+    if(h.moved){ for(const k of Object.keys(h.moved)) if(k<logCut) delete h.moved[k]; if(!Object.keys(h.moved).length) delete h.moved; }
     const log=h.log||{}, days=Object.keys(log), last=days.filter(k=>log[k]>0).sort().at(-1);
     for(const k of days) if(k<logCut&&k!==last){ if(log[k]>=1) h.past=(h.past||0)+1; delete log[k]; }
   }

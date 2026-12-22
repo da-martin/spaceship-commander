@@ -4,6 +4,7 @@ import { EF_MC, effOf, FREE_MC, MODS, payRound, RANKS, RES, ROLES, TRAITS, WAGE_
 import { earn, unearn } from './books.js';
 import { emit } from './events.js';
 import { crewTired } from './fatigue.js';
+import { undoPutOff } from './habits.js';
 import { fillMaterial, unfillMaterial } from './material.js';
 import { stormLoss, stormUndo, traitKey } from './missions.js';
 import { pendingTaps, reactorOn, stow, stowTap, unstow, unstowTap } from './reactor.js';
@@ -106,6 +107,7 @@ export function revokeTask(x){
   onUndo(x.grant); delete x.grant;
 }
 export function checkHabit(h,k){
+  undoPutOff(h,k);   // hecho al final: ya no está pospuesto
   const ef=effOf(h), v=markDay(k,ef);
   const g=reactorOn()?stow(h,'habit',k,ef,v):payHabit(h,k,ef,v);
   emit('track',h,'habit','+',k,ef); return g;

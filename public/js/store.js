@@ -5,7 +5,7 @@ import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, cre
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
 import { normOrd } from './core/order.js';
-import { clampInt, clampMin, todayStr, uid } from './util.js';
+import { addDays, clampInt, clampMin, todayStr, uid } from './util.js';
 // Id seguro para meter en atributos HTML (data-id, data-rv…): sin comillas ni etiquetas.
 const SAFE_ID=/^[A-Za-z0-9_-]+$/;
 const normId=(x)=>typeof x==='string'&&SAFE_ID.test(x)?x:uid();
@@ -381,6 +381,12 @@ export function normState(s){
     if(h.type!=='monthly'){ delete h.mdays; return; }
     const m=[...new Set((Array.isArray(h.mdays)?h.mdays:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=31))].sort((a,b)=>a-b);
     if(m.length) h.mdays=m; else { h.type='daily'; delete h.mdays; }
+  });
+  // Días pospuestos (core/habits.js): cada uno pasa al siguiente o, con '', solo se salta.
+  st.habits.forEach(h=>{
+    if(h.moved===undefined) return;
+    const m=h.type!=='free'&&h.type!=='neg'&&h.moved&&typeof h.moved==='object'?Object.entries(h.moved).filter(([d,to])=>DAY_RE.test(d)&&(to===''||to===addDays(d,1))):[];
+    if(m.length) h.moved=Object.fromEntries(m); else delete h.moved;
   });
   // origen de lo importado de otra app ('taskhero:<id>'): evita duplicar al volver a importar
   [...st.tasks,...st.habits].forEach(x=>{ if(typeof x.src!=='string'||!x.src||x.src.length>200) delete x.src; if(x.thOff!==true) delete x.thOff; });
