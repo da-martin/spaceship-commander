@@ -249,7 +249,8 @@ export function init(){
     for(const ev of ['pointerdown','touchmove','wheel','keydown']) l.addEventListener(ev,noteTouch,{passive:true});
     l.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') noteTouch(); },{passive:true});
   }
-  document.getElementById('btnNewTask').onclick=()=>openModal('task');
+  // El de abajo, para no tener que subir al final de una lista larga.
+  for(const id of ['btnNewTask','btnNewTaskEnd']) document.getElementById(id).onclick=()=>openModal('task');
   document.querySelectorAll('[data-full]').forEach(b=>b.onclick=()=>setFull(view.fullSec===b.dataset.full?null:b.dataset.full));
   document.getElementById('btnFullWeeks').onclick=()=>{ view.fullWeeks=!view.fullWeeks; applyWeeks(); };
   // Esc sale de la pantalla completa, salvo que haya un modal abierto encima.
