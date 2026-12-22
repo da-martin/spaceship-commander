@@ -41,6 +41,9 @@ export function undoPutOff(h,k=todayStr()){
   delete h.moved[k];
   if(!Object.keys(h.moved).length) delete h.moved;
 }
+// ¿Se quedó sin cumplir el día `s`, ya cerrado? Lo pospuesto o saltado no cuenta, ni lo creado ese día.
+export const missedOn = (h,s) => h.type!=='free'&&h.type!=='neg'&&(h.createdAt||0)<dayParse(s).getTime()
+  &&!((h.log?.[s]||0)>=1)&&isScheduledOn(h,s);
 export const isScheduledToday = (h) => isScheduledOn(h,todayStr());
 // El siguiente día que toca después de `from` (null si no toca en dos meses).
 export function nextScheduled(h,from=todayStr()){

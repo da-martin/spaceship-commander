@@ -62,7 +62,7 @@ test('el próximo impacto sigue a la vista con el escudo armado e incluye el da�
   const fn = view.slice(view.indexOf('function nextImpactRow'), view.indexOf('// La amenaza'));
   const txt = fn.slice(fn.indexOf('const txt='), fn.indexOf('const btn='));
   assert.match(txt, /Próximo impacto:/);
-  assert.match(txt, /−\$\{dmg\} % a un módulo/, 'la línea principal estima el daño');
+  assert.match(txt, /−\$\{dmg\} % \$\{strikeTo\(c\)\}/, 'la línea principal estima el daño');
   assert.match(txt, /Sin impactos pendientes/);
   assert.doesNotMatch(txt, /sh\.armed/, 'el estado del escudo no sustituye el texto del impacto');
   assert.match(fn, /Escudo activo/);

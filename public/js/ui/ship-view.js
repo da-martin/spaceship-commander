@@ -5,7 +5,7 @@ import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
-import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost } from '../core/missions.js';
+import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost, traitOn } from '../core/missions.js';
 import { SPEC_PCT, hullArmor, hullManeuver, specFits, specMult } from '../core/hulls.js';
 import { nextOverloadAt, overloadOf } from '../core/overload.js';
 import { isRefit } from '../core/refit.js';
@@ -148,6 +148,7 @@ const openTag=(o)=>[o.group?'en grupo':'',SIZES[o.size]?SIZES[o.size].name.toLow
 const impTxt=(n)=>`${n} ${n===1?'impacto':'impactos'}`;
 // Lo que quitaría de un módulo el próximo impacto, con el blindaje y la rebaja de Ingeniería.
 const strikeDmg=(c)=>Math.round(Math.max(1,hitOf(c)-hullArmor())*(1-perk('engineer')));
+const strikeTo=(c)=>traitOn(c,'weakspot')?'al módulo más dañado':'a un módulo';   // Punto débil
 // En la línea principal: el próximo impacto siempre a la vista y el estado del escudo aparte.
 // Armar el escudo no sustituye el aviso del impacto; solo añade «Escudo activo» y «Desactivar».
 // El resto de la explicación (impactos, bloqueados, recarga) vive en «Detalles de la misión».
@@ -155,7 +156,7 @@ function nextImpactRow(c){
   const T=THREATS[c.threat]; if(!T||!c.shield) return '';
   const sh=c.shield, ready=shieldReady(c), next=nextStrike(c), heavy=!!c.heavy&&!!next, dmg=strikeDmg(c);
   const txt=!next?'Sin impactos pendientes'
-    :`Próximo impacto: <b class="font-medium text-amber-300">tramo ${next.k+1}</b> · <b class="font-medium text-amber-300">${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}</b>${c.group?' de la barra':''}${heavy?' · <span class="text-red-300">FUERTE</span>':''} · −${dmg} % a un módulo`;
+    :`Próximo impacto: <b class="font-medium text-amber-300">tramo ${next.k+1}</b> · <b class="font-medium text-amber-300">${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}</b>${c.group?' de la barra':''}${heavy?' · <span class="text-red-300">FUERTE</span>':''} · −${dmg} % ${strikeTo(c)}`;
   const btn=sh.armed
     ?`<span class="ml-auto flex items-center gap-2 shrink-0"><span class="mono text-[11px] text-cyan-300">Escudo activo</span><button data-shield class="text-sm px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300">Desactivar</button></span>`
     :!next?'':ready
@@ -175,7 +176,7 @@ function threatBox(c){
     :shieldReady(c)?'<span class="text-emerald-300">Escudo listo</span>':`Escudo recargando: listo dentro de ${impTxt(sh.wait)}`;
   const stTxt=stBase+(sh.extra?' · <span class="text-cyan-300">puenteo listo: el próximo impacto costará la mitad</span>':'');
   const nextTxt=!next?'Ya no quedan impactos en esta misión'
-    :`Próximo impacto: a mitad del tramo ${next.k+1} de ${next.n}, dentro de ${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}${c.group?' de la barra de la alianza':''} · ${heavy?'<span class="text-red-300">FUERTE</span>':'normal'} · −${dmg} % a un módulo`;
+    :`Próximo impacto: a mitad del tramo ${next.k+1} de ${next.n}, dentro de ${fmtEf(next.left)} ${next.left===1?'punto':'puntos'}${c.group?' de la barra de la alianza':''} · ${heavy?'<span class="text-red-300">FUERTE</span>':'normal'} · −${dmg} % ${strikeTo(c)}`;
   return `<div class="flex flex-wrap items-center gap-2">
       <span class="font-semibold text-sm text-slate-100">${T.name}</span>
       <span class="mono text-[11px] text-slate-400 ml-auto">${impTxt(c.hits)} · ${c.blocked} ${c.blocked===1?'bloqueado':'bloqueados'}</span>
