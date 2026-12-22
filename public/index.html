@@ -172,6 +172,14 @@
   /* Marca de «tiene notas»: va dentro de la línea del título, no suma altura. */
   .note-ic{display:inline-block;vertical-align:-1px;margin-left:5px;color:#94a3b8}
   .link-ic{display:inline-block;vertical-align:-1px;margin-left:5px;color:#67e8f9}
+  /* «Añadir tarea» al pie de la lista: la siguiente fila, todavía vacía. Sin
+     marco hasta que se pasa por encima, para que no compita con las tareas. */
+  .row-add{width:100%;border-color:transparent;background:transparent;color:#94a3b8;text-align:left}
+  .row-add .row-mark{flex:none;width:24px;height:24px;border-radius:6px;border-style:dashed;border-color:#475569;font-size:16px}
+  .row-add:hover{border-color:#1f2a3d;background:#0f1729;color:#e2e8f0}
+  .row-add:hover .row-mark{border-color:#0891b2;color:#67e8f9}
+  .row-add:focus{outline:none}
+  .row-add:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
   .row-hit:focus,.row-body:focus,.row-gear:focus,.row-grip:focus{outline:none}
   .row:has(.row-hit:focus-visible),.row:has(.row-body:focus-visible),.row:has(.row-gear:focus-visible),.row:has(.row-grip:focus-visible){outline:2px solid #22d3ee;outline-offset:2px}
   /* Asa de arrastre y marcas de inserción, como en Focus (features/focus.js). */
@@ -559,7 +567,6 @@
         <div id="projBody" class="hidden px-2 pb-2 space-y-1"></div>
       </div>
       <div id="taskList" class="space-y-2"></div>
-      <button id="btnNewTaskEnd" type="button" class="mt-2 w-full h-11 rounded-lg border border-dashed border-slate-700 text-sm text-slate-300 hover:text-white hover:border-cyan-600">+ Tarea</button>
   </section>
   </div>
 
