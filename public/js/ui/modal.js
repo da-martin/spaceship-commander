@@ -150,6 +150,7 @@ export function init(){
         if((h.type==='free')!==(type==='free')) revokeHabitMarks(h);
         setThLink(setNotes(Object.assign(h,{title,priority:pri,diff:pickedDiff,type,...sched,areas})));
         if(type!=='monthly') delete h.mdays;
+        if(type==='free'||type==='neg') delete h.moved;
       }
       else state.habits.push(setNotes({id:uid(),title,type,...sched,priority:pri,diff:pickedDiff,areas,log:{},ord:nextOrd(state.habits),createdAt:Date.now()}));
     }

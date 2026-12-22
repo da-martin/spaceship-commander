@@ -50,6 +50,8 @@ export const GEN_MATS = {
 };
 export const GEN_MAT = [0,0,2,4,8];
 export const REPAIR_MC = 2, HEAL = 2, WEAR_HABIT = 5, WEAR_TASK = 2;
+// Lo que desgasta posponer o saltar un hábito, respecto a fallarlo.
+export const PUT_OFF_WEAR = 0.5;
 // Cada caída de un hábito negativo (× puntos de esfuerzo). Menos que fallar un
 // hábito diario: se puede caer varias veces el mismo día.
 export const WEAR_NEG = 3;

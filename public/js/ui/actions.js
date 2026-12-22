@@ -6,6 +6,7 @@ import { spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, overtimeCost, payDebt, payOvertime, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { overtimePaid } from '../core/fatigue.js';
 import { advanceDebt, armShield, contractFrom, docked, inPort, portOpen, boardNews, freshOffer, missionsUnlocked, onAccepted, payAdvanceDebt, settleAdvance, slotsUsed, sweepCost, tickBoard } from '../core/missions.js';
+import { isPutOff, putOff, putOffSkips, undoPutOff } from '../core/habits.js';
 import { isGroup } from '../core/chapters.js';
 import { baseComparator, ensureKindOrd, moveByOrd, moveToOrd } from '../core/order.js';
 import { releaseAll, releaseEntry, releaseText } from '../core/reactor.js';
@@ -264,6 +265,13 @@ export function toggleHabitToday(h){
   if((h.log[k]||0)>=1){ uncheckHabit(h,k); h.log[k]=0; }
   else { h.log[k]=1; const g=checkHabit(h,k); save(); render(); toast(gainText(g)); return; }
   save(); render();
+}
+// Dejar para mañana, saltar hoy o volver a hoy, desde el ⚙ de la fila.
+export function togglePutOff(h){
+  if(isPutOff(h)){ undoPutOff(h); save(); render(); toast('De vuelta a hoy'); return; }
+  const skip=putOffSkips(h);
+  if(!putOff(h)) return;
+  save(); render(); toast(`${skip?'Saltado hoy':'Pospuesto a mañana'} · conserva la racha, con la mitad de desgaste`);
 }
 /* ---------- reactor (core/reactor.js) ---------- */
 export function releaseReactor(id){ const r=releaseEntry(id); if(!r) return; save(); render(); toast(releaseText(r)); }

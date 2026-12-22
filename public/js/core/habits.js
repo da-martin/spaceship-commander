@@ -12,10 +12,34 @@ export function monthDayHit(mdays,s){
 // ¿Le toca a `h` el día `s` ('AAAA-MM-DD')? Es la única regla: la usan Hoy, el
 // progreso del día (y el de la alianza), la racha, el desgaste y el repaso de ayer.
 // Libres y negativos no tienen día: siempre tocan.
+// Lo pospuesto (h.moved) manda sobre la frecuencia: no toca el día que se dejó
+// y sí el día al que pasó.
 export function isScheduledOn(h,s){
+  if(h.moved){ if(isPutOff(h,s)) return false; if(h.moved[addDays(s,-1)]===s) return true; }
+  return fitsOn(h,s);
+}
+function fitsOn(h,s){
   if(h.type==='weekly') return (h.days||[]).includes(dayParse(s).getDay());
   if(h.type==='monthly') return monthDayHit(h.mdays,s);
   return true;
+}
+/* ---------- dejar para mañana ----------
+   h.moved = {día: día siguiente, o '' si ese ya tocaba y solo se salta}. No
+   rompe la racha, pero desgasta PUT_OFF_WEAR de lo que un fallo (core/day.js). */
+export const isPutOff = (h,s=todayStr()) => h.moved?.[s]!==undefined;
+export const canPutOff = (h) => h.type!=='free'&&h.type!=='neg'&&isScheduledToday(h)&&!isDoneToday(h);
+// ¿Es solo saltárselo? Sí, si mañana ya toca (los diarios, siempre).
+export const putOffSkips = (h) => isScheduledOn(h,addDays(todayStr(),1));
+export function putOff(h){
+  if(!canPutOff(h)) return false;
+  const t=todayStr(), to=putOffSkips(h)?'':addDays(t,1);
+  (h.moved=h.moved||{})[t]=to;
+  return true;
+}
+export function undoPutOff(h,k=todayStr()){
+  if(!isPutOff(h,k)) return;
+  delete h.moved[k];
+  if(!Object.keys(h.moved).length) delete h.moved;
 }
 export const isScheduledToday = (h) => isScheduledOn(h,todayStr());
 // El siguiente día que toca después de `from` (null si no toca en dos meses).

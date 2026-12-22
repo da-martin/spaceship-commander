@@ -17,7 +17,7 @@ import { hullSays } from './voice.js';
 import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
-import { dayParse, fmtN, plural, todayStr } from '../util.js';
+import { dayParse, fmtN, listY, plural, todayStr } from '../util.js';
 
 export const mod=(k)=>state.ship.modules[k];
 export const eff=(k)=>mod(k).lv*mod(k).cond/100;   // niveles efectivos: el bonus baja con el estado
@@ -193,9 +193,9 @@ export const rewardText=(r)=>[`${fmtN(r.mc)} ¢`,...Object.entries(r.mats||{}).m
 export function logWear(before,miss){
   const hit=Object.keys(MODS).filter(k=>mod(k).cond<before[k]);
   if(!hit.length) return;
-  const why=[miss.habits&&plural(miss.habits,'hábito sin cumplir','hábitos sin cumplir'),miss.tasks&&plural(miss.tasks,'tarea atrasada','tareas atrasadas')].filter(Boolean);
+  const why=[miss.habits&&plural(miss.habits,'hábito sin cumplir','hábitos sin cumplir'),miss.putOff&&plural(miss.putOff,'hábito pospuesto','hábitos pospuestos'),miss.tasks&&plural(miss.tasks,'tarea atrasada','tareas atrasadas')].filter(Boolean);
   logShip({kind:'wear',tone:'warn',title:`Desgaste en ${plural(hit.length,'módulo','módulos')}`,
-    lines:[hit.map(k=>`${MODS[k].name} ${before[k]} → ${mod(k).cond} %`).join(', '),...(why.length?['Por '+why.join(' y ')]:[])]});
+    lines:[hit.map(k=>`${MODS[k].name} ${before[k]} → ${mod(k).cond} %`).join(', '),...(why.length?['Por '+listY(why)]:[])]});
 }
 // El sistema en el que está la nave, y su nombre con preposición: herePrep('en') → «en el Sistema Madre».
 export const here=()=>sysOf(state.ship.system);

@@ -1,8 +1,8 @@
 /* El cambio de día: desgaste de los días sin abrir, sueldos y tablón. */
-import { effOf, MODS, WEAR_HABIT, WEAR_TASK } from '../config.js';
+import { effOf, MODS, PUT_OFF_WEAR, WEAR_HABIT, WEAR_TASK } from '../config.js';
 import { trimBooks } from './books.js';
 import { crewPayroll, genCandidates, missionCrewXp } from './crew.js';
-import { isDoneToday, isScheduledOn, isScheduledToday } from './habits.js';
+import { isDoneToday, isPutOff, isScheduledOn, isScheduledToday } from './habits.js';
 import { pruneHistory } from './history.js';
 import { logShip, logUpdates } from './log.js';
 import { docked, checkContractEnd, logBoardNews, missionNight, tickBoard } from './missions.js';
@@ -29,8 +29,10 @@ export function decayDay(day,miss){
   const start=dayParse(day).getTime(), end=start+864e5, overdueDay=addDays(day,-1);
   for(const h of state.habits){
     if(h.type==='free'||h.type==='neg'||(h.createdAt||0)>=start) continue;
-    if(!isScheduledOn(h,day)) continue;
-    if((h.log?.[day]||0)<1){ wear(h,WEAR_HABIT*effOf(h)); miss.habits++; }
+    if((h.log?.[day]||0)>=1) continue;
+    // pospuesto o saltado: conserva la racha, pero desgasta la mitad
+    if(isPutOff(h,day)){ wear(h,WEAR_HABIT*effOf(h)*PUT_OFF_WEAR); miss.putOff=(miss.putOff||0)+1; }
+    else if(isScheduledOn(h,day)){ wear(h,WEAR_HABIT*effOf(h)); miss.habits++; }
   }
   for(const x of state.tasks){
     if(!x.dueDate||x.dueDate!==overdueDay||(x.createdAt||0)>=end) continue;

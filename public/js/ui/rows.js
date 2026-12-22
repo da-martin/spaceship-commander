@@ -1,14 +1,14 @@
 /* Filas de las listas de Commander (tareas, hábitos, negativos), su menú ⚙ y
  * las piezas que comparten: insignias, plegado de completados, enlaces. */
 import { AREA_DOT, AREAS, EFFORT_NAME, RECENT_MS } from '../config.js';
-import { countToday, habitKind, isDoneToday, isScheduledToday, nextScheduled, streak } from '../core/habits.js';
+import { canPutOff, countToday, habitKind, isDoneToday, isPutOff, isScheduledToday, nextScheduled, putOffSkips, streak } from '../core/habits.js';
 import { projBadge } from '../core/projects.js';
 import { pendingAt } from '../core/reactor.js';
 import { nextOrd } from '../core/order.js';
 import { cleanDays, revokeTask, untapFree, untapNeg } from '../core/rewards.js';
 import { thShow } from '../integrations/taskhero.js';
 import { areaName, save, state } from '../store.js';
-import { completeTask, deleteHabit, deleteTask, moveOrderedRow, moveOrderedRowTo, toggleHabitToday } from './actions.js';
+import { completeTask, deleteHabit, deleteTask, moveOrderedRow, moveOrderedRowTo, toggleHabitToday, togglePutOff } from './actions.js';
 import { render } from './commander.js';
 import { wireConfirm } from './confirm.js';
 import { openModal } from './modal.js';
@@ -30,10 +30,11 @@ export const matchAreas=(x,set)=> set.size===0 || (x.areas||[]).some(a=>set.has(
 /* ---------- gear menu (un solo botón ⚙ por tarjeta/fila) ---------- */
 export const GEAR_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 export const GRIP_SVG = '<svg width="11" height="17" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>';
-export function gearMenuHTML(isPri,order){
+export function gearMenuHTML(isPri,order,putTxt=''){
   return `<div data-act="menu" class="gear-menu hidden right-2 top-10">`
     + (order?`<button data-m="up" ${order.canUp?'':'disabled'}>↑ Subir</button><button data-m="down" ${order.canDown?'':'disabled'}>↓ Bajar</button>`:'')
     + `<button data-m="pri">${isPri?'★ Quitar prioridad':'★ Marcar prioridad'}</button>`
+    + (putTxt?`<button data-m="put">${putTxt}</button>`:'')
     + `<button data-m="edit">✎ Editar</button>`
     + `<button data-m="del" class="danger">✕ Eliminar</button></div>`;
 }
@@ -48,6 +49,8 @@ export function wireGear(el,acts){
   if(up) up.onclick=()=>{menu.classList.add('hidden');acts.up?.();};
   if(down) down.onclick=()=>{menu.classList.add('hidden');acts.down?.();};
   menu.querySelector('[data-m="pri"]').onclick=()=>{menu.classList.add('hidden');acts.pri();};
+  const put=menu.querySelector('[data-m="put"]');
+  if(put) put.onclick=()=>{menu.classList.add('hidden');acts.put?.();};
   menu.querySelector('[data-m="edit"]').onclick=()=>{menu.classList.add('hidden');acts.edit();};
 }
 
@@ -75,13 +78,13 @@ export function rowHTML(o){
     </button>
     ${o.extras||''}
     <button type="button" data-act="gear" class="row-gear" title="Opciones" aria-label="Opciones de ${o.title}">${GEAR_SVG}</button>
-    ${gearMenuHTML(o.pri,ord)}</div>`;
+    ${gearMenuHTML(o.pri,ord,o.putTxt)}</div>`;
 }
 // El control marca, el cuerpo abre el detalle y el engranaje sigue en wireGear.
 export function wireRow(el,acts){
   el.querySelector('[data-act="done"]').onclick=acts.done;
   el.querySelector('[data-act="body"]').onclick=acts.edit;
-  wireGear(el,{pri:acts.pri,edit:acts.edit,del:acts.del,delAsk:acts.delAsk,up:acts.up,down:acts.down});
+  wireGear(el,{pri:acts.pri,put:acts.put,edit:acts.edit,del:acts.del,delAsk:acts.delAsk,up:acts.up,down:acts.down});
   return el;
 }
 // Construye la fila ya cableada, lista para colgar de la lista que toque.
@@ -103,15 +106,15 @@ function minusHTML(tip,label){
 // justamente lo que faltaba en la de gestión.
 export function habitRowEl(h,size,t,order=null){
   if(h.type==='neg') return negRowEl(h,size,t,order);
-  const c=countToday(h), d=isDoneToday(h), free=h.type==='free', sched=isScheduledToday(h), s=streak(h);
+  const c=countToday(h), d=isDoneToday(h), free=h.type==='free', sched=isScheduledToday(h), s=streak(h), off=!free&&isPutOff(h,t);
   const title=escapeHtml(h.title);
-  const kind=habitKind(h), next=!sched&&h.type==='monthly'?nextScheduled(h,t):null;
+  const kind=habitKind(h), next=!sched&&!off&&h.type==='monthly'?nextScheduled(h,t):null;
   const meta=[
     `<span class="text-slate-400">${kind}</span>`,
     diffBadge(h),
     free?`<span class="text-slate-400">hoy ${c} ${c===1?'vez':'veces'}</span>`:'',
     (!free&&s>=2&&state.settings.showStreaks)?`<span class="text-emerald-300">🔥 racha ${s}</span>`:'',
-    sched?'':`<span class="text-slate-400">stand-by hoy${next?' · próximo: '+fmtDate(next):''}</span>`,
+    off?`<span class="text-amber-300">${h.moved[t]?'pospuesto a mañana':'saltado hoy'}</span>`:sched?'':`<span class="text-slate-400">stand-by hoy${next?' · próximo: '+fmtDate(next):''}</span>`,
     areaBadges(h.areas)
   ].filter(Boolean).join('');
   const at=habitAt(h,t);
@@ -123,10 +126,12 @@ export function habitRowEl(h,size,t,order=null){
     markText:free?String(c):(d?'✓':''),
     markLabel:(free?'Registrar ':d?'Desmarcar ':'Completar ')+title,
     meta,
+    putTxt:off?'↩ Volver a hoy':canPutOff(h)?(putOffSkips(h)?'⏭ Saltar hoy':'→ Dejar para mañana'):'',
     extras:(free&&c>0)?minusHTML('Quitar uno',`Quitar un registro de ${title}`):''
   },{
     done:()=>toggleHabitToday(h),
     edit:()=>openModal('habit',h.id),
+    put:()=>togglePutOff(h),
     pri:()=>{h.priority=!h.priority;save();render();},
     del:()=>deleteHabit(h.id),
     delAsk:'¿Seguro? Se borra con su historial'
