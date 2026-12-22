@@ -277,6 +277,15 @@ function flyOut(el,shift){
   ],{duration:560,easing:'cubic-bezier(.55,0,.25,1)',fill:'forwards'}).finished;
   return Promise.all([fly,collapse(el,380,60)]).finally(()=>g.remove());
 }
+// «Añadir tarea» al pie de las pendientes, con la forma de una fila más.
+export function addTaskRowEl(onAdd){
+  const b=document.createElement('button');
+  b.type='button';
+  b.className='row row-add';
+  b.innerHTML='<span class="row-mark" aria-hidden="true">+</span><span class="text-sm">Añadir tarea</span>';
+  b.onclick=onAdd;
+  return b;
+}
 // Lo completado, recogido al final de la lista en una línea que se despliega.
 export function doneFoldEl(items,open,toggle,label,rowFn,extra=''){
   const wrap=document.createElement('div');

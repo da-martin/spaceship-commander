@@ -14,7 +14,7 @@ import { addProject } from './actions.js';
 import { fillProjectSelect, openModal, paintAreaFilters, paintProjHint } from './modal.js';
 import { paintReactorCount, paintSignalAlert, uiMode } from './mode.js';
 import { renderProjects } from './projects.js';
-import { doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl, wireOrderDrag } from './rows.js';
+import { addTaskRowEl, doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_MAX, matchAreas, noteTouch, scheduleRecent, taskFolded, taskRowEl, welcomeEl, wireOrderDrag } from './rows.js';
 import { renderShip } from './ship-view.js';
 import { renderStarport } from './starport-view.js';
 import { toast } from './toast.js';
@@ -191,6 +191,12 @@ export function render(){
     if(hechas.length) tl.appendChild(doneFoldEl(hechas,view.tasksDoneOpen,()=>{ view.tasksDoneOpen=!view.tasksDoneOpen; },
       `${hechas.length} ${hechas.length===1?'completada':'completadas'}`,x=>taskRowEl(x,t)));
   }
+  // La fila de añadir va tras las pendientes, antes de lo completado. Con la
+  // lista vacía ya está el botón de arriba, y en «Hechas» no pinta nada.
+  if(tasks.length && tFilter!=='done'){
+    const fold=[...tl.children].find(c=>c.matches('[data-done-target]')||c.querySelector('[data-done-target]'));
+    tl.insertBefore(addTaskRowEl(()=>openModal('task')),fold||null);
+  }
   if(hiddenN) tl.insertAdjacentHTML('beforeend',`<p class="mono text-[11px] text-slate-400 text-center py-1">${hiddenN} ${hiddenN===1?'tarea oculta por su proyecto':'tareas ocultas por su proyecto'}</p>`);
 
   // --- 3) Hábitos: todos, libres incluidos, y se marcan desde aquí ---
@@ -249,8 +255,7 @@ export function init(){
     for(const ev of ['pointerdown','touchmove','wheel','keydown']) l.addEventListener(ev,noteTouch,{passive:true});
     l.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse') noteTouch(); },{passive:true});
   }
-  // El de abajo, para no tener que subir al final de una lista larga.
-  for(const id of ['btnNewTask','btnNewTaskEnd']) document.getElementById(id).onclick=()=>openModal('task');
+  document.getElementById('btnNewTask').onclick=()=>openModal('task');
   document.querySelectorAll('[data-full]').forEach(b=>b.onclick=()=>setFull(view.fullSec===b.dataset.full?null:b.dataset.full));
   document.getElementById('btnFullWeeks').onclick=()=>{ view.fullWeeks=!view.fullWeeks; applyWeeks(); };
   // Esc sale de la pantalla completa, salvo que haya un modal abierto encima.
