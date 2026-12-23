@@ -10,7 +10,7 @@ import { stormLoss, stormUndo, traitKey } from './missions.js';
 import { pendingTaps, reactorOn, stow, stowTap, unstow, unstowTap } from './reactor.js';
 import { addMissionEffort, eff, mod, onComplete, onUndo, undoMissionEffort, wear } from './ship.js';
 import { markDay, unmarkDay } from './marked.js';
-import { workMark, workUnmark } from './shipwork.js';
+import { workUnmark } from './shipwork.js';
 import { state } from '../store.js';
 import { dayParse, fmtEf, fmtN, todayStr } from '../util.js';
 
@@ -57,48 +57,49 @@ export function gainText(g){
 // Lo que se marca suma sus puntos al día y vale lo mismo (core/marked.js),
 // fijado al marcar. Ese valor (g.v) paga ¢, méritos, reparación, misión y la barra de material.
 // `day`: el día en que se paga (el de liberar); `mk`: el día marcado, si es otro (g.mk, para deshacer los puntos).
-// `jump`: el salto durante el que se marcó (g.jump; core/shipwork.js): no avanza misiones.
-function valued(x,ef,v,day,mk,jump){
+// `opt`: `jump`, que ya contó en la rutina de salto al marcarlo (core/shipwork.js); `calm`, que no cansa.
+function valued(x,ef,v,day,mk,opt){
   const g={mc:0,ef,v}, m=fillMaterial(x.areas,v);
   if(m){ g.fill=m.fill; if(Object.keys(m.mats).length) g.mats=m.mats; }
   if(mk&&mk!==day) g.mk=mk;
-  if(jump) g.jump=jump;
+  if(opt.jump) g.jump=opt.jump;
+  if(opt.calm) g.calm=true;
   return g;
 }
 // El material de lo marcado antes de la barra (g.res, g.bonus) o con ella (g.fill, g.mats).
 function unmat(g){ if(g.res) subW(g.res,1); unfillMaterial(g); }
-export function payTask(x,ef,v,day,mk=day,jump=null){
-  const g=valued(x,ef,v,day,mk,jump); g.mc=payRound(EF_MC*v*(1+perk('quarter')),ef);
+export function payTask(x,ef,v,day,mk=day,opt={}){
+  const g=valued(x,ef,v,day,mk,opt); g.mc=payRound(EF_MC*v*(1+perk('quarter')),ef);
   addW('mc',g.mc); earn(g.mc,'task',day);
   onComplete(x,g,day); return g;
 }
-export function payHabit(h,k,ef,v,day=k,jump=null){
-  const g=valued(h,ef,v,day,k,jump); g.mc=payRound((EF_MC+perk('instructor'))*v,ef);
+export function payHabit(h,k,ef,v,day=k,opt={}){
+  const g=valued(h,ef,v,day,k,opt); g.mc=payRound((EF_MC+perk('instructor'))*v,ef);
   addW('mc',g.mc); earn(g.mc,'habit',day);
   h.g=h.g||{}; h.g[k]=g; onComplete(h,g,day,'habit'); return g;
 }
 // Primer toque de un hábito libre: material, reparación, méritos y actividad del día.
-export function payFreeFirst(h,k,ef,v,day=k,jump=null){
-  const g=valued(h,ef,v,day,k,jump); g.mc=g.tap=payRound(FREE_MC*v,ef);
+export function payFreeFirst(h,k,ef,v,day=k,opt={}){
+  const g=valued(h,ef,v,day,k,opt); g.mc=g.tap=payRound(FREE_MC*v,ef);
   addW('mc',g.mc); earn(g.mc,'free',day);
   h.g=h.g||{}; h.g[k]=g; onComplete(h,g,day,'habit'); return g;
 }
 // Toque extra: solo ¢ y avance de la misión. Lo que dio va en h.g[k].more, para que −1 reste exactamente eso.
-export function payFreeExtra(h,k,v,day=k,jump=null){
+export function payFreeExtra(h,k,v,day=k,opt={}){
   const p=h.g[k], ef=p.ef??effOf(h), m={ef,v,mc:payRound(FREE_MC*v,ef)};
   if(day!==k) m.day=day;
-  if(jump) m.jump=jump;
+  if(opt.jump) m.jump=opt.jump;
   addW('mc',m.mc); earn(m.mc,'free',day);
-  const c=addMissionEffort(v,day,m,{kind:'habit',diff:h.diff||'normal',type:h.type,mk:k,jump}); if(c) m.c=c; (p.more=p.more||[]).push(m);
+  const c=addMissionEffort(v,day,m,{kind:'habit',diff:h.diff||'normal',type:h.type,mk:k,jump:opt.jump}); if(c) m.c=c; (p.more=p.more||[]).push(m);
   return {mc:m.mc,ef,v};
 }
 // Todo se calcula con los puntos de esfuerzo y se guarda en g.ef y g.v: al desmarcar
 // se resta lo que se dio, aunque después haya cambiado la dificultad.
 // También sirve para las acciones rápidas del Focus (tarea fácil, sin área).
 export function grantTask(x,day=todayStr()){
-  const ef=effOf(x), v=markDay(day,ef), jump=workMark(day,v);
+  const ef=effOf(x), v=markDay(day,ef);
   x.doneOn=day;
-  const g=reactorOn()?stow(x,x.kind==='acc'?'acc':'task',day,ef,v,jump):(x.grant=payTask(x,ef,v,day,day,jump));
+  const g=reactorOn()?stow(x,x.kind==='acc'?'acc':'task',day,ef,v):(x.grant=payTask(x,ef,v,day));
   emit('track',x,'task','+',day,ef); return g;
 }
 export function revokeTask(x){
@@ -112,8 +113,8 @@ export function revokeTask(x){
 }
 export function checkHabit(h,k){
   undoPutOff(h,k);   // hecho al final: ya no está pospuesto
-  const ef=effOf(h), v=markDay(k,ef), jump=workMark(k,v);
-  const g=reactorOn()?stow(h,'habit',k,ef,v,jump):payHabit(h,k,ef,v,k,jump);
+  const ef=effOf(h), v=markDay(k,ef);
+  const g=reactorOn()?stow(h,'habit',k,ef,v):payHabit(h,k,ef,v);
   emit('track',h,'habit','+',k,ef); return g;
 }
 export function uncheckHabit(h,k){
@@ -131,11 +132,11 @@ export function tapFree(h,k){
   // toques de antes de que se guardara cada uno: valen lo del primero
   if(!first&&!h.g?.[k]&&!e){ g={mc:freeTap(h,k)}; addW('mc',g.mc); earn(g.mc,'free',k); }
   else {
-    const ef=h.g?.[k]?.ef??e?.ef??effOf(h), v=markDay(k,ef), jump=workMark(k,v);
-    if(reactorOn()) g=stowTap(h,k,ef,v,jump);
+    const ef=h.g?.[k]?.ef??e?.ef??effOf(h), v=markDay(k,ef);
+    if(reactorOn()) g=stowTap(h,k,ef,v);
     // solo el primer registro del día cuenta como actividad (material, reparación, méritos);
     // la misión en curso, en cambio, suma cada toque, con los puntos que fijó el primero.
-    else g=h.g?.[k]?payFreeExtra(h,k,v,k,jump):payFreeFirst(h,k,ef,v,k,jump);
+    else g=h.g?.[k]?payFreeExtra(h,k,v):payFreeFirst(h,k,ef,v);
   }
   h.log=h.log||{}; h.log[k]=(h.log[k]||0)+1;
   if(h.g?.[k]) h.g[k].at=Date.now();   // último toque: la mecha de la fila marca cuándo se sincroniza

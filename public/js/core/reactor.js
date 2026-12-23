@@ -26,17 +26,17 @@ export const reactorPts=()=>r2(list().reduce((a,e)=>a+entryPts(e),0));
 // Estado y color según los puntos acumulados: solo decoración.
 export const reactorState=(pts=reactorPts())=>REACTOR_STATES.find(s=>pts<=s.max)||REACTOR_STATES[REACTOR_STATES.length-1];
 
-// `jump`: el salto durante el que se marcó (core/shipwork.js); al liberarlo no avanza misiones.
-const copy=(x,kind,key,ef,v,jump)=>({id:uid(),ref:String(x.id),kind,key,at:Date.now(),ef,v,diff:x.diff||'normal',areas:[...(x.areas||[])],title:String(x.title||''),n:1,...(jump?{jump}:{})});
+const copy=(x,kind,key,ef,v)=>({id:uid(),ref:String(x.id),kind,key,at:Date.now(),ef,v,diff:x.diff||'normal',areas:[...(x.areas||[])],title:String(x.title||''),n:1});
 const stowed=(e,ef,v)=>({stowed:true,mc:0,ef,v});
 // Guarda una tarea, una acción rápida o un hábito marcado.
-export function stow(x,kind,key,ef,v,jump=null){ const e=copy(x,kind,key,ef,v,jump); list().push(e); return stowed(e,ef,v); }
+export function stow(x,kind,key,ef,v){ const e=copy(x,kind,key,ef,v); list().push(e); return stowed(e,ef,v); }
 // Un toque de un hábito libre: los del mismo día pendientes forman una sola entrada,
-// salvo que unos sean de un salto y otros no.
-export function stowTap(h,key,ef,v,jump=null){
+// salvo los de antes de zarpar en un salto: al llegar solo se libera lo del salto.
+export function stowTap(h,key,ef,v){
+  const c=state.ship.contract, from=c?.kind==='jump'?c.acceptedAt:0;
   const e=pendingTaps(h.id,key);
-  if(e&&(e.jump||null)===jump){ e.v.push(v); e.n=e.v.length; e.at=Date.now(); return stowed(e,ef,v); }
-  const n=copy(h,'free',key,ef,[v],jump); list().push(n); return stowed(n,ef,v);
+  if(e&&!e.jump&&e.at>=from){ e.v.push(v); e.n=e.v.length; e.at=Date.now(); return stowed(e,ef,v); }
+  const n=copy(h,'free',key,ef,[v]); list().push(n); return stowed(n,ef,v);
 }
 // La última entrada de esos toques: −1 quita primero el más reciente.
 export const pendingTaps=(ref,key)=>list().filter(e=>e.kind==='free'&&e.ref===String(ref)&&e.key===key).pop()||null;
@@ -67,16 +67,19 @@ function source(e){
 const stub=(e)=>({id:e.ref,kind:e.kind==='acc'?'acc':undefined,diff:e.diff,areas:e.areas,title:e.title,g:{},log:{}});
 // Libera una entrada: paga lo que pagaba marcar, con el valor fijado al marcar (completo), hoy.
 // Devuelve lo que dio, para el aviso: {mc, ef, v, fill, mats, mission}.
-export function releaseEntry(id,t=todayStr()){
+// `calm`: no cansa a la tripulación (lo que se libera solo al llegar de un salto).
+export function releaseEntry(id,t=todayStr(),{calm=false}={}){
   const L=list(), i=L.findIndex(e=>e.id===id); if(i<0) return null;
-  const [e]=L.splice(i,1), src=source(e), x=src||stub(e), c=state.ship.contract, p0=c?.progress||0;
+  const [e]=L.splice(i,1), src=source(e), x=src||stub(e), c=state.ship.contract, jump=c?.kind==='jump',
+    done=()=>(jump?c.work?.pts:c?.progress)||0, p0=done(), opt={jump:e.jump,calm};
   let gs;
-  if(e.kind==='task'||e.kind==='acc'){ const g=payTask(x,e.ef,e.v,t,e.key,e.jump); if(src) x.grant=g; gs=[g]; }
-  else if(e.kind==='habit') gs=[payHabit(x,e.key,e.ef,e.v,t,e.jump)];
-  else gs=e.v.map(v=>x.g?.[e.key]?payFreeExtra(x,e.key,v,t,e.jump):payFreeFirst(x,e.key,e.ef,v,t,e.jump));
+  if(e.kind==='task'||e.kind==='acc'){ const g=payTask(x,e.ef,e.v,t,e.key,opt); if(src) x.grant=g; gs=[g]; }
+  else if(e.kind==='habit') gs=[payHabit(x,e.key,e.ef,e.v,t,opt)];
+  else gs=e.v.map(v=>x.g?.[e.key]?payFreeExtra(x,e.key,v,t,opt):payFreeFirst(x,e.key,e.ef,v,t,opt));
   if(x.g?.[e.key]) x.g[e.key].at=Date.now();
   const out=sumGains(gs);
-  out.mission=c&&state.ship.contract===c?r2((c.progress||0)-p0):0;
+  const moved=c&&state.ship.contract===c?r2(done()-p0):0;
+  out.mission=jump?0:moved; out.work=jump?moved:0;   // en un salto, a la rutina de salto
   return out;
 }
 function sumGains(gs){
@@ -86,11 +89,11 @@ function sumGains(gs){
 }
 // Libera todo, en el orden en que se marcó. Si la misión se completa a mitad, lo
 // que queda sigue pagando ¢, material y méritos, sin avance.
-export function releaseAll(t=todayStr(),filter=()=>true){
-  const ids=[...list()].filter(filter).sort((a,b)=>a.at-b.at).map(e=>e.id), o={mc:0,v:0,mats:{},mission:0,n:0};
+export function releaseAll(t=todayStr(),filter=()=>true,opt={}){
+  const ids=[...list()].filter(filter).sort((a,b)=>a.at-b.at).map(e=>e.id), o={mc:0,v:0,mats:{},mission:0,work:0,n:0};
   for(const id of ids){
-    const r=releaseEntry(id,t); if(!r) continue;
-    o.n++; o.mc+=r.mc; o.v=r2(o.v+r.v); o.mission=r2(o.mission+r.mission);
+    const r=releaseEntry(id,t,opt); if(!r) continue;
+    o.n++; o.mc+=r.mc; o.v=r2(o.v+r.v); o.mission=r2(o.mission+r.mission); o.work=r2(o.work+r.work);
     for(const [k,n] of Object.entries(r.mats)) o.mats[k]=(o.mats[k]||0)+n;
   }
   return o;
@@ -99,7 +102,7 @@ export function releaseAll(t=todayStr(),filter=()=>true){
 export function releaseText(r){
   const num=(v)=>fmtN(+v||0,2);
   return [`+${fmtN(r.mc)} ¢`,...Object.entries(r.mats||{}).filter(([,n])=>n>0).map(([k,n])=>`+${n} ${RES[k].sym} ${RES[k].name}`),
-    ...(r.mission>0?[`+${num(r.mission)} pts a la misión`]:[])].join(' · ');
+    ...(r.mission>0?[`+${num(r.mission)} pts a la misión`]:[]),...(r.work>0?[`+${num(r.work)} pts a la rutina de salto`]:[])].join(' · ');
 }
 // En el cambio de día: lo de hace más de REACTOR_DAYS días y lo que pasa de
 // REACTOR_MAX se libera solo, para que la partida no crezca sin fin.

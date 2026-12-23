@@ -13,7 +13,7 @@ import { hullPrep } from './refit.js';
 import { addFatigue, undoFatigue } from './fatigue.js';
 import { addOverload, undoOverload } from './overload.js';
 import { unmarkDay } from './marked.js';
-import { workUnmark } from './shipwork.js';
+import { workFill, workUnmark } from './shipwork.js';
 import { hullSays } from './voice.js';
 import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
@@ -109,10 +109,11 @@ export function selfHeal(){ repairWorst(Math.round(SELFHEAL*eff('health'))); }
 // lo que contó se guarda en `g.cef` para que deshacer reste exactamente eso.
 // `src`: de dónde llega ({kind:'task'|'habit', diff, mk}), para los rasgos. `mk`: el día en
 // que se marcó, si se paga otro (lo liberado del reactor).
+// `calm`: no cansa (lo que se libera solo al llegar de un salto).
 export function addEffort(ef,day=todayStr(),g=null,src={}){
   const sh=state.ship;
   sh.activity[day]=r2((sh.activity[day]||0)+ef);
-  addFatigue(ef,day);
+  if(!src.calm) addFatigue(ef,day);
   return addMissionEffort(ef,day,g,src);
 }
 // El capítulo final en grupo de un sistema con varios finales (la carrera de Aquerón).
@@ -121,9 +122,10 @@ const isRace=(c)=>!!(c.group&&MISSION_BY_ID[c.mid]?.ending);
 // toques repetidos de un hábito libre, que cuentan para la misión y nada más.
 export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   const c=state.ship.contract;
+  if(src.jump) return null;   // ya contó al marcarlo, con la primera versión de la rutina de salto
+  if(c?.kind==='jump') return workFill(day,ef);   // en un salto, llena la rutina de salto (core/shipwork.js)
   // lo de hoy cuenta hasta la hora del plazo; lo de días pasados (repaso de ayer) si ese día empezó antes del plazo
-  if(!hasQuota(c)||(c.acceptedOn||'')>day) return null;   // el salto y el muelle orbital no tienen cuota
-  if(src.jump) return null;   // lo marcado durante un salto fue para la rutina de salto (core/shipwork.js)
+  if(!hasQuota(c)||(c.acceptedOn||'')>day) return null;   // el muelle orbital no tiene cuota
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
   // la carrera del final de Aquerón: lo guardado en el reactor antes de salir no mueve la barra (sí paga)
   if(isRace(c)&&(src.mk||day)<c.acceptedOn) return null;
@@ -167,14 +169,14 @@ export function onComplete(x,g,day=todayStr(),kind='task'){
   const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
   const h=healFor(x,v); if(h) g.heal=h;
   const mh=medicHeal(day); if(mh) g.medic=mh;
-  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),mk:g.mk||day,jump:g.jump,...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
+  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),mk:g.mk||day,jump:g.jump,calm:g.calm,...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
   g.xp=addXP(payRound(EF_XP*v,ef));
 }
 export function onUndo(g){
   if(!g) return;
   const sh=state.ship, t=g.day||todayStr();
   sh.activity[t]=Math.max(0,r2((sh.activity[t]||0)-valOf(g)));
-  undoFatigue(valOf(g),t);
+  if(!g.calm) undoFatigue(valOf(g),t);
   if(g.v!=null) unmarkDay(g.mk||t,g.ef);   // los puntos son del día marcado (con el reactor, puede no ser el de pagar)
   workUnmark(g.jump,valOf(g));
   if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
@@ -190,6 +192,7 @@ export function onUndo(g){
 // Resta de la misión lo que sumó addMissionEffort (g.c, g.cef, g.boost), si sigue en curso.
 export function undoMissionEffort(g,t=g.day||todayStr()){
   const c=state.ship.contract;
+  if(g.c&&c?.kind==='jump'){ workUnmark(g.c,valOf(g)); return; }
   if(g.c&&c?.id===g.c){
     const lost=g.cef??valOf(g);
     c.progress=Math.max(0,r2(c.progress-lost));

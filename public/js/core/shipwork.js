@@ -1,21 +1,26 @@
 /* Rutina de salto (docs/plan-rutina-salto.md): lo que hace la tripulación
- * durante un salto. Lo que se marca en Commander mientras se salta llena una barra
- * en el contrato (c.work); cada WORK_PTS puntos da al momento un beneficio al azar,
+ * durante un salto. Funciona como el avance de una misión: lo que se paga mientras se
+ * salta (al liberarlo del reactor o, sin él, al marcarlo) llena una barra en el
+ * contrato (c.work); cada WORK_PTS puntos da al momento un beneficio al azar,
  * sin repetir, hasta WORK_MAX veces por salto.
  *
- * Lo marcado lleva el id del salto (`jump` en la entrada del reactor y en lo pagado):
- * paga como siempre, pero no avanza misiones aunque se libere al llegar, y al
- * desmarcarlo la barra baja. Los beneficios ya dados no se quitan.
+ * Al llegar se libera solo lo marcado durante el salto (releaseJump), sin cansar a la
+ * tripulación. Deshacer algo pagado baja la barra; los beneficios ya dados no se quitan.
+ *
+ * En la primera versión la barra se llenaba al marcar, y lo marcado llevaba `jump`, el id
+ * del salto. Lo que quede así ya contó: al liberarlo paga, pero ni llena la barra otra
+ * vez ni avanza misiones.
  * Sin DOM. */
 import { DEAL_PAY, MATS, MODS, RES, WORK_CREW_XP, WORK_FIX, WORK_LEFT_MC, WORK_MATS, WORK_MAX, WORK_PTS } from '../config.js';
 import { gainCrewXp, working } from './crew.js';
 import { earn } from './books.js';
 import { logShip } from './log.js';
+import { releaseAll, releaseText } from './reactor.js';
 import { addW } from './rewards.js';
 import { mod, repairWorst } from './ship.js';
 import { state } from '../store.js';
 import { marketMult, sysOf } from '../systems.js';
-import { fmtN, pick } from '../util.js';
+import { fmtN, pick, plural } from '../util.js';
 
 const r2=(v)=>Math.round(v*100)/100;
 
@@ -57,21 +62,28 @@ export function workView(c){
   const w=c?.work||{pts:0,got:[]}, done=w.got.length>=WORK_MAX;
   return {pts:done?WORK_PTS:Math.min(WORK_PTS,Math.max(0,r2(w.pts-w.got.length*WORK_PTS))),got:w.got,done};
 }
-// Lo que vale `v` puntos marcados en el día `day`: si es durante un salto, llena la barra.
-// Devuelve el id del salto, para guardarlo con lo marcado, o null. El repaso de un día
-// anterior a zarpar no es trabajo del salto.
-export function workMark(day,v){
-  const c=jumpOf(); if(!c||day<c.acceptedOn||Date.now()>=c.endsAt) return null;
+// Suma `v` puntos pagados el día `day` a la barra del salto en curso (la llama addMissionEffort).
+// Devuelve el id del salto, para poder restarlo, o null. Sin reactor, el repaso de un día
+// anterior a zarpar no cuenta, como en las misiones.
+export function workFill(day,v){
+  const c=jumpOf(); if(!c||day<c.acceptedOn) return null;
   const w=workOf(c); w.pts=r2(w.pts+v);
   while(w.got.length<WORK_MAX&&w.pts>=(w.got.length+1)*WORK_PTS) reward(c,w);
   return c.id;
 }
-// Desmarcar algo del salto en curso: la barra baja, pero un tramo ya pagado no vuelve a pagar.
+// Deshacer algo del salto en curso: la barra baja, pero un tramo ya pagado no vuelve a pagar.
 export function workUnmark(id,v){
   const c=jumpOf(); if(!id||c?.id!==id||!c.work) return;
   c.work.pts=Math.max(0,r2(c.work.pts-v));
 }
 
+// Al llegar (con el contrato del salto aún en curso) se libera lo marcado durante el salto; lo
+// de antes de zarpar se queda. El repaso de los días de salto cuenta aunque se haga ya cumplido
+// el plazo. Devuelve la línea para el informe de llegada, o null.
+export function releaseJump(c){
+  const r=releaseAll(undefined,e=>e.at>=c.acceptedAt&&(e.at<c.endsAt||(e.key>=c.acceptedOn&&e.key<c.endsOn)),{calm:true});
+  return r.n?`El reactor liberó ${plural(r.n,'cosa','cosas')} del salto: ${releaseText(r)}`:null;
+}
 // Al llegar, los puntos que no completaron un beneficio, o que pasaron del último, se pagan
 // en ¢. Devuelve la línea para el informe de llegada, o null si no sobra nada.
 export function workLeftover(c){

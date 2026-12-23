@@ -149,11 +149,12 @@ test('al zarpar el tablón se vacía, y durante el salto no recibe nada', () => 
   assert.equal(s.ship.board.sigAt, null);
 });
 
-test('las tareas cuentan en el día pero no en el salto, que no tiene cuota', () => {
+test('las tareas cuentan en el día y en la rutina de salto, sin avance: el salto no tiene cuota', () => {
   const s = ready();
-  startJump('zeta');
-  assert.equal(addEffort(2), null);
+  const j = startJump('zeta');
+  assert.equal(addEffort(2), j.id);
   assert.equal(s.ship.contract.progress, 0);
+  assert.equal(s.ship.contract.work.pts, 2);
   assert.equal(s.ship.activity['2026-11-14'], 2);
 });
 
