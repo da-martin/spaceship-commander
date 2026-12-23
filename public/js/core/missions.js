@@ -1,4 +1,4 @@
-import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, portKept, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, STORM_MISS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
+import { ADVANCE, ADVANCE_FEE, AGE_BONUS, DEAL_PAY, DIFFS, effOf, hasDeadline, hasQuota, HARD_HIT_MULT, HEAVY_P, HEAVY_P_ART, HIT, HORIZON_MULT, isAway, portKept, MATS, MISSION_BY_ID, OFFER_TTL, REGEN, REP_DAYS, RES, ROUTINE_MULT, ROUTINE_REST, RUSH_MIN, RUSH_START, RUSH_STEP, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, STORM_MISS, SWEEP_MC, threatFor, THREATS, TRAIT_ROLL, TRAITS, VEIN_PTS, WINDOW_MULT } from '../config.js';
 import { gainCrewXp, missionCrewXp, returnHome } from './crew.js';
 import { academyXp } from './flagship.js';
 import { earn, spend } from './books.js';
@@ -192,11 +192,14 @@ export function onAccepted(c){
   const m=c?.story&&MISSION_BY_ID[c.mid];
   if(m){ chronicle({k:'go',sys:m.system,n:m.chapter,crew:[]}); logShip({kind:'mission',tone:'info',title:`Capítulo ${m.chapter}: ${m.title}`,story:m.brief||null}); }
   // la frase del casco al zarpar, en la bitácora sin aviso (el botón ya avisa)
-  else if(c) logShip({kind:'mission',tone:'info',title:`Zarpas: misión ${c.topic}`,lines:[hullSays('leave')].filter(Boolean),seen:true,read:true});
+  else if(c){
+    const deal=state.ship.deal; state.ship.deal=false;   // contractFrom ya la ha sumado a la paga
+    logShip({kind:'mission',tone:'info',title:`Zarpas: misión ${c.topic}`,lines:[deal&&`Estudio del destino: +${Math.round(DEAL_PAY*100)} % de paga`,hullSays('leave')].filter(Boolean),seen:true,read:true});
+  }
 }
 // El contrato que sale de aceptar una oferta. Con plazo (solo las urgentes de antes), cada día son 24 h desde ahora.
 export function contractFrom(o,now=new Date()){
-  const c={...o,reward:{...o.reward,mc:agedMc(o)},acceptedOn:todayStr(now),acceptedAt:now.getTime(),progress:0};
+  const c={...o,reward:{...o.reward,mc:offerMc(o)},acceptedOn:todayStr(now),acceptedAt:now.getTime(),progress:0};
   if(!hasDeadline(o)){
     // amenaza: el escudo empieza cargado y el primer impacto ya se sabe si será fuerte (core/strikes.js)
     if(THREATS[o.threat]) Object.assign(c,{shield:{armed:false,wait:0},heavy:Math.random()<heavyP(c),hits:0,blocked:0,struck:0});
@@ -214,6 +217,10 @@ export function freshOffer(existing,day=todayStr()){
 }
 export const offerAge=(o)=>Math.max(0,Math.round((dayParse(todayStr())-dayParse(o.postedOn))/864e5));
 export const agedMc=(o)=>hasDeadline(o)?Math.round(o.reward.mc*(1+AGE_BONUS*offerAge(o))):o.reward.mc;   // la paga sube cada día que sigue en el tablón (las sin plazo, no)
+// La paga de una oferta con el estudio del destino (core/shipwork.js), que se gasta al aceptar una (onAccepted).
+// Los capítulos de historia ni lo usan ni lo gastan.
+export const dealOn=(o)=>!!state.ship.deal&&!o.story;
+export const offerMc=(o)=>dealOn(o)?Math.round(agedMc(o)*(1+DEAL_PAY)):agedMc(o);
 // señal en tiempo real, simulada día a día: caducan las viejas y llegan nuevas mientras haya hueco
 export function tickBoard(){
   const b=state.ship.board, now=Date.now();

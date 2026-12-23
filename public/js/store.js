@@ -1,6 +1,6 @@
 /* La partida: normalización (también de partidas antiguas), carga y guardado
  * en localStorage. save() avisa con `saved` (la nube programa la subida). */
-import { UPDATES } from './config.js';
+import { UPDATES, WORK_MAX } from './config.js';
 import { ABILITIES, ABILITY_CD, AREAS, BOOKS, CONTRACT_KINDS, CREW_HIRE_MAX, crewName, hasDeadline, CREW_LV, CHRONICLE_MAX, DIFFS, EFFORT, FLAGSHIP_ROOMS, HABIT_TYPES, HULL_START, HULLS, LIAISON_NAME_MAX, LIAISON_TONES, LOG_MAX, MEDIC_EXTRA_DAY, MISSION_BY_ID, MODS, MORALE_PTS, NOTES_MAX, OFFER_TTL, LEG_KINDS, LEG_MAX, PILOT_PROGRESS_DAY, REFIT_BACK_MAX, REFIT_BACK_MIN, ROLES, SHIELD_GAP, SHIELD_GAP_LOCK, SIZES, THREATS, TRAITS, REACTOR_KEEP, RES } from './config.js';
 import { emit, on } from './core/events.js';
 import { RECENT_MAX } from './core/missions.js';
@@ -200,7 +200,7 @@ export function normShip(s){
       ...(back?{backAt:Number.isFinite(+c.backAt)?+c.backAt:+c.acceptedAt,backH:clampMin(c.backH,REFIT_BACK_MIN,REFIT_BACK_MAX,1)}:{})};
   };
   // salto por ruta conocida (docs/plan-rutas-conocidas.md): `known` solo si es true
-  const jumped=(c)=>{ if(c?.kind!=='jump') return c; const {known,...r}=c; return known===true?{...r,known:true}:r; };
+  const jumped=(c)=>{ if(c?.kind!=='jump') return c; const {known,work,...r}=c; return {...r,...(known===true?{known:true}:{}),...(work?{work:normWork(work)}:{})}; };
   const sh={
     modules,
     name:normShipName(s?.name),
@@ -240,6 +240,8 @@ export function normShip(s){
     roleDay:normRoleDay(s?.roleDay),
     // barra de cada material, de 0 a 1 (core/material.js); en las partidas de antes, vacía
     fill:normFill(s?.fill),
+    // estudio del destino: mejor paga en la primera misión que se acepte (core/shipwork.js)
+    deal:s?.deal===true,
     // lo marcado y aún sin liberar (core/reactor.js)
     reactor:normReactor(s?.reactor),
     // lo comprado hoy en el mercado de este sistema (core/shipyard.js); en las partidas de antes, nada
@@ -410,6 +412,9 @@ export function normMarked(x){
   const o={}; if(x&&typeof x==='object') for(const [d,v] of Object.entries(x)) if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+v)&&+v>0) o[d]=r2(+v);
   return o;
 }
+// Rutina de salto (core/shipwork.js): los puntos marcados y los beneficios ya dados.
+const WORK_IDS=['mats','fix','deal','crew'];
+export const normWork=(w)=>({pts:Number.isFinite(+w?.pts)&&+w.pts>0?r2(+w.pts):0,got:(Array.isArray(w?.got)?w.got:[]).filter(k=>WORK_IDS.includes(k)).slice(0,WORK_MAX)});
 // Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_KEEP.
 // No se recorta a REACTOR_MAX: lo que pasa de ahí se libera (y se paga) en el cambio de día.
 // En un hábito libre, `v` es la lista de lo que vale cada toque y `n` cuántos son.
@@ -423,7 +428,7 @@ export function normReactor(a){
     const taps=free&&Array.isArray(e.v)?e.v.map(num).filter(x=>x!=null).length:0;
     const v=free?Array(taps).fill(ef):ef;
     return {id:e.id,ref:e.ref,kind:e.kind,key:e.key,at:Number.isFinite(+e.at)&&+e.at>0?+e.at:Date.now(),ef,v,
-      diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1};
+      diff:EFFORT[e.diff]?e.diff:'normal',areas:(Array.isArray(e.areas)?e.areas:[]).filter(x=>AREAS.includes(x)),title:typeof e.title==='string'?e.title.slice(0,200):'',n:free?v.length:1,...(typeof e.jump==='string'&&e.jump?{jump:e.jump}:{})};
   }).filter(e=>e.kind!=='free'||e.n>0).slice(-REACTOR_KEEP);
 }
 // Movimientos del mercado: el día y, por sistema y material, lo comprado y lo vendido

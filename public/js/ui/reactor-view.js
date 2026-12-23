@@ -18,7 +18,7 @@ export const reactorName=()=>HULLS[state.ship.hull]?.reactor||'Reactor';
 function row(e,t){
   // Solo los puntos que se pagarán.
   const pts=entryPts(e), area=e.areas[0];
-  const meta=[dayTxt(e.key,t),KIND_TXT[e.kind]+(e.kind==='free'?` ×${e.n}`:''),EFFORT_NAME[e.diff],
+  const meta=[dayTxt(e.key,t),KIND_TXT[e.kind]+(e.kind==='free'?` ×${e.n}`:''),e.jump?'del salto':'',EFFORT_NAME[e.diff],
     ...e.areas.map(a=>`<span style="color:${AREA_DOT[a]}">${escapeHtml(areaName(a))}</span>`)].filter(Boolean).join(' · ');
   return `<div class="rx-row">
     <span class="w-2 h-2 rounded-full shrink-0" style="background:${area?AREA_DOT[area]:'#475569'}" aria-hidden="true"></span>
@@ -40,6 +40,7 @@ export function renderReactor(){
   const note=race?'En la carrera, lo marcado antes de salir paga, pero no mueve la barra.'
     :hasTrait(c,'rush')?'Contra reloj: cada cosa cuenta según el día en que la marcaste; lo de antes de aceptar la misión, lo mínimo.'
     :'Cuenta el día en que lo liberas. Mientras está aquí, la misión no avanza.';
+  const jumpNote=L.some(e=>e.jump)?' Lo marcado durante un salto paga igual, pero no avanza misiones.':'';
   box.innerHTML=`
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
@@ -50,7 +51,7 @@ export function renderReactor(){
       ${n?'<button type="button" id="rxAll" class="btn-primary text-sm font-semibold px-3 py-2 rounded-lg whitespace-nowrap min-h-[44px]">Liberar todo</button>':''}
     </div>
     ${n?`<div class="relative mt-2"><div id="rxList" class="rx-list">${L.map(e=>row(e,t)).join('')}</div>${n>3?'<div class="rx-fade" aria-hidden="true"></div>':''}</div>
-    <p class="mono text-[11px] text-slate-400 mt-2">${note}</p>`
+    <p class="mono text-[11px] text-slate-400 mt-2">${note}${jumpNote}</p>`
     :'<p class="text-sm text-slate-400 mt-3">Reactor vacío. Lo que marques en Commander se guarda aquí hasta que lo liberes.</p>'}`;
   // Liberar todo no se deshace y cuándo liberar es la gracia del reactor: pide un segundo toque con el total.
   const all=box.querySelector('#rxAll'); if(all) wireConfirm(all,`¿Liberar ${total(pts)}?`,releaseReactorAll,['ring-2','ring-amber-400'],false,4000);

@@ -8,6 +8,7 @@ import { REACTOR_DAYS, REACTOR_MAX, REACTOR_STATES, RES } from '../config.js';
 import { logShip } from './log.js';
 import { payFreeExtra, payFreeFirst, payHabit, payTask } from './rewards.js';
 import { unmarkDay } from './marked.js';
+import { workUnmark } from './shipwork.js';
 import { state } from '../store.js';
 import { addDays, efRound, fmtN, plural, todayStr, uid } from '../util.js';
 
@@ -25,18 +26,21 @@ export const reactorPts=()=>r2(list().reduce((a,e)=>a+entryPts(e),0));
 // Estado y color según los puntos acumulados: solo decoración.
 export const reactorState=(pts=reactorPts())=>REACTOR_STATES.find(s=>pts<=s.max)||REACTOR_STATES[REACTOR_STATES.length-1];
 
-const copy=(x,kind,key,ef,v)=>({id:uid(),ref:String(x.id),kind,key,at:Date.now(),ef,v,diff:x.diff||'normal',areas:[...(x.areas||[])],title:String(x.title||''),n:1});
+// `jump`: el salto durante el que se marcó (core/shipwork.js); al liberarlo no avanza misiones.
+const copy=(x,kind,key,ef,v,jump)=>({id:uid(),ref:String(x.id),kind,key,at:Date.now(),ef,v,diff:x.diff||'normal',areas:[...(x.areas||[])],title:String(x.title||''),n:1,...(jump?{jump}:{})});
 const stowed=(e,ef,v)=>({stowed:true,mc:0,ef,v});
 // Guarda una tarea, una acción rápida o un hábito marcado.
-export function stow(x,kind,key,ef,v){ const e=copy(x,kind,key,ef,v); list().push(e); return stowed(e,ef,v); }
-// Un toque de un hábito libre: los del mismo día pendientes forman una sola entrada.
-export function stowTap(h,key,ef,v){
+export function stow(x,kind,key,ef,v,jump=null){ const e=copy(x,kind,key,ef,v,jump); list().push(e); return stowed(e,ef,v); }
+// Un toque de un hábito libre: los del mismo día pendientes forman una sola entrada,
+// salvo que unos sean de un salto y otros no.
+export function stowTap(h,key,ef,v,jump=null){
   const e=pendingTaps(h.id,key);
-  if(e){ e.v.push(v); e.n=e.v.length; e.at=Date.now(); return stowed(e,ef,v); }
-  const n=copy(h,'free',key,ef,[v]); list().push(n); return stowed(n,ef,v);
+  if(e&&(e.jump||null)===jump){ e.v.push(v); e.n=e.v.length; e.at=Date.now(); return stowed(e,ef,v); }
+  const n=copy(h,'free',key,ef,[v],jump); list().push(n); return stowed(n,ef,v);
 }
-export const pendingTaps=(ref,key)=>list().find(e=>e.kind==='free'&&e.ref===String(ref)&&e.key===key)||null;
-export const pendingOf=(ref,key)=>list().find(e=>e.ref===String(ref)&&(key==null||e.key===key))||null;
+// La última entrada de esos toques: −1 quita primero el más reciente.
+export const pendingTaps=(ref,key)=>list().filter(e=>e.kind==='free'&&e.ref===String(ref)&&e.key===key).pop()||null;
+export const pendingOf=(ref,key)=>list().filter(e=>e.ref===String(ref)&&(key==null||e.key===key)).pop()||null;
 // Cuándo se marcó lo pendiente de `ref` (para dejar la fila a la vista como con x.grant.at).
 export const pendingAt=(ref,key)=>pendingOf(ref,key)?.at;
 
@@ -44,12 +48,12 @@ export const pendingAt=(ref,key)=>pendingOf(ref,key)?.at;
 export function unstow(ref,key){
   const L=list(), i=L.findIndex(e=>e.kind!=='free'&&e.ref===String(ref)&&e.key===key);
   if(i<0) return false;
-  const [e]=L.splice(i,1); unmarkDay(e.key,e.ef); return true;
+  const [e]=L.splice(i,1); unmarkDay(e.key,e.ef); workUnmark(e.jump,e.ef); return true;
 }
 // −1 en un hábito libre: quita primero el último toque pendiente.
 export function unstowTap(ref,key){
   const e=pendingTaps(ref,key); if(!e) return false;
-  e.v.pop(); e.n=e.v.length; unmarkDay(e.key,e.ef);
+  e.v.pop(); e.n=e.v.length; unmarkDay(e.key,e.ef); workUnmark(e.jump,e.ef);
   if(!e.n) list().splice(list().indexOf(e),1);
   return true;
 }
@@ -67,9 +71,9 @@ export function releaseEntry(id,t=todayStr()){
   const L=list(), i=L.findIndex(e=>e.id===id); if(i<0) return null;
   const [e]=L.splice(i,1), src=source(e), x=src||stub(e), c=state.ship.contract, p0=c?.progress||0;
   let gs;
-  if(e.kind==='task'||e.kind==='acc'){ const g=payTask(x,e.ef,e.v,t,e.key); if(src) x.grant=g; gs=[g]; }
-  else if(e.kind==='habit') gs=[payHabit(x,e.key,e.ef,e.v,t)];
-  else gs=e.v.map(v=>x.g?.[e.key]?payFreeExtra(x,e.key,v,t):payFreeFirst(x,e.key,e.ef,v,t));
+  if(e.kind==='task'||e.kind==='acc'){ const g=payTask(x,e.ef,e.v,t,e.key,e.jump); if(src) x.grant=g; gs=[g]; }
+  else if(e.kind==='habit') gs=[payHabit(x,e.key,e.ef,e.v,t,e.jump)];
+  else gs=e.v.map(v=>x.g?.[e.key]?payFreeExtra(x,e.key,v,t,e.jump):payFreeFirst(x,e.key,e.ef,v,t,e.jump));
   if(x.g?.[e.key]) x.g[e.key].at=Date.now();
   const out=sumGains(gs);
   out.mission=c&&state.ship.contract===c?r2((c.progress||0)-p0):0;

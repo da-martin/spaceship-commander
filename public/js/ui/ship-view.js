@@ -1,15 +1,16 @@
 /* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
  * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
-import { ABILITIES, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
+import { ABILITIES, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, DEAL_PAY, WORK_LEFT_MC, WORK_MAX, WORK_PTS, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
 import { on } from '../core/events.js';
-import { advanceDebt, advanceQuote, agedMc, hitOf, missionHint, missionsUnlocked, offerAge, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost, traitOn } from '../core/missions.js';
+import { advanceDebt, advanceQuote, dealOn, hitOf, missionHint, missionsUnlocked, offerAge, offerMc, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost, traitOn } from '../core/missions.js';
 import { SPEC_PCT, hullArmor, hullManeuver, specFits, specMult } from '../core/hulls.js';
 import { nextOverloadAt, overloadOf } from '../core/overload.js';
 import { isRefit } from '../core/refit.js';
 import { isJump } from '../core/travel.js';
+import { WORK_KINDS, workView } from '../core/shipwork.js';
 import { answerOf, eventOpts, legCount, legEnd, legLenOf, legName, legPlan, pendingEvent, relegOpts, relegOptionText } from '../core/route.js';
 import { beatOpts, pendingBeat } from '../core/beats.js';
 import { perk } from '../core/rewards.js';
@@ -375,6 +376,22 @@ function paintShipArt(){
   if(art!==lastShipArt){ document.getElementById('shipArt').innerHTML=art; lastShipArt=art; }
 }
 // El salto: sin cuota ni recompensa, con barra de tiempo y sin botón de abandonar.
+// Rutina de salto (core/shipwork.js): la barra que llena lo que se marca durante el salto.
+export function workBox(c){
+  const w=workView(c), pct=Math.round(w.pts/WORK_PTS*100);
+  return `<div class="border border-slate-700 rounded-lg p-3 mt-4">
+      <div class="flex items-center gap-2">
+        <div class="sys-label">Rutina de salto</div>
+        <span class="ml-auto mono text-[11px] text-slate-400">${w.got.length}/${WORK_MAX}</span>
+      </div>
+      <div class="flex items-center gap-2 mt-2">
+        <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Rutina de salto" aria-valuenow="${w.pts}" aria-valuemin="0" aria-valuemax="${WORK_PTS}"><div class="h-full bg-emerald-400 rounded-full transition-all" style="width:${pct}%"></div></div>
+        <span class="mono text-sm text-emerald-300">${w.done?'✓':`${fmtN(w.pts,2)}/${WORK_PTS}`}</span>
+      </div>
+      <p class="text-sm text-slate-400 mt-2">${w.done?`Todo en orden a bordo. Cada punto de más dará ${WORK_LEFT_MC} ¢ al llegar.`:`Lo que marcas durante el salto llena la barra. Cada ${WORK_PTS} puntos, un beneficio al azar; al llegar, cada punto sobrante da ${WORK_LEFT_MC} ¢.`} No avanza misiones, aunque lo liberes al llegar.</p>
+      ${w.got.length?`<div class="mono text-[11px] text-emerald-300 mt-1">${w.got.map(k=>'✓ '+WORK_KINDS[k].name).join(' · ')}</div>`:''}
+    </div>`;
+}
 function renderJump(c,el){
   const pct=Math.min(100,Math.max(0,Math.round((Date.now()-c.acceptedAt)/(c.endsAt-c.acceptedAt)*100)));
   el.innerHTML=`
@@ -388,6 +405,7 @@ function renderJump(c,el){
       <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Progreso del salto" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="h-full bg-violet-400 rounded-full transition-all" style="width:${pct}%"></div></div>
       <span class="mono text-sm text-violet-200">${pct}%</span>
     </div>
+    ${workBox(c)}
     <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Durante el salto no hay tablón, mercado ni astillero, y el salto no se puede interrumpir. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}. Para reparar, toca un módulo en el esquema de la nave.</p>`;
 }
 // «Detalles de la misión» (opción A): lo que no hace falta para el vistazo diario. La recompensa
@@ -612,8 +630,9 @@ export function renderShip(){
       ${traitList(o)}
       ${ch?'':`<div class="mono text-[11px] mt-1 ${o.expiresOn<=todayStr()?'text-amber-300':'text-slate-400'}">${expiryTxt(o)}${age?` · <span class="text-emerald-300">+${Math.round(AGE_BONUS*age*100)}% por espera</span>`:''}</div>`}
       ${specFits(o)?`<div class="mono text-[11px] text-cyan-300 mt-1">Ideal para tu ${escapeHtml(HULLS[state.ship.hull].name)} · +${SPEC_PCT} % ¢</div>`:''}
+      ${dealOn(o)?`<div class="mono text-[11px] text-emerald-300 mt-1">Estudio del destino · +${Math.round(DEAL_PAY*100)} % ¢</div>`:''}
       <div class="flex flex-wrap items-center gap-2 mt-2">
-        <span class="mono text-xs text-amber-300">${rewardText({mc:Math.floor(agedMc(o)*cargoMult()*specMult(o)+1e-9),mats:o.reward.mats})}</span>
+        <span class="mono text-xs text-amber-300">${rewardText({mc:Math.floor(offerMc(o)*cargoMult()*specMult(o)+1e-9),mats:o.reward.mats})}</span>
         ${debt?'<button disabled class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold bg-slate-800 text-slate-500 cursor-not-allowed">Deuda pendiente</button>'
           :`<button data-offer="${o.id}" class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold ${sure?'bg-cyan-500 text-slate-950 hover:bg-cyan-400':'bg-cyan-700 hover:bg-cyan-600 text-white'}">${sure?'¿Zarpar? Confirmar':'Aceptar y zarpar'}</button>`}
       </div>`;

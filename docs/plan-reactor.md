@@ -17,6 +17,7 @@ Separa el registro de la productividad del juego. Marcar es apuntar lo que has h
 - **De uno en uno o todo:** cada entrada tiene su botón «Liberar», en el orden que quieras. «Liberar todo» las libera todas en el orden en que se marcaron.
 - **Lo que vale se fija al marcar:** los puntos de esfuerzo de la entrada no cambian aunque después cambie la dificultad de la tarea o del hábito. Lo que depende de la nave (ventajas de la tripulación, Motores, rasgos) se calcula al liberar.
 - **Contra reloj y la carrera de Aquerón.** En casi todo, liberar tres días de golpe da lo mismo que liberarlos día a día. Las excepciones son las que dependen del día: con Contra reloj (y sus versiones de historia) cada cosa cuenta según el día en que se marcó, y lo marcado antes de aceptar la misión cuenta ×0,5; en la carrera del final de Aquerón, lo marcado antes de salir no mueve la barra (docs/plan-urgentes.md, punto 3). Mientras no liberas, la misión no avanza: los impactos de la amenaza siguen llegando a mitad de cada tramo y el rasgo Regenerativo la hace retroceder si no avanzas o si caes en un hábito negativo.
+- **Lo marcado durante un salto** no avanza misiones al liberarlo: llena la barra «Rutina de salto» al marcarlo (docs/plan-rutina-salto.md). Paga todo lo demás.
 
 ### Lo que no pasa por el reactor
 

@@ -21,6 +21,7 @@ import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { cancelMissionLine, finishContract } from './missions.js';
 import { bestLv } from './rewards.js';
+import { workLeftover } from './shipwork.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS, durTxt, jumpRoute, routeOf, routeText, sysOf, sysPrep } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
@@ -124,7 +125,7 @@ export function arrive(now=Date.now()){
   // Por ruta conocida, la llegada corta (la del final, si lo hay); si no, el relato de llegada.
   const story=c.known?after?.known?.arrive||sys.known.arrive||sys.intro:after?.intro||sys.intro;
   logShip({kind:'travel',big:true,tone:'win',title:'Llegada '+sysPrep(sys,'a'),quote:sys.quote||null,story:story||null,
-    lines:[returnHome()].filter(Boolean)});
+    lines:[workLeftover(c),returnHome()].filter(Boolean)});
   emit('jumpArrived',c);
   return true;
 }
