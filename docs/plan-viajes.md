@@ -94,6 +94,7 @@ Al votar que sí con una misión en curso, la tarjeta avisa de que se cancelará
 - Como en cualquier misión, durante el salto no hay tablón, mercado ni astillero. Conviene prepararse antes de zarpar.
 - Las tareas y los hábitos pagan como siempre. La tripulación gana su XP por día de misión y cobra su sueldo.
 - Cada día de salto llega a la bitácora un fragmento de la historia (`travel[]`): el primero al zarpar, en un informe grande, y otro cada 24 h. El contrato cuenta los ya contados (`told`), así que con la app cerrada no se repite ni se salta ninguno. El regreso al Sistema Madre usa los fragmentos de su ficha.
+- Lo que se marca durante el salto llena la barra «Rutina de salto», que da beneficios por el camino, y no avanza misiones (docs/plan-rutina-salto.md).
 - El salto no se puede abandonar.
 - **Llegada**: entrada grande en la bitácora con la cita (`quote`) y el relato del sistema (`intro`); quien terminó su contrato desembarca, y la señal empieza con una transmisión al momento, como la primera vez que se desbloquea la Antena.
 

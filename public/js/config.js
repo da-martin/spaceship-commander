@@ -281,6 +281,12 @@ export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
 // dura esta parte de sus días (los sistemas con `knownDays`, lo suyo: Aquerón, 1). Navegación recorta
 // después. El mismo que src/alliance.js (un test lo comprueba).
 export const KNOWN_ROUTE = 0.1;
+// Rutina de salto (docs/plan-rutina-salto.md): durante un salto, cada WORK_PTS puntos
+// marcados dan un beneficio al azar, hasta WORK_MAX por salto. WORK_MATS: unidades de material;
+// WORK_FIX: puntos de estado al módulo más dañado; WORK_CREW_XP: XP a cada tripulante con
+// contrato; DEAL_PAY: paga extra de la primera misión del tablón que se acepte.
+// WORK_LEFT_MC: ¢ al llegar por cada punto que no completó un beneficio o pasó del último.
+export const WORK_LEFT_MC = 5, WORK_PTS = 15, WORK_MAX = 4, WORK_MATS = 2, WORK_FIX = 10, WORK_CREW_XP = 10, DEAL_PAY = 0.1;
 // Eventos de los puntos de ruta (fase D2, catálogo en route-events.js): probabilidad por punto de
 // ruta, lo que sube la suerte cada nivel del tripulante del rol y el máximo. EVENT_RARE_W: el peso
 // al sortear de los que deja un final (`after`; los demás pesan 1).
@@ -380,7 +386,7 @@ export const MARKED_DAYS = 7;
 /* ---------- libro de cuentas: ¢ que entran y salen cada día (state.ship.books) ---------- */
 // Solo los Megacréditos. Se guardan BOOKS_DAYS días, como la actividad de la nave.
 export const BOOKS = {
-  in: {task:'Tareas', habit:'Hábitos', free:'Hábitos libres', mission:'Misiones', forster:'Protocolo Forster', sale:'Venta de material'},
+  in: {task:'Tareas', habit:'Hábitos', free:'Hábitos libres', mission:'Misiones', forster:'Protocolo Forster', sale:'Venta de material', jump:'Rutina de salto'},
   out:{wages:'Sueldos', overtime:'Horas extra', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal', flagship:'Nave insignia'}
 };
 export const BOOKS_DAYS = 30;
@@ -723,6 +729,12 @@ export const UPDATES = [
   {id:'put-off-habits-2026-12', kind:'settings', title:'Novedad: deja un hábito para mañana', lines:[
     'En el menú ⚙ de un hábito que toca hoy puedes elegir «Dejar para mañana» o, si mañana ya toca, «Saltar hoy». Con «Volver a hoy» lo deshaces.',
     'Conservas la racha y la nave se desgasta la mitad que si no lo cumples.',
+  ]},
+  {id:'ship-work-2026-12', kind:'travel', title:'Novedad: rutina de salto', lines:[
+    'Hasta ahora, lo que hacías durante un salto se acumulaba en el reactor y, al llegar, podía completar de golpe la primera misión. Con la rutina de salto, ese esfuerzo se aprovecha durante el viaje.',
+    `Lo que marcas en Commander mientras saltas a otro sistema llena la barra «Rutina de salto». Cada ${WORK_PTS} puntos recibes un beneficio al azar, sin repetir: material, una puesta a punto, mejor paga en tu primera misión o experiencia para la tripulación. Hasta ${WORK_MAX} por salto.`,
+    `Al llegar, cada punto que haya sobrado se convierte en ${WORK_LEFT_MC} ¢.`,
+    'Lo marcado durante un salto sigue dando ¢, material, méritos y reparación, pero ya no avanza misiones, aunque lo guardes en el reactor y lo liberes al llegar.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

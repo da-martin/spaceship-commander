@@ -13,6 +13,7 @@ import { hullPrep } from './refit.js';
 import { addFatigue, undoFatigue } from './fatigue.js';
 import { addOverload, undoOverload } from './overload.js';
 import { unmarkDay } from './marked.js';
+import { workUnmark } from './shipwork.js';
 import { hullSays } from './voice.js';
 import { addXP, perk, subW, subXP } from './rewards.js';
 import { state } from '../store.js';
@@ -122,6 +123,7 @@ export function addMissionEffort(ef,day=todayStr(),g=null,src={}){
   const c=state.ship.contract;
   // lo de hoy cuenta hasta la hora del plazo; lo de días pasados (repaso de ayer) si ese día empezó antes del plazo
   if(!hasQuota(c)||(c.acceptedOn||'')>day) return null;   // el salto y el muelle orbital no tienen cuota
+  if(src.jump) return null;   // lo marcado durante un salto fue para la rutina de salto (core/shipwork.js)
   if(hasDeadline(c)&&(day===todayStr()?Date.now()>=c.endsAt:dayParse(day).getTime()>=c.endsAt)) return null;
   // la carrera del final de Aquerón: lo guardado en el reactor antes de salir no mueve la barra (sí paga)
   if(isRace(c)&&(src.mk||day)<c.acceptedOn) return null;
@@ -165,7 +167,7 @@ export function onComplete(x,g,day=todayStr(),kind='task'){
   const ef=g.ef??1, v=valOf(g); g.day=day; g.at=Date.now();   // at: cuándo se marcó (lo recién marcado se queda a la vista)
   const h=healFor(x,v); if(h) g.heal=h;
   const mh=medicHeal(day); if(mh) g.medic=mh;
-  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),mk:g.mk||day,...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
+  const c=addEffort(v,day,g,{kind,diff:x.kind==='acc'?'easy':(x.diff||'normal'),mk:g.mk||day,jump:g.jump,...(kind==='habit'?{type:x.type}:{})}); if(c) g.c=c;
   g.xp=addXP(payRound(EF_XP*v,ef));
 }
 export function onUndo(g){
@@ -174,6 +176,7 @@ export function onUndo(g){
   sh.activity[t]=Math.max(0,r2((sh.activity[t]||0)-valOf(g)));
   undoFatigue(valOf(g),t);
   if(g.v!=null) unmarkDay(g.mk||t,g.ef);   // los puntos son del día marcado (con el reactor, puede no ser el de pagar)
+  workUnmark(g.jump,valOf(g));
   if(g.bonus&&g.res) subW(g.res,g.bonus);   // Prospección de antes de la barra
   if(g.xp) subXP(g.xp);
   if(g.heal) mod(g.heal.k).cond=Math.max(0,mod(g.heal.k).cond-g.heal.n);
