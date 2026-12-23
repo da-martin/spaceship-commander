@@ -1,11 +1,12 @@
-// Rutina de salto (docs/plan-rutina-salto.md): lo marcado durante un salto llena una barra.
+// Rutina de salto (docs/plan-rutina-salto.md): lo que se paga durante un salto llena una barra.
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { MATS, WORK_FIX, WORK_MATS } from '../public/js/config.js';
 import { checkHabit, grantTask, revokeTask, tapFree, uncheckHabit, untapFree } from '../public/js/core/rewards.js';
-import { releaseAll } from '../public/js/core/reactor.js';
+import { releaseAll, releaseEntry, releaseText } from '../public/js/core/reactor.js';
 import { checkContractEnd, contractFrom, offerMc, onAccepted } from '../public/js/core/missions.js';
 import { WORK_KINDS, scarceMats, workView } from '../public/js/core/shipwork.js';
+import { fatiguePts } from '../public/js/core/fatigue.js';
 import { startJump } from '../public/js/core/travel.js';
 import { normState } from '../public/js/store.js';
 import { clock, clone, fresh, restore, seed } from './helpers.js';
@@ -58,53 +59,84 @@ test('al llegar, cada punto sobrante da 5 ¢: la barra a medias y lo que pasa de
   }
 });
 
-test('con el reactor encendido la barra se llena al marcar, no al liberar', () => {
+test('con el reactor, la barra se llena al liberar y no al marcar', () => {
   const s = ready({ reactor: true });
   mark(s, 5);
-  assert.equal(news(s).length, 1);
+  assert.equal(workView(s.ship.contract).pts, 0);
+  assert.equal(news(s).length, 0);
+  assert.match(releaseText(releaseEntry(s.ship.reactor[0].id)), /\+3 pts a la rutina de salto$/);
+  assert.equal(s.ship.contract.work.pts, 3);
   releaseAll();
-  assert.equal(s.ship.contract.work.pts, 15);
+  assert.equal(news(s).length, 1);
 });
 
-test('lo marcado en el salto paga al llegar, pero no avanza la misión; lo de después, sí', () => {
-  const s = ready({ reactor: true });
-  mark(s, 3);
-  const h = { id: 'h', type: 'daily', title: 'h', diff: 'normal', areas: [], log: {} }; s.habits.push(h);
-  h.log[D] = 1; checkHabit(h, D);
+const mission = (on) => ({ id: 'm', kind: 'open', topic: 'x', diff: 'normal', quota: 60, progress: 0, reward: { mc: 0, mats: {} }, acceptedOn: on });
+test('al llegar se libera solo lo del salto, con sus beneficios y sin cansar; lo de antes de zarpar se queda', () => {
+  const s = fresh({ reactor: true, modules: { comms: { lv: 1, cond: 60 } } });
+  s.ship.crew = [crew()];
+  const [old] = mark(s, 1);
+  mock.timers.tick(H); startJump('canopo'); mock.timers.tick(H);
+  const xs = mark(s, 6);
   mock.timers.tick(4 * 24 * H); checkContractEnd();
   assert.equal(s.ship.system, 'canopo');
-  s.ship.contract = { id: 'm', kind: 'open', topic: 'x', diff: 'normal', quota: 60, progress: 0, reward: { mc: 0, mats: {} }, acceptedOn: '2026-11-18' };
-  const r = releaseAll();
-  assert.ok(r.mc > 0);
-  assert.equal(r.mission, 0);
-  mark(s, 1, 'normal'); releaseAll();
-  assert.equal(s.ship.contract.progress, 1);
+  assert.deepEqual(s.ship.reactor.map((e) => e.ref), [old.id]);
+  assert.equal(news(s).length, 1);   // 18 puntos: un beneficio y 3 de más
+  assert.equal(fatiguePts(), 0);
+  const { lines } = s.ship.log.find((e) => e.title.startsWith('Llegada'));
+  assert.match(lines[0], /^El reactor liberó 6 cosas del salto: .*\+18 pts a la rutina de salto$/);
+  assert.match(lines[1], /\+15 ¢$/);
+  s.ship.contract = mission('2026-11-18');
+  mark(s, 2, 'normal'); releaseAll();
+  assert.equal(s.ship.contract.progress, 5);   // 3 de antes de zarpar y 2 de ahora
+  const tired = fatiguePts(); revokeTask(xs[0]);
+  assert.equal(fatiguePts(), tired);   // no cansó: deshacerlo tampoco descansa
 });
 
-test('toques de un hábito libre antes y durante el salto: solo los de antes avanzan la misión', () => {
+test('el repaso de un día de salto hecho ya al llegar también se queda en el salto', () => {
+  const s = ready({ reactor: true });
+  mock.timers.tick(4 * 24 * H + H);
+  const x = task(); s.tasks.push(x); grantTask(x, '2026-11-17');
+  mark(s, 1);   // de hoy, después de cumplirse el plazo
+  checkContractEnd();
+  assert.deepEqual(s.ship.reactor.map((e) => e.key), ['2026-11-18']);
+});
+
+test('toques de un hábito libre antes y durante el salto: van en entradas distintas', () => {
   const s = fresh({ reactor: true });
   const h = { id: 'f', type: 'free', title: 'f', diff: 'normal', areas: [], log: {} }; s.habits.push(h);
-  tapFree(h, D); startJump('canopo'); tapFree(h, D); tapFree(h, D);
+  tapFree(h, D); mock.timers.tick(H); startJump('canopo'); tapFree(h, D); tapFree(h, D);
   assert.deepEqual(s.ship.reactor.map((e) => e.n), [1, 2]);
   untapFree(h, D);   // −1 quita el más reciente
   assert.deepEqual(s.ship.reactor.map((e) => e.n), [1, 1]);
-  assert.equal(s.ship.contract.work.pts, 1);
-  s.ship.contract = { id: 'm', kind: 'open', topic: 'x', diff: 'normal', quota: 60, progress: 0, reward: { mc: 0, mats: {} }, acceptedOn: D };
-  releaseAll();
-  assert.equal(s.ship.contract.progress, 1);
+  releaseAll(); assert.equal(s.ship.contract.work.pts, 2);
+  untapFree(h, D); assert.equal(s.ship.contract.work.pts, 1);
+  untapFree(h, D); assert.equal(s.ship.contract.work.pts, 0);
 });
 
-for (const reactor of [false, true]) test(`desmarcar baja la barra, conserva el beneficio y no lo paga dos veces (reactor: ${reactor})`, () => {
+for (const reactor of [false, true]) test(`deshacer baja la barra, conserva el beneficio y no lo paga dos veces (reactor: ${reactor})`, () => {
   const s = ready({ reactor });
-  const xs = mark(s, 5);
+  const xs = mark(s, 5); releaseAll();
   revokeTask(xs[4]);
   assert.equal(s.ship.contract.work.pts, 12);
   assert.equal(workView(s.ship.contract).pts, 0);
-  mark(s, 1);
+  mark(s, 1); releaseAll();
   assert.equal(news(s).length, 1);
   const h = { id: 'h', type: 'daily', title: 'h', diff: 'normal', areas: [], log: {} }; s.habits.push(h);
-  checkHabit(h, D); assert.equal(s.ship.contract.work.pts, 16);
+  checkHabit(h, D); releaseAll(); assert.equal(s.ship.contract.work.pts, 16);
   uncheckHabit(h, D); assert.equal(s.ship.contract.work.pts, 15);
+});
+
+test('lo marcado con la primera versión ya contó: paga, pero no llena la barra otra vez ni avanza misiones', () => {
+  const s = ready({ reactor: true }); const id = s.ship.contract.id;
+  mark(s, 3); s.ship.contract.work = { pts: 9, got: [] };
+  s.ship.reactor.forEach((e) => { e.jump = id; });
+  const back = normState(clone(s)); assert.equal(back.ship.reactor[0].jump, id);
+  assert.ok(releaseEntry(s.ship.reactor[0].id).mc > 0);
+  assert.equal(s.ship.contract.work.pts, 9);
+  revokeTask(s.tasks[0]); assert.equal(s.ship.contract.work.pts, 6);   // liberada
+  revokeTask(s.tasks[1]); assert.equal(s.ship.contract.work.pts, 3);   // aún en el reactor
+  s.ship.contract = mission(D); releaseAll();
+  assert.equal(s.ship.contract.progress, 0);
 });
 
 test('desmarcar algo de antes de zarpar, o marcar un día anterior, no mueve la barra', () => {
@@ -138,11 +170,10 @@ test('el estudio del destino sube un 10 % la primera misión y se gasta; un cap�
   assert.equal(contractFrom(offer()).reward.mc, 100);
 });
 
-test('la barra, el estudio del destino y la marca del reactor sobreviven a guardar; lo mal formado, no', () => {
-  const s = ready({ reactor: true }); mark(s, 6); s.ship.deal = true;
+test('la barra y el estudio del destino sobreviven a guardar; lo mal formado, no', () => {
+  const s = ready(); mark(s, 6); s.ship.deal = true;
   const back = normState(clone(s));
   assert.deepEqual(back.ship.contract.work, s.ship.contract.work);
-  assert.equal(back.ship.reactor[0].jump, s.ship.contract.id);
   assert.equal(back.ship.deal, true);
   const bad = clone(s); bad.ship.contract.work = { pts: 'x', got: ['nada', 'fix'] };
   assert.deepEqual(normState(bad).ship.contract.work, { pts: 0, got: ['fix'] });

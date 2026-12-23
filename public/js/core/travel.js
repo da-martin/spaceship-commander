@@ -21,7 +21,7 @@ import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
 import { cancelMissionLine, finishContract } from './missions.js';
 import { bestLv } from './rewards.js';
-import { workLeftover } from './shipwork.js';
+import { releaseJump, workLeftover } from './shipwork.js';
 import { state } from '../store.js';
 import { HOME, SYSTEMS, durTxt, jumpRoute, routeOf, routeText, sysOf, sysPrep } from '../systems.js';
 import { fmtEf, todayStr, uid } from '../util.js';
@@ -117,6 +117,7 @@ export function arrive(now=Date.now()){
   if(!isJump(c)||now<c.endsAt) return false;
   tellJump(new Date(c.endsAt-1));   // los fragmentos que faltaran, por si la app estuvo cerrada
   missionCrewXp(c,true);
+  const released=releaseJump(c), left=workLeftover(c);   // antes de cerrar el salto: llenan su barra (core/shipwork.js)
   sh.contract=null;
   sh.system=Object.hasOwn(SYSTEMS,c.to)?c.to:HOME;
   const sys=sysOf(sh.system), b=sh.board, after=sys.after[sh.endings[sys.id]];
@@ -125,7 +126,7 @@ export function arrive(now=Date.now()){
   // Por ruta conocida, la llegada corta (la del final, si lo hay); si no, el relato de llegada.
   const story=c.known?after?.known?.arrive||sys.known.arrive||sys.intro:after?.intro||sys.intro;
   logShip({kind:'travel',big:true,tone:'win',title:'Llegada '+sysPrep(sys,'a'),quote:sys.quote||null,story:story||null,
-    lines:[workLeftover(c),returnHome()].filter(Boolean)});
+    lines:[released,left,returnHome()].filter(Boolean)});
   emit('jumpArrived',c);
   return true;
 }

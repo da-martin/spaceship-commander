@@ -282,7 +282,7 @@ export const NAV_JUMP = [0.02, 0.03, 0.04, 0.05], NAV_JUMP_MAX = 0.15;
 // después. El mismo que src/alliance.js (un test lo comprueba).
 export const KNOWN_ROUTE = 0.1;
 // Rutina de salto (docs/plan-rutina-salto.md): durante un salto, cada WORK_PTS puntos
-// marcados dan un beneficio al azar, hasta WORK_MAX por salto. WORK_MATS: unidades de material;
+// pagados dan un beneficio al azar, hasta WORK_MAX por salto. WORK_MATS: unidades de material;
 // WORK_FIX: puntos de estado al módulo más dañado; WORK_CREW_XP: XP a cada tripulante con
 // contrato; DEAL_PAY: paga extra de la primera misión del tablón que se acepte.
 // WORK_LEFT_MC: ¢ al llegar por cada punto que no completó un beneficio o pasó del último.
@@ -732,9 +732,9 @@ export const UPDATES = [
   ]},
   {id:'ship-work-2026-12', kind:'travel', title:'Novedad: rutina de salto', lines:[
     'Hasta ahora, lo que hacías durante un salto se acumulaba en el reactor y, al llegar, podía completar de golpe la primera misión. Con la rutina de salto, ese esfuerzo se aprovecha durante el viaje.',
-    `Lo que marcas en Commander mientras saltas a otro sistema llena la barra «Rutina de salto». Cada ${WORK_PTS} puntos recibes un beneficio al azar, sin repetir: material, una puesta a punto, mejor paga en tu primera misión o experiencia para la tripulación. Hasta ${WORK_MAX} por salto.`,
-    `Al llegar, cada punto que haya sobrado se convierte en ${WORK_LEFT_MC} ¢.`,
-    'Lo marcado durante un salto sigue dando ¢, material, méritos y reparación, pero ya no avanza misiones, aunque lo guardes en el reactor y lo liberes al llegar.',
+    `Funciona como una misión: lo que liberas del reactor durante el salto llena la barra «Rutina de salto». Con el reactor apagado, se llena al marcar. Cada ${WORK_PTS} puntos recibes un beneficio al azar, sin repetir: material, una puesta a punto, mejor paga en tu primera misión o experiencia para la tripulación. Hasta ${WORK_MAX} por salto.`,
+    'Al llegar se libera solo todo lo que hayas marcado durante el viaje, sin cansar a la tripulación. Lo que guardaste antes de zarpar se queda en el reactor.',
+    `Cada punto que sobre en la barra se convierte en ${WORK_LEFT_MC} ¢.`,
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

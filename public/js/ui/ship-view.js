@@ -4,6 +4,7 @@ import { ABILITIES, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, DEAL_PAY, WORK_
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
 import { crewUnlocked } from '../core/crew.js';
+import { reactorOn } from '../core/reactor.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, dealOn, hitOf, missionHint, missionsUnlocked, offerAge, offerMc, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost, traitOn } from '../core/missions.js';
 import { SPEC_PCT, hullArmor, hullManeuver, specFits, specMult } from '../core/hulls.js';
@@ -376,7 +377,7 @@ function paintShipArt(){
   if(art!==lastShipArt){ document.getElementById('shipArt').innerHTML=art; lastShipArt=art; }
 }
 // El salto: sin cuota ni recompensa, con barra de tiempo y sin botón de abandonar.
-// Rutina de salto (core/shipwork.js): la barra que llena lo que se marca durante el salto.
+// Rutina de salto (core/shipwork.js): la barra que llena lo que se paga durante el salto.
 export function workBox(c){
   const w=workView(c), pct=Math.round(w.pts/WORK_PTS*100);
   return `<div class="border border-slate-700 rounded-lg p-3 mt-4">
@@ -388,7 +389,7 @@ export function workBox(c){
         <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden" role="progressbar" aria-label="Rutina de salto" aria-valuenow="${w.pts}" aria-valuemin="0" aria-valuemax="${WORK_PTS}"><div class="h-full bg-emerald-400 rounded-full transition-all" style="width:${pct}%"></div></div>
         <span class="mono text-sm text-emerald-300">${w.done?'✓':`${fmtN(w.pts,2)}/${WORK_PTS}`}</span>
       </div>
-      <p class="text-sm text-slate-400 mt-2">${w.done?`Todo en orden a bordo. Cada punto de más dará ${WORK_LEFT_MC} ¢ al llegar.`:`Lo que marcas durante el salto llena la barra. Cada ${WORK_PTS} puntos, un beneficio al azar; al llegar, cada punto sobrante da ${WORK_LEFT_MC} ¢.`} No avanza misiones, aunque lo liberes al llegar.</p>
+      <p class="text-sm text-slate-400 mt-2">${w.done?`Todo en orden a bordo. Cada punto de más dará ${WORK_LEFT_MC} ¢ al llegar.`:`Lo que ${reactorOn()?'liberas del reactor':'marcas'} durante el salto llena la barra. Cada ${WORK_PTS} puntos, un beneficio al azar; al llegar, cada punto sobrante da ${WORK_LEFT_MC} ¢.`}${reactorOn()?' Lo que marques durante el viaje y no liberes se liberará solo al llegar.':''}</p>
       ${w.got.length?`<div class="mono text-[11px] text-emerald-300 mt-1">${w.got.map(k=>'✓ '+WORK_KINDS[k].name).join(' · ')}</div>`:''}
     </div>`;
 }

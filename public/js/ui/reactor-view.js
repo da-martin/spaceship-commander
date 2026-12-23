@@ -1,6 +1,7 @@
 /* Tarjeta del reactor en la pestaña Nave (docs/plan-reactor.md): el nombre del
  * reactor del casco, su estado, «Liberar todo» y la lista de lo pendiente. */
 import { AREA_DOT, EFFORT_NAME, HULLS, MISSION_BY_ID } from '../config.js';
+import { isJump } from '../core/travel.js';
 import { hasTrait } from '../core/missions.js';
 import { entryPts, reactorOn, reactorPts, reactorState } from '../core/reactor.js';
 import { areaName, state } from '../store.js';
@@ -18,7 +19,7 @@ export const reactorName=()=>HULLS[state.ship.hull]?.reactor||'Reactor';
 function row(e,t){
   // Solo los puntos que se pagarán.
   const pts=entryPts(e), area=e.areas[0];
-  const meta=[dayTxt(e.key,t),KIND_TXT[e.kind]+(e.kind==='free'?` ×${e.n}`:''),e.jump?'del salto':'',EFFORT_NAME[e.diff],
+  const meta=[dayTxt(e.key,t),KIND_TXT[e.kind]+(e.kind==='free'?` ×${e.n}`:''),EFFORT_NAME[e.diff],
     ...e.areas.map(a=>`<span style="color:${AREA_DOT[a]}">${escapeHtml(areaName(a))}</span>`)].filter(Boolean).join(' · ');
   return `<div class="rx-row">
     <span class="w-2 h-2 rounded-full shrink-0" style="background:${area?AREA_DOT[area]:'#475569'}" aria-hidden="true"></span>
@@ -37,10 +38,11 @@ export function renderReactor(){
   const n=L.length;
   // en la carrera del final de Aquerón, lo marcado antes de salir no mueve la barra (core/ship.js)
   const race=!!(c?.group&&MISSION_BY_ID[c.mid]?.ending);
-  const note=race?'En la carrera, lo marcado antes de salir paga, pero no mueve la barra.'
+  const note=isJump(c)?'Lo que liberes llena la rutina de salto. Al llegar se libera solo lo que hayas marcado durante el viaje.'
+    :race?'En la carrera, lo marcado antes de salir paga, pero no mueve la barra.'
     :hasTrait(c,'rush')?'Contra reloj: cada cosa cuenta según el día en que la marcaste; lo de antes de aceptar la misión, lo mínimo.'
     :'Cuenta el día en que lo liberas. Mientras está aquí, la misión no avanza.';
-  const jumpNote=L.some(e=>e.jump)?' Lo marcado durante un salto paga igual, pero no avanza misiones.':'';
+  const jumpNote=L.some(e=>e.jump)?' Lo que marcaste en un salto antes del último cambio ya contó en su rutina: paga, pero no vuelve a avanzar nada.':'';
   box.innerHTML=`
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">

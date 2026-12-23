@@ -412,7 +412,7 @@ export function normMarked(x){
   const o={}; if(x&&typeof x==='object') for(const [d,v] of Object.entries(x)) if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(+v)&&+v>0) o[d]=r2(+v);
   return o;
 }
-// Rutina de salto (core/shipwork.js): los puntos marcados y los beneficios ya dados.
+// Rutina de salto (core/shipwork.js): los puntos pagados y los beneficios ya dados.
 const WORK_IDS=['mats','fix','deal','crew'];
 export const normWork=(w)=>({pts:Number.isFinite(+w?.pts)&&+w.pts>0?r2(+w.pts):0,got:(Array.isArray(w?.got)?w.got:[]).filter(k=>WORK_IDS.includes(k)).slice(0,WORK_MAX)});
 // Entradas del reactor: bien formadas, sin ids repetidos y como mucho REACTOR_KEEP.
