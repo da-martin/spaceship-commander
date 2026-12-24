@@ -1,25 +1,26 @@
 /* La nave insignia en Spaceship › Alianza (docs/plan-nave-insignia.md, fase 5): una sección
  * debajo de los miembros, con el dibujo (ui/flagship-art.js) en una ventana con scroll, la obra
- * o las salas, el Puente y las hojas de encargar, aportar y rebautizar.
+ * o las salas, el Puente (su escena, en ui/bridge-art.js) y las hojas de encargar, aportar y rebautizar.
  *
  * Qué se ve lo decide core/flagship.js (flagSection): antes del encargo, solo el fundador.
  * Se ve con FLAGSHIP_ON o, para probarla antes, con localStorage
  * 'spaceship-commander:flagship' = '1' (y el servidor con FLAGSHIP_ON = "1"). */
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS, LIAISON_NAME_MAX, LIAISON_TONES } from '../config.js';
-import { cleanCard, liveCard, shipCard } from '../core/card.js';
+import { cardHealth, cleanCard, liveCard, shipCard } from '../core/card.js';
 import { LIAISON_LINES, liaisonOf, setLiaison } from '../core/liaison.js';
-import { FLAG_LV_MAX, FLAG_ROOMS, flagCost, flagJump, flagWaits, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive } from '../core/flagship.js';
+import { FLAG_LV_MAX, FLAG_ROOMS, bridgeFresh, bridgeMap, bridgeWall, flagCost, flagJump, flagWaits, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive, storyDone } from '../core/flagship.js';
 import { save, state } from '../store.js';
 import { HOME, SYSTEMS, sysOf } from '../systems.js';
 import { ally, giveFlag, nameFlag, orderFlag } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { syncFlag } from '../features/alliance-share.js';
 import { escapeHtml, fDate, fmtN, todayStr } from '../util.js';
+import { bridgeScene, whereTxt } from './bridge-art.js';
 import { FLAG_W, flagStage, flagshipArt, roomAnchor, roomThumb } from './flagship-art.js';
 import { render } from './commander.js';
 import { toast } from './toast.js';
 
-const PREVIEW='spaceship-commander:flagship', HINTKEY='spaceship-commander:flag-swipe', ASKKEY='spaceship-commander:liaison-asked';
+const PREVIEW='spaceship-commander:flagship', HINTKEY='spaceship-commander:flag-swipe', ASKKEY='spaceship-commander:liaison-asked', BRIDGEKEY='spaceship-commander:bridge-seen';
 export const flagshipOn=()=>{ if(FLAGSHIP_ON) return true; try{ return localStorage.getItem(PREVIEW)==='1'; }catch{ return false; } };
 
 const ERR={
@@ -47,9 +48,9 @@ const FOOT='Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ven
 
 // Lo que solo vive mientras miras la vista: el casco elegido antes de encargar, la hoja abierta
 // ({kind:'order'} | {kind:'give', room, mc} | {kind:'name'} | {kind:'liaison', tone, name}), el scroll de cada ventana y si
-// ya se ha centrado en el hangar.
-const ui={ pick:null, sheet:null, busy:false, scroll:{} };
-let hooks={ rerender:()=>{}, reload:async()=>{} };
+// ya se ha centrado en el hangar. `bridge`: el cuadro del Puente está desplegado; `seen`: el último Puente visto.
+const ui={ pick:null, sheet:null, busy:false, scroll:{}, bridge:false, seen:undefined };
+let hooks={ rerender:()=>{}, reload:async()=>{}, open:()=>{} };
 
 const btn='px-3 h-11 rounded-lg text-sm bg-slate-800 border border-slate-700 text-slate-200 hover:border-cyan-600';
 // «1,600»: con coma de miles, también en los de cuatro cifras.
@@ -98,9 +99,16 @@ export function paintFlag(){
     const key=el.dataset.fswin;
     if(ui.scroll[key]!=null) el.scrollLeft=ui.scroll[key];
     else if(key==='pick') ui.scroll[key]=el.scrollLeft=0;
+    else if(key==='bridge') ui.scroll[key]=el.scrollLeft=(el.scrollWidth-el.clientWidth)/2;   // la mesa y el holograma
     else{ scrollToX(el,roomAnchor(hull,'hangar'),false); ui.scroll[key]=el.scrollLeft; }
     edges(el);
   });
+  // El Puente recién mejorado ya se ha visto: sigue desplegado hasta que lo pliegues tú.
+  const blv=a?.flagship?.rooms?.bridge?.lv||0;
+  if(document.querySelector('[data-fswin="bridge"]')?.clientWidth&&bridgeFresh(bridgeSeen(),a.id,blv)){
+    ui.bridge=true; ui.seen={id:a.id,lv:blv};
+    try{ localStorage.setItem(BRIDGEKEY,JSON.stringify(ui.seen)); }catch{}
+  }
   // La primera vez que ves la nave con la alianza sin haber elegido oficial, la hoja se abre sola.
   const ask=document.querySelector('[data-liaison-ask]');
   if(ask?.clientWidth&&!ui.sheet){
@@ -204,7 +212,7 @@ function shipPanel(a,me,kind){
       <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Ir a una sala">${go}</div>
       ${transit?`<p class="text-[13px] text-amber-200 mt-3">Las salas ya se pueden construir, pero sus efectos empiezan cuando ${flagWaits(f)?'la alianza llegue al Sistema Madre':'la nave llegue a la alianza'}.</p>`:''}
       <ul class="grid sm:grid-cols-2 gap-2 mt-3">${cards}</ul>
-      ${f.rooms.bridge.lv>0?bridgeBox(a,me,f):''}
+      ${f.rooms.bridge.lv>0?bridgeBox(a,me,f,transit&&!flagWaits(f)?null:system):''}
       ${transit?'':liaisonRow(name)}
       ${footer(a,me)}
     </section>`;
@@ -225,19 +233,34 @@ function roomCard(f,k,transit){
     </li>`;
 }
 
-// El Puente, plegado: la historia de la alianza, su flota y la nave. Solo se mira.
-function bridgeBox(a,me,f){
-  const done=Object.values(SYSTEMS).filter(s=>{ const total=Math.max(s.story?.length||0,s.finale||0); return total&&(a.story?.[s.id]||0)>=total; });
+// El último Puente que viste ({id: la alianza, lv}): uno nuevo o recién mejorado sale desplegado.
+function bridgeSeen(){
+  if(ui.seen===undefined){ ui.seen=null; try{ ui.seen=JSON.parse(localStorage.getItem(BRIDGEKEY)||'null'); }catch{} }
+  return ui.seen;
+}
+// El Puente, plegado salvo al estrenar un nivel: su escena y, debajo, la historia de la alianza, su
+// flota y la nave. Solo se mira. `system`: lo que se ve por su ventana (null: viajando).
+function bridgeBox(a,me,f,system){
+  const lv=f.rooms.bridge.lv, list=escortOf(a,me);
+  const scene=bridgeScene({lv,map:bridgeMap(a),fleet:bridgeWall(list,me).map(m=>({...m,me:m.id===me})),flag:f,
+    label:`${FLAGSHIP_HULLS[f.hull]?.name||'Nave insignia'} · nivel ${flagLvTotal(f)}/${FLAG_LV_MAX}`,system,id:'bv'});
+  const done=Object.values(SYSTEMS).filter(s=>storyDone(a,s));
   const story=done.length?done.map(s=>{ const e=a.endings?.[s.id], ver=e&&s.endings?.find(x=>x.ending===e);
     return `<li>${escapeHtml(cap(s.art+s.name))}: historia completada${ver?` con «${escapeHtml(ver.title)}»`:''}</li>`; }).join('')
     :'<li class="text-slate-400">Aún no habéis terminado la historia de ningún sistema.</li>';
   const routes=(a.routes||[]).filter(id=>SYSTEMS[id]&&id!==HOME).map(id=>sysOf(id).name);
-  const fleet=escortOf(a,me).map(m=>`<li>${escapeHtml(m.name)}: ${escapeHtml(HULLS[m.card?.hull]?.name||'sin datos')}${m.id===me?' <span class="mono text-[10px] text-cyan-300">TÚ</span>':''}</li>`).join('');
+  // desde el nivel 2, con las pantallas: dónde está cada nave y su estado, de todas
+  const doing=(c)=>{ if(lv<2||!c) return ''; const h=cardHealth(c); return ` <span class="text-slate-400">· ${escapeHtml(whereTxt(c))}${h?`, ${h.pct}&nbsp;%`:''}</span>`; };
+  const fleet=list.map(m=>`<li>${escapeHtml(m.name)}: ${escapeHtml(HULLS[m.card?.hull]?.name||'sin datos')}${doing(m.card)}${m.id===me?' <span class="mono text-[10px] text-cyan-300">TÚ</span>':''}</li>`).join('');
   const rooms=FLAG_ROOMS.map(k=>`${FLAGSHIP_ROOMS[k].name} ${f.rooms[k].lv}`).join(' · ');
   const spent=FLAG_ROOMS.reduce((n,k)=>n+FLAGSHIP_ROOMS[k].mc.slice(0,f.rooms[k].lv).reduce((x,y)=>x+y,0),0);
   const build=FLAGSHIP_BUILD.reduce((n,s)=>n+s.mc,0);
-  return `<details class="rounded-xl border border-cyan-900/70 bg-[#0b1322] mt-3">
+  return `<details class="fs-bridgebox rounded-xl border border-cyan-900/70 bg-[#0b1322] mt-3" data-bridge ${ui.bridge||bridgeFresh(bridgeSeen(),a.id,lv)?'open':''}>
       <summary class="cursor-pointer select-none min-h-[44px] flex items-center px-3 text-sm font-semibold text-cyan-200">El Puente: la historia, la flota y la nave</summary>
+      <div class="px-3 pb-3"><div class="relative">
+          <div class="fs-win fs-bridge" data-fswin="bridge" tabindex="0" role="group" aria-label="El interior del Puente. Desliza o usa las flechas para recorrerlo.">${scene}</div>
+          <div class="fs-edge fs-edge-l" aria-hidden="true"></div><div class="fs-edge fs-edge-r" aria-hidden="true"></div>
+        </div>${lv>1?'<p class="sm:hidden text-center text-[13px] text-cyan-200 mt-1.5">Desliza para ver las pantallas</p>':''}</div>
       <div class="px-3 pb-3 grid sm:grid-cols-3 gap-3 text-sm text-slate-300">
         <div><div class="sys-label mb-1">La historia</div><ul class="space-y-1">${story}</ul>
           <p class="mt-2 text-[13px]">${routes.length?`Rutas conocidas: ${escapeHtml(routes.join(', '))}.`:'Aún no conocéis ninguna ruta.'}</p></div>
@@ -383,8 +406,16 @@ async function doName(name){
   hooks.rerender();
 }
 
+// «Ver el Puente», en el aviso del chat (ui/alliance-chat.js): abre la pestaña con su cuadro desplegado.
+function showBridge(body){
+  ui.bridge=true; hooks.open();
+  const box=body.querySelector('[data-bridge]'); if(!box) return;
+  box.scrollIntoView({block:'start',behavior:reduced()?'auto':'smooth'});
+  box.querySelector('summary').focus({preventScroll:true});
+}
+
 /* ---------- wiring: lo llama ui/alliance-view.js al arrancar ---------- */
-// `rerender`: repintar la vista de alianza; `reload`: volver a pedir la foto.
+// `rerender`: repintar la vista de alianza; `reload`: volver a pedir la foto; `open`: abrir la pestaña Insignia.
 export function initFlag(body,h){
   hooks={...hooks,...h};
   body.addEventListener('click',e=>{
@@ -395,8 +426,11 @@ export function initFlag(body,h){
     if(k==='give') return openSheet({kind:'give',room,mc:null});
     if(k==='name') return openSheet({kind:'name'});
     if(k==='liaison') return openLiaison();
+    if(k==='bridge') return showBridge(body);
     if(k==='goto'){ const el=body.querySelector('[data-fswin="ship"]'), hull=ally.data?.alliance?.flagship?.hull; if(el&&hull){ scrollToX(el,roomAnchor(hull,room)); el.focus({preventScroll:true}); } }
   });
+  // Plegado, el Puente no tiene medidas: al desplegarlo se centra. (`toggle` no burbujea.)
+  body.addEventListener('toggle',e=>{ if(!(e.target instanceof Element)||!e.target.matches('[data-bridge]')) return; ui.bridge=e.target.open; if(ui.bridge) paintFlag(); },true);
   // El scroll de cada ventana se recuerda para el siguiente repintado; el primero quita el aviso.
   body.addEventListener('scroll',e=>{
     const el=e.target; if(!(el instanceof Element)||!el.dataset.fswin) return;

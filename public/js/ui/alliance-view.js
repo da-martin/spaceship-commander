@@ -713,7 +713,7 @@ export function init(){
   setInterval(tickAlliance,60000);
   onShareSync(syncChapter);
   onPush(()=>{ if(uiMode==='alliance') renderAlliance(); });   // la tarjeta de avisos aparece o se va
-  initFlag(body,{ rerender:renderAlliance, reload:loadAlly });
+  initFlag(body,{ rerender:renderAlliance, reload:loadAlly, open:()=>showAllyTab('flag') });
   initChat(body,{
     onGone:()=>{ toast('Ya no estás en esa alianza'); refreshAlliance(); },   // expulsado o disuelta
     onRoster:refreshAlliance,                                                // alguien ha entrado o salido

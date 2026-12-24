@@ -148,6 +148,10 @@ test('los avisos del chat: encargo, etapas, salas, botadura, llegada y nombre', 
   assert.deepEqual(flagNotice('flag_order', 'portanaves', 'Ana'), { big: true, txt: 'Ana ha firmado el contrato de construcción de una nave insignia de tipo Albatros' });
   assert.equal(flagNotice('flag_level', '{"r":"build","l":2}').txt, 'La nave insignia ya tiene casco');
   assert.equal(flagNotice('flag_level', '{"r":"hangar","l":2}').txt, 'La nave insignia estrena el Hangar, nivel 2');
+  // el Puente dice qué estrena y lleva un botón para verlo
+  assert.deepEqual(flagNotice('flag_level', '{"r":"bridge","l":2}'), { big: true, go: 'bridge', txt: 'La nave insignia estrena el Puente, nivel 2: una pared de pantallas con la flota' });
+  assert.match(flagNotice('flag_level', '{"r":"bridge","l":3}').txt, /nivel 3: un holograma de la nave insignia$/);
+  assert.equal(flagNotice('flag_level', '{"r":"hangar","l":2}').go, undefined);
   assert.equal(flagNotice('flag_launch', '{"s":"madre","a":null}').txt, 'La nave insignia ha salido del astillero del Sistema Madre');
   assert.equal(flagNotice('flag_launch', '{"s":"canopo","a":123}').txt, 'La nave insignia ha salido del astillero del Sistema Madre rumbo a Canopo');
   assert.match(flagNotice('flag_arrive', '{"s":"canopo"}').txt, /ha llegado a la alianza, en Canopo$/);

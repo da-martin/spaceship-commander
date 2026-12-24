@@ -157,7 +157,12 @@ Solo exhibición. No da ¢, ni XP, ni ventajas. Es la Sala de trofeos de la Base
 - **La historia:** los sistemas cuya historia ha terminado la alianza, con el final que eligió en Aquerón, y las rutas conocidas.
 - **La flota:** el casco que lleva cada miembro, con el suyo marcado, y los cascos desbloqueados entre todos.
 - **La nave:** cuándo se botó, los niveles de cada sala y lo que costó construirla.
-- **Los tres contenidos están siempre**, desde el nivel 1. El nivel cambia el mueble y la luz: una mesa de mapas, una pared de pantallas, un holograma de la nave insignia al nivel 3.
+- **Los tres contenidos están siempre**, en texto, desde el nivel 1. Encima va una **escena del interior** (`ui/bridge-art.js`) que gana una pieza y más luz con cada nivel; lo que falta sale en trazos discontinuos, con el nivel que lo trae:
+  - **Nivel 1, la mesa de mapas:** los sistemas alrededor del Sistema Madre, con las rutas conocidas, las historias completadas y dónde está la alianza. Un sistema oculto no sale hasta que la alianza lo conoce.
+  - **Nivel 2, la pared de pantallas:** hasta seis naves (la tuya y las demás por orden de llegada; hoy en una alianza caben cinco), con lo que hace cada una y su estado medio. La lista de la flota también lo dice.
+  - **Nivel 3, el holograma:** la nave insignia, con su casco y sus salas a su nivel.
+- **Por fuera**, el nivel 2 pone un módulo con su ventanal encendido y el 3, la cúpula de mando y dos antenas.
+- **Al estrenar un nivel**, el cuadro sale desplegado la primera vez que lo ves (se recuerda en cada dispositivo), y el aviso del chat dice qué se estrena y lleva el botón «Ver el Puente».
 - No cambia nada fuera de la vista.
 
 ### Más adelante: Reclutamiento
@@ -296,7 +301,7 @@ Los demás miembros no ven la sección.
    - qué hace ahora y qué hará al nivel siguiente;
    - barra del bote: «1 700 / 2 800 ¢»;
    - botón **Aportar**, o «Al máximo».
-4. **El Puente**, plegado: la historia, la flota y la nave.
+4. **El Puente**, plegado salvo al estrenar un nivel: su escena, la historia, la flota y la nave. En el móvil, la escena se desliza, centrada en la mesa.
 
 **Siempre:**
 
@@ -516,6 +521,7 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - **`test/flagship-server.test.js`** (nuevo, o dentro de los tests de alianza): la fase 1 y que los precios coinciden con `config.js`.
 - **`test/flagship-art.test.js`** (nuevo): la fase 4.
 - **`test/flagship-view.test.js`** (nuevo): la fase 5.
+- **`test/bridge-art.test.js`**: el interior del Puente en cada nivel, la mesa de mapas, las pantallas, el holograma y sus piezas por fuera.
 - **`test/liaison.test.js`** (nuevo): la fase 6. La llegada de un salto en el chat, en **`test/trips.test.js`**.
 - **`test/refit.test.js`** y **`test/hulls.test.js`**: las horas y el precio con Hangar, y los cascos fuera de casa.
 - **`test/starport.test.js`**: los cascos en Aquerón con Hangar.
@@ -546,7 +552,7 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - Academia: +1/+2/+3 XP por misión completa, solo a tripulantes con contrato.
 - Astrometría: **cinco niveles de −5 %** (−5/−10/−15/−20/−25 %), sumados a los Navegantes, con un tope conjunto del 40 %.
 - **Sin Dique:** reparar ya se puede en cualquier sitio, así que no aportaba nada.
-- Puente: solo exhibición.
+- Puente: solo exhibición. El nivel cambia lo que se ve dentro y por fuera, no da ventajas.
 - **Sin adornos ni estilos de núcleo** en la primera versión.
 - **Tres cascos de nave capital** (cuña, lanza y portanaves), con el detalle industrial de las naves de los jugadores y sin diferencias de juego.
 - **El fundador encarga la nave** eligiendo el casco; sin encargo no hay obra. El casco no se cambia después.
@@ -559,5 +565,4 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 ## Pendiente de decidir
 
 - **Los precios**, con los ingresos reales a los tres meses.
-- **El Puente:** cuánto se ve en cada nivel.
 - **Reclutamiento:** si entra y con qué números.

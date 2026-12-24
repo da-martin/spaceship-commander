@@ -13,7 +13,7 @@ import { spend, unspend } from './books.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
 import { state } from '../store.js';
-import { HOME, durTxt, sysOf, sysPrep } from '../systems.js';
+import { HOME, SYSTEMS, durTxt, routeOf, sysOf, sysPrep } from '../systems.js';
 
 export const FLAG_ROOMS = Object.keys(FLAGSHIP_ROOMS);
 
@@ -170,8 +170,36 @@ export const flagNameOf = (f, allianceName) => f?.name || `Insignia de ${allianc
 export const FLAG_LV_MAX = FLAG_ROOMS.reduce((n, k) => n + FLAGSHIP_ROOMS[k].mc.length, 0);
 export const flagLvTotal = (f) => FLAG_ROOMS.reduce((n, k) => n + Math.max(0, Math.min(FLAGSHIP_ROOMS[k].mc.length, Math.floor(+f?.rooms?.[k]?.lv || 0))), 0);
 
-// Lo que hace cada sala a un nivel, para sus tarjetas. El Puente solo cambia el mueble.
-const BRIDGE_FURNITURE = ['una mesa de mapas', 'una pared de pantallas', 'un holograma de la nave insignia'];
+/* ---------- el Puente: solo exhibición (ui/bridge-art.js lo dibuja) ---------- */
+// ¿Ha terminado la alianza la historia de este sistema?
+export function storyDone(a, s) {
+  const total = Math.max(s.story?.length || 0, s.finale || 0);
+  return !!total && (a.story?.[s.id] || 0) >= total;
+}
+// La mesa de mapas: los sistemas alrededor del Sistema Madre, con su ruta conocida (`known`), su
+// historia completada (`done`) y dónde está la alianza (`here`; `home`, en el Sistema Madre). En
+// pleno salto no está en ninguno: `jump` es el sistema de la ruta que recorre. Uno oculto solo
+// sale si la alianza ya ha estado en él.
+export function bridgeMap(a, now = Date.now()) {
+  const j = a.jump, on = !!j && j.arrivesAt > now && Object.hasOwn(SYSTEMS, j.to ?? '') && Object.hasOwn(SYSTEMS, j.from ?? '');
+  const at = on ? null : a.system, jump = on ? routeOf(j.from, j.to) : null, routes = a.routes || [];
+  const nodes = Object.values(SYSTEMS).filter((s) => s.id !== HOME)
+    .map((s) => ({ id: s.id, name: s.name, known: routes.includes(s.id), done: storyDone(a, s), here: at === s.id }))
+    .filter((n) => !SYSTEMS[n.id].hidden || n.known || n.done || n.here || jump === n.id || a.story?.[n.id] > 0);
+  return { home: at === HOME, jump, nodes };
+}
+// La pared de pantallas: tu nave y las de quienes llevan más tiempo (`list` ya viene por orden de
+// llegada). Las demás salen en la lista de debajo.
+export const BRIDGE_SCREENS = 6;
+export const bridgeWall = (list, me) => [...list.filter((m) => m.id === me), ...list.filter((m) => m.id !== me)].slice(0, BRIDGE_SCREENS);
+// ¿Hay algo que estrenar? `seen`: el último Puente que viste ({id: la alianza, lv}), o null.
+export const bridgeFresh = (seen, allianceId, lv) => lv > 0 && !(seen?.id === allianceId && seen.lv >= lv);
+
+// Lo que hace cada sala a un nivel, para sus tarjetas. El Puente solo cambia lo que se ve dentro.
+const BRIDGE_NEW = ['una mesa de mapas', 'una pared de pantallas con la flota', 'un holograma de la nave insignia'];
+const BRIDGE_NOW = ['Una mesa de mapas con vuestras rutas, y la historia, la flota y la nave de la alianza.',
+  'La mesa de mapas y una pared de pantallas con la flota: qué hace cada nave y cómo está.',
+  'La mesa de mapas, la pared de pantallas y un holograma de la nave insignia con sus salas.'];
 const pct = (x) => Math.round(x * 100);
 export function roomNow(room, lv) {
   const R = FLAGSHIP_ROOMS[room];
@@ -180,7 +208,7 @@ export function roomNow(room, lv) {
   if (room === 'hangar') return `Cascos en cualquier sistema donde esté la alianza, con un ${pct(R.cut * lv)} % menos de tiempo en el muelle.`;
   if (room === 'academy') return `+${R.xp[lv - 1]} XP a cada tripulante con contrato por misión completa.`;
   if (room === 'nav') return `Los saltos de la alianza duran un ${pct(R.jump[lv - 1])} % menos; sumado a los navegantes, hasta un ${pct(FLAGSHIP_JUMP_MAX)} %.`;
-  return `Con ${BRIDGE_FURNITURE[lv - 1]}: la historia de la alianza, su flota y la nave.`;
+  return BRIDGE_NOW[lv - 1];
 }
 // El nivel siguiente, en una línea; null al máximo.
 export function roomNext(room, lv) {
@@ -190,12 +218,13 @@ export function roomNext(room, lv) {
   const what = room === 'hangar' ? (n === 1 ? `cascos en cualquier sistema y un ${pct(R.cut)} % menos de tiempo en el muelle` : `un ${pct(R.cut * n)} % menos de tiempo en el muelle`)
     : room === 'academy' ? `+${R.xp[n - 1]} XP por misión completa`
     : room === 'nav' ? `saltos un ${pct(R.jump[n - 1])} % más cortos`
-    : BRIDGE_FURNITURE[n - 1];
+    : BRIDGE_NEW[n - 1];
   return `Nivel ${n}: ${what}.`;
 }
 
 // Los avisos del chat de la nave insignia (src/alliance.js, `notice`), en texto plano: quien
-// pinta escapa. {txt, big}; null si no es de la nave insignia. `name`: quien lo hizo.
+// pinta escapa. {txt, big, go}; null si no es de la nave insignia. `name`: quien lo hizo. `go`:
+// 'bridge' si el aviso lleva un botón para ir a ver el Puente.
 const STAGE_DONE = ['quilla', 'casco', 'motores'];
 export function flagNotice(kind, body, name) {
   if (!/^flag_/.test(kind || '')) return null;
@@ -207,6 +236,7 @@ export function flagNotice(kind, body, name) {
       const l = Math.floor(+b.l || 0);
       if (b.r === 'build') return { big: true, txt: STAGE_DONE[l - 1] ? `La nave insignia ya tiene ${STAGE_DONE[l - 1]}` : 'La obra de la nave insignia avanza' };
       const R = FLAGSHIP_ROOMS[b.r];
+      if (b.r === 'bridge' && BRIDGE_NEW[l - 1]) return { big: true, go: 'bridge', txt: `La nave insignia estrena el Puente, nivel ${l}: ${BRIDGE_NEW[l - 1]}` };
       return { big: true, txt: R ? `La nave insignia estrena ${R.the}, nivel ${l}` : 'La nave insignia estrena una sala' };
     }
     case 'flag_launch': return { big: true, txt: `La nave insignia ha salido del astillero del Sistema Madre${!b.a || !b.s ? '' : b.s === HOME ? ' y espera a la alianza' : ` rumbo ${sysPrep(sysOf(b.s), 'a')}`}` };
