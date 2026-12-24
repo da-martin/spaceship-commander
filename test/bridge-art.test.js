@@ -92,13 +92,17 @@ test('el holograma: cada casco con sus salas a su nivel, sin letreros', () => {
     const off = (lv) => count(flagHolo(flag(hull, lv), 'x'), /fs-holo-off/g);
     assert.deepEqual([off(1) - off(2), off(2) - off(3)], [1, 1], hull);
     wellFormed(scene(3, { flag: flag(hull, 3) }), hull);
+    // solo siluetas: ni planchas, ni ventanas, ni colores propios
+    assert.doesNotMatch(h, /clipPath|url\(#|fs-win-row/, hull);
+    assert.ok(h.length < 16 * 1024, `${hull}: ${h.length} de holograma`);
   }
 });
 
 test('por fuera, los niveles 2 y 3 del Puente se ven: ventanal encendido y cúpula, en los tres cascos', () => {
   for (const hull of Object.keys(FLAGSHIP_HULLS)) {
     const room = (lv) => flagshipArt(flag(hull, lv)).split('class="fs-room"').find((p) => p.startsWith(' data-room="bridge"'));
-    const glass = (lv) => count(room(lv), /fill="#9fe7f5" fill-opacity="\.75"/g), dome = (lv) => count(room(lv), /r="21" fill="#0e3a4a"/g);
+    const built = (lv) => room(lv).replace(/<g class="fs-ghost".*?<\/g>/g, '');
+    const glass = (lv) => /class="fs-glass" [^>]*fill="url\(#fkGlass/.test(built(lv)) ? 1 : 0, dome = (lv) => /class="fs-dome" [^>]*fill="#0e3a4a"/.test(built(lv)) ? 1 : 0;
     assert.deepEqual([1, 2, 3].map(glass), [0, 1, 1], hull);
     assert.deepEqual([1, 2, 3].map(dome), [0, 0, 1], hull);
   }

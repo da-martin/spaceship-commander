@@ -94,7 +94,7 @@ export function bridgeScene({ lv = 1, map, fleet = [], flag = null, label = '', 
   const L = LIGHT[lv], has = SEEN.slice(0, lv);
   const aria = `El interior del Puente a nivel ${lv}: ${has.length > 1 ? `${has.slice(0, -1).join(', ')} y ${has.at(-1)}` : has[0]}`;
   const holo = lv >= 3
-    ? `<path d="M490 466 L404 226 H796 L710 466 Z" fill="url(#brBeam-${id})"/><g class="br-holo" transform="translate(600 206) scale(.295 .36) translate(-810 -220)">${flagHolo(flag, id)}</g>
+    ? `<path d="M490 466 L404 226 H796 L710 466 Z" fill="url(#brBeam-${id})"/><g class="br-holo" transform="translate(600 206) scale(.28 .36) translate(-810 0)">${flagHolo(flag, id)}</g>
   <ellipse cx="600" cy="466" rx="110" ry="26" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3"/><g stroke="#040914" stroke-width="5" paint-order="stroke">${text(600, 76, label, { s: 21, w: 700 })}</g>`
     : `<g class="br-off"><path d="M520 384 L450 340 M680 384 L750 340" ${OFF}/><path d="M440 300 L500 262 L700 262 L770 300 L700 336 L500 336 Z" fill="#040914" fill-opacity=".72" stroke="${A}" stroke-opacity=".4" stroke-width="2" stroke-dasharray="7 7"/>${text(604, 306, 'Holograma · nivel 3', { f: '#b4d6e2' })}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BRIDGE_W} ${BRIDGE_H}" width="${BRIDGE_W}" height="${BRIDGE_H}" role="img" aria-label="${aria}" data-bridge-lv="${lv}">

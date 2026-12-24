@@ -209,21 +209,23 @@ Cada etapa de la construcción y cada sala tienen su bote para el paso siguiente
 
 La nave insignia tiene que parecer una nave capital de verdad, no una estación: muy larga, con masa y con una silueta que se reconozca. Puede inspirarse en las grandes naves de la ciencia ficción, pero la silueta tiene que ser nuestra, no la copia de ninguna.
 
-Hay tres bocetos en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e `insignia-portanaves.png`; se generan con `node docs/bocetos/insignia.mjs`). Los tres se ven desde arriba, con la proa a la derecha, como las naves del juego, y con cuatro naves de la alianza escoltándolos:
+Los tres se ven desde arriba, con la proa a la derecha, como las naves del juego. Los primeros bocetos siguen en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e `insignia-portanaves.png`; se generan con `node docs/bocetos/insignia.mjs`), pero **ya no son los del juego**: en diciembre de 2026 se rediseñaron los tres, eligiendo uno entre tres propuestas para cada uno.
 
-| | Forma | Qué aporta | Qué pierde |
+| | Forma | Dónde van las salas | Qué aporta |
 |---|---|---|---|
-| **A · Baluarte** (`cuna`) | Un casco largo y escalonado, como una fortaleza, con la torre de mando a popa y una bahía de hangar en cada costado | Es la que más dice «nave insignia»: masa, amenaza y jerarquía | Las salas quedan apretadas en el centro; el hangar se ve poco |
-| **B · Pica** (`lanza`) | Una espina larga con las salas colgadas a lo largo: astrometría, anillo de la Academia, bloque del Hangar, puente y una punta de lanza | Cada sala es una pieza aparte y se ve crecer; encaja muy bien con el scroll | Se lee más como nave de transporte o estación móvil que como nave de guerra |
-| **C · Albatros** (`portanaves`) | Proa larga y afilada, dos alas de hangar que sobresalen con las bahías abiertas hacia fuera, una cintura más estrecha con la isla de mando, góndolas de motor a popa y la cubierta en ángulo | Cuenta mejor que nada lo del hangar y las naves que entran y salen; la silueta tiene entrantes y salientes, no costados rectos | Es la menos agresiva de las tres; se lee más como nave de apoyo que como nave de guerra |
+| **A · Baluarte** (`cuna`) | Una fortaleza con la proa partida en dos, como un rompeolas, y un gran cañón a lo largo del eje | El Puente y la Astrometría, en la terraza de popa; la Academia, en las dos proas; las bahías del Hangar se abren hacia dentro, al abrigo de las proas | Es la que más dice «nave insignia»: masa, amenaza y jerarquía |
+| **B · Pica** (`lanza`) | Un casco fino y continuo, con aletas a popa y una proa de raíles | La Academia es un módulo y dos anillos habitables, vistos de canto; el Hangar, dos góndolas; el Puente, casi en la punta | Es la más rápida a la vista, y cada sala se ve crecer |
+| **C · Albatros** (`portanaves`) | Un portaviones asimétrico, con la pista en ángulo, las catapultas y los ascensores en la cubierta | El Puente, en una isla a un lado; cuatro bahías de Hangar, dos por banda; la Astrometría, en una plataforma hacia la proa | Cuenta mejor que nada lo del hangar y las naves que entran y salen |
 
 **Los tres están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Los tres dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
 
-El portanaves se rehízo en diciembre de 2026: el primero tenía los costados rectos de proa a popa y parecía una barcaza.
+**Cómo se construyen:** la quilla es una viga con cuadernas; el casco la cubre; los motores ponen también la popa (y en la Pica, las aletas); los sistemas encienden ventanas, luces, torretas y toberas.
 
-**Los tres llevan el detalle industrial de las naves de los jugadores** (`ui/hull-art.js`): placas de tonos distintos, filas de remaches, parches soldados, rejillas, conductos por fuera del casco, hollín junto a los motores, marcas de peligro y una matrícula pintada.
+**Los tres llevan el mismo detalle:** planchas de tonos distintos, cantos con luz y sombra, terrazas, ventanas en racimos, rejillas, zanjas con maquinaria, marcas de peligro y una matrícula pintada.
 
-**Cómo se dibujan sin triplicar el trabajo:** como las naves de los jugadores. Cada casco define su silueta, las líneas del casco y dónde va cada sala (un punto de anclaje por sala, por etapa y por sitio de la escolta). Las piezas de cada sala se dibujan una vez y se colocan en esos puntos con el estilo del casco. Un casco nuevo es, sobre todo, una silueta y unas coordenadas.
+**Cómo se dibujan sin triplicar el trabajo:** las piezas (planchas, toberas, bahías, telescopios, cúpulas…) están una sola vez en `ui/flagship-kit.js`, y cada casco de `ui/flagship-hulls.js` es, sobre todo, unas siluetas y unas coordenadas. Cada pieza tiene su silueta (`shape`), que sirve para lo que falta y para el holograma, y su detalle (`deco`).
+
+**Que vaya ligera:** cada casco se calcula una vez y se guarda; no hay filtros ni desenfoques, y solo se mueven las llamas, la escolta y las estelas del salto. Un test pone tope a los elementos, al peso y a las animaciones.
 
 ## El dibujo
 
@@ -277,7 +279,7 @@ Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. S
 
 1. **Cabecera:** «Nave insignia».
 2. **Texto de entrada:** «Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.»
-3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Baluarte: un casco largo y escalonado, con la torre de mando a popa»).
+3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Baluarte: una fortaleza con la proa partida en dos y un gran cañón en medio…»).
 4. **Encargar la nave**, con una hoja de confirmación: «Encargar una nave insignia de tipo lanza. El casco no se podrá cambiar.»
 
 Los demás miembros no ven la sección.
@@ -430,7 +432,7 @@ state.ship.flag = { built: false, arrivesAt: null, lv: { hangar: 0, academy: 0, 
 - **`public/js/sync/alliance.js`**: `orderFlag`, `giveFlag` y `nameFlag`.
 - **`public/js/features/alliance-share.js`**: `syncFlag`, que llama a `adoptFlag` con cada foto (y `ui/alliance-view.js` tras cada acción, para que salir o disolver borre la copia).
 - **`public/js/ui/flagship-view.js`** (nuevo): la sección, la ventana con scroll, las etapas, las tarjetas, las hojas y el Puente.
-- **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)` con los tres cascos (`FLAGSHIP_HULLS`: silueta, líneas y anclajes de cada uno), las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo.
+- **`public/js/ui/flagship-art.js`** (nuevo): `flagshipArt(hull)`, que monta el casco según la obra: las etapas, las salas por nivel y la escolta con las naves de `ui/hull-art.js`; `roomThumb(room, lv)`. Ids de degradado con sufijo. Los tres cascos van en **`public/js/ui/flagship-hulls.js`** y sus piezas, en **`public/js/ui/flagship-kit.js`**.
 - **`public/js/ui/alliance-view.js`**: llama a la sección, en su propia pestaña de la vista, «Insignia» (`ui/alliance-tabs.js`), que solo sale si hay algo que ver (`flagSection`); los avisos de salir y disolver.
 - **`public/js/ui/starport-view.js`** y **`ui/dock-view.js`**: los cascos fuera de casa y en Aquerón.
 - **`public/js/ui/alliance-chat.js`**: pinta los mensajes nuevos (etapa, nivel, nombre, la llegada de un salto) y, debajo, lo que dice tu oficial de enlace.
@@ -471,7 +473,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
 
 ### Fase 4 — El dibujo
 
-- `ui/flagship-art.js`: el casco elegido, las cuatro etapas, las salas por nivel y la escolta. Los tres cascos salen de los bocetos (`docs/bocetos/insignia.mjs`), partidos en piezas: la quilla, el casco, los motores y los sistemas para la obra; y, para cada sala, una pieza por nivel (lo que falta, en trazos discontinuos, y el nivel en puntitos bajo su etiqueta).
+- `ui/flagship-art.js`: el casco elegido, las cuatro etapas, las salas por nivel y la escolta. Los tres cascos (al principio, los de los bocetos; desde el rediseño de diciembre de 2026, los de `ui/flagship-hulls.js`) van partidos en piezas: la quilla, el casco, los motores y los sistemas para la obra; y, para cada sala, una pieza por nivel (lo que falta, en trazos discontinuos, y el nivel en puntitos bajo su etiqueta).
 - La placa con el nombre y el nivel total va fuera del scroll: la pone la vista (fase 5). El movimiento (clases `fs-esc` y `fs-glow`), también.
 - Tests de arte: SVG para cada etapa, cada sala en cada nivel y cada escena de la escolta; sin `undefined`; ids únicos; trazos discontinuos en lo que falta.
 
@@ -487,7 +489,7 @@ Cada fase termina con `npm test` y un commit. Todo va detrás de dos interruptor
   - Al elegir casco, cada ventana enseña la nave terminada, con las salas al máximo: el proyecto en trazos discontinuos se veía muy poco en una ventana pequeña.
   - Los botones de las salas van en el orden en que salen en el dibujo, de popa a proa.
   - Starport: `hullsHere` (`core/hulls.js`) dice dónde se ven los cascos. En Aquerón, con el Hangar, sale solo la sección de cascos.
-  - La Academia y la Astrometría se parecían (cúpulas y antenas: círculos cian los dos). La Astrometría son ahora telescopios que apuntan a proa, con un panel de sensores, y la Academia, módulos con ventanas de luz cálida (en la lanza, su anillo lleva esas ventanas). Es la única sala con luz cálida. Las miniaturas de las tarjetas, igual: un telescopio y un módulo con ventanas.
+  - La Academia y la Astrometría se parecían (cúpulas y antenas: círculos cian los dos). La Astrometría son ahora telescopios que apuntan a proa, con un panel de sensores, y la Academia, módulos con ventanas de luz cálida (en la Pica, sus anillos llevan esas ventanas). Es la única sala con luz cálida. Las miniaturas de las tarjetas, igual: un telescopio y un módulo con ventanas.
   - **Falta en el Puente:** «los cascos desbloqueados entre todos». La tarjeta de cada nave (`core/card.js`) no dice qué cascos tiene cada uno; por ahora, la flota enseña el casco que lleva cada miembro.
 
 ### Fase 6 — La voz
