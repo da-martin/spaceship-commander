@@ -258,7 +258,7 @@ Las naves de los miembros se ven **escoltando** a la nave insignia, con su casco
 - **La diferencia de tamaño** entre las naves de los jugadores y la insignia es lo que cuenta lo grande que es. No se escala la escolta para que se vea mejor.
 - **Durante la construcción y el viaje**, la nave se ve sola (en el astillero o en ruta). La escolta aparece cuando llega a la alianza.
 
-**Movimiento:** un leve vaivén de la escolta y el brillo de los motores. Con `prefers-reduced-motion`, quietos.
+**Movimiento:** un leve vaivén de la escolta y el brillo de los motores. En el salto, las estelas del túnel cruzan todo el dibujo de proa a popa a velocidad constante: 1,0 s en el eje y hasta 2,5 s, y más cortas, en los bordes. Con `prefers-reduced-motion`, quietos.
 
 **Accesibilidad:** el SVG lleva un `aria-label` con la etapa o los niveles y dónde está cada nave («Nave insignia Albatros: Hangar nivel 2, Academia nivel 1, Astrometría nivel 0, Puente nivel 1; escoltándola, las naves de Ana y Luis; en el hangar, la de Sierra»).
 

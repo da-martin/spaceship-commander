@@ -15,8 +15,8 @@
  *   «SALTANDO A …» y la escolta en formación cerrada.
  *
  * Los ids de los degradados y recortes llevan el sufijo `id`, por si hay dos en la página.
- * Las clases fs-esc (la escolta), fs-glow (los motores) y fs-tun / fs-far (el túnel del salto) son
- * para el movimiento de la vista (index.html). */
+ * Las clases fs-esc (la escolta), fs-glow (los motores) y fs-tun (el túnel del salto) son para
+ * el movimiento de la vista (index.html). */
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../config.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
 import { escapeHtml } from '../util.js';
@@ -372,20 +372,25 @@ function scaffold([x0, x1]) {
 // El túnel del salto, en horizontal: la nave va con la proa a la derecha, así que las estelas
 // son todas paralelas al eje (hacia la popa) y cruzan todo el lienzo, sin núcleo ni punto de fuga.
 // La luz es una banda morada a lo ancho del lienzo —más alta y fuerte en el centro, con velo
-// hasta arriba y abajo— que se enciende delante de la proa y se apaga hacia la popa. Las estelas
-// lejos del eje son más cortas y lentas (clase fs-far) que las del centro: da profundidad.
-// Cada estela es un rectángulo de 1 de largo que la animación (.fs-tun, en index.html) lleva
-// hacia la popa y estira. Se calcula una vez, con un azar fijo: el dibujo solo se repinta si cambia.
-export const TUN_X = FLAG_W - 30, TUN_Y = 220 + DY;
+// hasta arriba y abajo— que se enciende delante de la proa y se apaga hacia la popa.
+// Cada estela nace con su largo, entera fuera del lienzo por la derecha, y la animación (.fs-tun,
+// en index.html) solo la desplaza TUN_PATH a velocidad constante, hasta que sale por la izquierda.
+// Las del eje cruzan el lienzo en TUN_S segundos; hacia los bordes son hasta 1 + TUN_SLOW veces más
+// lentas y cortas: da profundidad. Se calcula una vez, con un azar fijo: el dibujo solo se
+// repinta si cambia.
+export const TUN_X = FLAG_W, TUN_Y = 220 + DY;
+const TUN_N = 80, TUN_S = 1, TUN_SLOW = 1.5, TUN_LEN = [90, 300];
+const TUN_PATH = FLAG_W + TUN_LEN[1];       // el mismo que en @keyframes fs-tun
 const TUNNEL = (() => {
   const cols = ['#ffffff', '#a5f3fc', '#c7d2fe'], f = (v) => v.toFixed(1);
   let seed = 61; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  // n estelas horizontales repartidas por el alto, con duración y grosor al azar. `t` va de -1 a 1:
-  // cuanto más lejos del eje (|t| > .45), más corta y lenta, y con la clase `fs-far`.
-  const lane = (n, cls, [d0, d1], [w0, w1], op = '') => Array.from({ length: n }, (_, i) => {
-    const t = rnd() * 2 - 1, y = TUN_Y + t * 245, k = 0.7 + 1.1 * Math.abs(t);
-    const d = (d0 + rnd() * (d1 - d0)) * k, w = w0 + rnd() * (w1 - w0), far = Math.abs(t) > 0.45 ? ' fs-far' : '';
-    return `<g transform="translate(${TUN_X} ${f(y)}) rotate(180)"${op}><rect class="${cls}${far}" x="0" y="${f(-w / 2)}" width="1" height="${f(w)}" fill="url(#fsTunS${i % 3})" style="animation-duration:${f(d)}s;animation-delay:${f(-rnd() * d)}s"/></g>`;
+  const mix = ([a, b], v) => a + (b - a) * v;
+  // una estela en cada franja del alto, con el largo, el grosor y el brillo al azar (las gruesas
+  // brillan más). `t` va de -1 a 1: la distancia al eje.
+  const stars = Array.from({ length: TUN_N }, (_, i) => {
+    const t = ((i + rnd()) / TUN_N) * 2 - 1, slow = 1 + TUN_SLOW * Math.abs(t), q = rnd();
+    const len = f(mix(TUN_LEN, rnd()) / slow), w = mix([0.8, 2.4], q * q), d = TUN_S * slow * TUN_PATH / FLAG_W;
+    return `<g transform="translate(${TUN_X} ${f(TUN_Y + t * 245)}) rotate(180)" opacity="${mix([0.45, 1], q).toFixed(2)}"><rect class="fs-tun" x="-${len}" y="${f(-w / 2)}" width="${len}" height="${f(w)}" fill="url(#fsTunS${i % 3})" style="animation-duration:${d.toFixed(2)}s;animation-delay:-${(rnd() * d).toFixed(2)}s"/></g>`;
   }).join('');
   // la banda, de arriba abajo: velo violeta en los bordes y más claro en el eje (medio camino
   // entre la banda centrada y el velo ancho); la luz de proa va de derecha a izquierda.
@@ -395,7 +400,7 @@ const TUNNEL = (() => {
   return `<defs><linearGradient id="fsTunG" x1="0" y1="0" x2="0" y2="1">${stops(bandStops)}</linearGradient>
     <linearGradient id="fsTunF" x1="1" y1="0" x2="0" y2="0">${stops(fadeStops)}</linearGradient>
     ${cols.map((c, i) => `<linearGradient id="fsTunS${i}"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs>
-  <g class="fs-tunnel"><rect width="${FLAG_W}" height="${FLAG_H}" fill="url(#fsTunG)"/><rect width="${FLAG_W}" height="${FLAG_H}" fill="url(#fsTunF)"/>${lane(70, 'fs-tun', [1.8, 2.6], [0.7, 1.2], ' opacity=".8"')}${lane(20, 'fs-tun fs-fast', [1, 1.5], [1.8, 2.6])}</g>`;
+  <g class="fs-tunnel"><rect width="${FLAG_W}" height="${FLAG_H}" fill="url(#fsTunG)"/><rect width="${FLAG_W}" height="${FLAG_H}" fill="url(#fsTunF)"/>${stars}</g>`;
 })();
 export const jumpTunnel = () => TUNNEL;
 const streaks = () => `<g stroke="${A}" stroke-opacity=".18" stroke-width="1.4">${[90, 150, 290, 350, 30, 410].map((y, i) => `<path d="M${20 + i * 14} ${y} L${120 + i * 30} ${y}"/>`).join('')}</g>`;

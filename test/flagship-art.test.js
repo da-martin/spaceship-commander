@@ -2,8 +2,9 @@
 // cada sala en cada nivel y cada escena de la escolta, con el SVG bien formado.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
-import { FLAG_ROOM_IDS, FLAG_W, TUN_X, TUN_Y, flagStage, flagshipArt, roomAnchor, roomThumb } from '../public/js/ui/flagship-art.js';
+import { FLAG_H, FLAG_ROOM_IDS, FLAG_W, TUN_X, TUN_Y, flagStage, flagshipArt, roomAnchor, roomThumb } from '../public/js/ui/flagship-art.js';
 
 const HULLS = Object.keys(FLAGSHIP_HULLS);
 const rooms = (build, o = {}) => ({ build, hangar: { lv: 0, pot: 0 }, academy: { lv: 0, pot: 0 }, nav: { lv: 0, pot: 0 }, bridge: { lv: 0, pot: 0 }, ...o });
@@ -134,10 +135,8 @@ test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y l
     assert.match(svg, /fill="#67e8f9">SALTANDO/);   // cian, como de camino
     // el túnel en horizontal: banda morada de arriba abajo, luz de proa y estelas paralelas hacia la popa
     // (no las rayas de «de camino»), sin núcleo ni punto de fuga
-    assert.equal(count(svg, /class="fs-tun(?: fs-far)?"/g), 70, hull);
-    assert.equal(count(svg, /class="fs-tun fs-fast(?: fs-far)?"/g), 20, hull);
-    assert.match(svg, /class="fs-tun(?: fs-far)?"/);
-    assert.match(svg, /fs-tun fs-far"/, `${hull}: estelas lejos del eje más lentas`);
+    assert.equal(count(svg, /class="fs-tun"/g), 80, hull);
+    assert.doesNotMatch(svg, /fs-fast|fs-far/);   // la profundidad va en la duración de cada estela
     assert.match(svg, /fill="url\(#fsTunG-fs\)"/);
     assert.match(svg, /fill="url\(#fsTunF-fs\)"/);
     assert.doesNotMatch(svg, /fs-jcore/);
@@ -145,9 +144,9 @@ test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y l
     const start = svg.indexOf('class="fs-tunnel"');
     const tunnel = svg.slice(start, svg.indexOf('\n', start));
     const lanes = [...tunnel.matchAll(/translate\(([\d.]+) ([\d.]+)\) rotate\(([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3]]);
-    assert.equal(lanes.length, 90);
+    assert.equal(lanes.length, 80);
     assert.ok(lanes.every(([x, y, a]) => x === TUN_X && y >= TUN_Y - 245 && y <= TUN_Y + 245 && a === 180), `${hull}: paralelas a la popa`);
-    assert.ok(TUN_X > 1520 && TUN_X < FLAG_W, 'delante de la proa, dentro del lienzo');
+    assert.equal(TUN_X, FLAG_W, 'nacen en el borde derecho del lienzo');
     // el túnel va detrás de la nave: antes del casco
     assert.ok(svg.indexOf('class="fs-tunnel"') < svg.indexOf('class="fs-glow"'), `${hull}: detrás de la nave`);
     assert.doesNotMatch(still, /fs-tun|fs-far|fsTun/);
@@ -170,6 +169,33 @@ test('en el salto de la alianza: el túnel en horizontal, «SALTANDO A …» y l
     assert.ok(ids(b).every((i) => !ids(a).includes(i)));
     assert.doesNotMatch(a, /url\(#fsTun[GFS]\d?\)/);   // todas las referencias llevan el sufijo
   }
+});
+
+// Las estelas del túnel: su altura respecto al eje (0 en el centro, 1 en el borde), dónde empiezan,
+// su largo, lo que tardan y en qué punto del recorrido arrancan.
+const tunnelStars = (svg) => [...svg.matchAll(/translate\([\d.]+ ([\d.]+)\) rotate\(180\)"[^>]*><rect class="fs-tun" x="(-?[\d.]+)" y="[^"]+" width="([\d.]+)" [^>]*style="animation-duration:([\d.]+)s;animation-delay:-([\d.]+)s"/g)]
+  .map(([, y, x, w, d, l]) => ({ off: Math.abs(+y - TUN_Y) / 245, x: +x, len: +w, dur: +d, delay: +l }));
+test('las estelas del salto cruzan todo el dibujo a velocidad constante: 1,0 s en el centro y más lentas y cortas hacia los bordes', () => {
+  const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const [, path] = page.match(/@keyframes fs-tun\{from\{transform:translateX\(0\)\}to\{transform:translateX\((\d+)px\)\}\}/) || [];
+  assert.ok(path, 'el recorrido es solo un desplazamiento: ni se estiran ni se apagan');
+  const stars = tunnelStars(flagshipArt(here('lanza'), { jump: { to: 'canopo' } }));
+  assert.equal(stars.length, 80);
+  for (const s of stars) {
+    assert.ok(Math.abs(s.x + s.len) < 0.01, 'empieza entera fuera del lienzo, pegada al borde derecho');
+    assert.ok(+path >= FLAG_W + s.len, `sale entera por la izquierda (${s.len})`);
+    assert.ok(s.delay <= s.dur, 'repartidas por el recorrido desde el primer momento');
+    // lo que tarda en recorrer el ancho del dibujo: 1,0 s en el eje y 2,5 s en los bordes
+    const cross = s.dur * FLAG_W / +path;
+    assert.ok(Math.abs(cross - (1 + 1.5 * s.off)) < 0.02, `a ${s.off.toFixed(2)} del eje cruza en ${cross.toFixed(2)} s`);
+    // de 90 a 300 de largo en el eje, y menos cuanto más lejos
+    const slow = 1 + 1.5 * s.off;
+    assert.ok(s.len * slow > 89 && s.len * slow < 301, `largo ${s.len} a ${s.off.toFixed(2)} del eje`);
+  }
+  // por todo el alto, sin huecos: una estela en cada franja
+  const ys = [...flagshipArt(here('lanza'), { jump: { to: 'canopo' } }).matchAll(/translate\([\d.]+ ([\d.]+)\) rotate\(180\)/g)].map((m) => +m[1]).sort((a, b) => a - b);
+  assert.ok(ys[0] < 25 && ys.at(-1) > FLAG_H - 25);
+  assert.ok(ys.every((y, i) => !i || y - ys[i - 1] < 13), 'sin huecos');
 });
 
 test('el planeta del sistema va en la esquina superior izquierda del lienzo, salvo al saltar', () => {

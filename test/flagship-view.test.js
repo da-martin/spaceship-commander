@@ -187,8 +187,11 @@ test('la página: la hoja, la ventana con scroll, la sección en su sitio y los 
   const html = await src('index.html');
   for (const id of ['flagSheet', 'fgLabel', 'fgTitle', 'fgBody', 'fgClose', 'yardMods']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /\.fs-win\{[^}]*touch-action:pan-x pan-y/);
-  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow,\.fs-tun,\.fs-tun\.fs-fast,\.fs-tun\.fs-far\{animation:none\}\.fs-tun\{opacity:[.\d]+;transform:/);
-  for (const k of ['fs-tun', 'fs-tun-fast', 'fs-tun-far']) assert.match(html, new RegExp(`@keyframes ${k}\\{`), k);
+  // las estelas del salto: velocidad constante y, con «reducir movimiento», quietas donde les toca
+  // (en pausa y no con animation:none, que las dejaría a todas fuera del dibujo)
+  assert.match(html, /\.fs-tun\{animation:fs-tun [\d.]+s linear infinite\}/);
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.fs-esc,\.fs-glow\{animation:none\}\.fs-tun\{animation-play-state:paused\}\}/);
+  assert.doesNotMatch(html, /fs-fast|fs-far|fs-tun-/);
   const view = await src('js/ui/alliance-view.js');
   // en su pestaña, Insignia, entre Miembros y Rumbo (la historia y los viajes)
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
