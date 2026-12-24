@@ -91,6 +91,9 @@
   @media (min-width:640px){.fs-win{aspect-ratio:2/1}}
   .fs-win.fs-pick{aspect-ratio:auto;height:220px}
   @media (min-width:640px){.fs-win.fs-pick{height:auto;overflow-x:hidden}.fs-win.fs-pick>svg{width:100%;height:auto}.fs-pick~.fs-hint{display:none}}
+  /* el interior del Puente (ui/bridge-art.js): en el móvil se desliza; desde sm se ve entero */
+  .fs-bridgebox{scroll-margin-top:calc(var(--hdr-h,64px) + 12px)}
+  @media (min-width:640px){.fs-win.fs-bridge{aspect-ratio:auto;max-height:none;overflow-x:hidden}.fs-win.fs-bridge>svg{width:100%;height:auto}}
   .fs-win:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
   .fs-win>svg{display:block;height:100%;width:auto;max-width:none}
   .fs-edge{position:absolute;top:1px;bottom:1px;width:40px;pointer-events:none;opacity:0;transition:opacity .2s}

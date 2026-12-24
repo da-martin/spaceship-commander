@@ -129,7 +129,7 @@ function baseHtml(m,prev){
   // La nave insignia (docs/plan-nave-insignia.md): el encargo, cada etapa y cada sala, la botadura y la llegada destacan.
   const fl=flagNotice(m.kind,m.body,m.name);
   if(fl) return fl.big
-    ? `${day}<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border border-cyan-700 bg-cyan-950/40 text-cyan-100 break-words">◈ ${escapeHtml(fl.txt)}</div></div>`
+    ? `${day}<div data-mid="${m.id}" class="flex justify-center my-3"><div class="max-w-[90%] text-center text-[13px] px-3 py-1.5 rounded-lg border border-cyan-700 bg-cyan-950/40 text-cyan-100 break-words">◈ ${escapeHtml(fl.txt)}${fl.go==='bridge'?'<button type="button" data-flag="bridge" class="block mx-auto mt-2 mb-1 px-3 h-11 rounded-lg text-sm bg-slate-800 border border-slate-700 text-slate-200 hover:border-cyan-600">Ver el Puente</button>':''}</div></div>`
     : `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${escapeHtml(fl.txt)}</div>`;
   if(m.kind!=='text')
     return `${day}<div data-mid="${m.id}" class="text-center mono text-[11px] text-slate-400 my-2">${name} ${NOTICE[m.kind]||''}</div>`;
