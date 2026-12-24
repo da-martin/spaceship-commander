@@ -39,9 +39,9 @@ const ERR={
 };
 // Una línea de cada casco para elegirlo (docs/plan-nave-insignia.md, «El casco»).
 const HULL_LINE={
-  cuna:'Un casco largo y escalonado, como una fortaleza, con la torre de mando a popa y una bahía de hangar en cada costado.',
-  lanza:'Una espina larga con las salas colgadas a lo largo y una punta de lanza.',
-  portanaves:'Dos alas de hangar con las bahías abiertas hacia fuera, la cubierta en ángulo y la proa afilada.',
+  cuna:'Una fortaleza con la proa partida en dos y un gran cañón en medio. Las naves salen del hangar al abrigo de las dos proas.',
+  lanza:'Un casco fino y continuo, con dos anillos habitables, el hangar en dos góndolas y una proa de raíles.',
+  portanaves:'Un portaviones, con su pista en ángulo, sus catapultas y el Puente en una isla a un lado de la cubierta.',
 };
 const INTRO_BUILD='Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.';
 const FOOT='Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ventajas son para todos los miembros.';
@@ -145,7 +145,7 @@ function footer(a,me){
 // solo visor con el elegido, terminado y con las salas al máximo (así es como quedará). El dibujo
 // va recortado a la nave: sin escolta no hace falta su sitio. En el móvil se desliza desde la popa;
 // en pantallas anchas se ve entera.
-const PICK_BOX={x:40,y:88,w:1520,h:348};
+const PICK_BOX={x:8,y:68,w:1552,h:388};
 const pickArt=(h)=>{
   const full=Object.fromEntries(FLAG_ROOMS.map(k=>[k,{lv:FLAGSHIP_ROOMS[k].mc.length,pot:0}]));
   return flagshipArt({hull:h,launchedAt:1,arrivesAt:null,rooms:{build:{lv:4,pot:0},...full}},{name:FLAGSHIP_HULLS[h].name,id:'pick'})

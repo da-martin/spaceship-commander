@@ -276,34 +276,18 @@ test('la Academia y la Astrometría no se parecen: ventanas cálidas frente a te
     assert.ok(aca.includes(WARM), `${hull}: la Academia sin ventanas cálidas`);
     for (const k of ['hangar', 'nav', 'bridge']) assert.ok(!roomOf(svg, k).includes(WARM), `${hull}: ${k} con luz cálida`);
     // la Astrometría, con telescopios (el parasol y la lente encendida) y el radomo del nivel 5
-    assert.match(nav, /<ellipse [^>]*fill="#9fe7f5" fill-opacity=".8"/, `${hull}: sin lente`);
+    assert.equal(count(nav, /class="fs-lens"/g), 2, `${hull}: sin lentes`);
     assert.ok(bigCircles(nav) > 0, `${hull}: sin radomo`);
-    // y fuera de la lanza (su Academia es el anillo), la Academia tampoco es un círculo
-    if (hull !== 'lanza') assert.equal(bigCircles(aca), 0, `${hull}: la Academia con cúpulas`);
+    // y la Academia no es un círculo (en la Pica, sus anillos se ven de canto)
+    assert.equal(bigCircles(aca), 0, `${hull}: la Academia con cúpulas`);
   }
   // las miniaturas: ninguna de las dos es un círculo
   for (const k of ['academy', 'nav']) assert.equal(bigCircles(roomThumb(k, 3)), 0, k);
   assert.ok(roomThumb('academy', 3).includes(WARM));
 });
 
-// El borde de popa de un polígono a la altura `y`: la x más a la izquierda donde lo corta.
-function sternAt(poly, y) {
-  let best = Infinity;
-  for (let i = 0; i < poly.length; i++) {
-    const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length];
-    if ((y < Math.min(y0, y1)) || (y > Math.max(y0, y1)) || y0 === y1) continue;
-    best = Math.min(best, x0 + (x1 - x0) * (y - y0) / (y1 - y0));
-  }
-  return best;
-}
-// Las piezas del casco con el degradado del casco: polígonos y rectángulos, como listas de puntos.
-function hullShapes(svg) {
-  const polys = [...svg.matchAll(/<polygon points="([^"]+)" fill="url\(#(?:hullG|deckG)-fs\)"/g)].map((m) => m[1].split(' ').map((p) => p.split(',').map(Number)));
-  const rects = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="url\(#hullG-fs\)"/g)]
-    .map(([, x, y, w, h]) => [[+x, +y], [+x + +w, +y], [+x + +w, +y + +h], [+x, +y + +h]]);
-  return [...polys, ...rects];
-}
-const stern = (shapes, y) => Math.min(...shapes.map((p) => sternAt(p, y)));
+// Las siluetas sólidas del casco y de las salas, como listas de puntos (y=0 es el eje de la nave).
+const hullShapes = (svg) => [...svg.matchAll(/<polygon points="([^"]+)" fill="url\(#hullG-fs\)"/g)].map((m) => m[1].split(' ').map((p) => p.split(',').map(Number)));
 function inside(poly, x, y) {
   let r = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -313,48 +297,67 @@ function inside(poly, x, y) {
   return r;
 }
 
-test('las toberas van pegadas a la popa en toda su altura, en los tres cascos', () => {
+test('las toberas salen de la popa: la boca, fuera del casco, y la campana, metida en él en toda su altura', () => {
   for (const hull of HULLS) {
     const svg = flagshipArt(here(hull)), shapes = hullShapes(svg);
-    const noz = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="4" fill="#16273f"/g)].map((m) => m.slice(1).map(Number));
-    assert.ok(noz.length >= 3, hull);
-    for (const [x, y, w, h] of noz) for (const yy of [y + 1, y + h / 2, y + h - 1]) {
-      assert.ok(Math.abs(stern(shapes, yy) - (x + w)) < 0.5, `${hull}: tobera en y=${y}, hueco a la altura ${yy} (${stern(shapes, yy)} ≠ ${x + w})`);
+    // la campana: M boca,arriba … L cuello,arriba V abajo … boca,abajo
+    const bells = [...svg.matchAll(/class="fs-bell" d="M([\d.]+) (-?[\d.]+)L[\d.]+ -?[\d.]+L([\d.]+) (-?[\d.]+)V(-?[\d.]+)L[\d.]+ -?[\d.]+L[\d.]+ (-?[\d.]+)Z"/g)].map((m) => m.slice(1).map(Number));
+    assert.ok(bells.length >= 3, hull);
+    for (const [x, y0, neck, n0, n1, y1] of bells) {
+      for (const y of [y0, (y0 + y1) / 2, y1]) assert.ok(!shapes.some((p) => inside(p, x, y)), `${hull}: la boca en ${x},${y} está dentro del casco`);
+      for (const y of [n0 + 1, (n0 + n1) / 2, n1 - 1]) assert.ok(shapes.some((p) => inside(p, neck - 1, y)), `${hull}: hueco entre la tobera y la popa en ${neck},${y}`);
     }
   }
 });
 
-test('portanaves: las toberas de fuera salen de las góndolas', () => {
-  const svg = flagshipArt(here('portanaves'));
-  const noz = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="30" height="30" rx="4"/g)].map((m) => [+m[1], +m[2]]);
-  for (const gy of [112, 306]) {
-    const g = svg.match(new RegExp(`<rect x="([\\d.]+)" y="${gy}" width="([\\d.]+)" height="22" rx="8"`));
-    assert.ok(g, `góndola en y=${gy}`);
-    assert.ok(noz.some(([x, y]) => y + 15 === gy + 11 && +g[1] - (x + 30) <= 2), `tobera de la góndola en y=${gy}`);
-  }
-});
-
-test('pica: una brida remachada tapa la unión de la quilla con la punta', () => {
-  const svg = flagshipArt(here('lanza'));
-  assert.equal(count(svg, /class="fs-joint"/g), 1);
-  const joint = svg.match(/<g class="fs-joint">.*?<\/g>/)[0];
-  // la brida cruza el punto (1330, 220) donde se tocaban la quilla y la pica
-  assert.match(joint, /<rect x="1314" y="198" width="38" height="44"/);
-  assert.equal(count(joint, /<circle /g), 4, 'cuatro remaches');
-  // va en la quilla: aparece en la etapa 1, no antes; y solo en la Pica
-  assert.doesNotMatch(flagshipArt({ hull: 'lanza', rooms: rooms({ lv: 0, pot: 50 }) }), /fs-joint/);
-  assert.match(flagshipArt({ hull: 'lanza', rooms: rooms({ lv: 1, pot: 50 }) }), /fs-joint/);
-  for (const hull of HULLS.filter((h) => h !== 'lanza')) assert.doesNotMatch(flagshipArt(here(hull)), /fs-joint/);
-});
-
-test('las ventanas quedan dentro del casco', () => {
+test('las ventanas quedan dentro del casco, y no hay hasta que se hacen los sistemas', () => {
   for (const hull of HULLS) {
     const svg = flagshipArt(here(hull, all(5))), shapes = hullShapes(svg);
-    const wins = [...svg.matchAll(/<g fill="#9fe7f5" fill-opacity=".45">(.*?)<\/g>/g)].flatMap((g) => [...g[1].matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="5" height="2.4"\/>/g)].map((m) => [+m[1], +m[2]]));
-    assert.ok(wins.length >= 9, hull);
-    for (const [x, y] of wins) for (const [px, py] of [[x, y], [x + 5, y], [x, y + 2.4], [x + 5, y + 2.4]]) {
-      assert.ok(shapes.some((p) => inside(p, px, py)), `${hull}: ventana en ${x},${y} fuera del casco`);
+    const rows = [...svg.matchAll(/class="fs-win-row" d="([^"]+)"/g)].flatMap((m) => [...m[1].matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((p) => [+p[1], +p[2]]));
+    assert.ok(rows.length >= 20, hull);
+    for (const [x, y] of rows) assert.ok(shapes.some((p) => inside(p, x, y)), `${hull}: ventana en ${x},${y} fuera del casco`);
+    assert.doesNotMatch(flagshipArt({ hull, rooms: rooms({ lv: 3, pot: 50 }) }), /fs-win-row|fs-glow/, `${hull}: luces antes de los sistemas`);
+  }
+});
+
+test('los letreros de las salas no pisan la nave ni la escolta, tampoco en el salto', () => {
+  // el sitio de cada nave de la escolta: su dibujo, sin el nombre
+  const R = 44, slots = (svg) => [...svg.matchAll(/class="fs-esc"><ellipse [^>]*\/><g transform="translate\(([\d.]+) ([\d.]+)\)/g)].map((m) => [+m[1], +m[2]]);
+  const escort = ['Ana', 'Luis', 'Sierra', 'Mara', 'Leo'].map((name) => ({ name, card: card('halcon', 'home') }));
+  for (const hull of HULLS) for (const jump of [null, { to: 'canopo' }]) {
+    const svg = flagshipArt(here(hull, all(5)), { escort, jump }), body = hullShapes(svg), esc = slots(svg);
+    assert.equal(esc.length, 5);
+    for (const k of FLAG_ROOM_IDS) {
+      const [, x, y, t] = roomOf(svg, k).match(/<text x="(\d+)" y="(-?\d+)"[^>]*>([^<]+)</), w = t.length * 10.4 / 2;
+      for (const px of [+x - w, +x, +x + w]) for (const py of [+y - 10, +y + 10]) {
+        assert.ok(!body.some((p) => inside(p, px, py)), `${hull}: ${t} pisa la nave en ${px},${py}`);
+        assert.ok(!esc.some(([ex, ey]) => Math.abs(px - ex) < R && Math.abs(py + FLAG_H / 2 - ey) < R), `${hull}: ${t} pisa la escolta`);
+      }
     }
+  }
+});
+
+test('la nave que cambia de casco queda dentro de una bahía construida', () => {
+  for (const hull of HULLS) for (const lv of [1, 5]) {
+    const svg = flagshipArt(here(hull, { hangar: { lv, pot: 0 } }), { escort: ['A', 'B'].map((name) => ({ name, card: card('faro', 'refit', { refit: { from: 'faro', to: 'mula' } }) })) });
+    const solid = roomOf(svg, 'hangar').replace(/<g class="fs-ghost".*?<\/g>/g, '');
+    const bays = [...solid.matchAll(/class="fs-bay" x="([\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+    const ships = [...svg.matchAll(/class="fs-esc"><g transform="translate\(([\d.]+) ([\d.]+)\)/g)].map((m) => [+m[1], +m[2] - FLAG_H / 2]);
+    assert.equal(ships.length, 2, hull);
+    for (const [x, y] of ships) assert.ok(bays.some(([bx, by, w, h]) => x > bx && x < bx + w && y > by && y < by + h), `${hull} nivel ${lv}: nave en ${x},${y} fuera de las bahías`);
+  }
+});
+
+// Lo que decide si el dibujo va fluido en un móvil: cuántos elementos hay, cuántos se mueven y que
+// nada lleve filtros ni desenfoques (docs/plan-nave-insignia.md, «Que vaya ligera»).
+test('la nave, ligera: pocos elementos, pocas animaciones y sin filtros', () => {
+  for (const hull of HULLS) {
+    const svg = flagshipArt(here(hull, all(5)), { system: 'canopo', escort: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ name, card: card('arca', 'home') })) });
+    assert.doesNotMatch(svg, /<filter|filter=|<mask|mix-blend|<image|<foreignObject/, hull);
+    const n = count(svg, /<[a-z]/gi), moving = count(svg, /class="fs-(glow|esc)"/g);
+    assert.ok(n < 950, `${hull}: ${n} elementos`);
+    assert.ok(moving <= 15, `${hull}: ${moving} animaciones`);
+    assert.ok(svg.length < 180 * 1024, `${hull}: ${Math.round(svg.length / 1024)} KB`);
   }
 });
 
@@ -362,15 +365,23 @@ test('cada etapa de la obra pone una parte del casco que se ve, también los mot
   const ADDS = ['', 'quilla', 'casco', 'motores'];
   for (const hull of HULLS) {
     // las piezas de casco ya hechas (las que faltan van en discontinuo y sin el degradado)
-    const solid = (lv) => hullShapes(flagshipArt({ hull, rooms: rooms({ lv, pot: 50 }) })).length;
-    for (let lv = 2; lv <= 3; lv++) assert.ok(solid(lv) > solid(lv - 1), `${hull}: ${ADDS[lv]} no añade casco (${solid(lv - 1)} → ${solid(lv)})`);
+    const solid = (lv) => hullShapes(flagshipArt({ hull, rooms: rooms({ lv, pot: 50 }) })).map(String);
+    for (let lv = 1; lv <= 3; lv++) {
+      const before = new Set(solid(lv - 1));
+      assert.ok(solid(lv).some((p) => !before.has(p)), `${hull}: ${ADDS[lv]} no añade casco`);
+    }
   }
 });
 
-test('cuña: la popa la ponen los motores', () => {
-  const aft = /<polygon points="160,86 190,64 330,64 330,376 190,376 160,354"/;
+test('baluarte: la popa la ponen los motores', () => {
   const at = (lv) => flagshipArt({ hull: 'cuna', rooms: rooms({ lv, pot: 50 }) });
-  assert.match(at(2).split('class="fs-ghost"').slice(1).join(''), /160,86 190,64/);
-  assert.doesNotMatch(at(2), new RegExp(aft.source + ' fill='));
-  assert.match(at(3), new RegExp(aft.source + ' fill="url'));
+  const aft = '<polygon points="166,-84 180,-132 ';
+  assert.ok(at(2).split('class="fs-ghost"').slice(1).join('').includes(aft));
+  assert.ok(!at(3).includes('class="fs-ghost"'));
+  assert.match(at(3), new RegExp(aft + '[^"]+" fill="url'));
+});
+
+test('cada casco se calcula una vez: el dibujo sale igual, sea cual sea el orden', () => {
+  const a = HULLS.map((h) => flagshipArt(here(h, all(5)))), b = HULLS.toReversed().map((h) => flagshipArt(here(h, all(5)))).reverse();
+  assert.deepEqual(a, b);
 });

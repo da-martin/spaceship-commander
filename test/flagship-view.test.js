@@ -239,7 +239,7 @@ test('el encargo: pestañas de casco, un solo visor y el contrato de construcci�
   assert.match(fv, /data-flag="pick"/);
   // los nombres de los cascos; el código de cada uno no cambia
   assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_HULLS).map(([k, h]) => [k, h.name])), { cuna: 'Baluarte', lanza: 'Pica', portanaves: 'Albatros' });
-  assert.match(fv, /cuna:'Un casco largo y escalonado, como una fortaleza,/);
+  assert.match(fv, /cuna:'Una fortaleza con la proa partida en dos/);
   assert.match(fv, /aria-pressed/);
   assert.match(fv, /win\('pick',pickArt\(h\),\{pick:true\}\)/);
   assert.match(fv, /Firmar el contrato de construcción<\/span><span[^>]*>nave insignia · tipo \$\{name\}/);
