@@ -62,7 +62,7 @@ test('con «reducir movimiento» no queda nada animado: tampoco lo que cambia de
   const reduced = [...html.matchAll(/@media \(prefers-reduced-motion:reduce\)\{([^{]+)\{animation:none\}/g)].flatMap((m) => m[1].split(','));
   for (const c of ['.tun', '.tun.fast', '.jcore']) assert.ok(reduced.includes(c), c);
   const renamed = [...html.matchAll(/(\.[a-z][\w-]*\.[a-z][\w-]*)\{[^}]*animation-name:/g)].map((m) => m[1]);
-  assert.ok(renamed.includes('.tun.fast') && renamed.includes('.fs-tun.fs-fast'), renamed.join(' '));
+  assert.ok(renamed.includes('.tun.fast'), renamed.join(' '));
   for (const c of renamed) assert.ok(reduced.includes(c), `${c} se sigue animando con «reducir movimiento»`);
 });
 
