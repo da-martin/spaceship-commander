@@ -80,14 +80,15 @@ function shade(k) {
   return '#' + from.map((v, j) => Math.round(v + (to[j] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 // Las planchas de un techo: placas de tonos distintos, iguales en las dos bandas si la pieza cruza
-// el eje (y entonces con la mitad de estribor en sombra). Un <path> por tono.
-function plating(P, seed) {
+// el eje (y entonces con la mitad de estribor en sombra). Un <path> por tono. `w` y `h`: el tamaño
+// mínimo de una placa y cuánto puede crecer.
+function plating(P, seed, { w: pw = [11, 14], h: ph = [16, 26], op = 1 } = {}) {
   const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys), mid = x0 < CX - 4 && x1 > CX + 4;
   const r = rng(seed), tone = ['', '', '']; let all = '', vents = '';
   for (let y = Math.min(...ys) - r() * 8; y < y1;) {
-    const h = 16 + r() * 26;
+    const h = ph[0] + r() * ph[1];
     for (let x = mid ? CX : x0; x < x1;) {
-      const w = 11 + r() * 14, q = r(), vent = r() > 0.88 && h > 20;
+      const w = pw[0] + r() * pw[1], q = r(), vent = r() > 0.88 && h > 20;
       for (const X of mid ? [x, 2 * CX - x - w] : [x]) {
         const c = cut(P, X, y, X + w, y + h); if (c.length < 3) continue;
         const d = path(c); all += d;
@@ -99,14 +100,14 @@ function plating(P, seed) {
     }
     y += h;
   }
-  return `<path d="${tone[0]}" fill="#7fb4d0" fill-opacity=".17"/><path d="${tone[1]}" fill="${INK}" fill-opacity=".3"/><path d="${tone[2]}" fill="#a9dcee" fill-opacity=".14"/>`
-    + `<path d="${all}" fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".9"/>${vents ? `<path d="${vents}" stroke="${INK}" stroke-opacity=".8" stroke-width="1.5"/>` : ''}`
+  return `<g${op < 1 ? ` opacity="${op}"` : ''}><path d="${tone[0]}" fill="#7fb4d0" fill-opacity=".17"/><path d="${tone[1]}" fill="${INK}" fill-opacity=".3"/><path d="${tone[2]}" fill="#a9dcee" fill-opacity=".14"/>`
+    + `<path d="${all}" fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".9"/>${vents ? `<path d="${vents}" stroke="${INK}" stroke-opacity=".8" stroke-width="1.5"/>` : ''}</g>`
     + (mid ? `<path d="${path(cut(P, CX, -99, 999, 999))}" fill="#02060e" fill-opacity=".26"/>` : '');
 }
 // Un bloque con volumen: su sombra (`h`: lo alto que está), las paredes en bisel (`b`) según la
-// luz, el techo (`t`: 0–3, del más bajo al más alto), sus planchas (`seed`; sin él, liso) y el
-// borde cian (`rim`; sin él, oscuro).
-export function slab(P0, { b = 5, h = 0, t = 1, seed = 0, rim = 0 } = {}) {
+// luz, el techo (`t`: 0–3, del más bajo al más alto), sus planchas (`seed`; sin él, liso; `plates`
+// las ajusta) y el borde cian (`rim`; sin él, oscuro).
+export function slab(P0, { b = 5, h = 0, t = 1, seed = 0, rim = 0, plates } = {}) {
   const P = cw(P0), top = inset(P, b), N = P.length, walls = {}; let edge = '';
   for (let i = 0; i < N; i++) {
     const p = P[i], q = P[(i + 1) % N], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.2) continue;
@@ -116,7 +117,7 @@ export function slab(P0, { b = 5, h = 0, t = 1, seed = 0, rim = 0 } = {}) {
   }
   return `${h ? `<path d="${path(P)}" fill="${VOID}" fill-opacity=".42" transform="translate(${f(h * 0.6)} ${h})"/>` : ''}<path d="${path(P)}" fill="#0b1526"/>`
     + Object.entries(walls).map(([k, d]) => { const c = shade(k * 0.86 - 0.02); return `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".5"/>`; }).join('')
-    + `<path d="${path(top)}" fill="url(#hkT${t})"/>${seed ? plating(top, seed) : ''}<path d="${edge}" stroke="#c6eef8" stroke-opacity=".55" stroke-width=".9" fill="none"/>`
+    + `<path d="${path(top)}" fill="url(#hkT${t})"/>${seed ? plating(top, seed, plates) : ''}<path d="${edge}" stroke="#c6eef8" stroke-opacity=".55" stroke-width=".9" fill="none"/>`
     + `<path d="${path(P)}" fill="none" stroke="${rim ? A : INK}" stroke-width="${rim || 1}" stroke-linejoin="round"/>`;
 }
 // La cabina: el marco, el cristal con su reflejo y los montantes (`bars`: el `d` de un path).
@@ -129,6 +130,13 @@ const lamp = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 2)}" fil
 // Una cápsula en forma de tubo; su luz crece con el nivel.
 export const tube = (x, y, w, h, lv) => `<g><rect x="${f(x - w / 2 + 2)}" y="${f(y - h / 2 + 4)}" width="${w}" height="${h}" rx="${f(w * 0.4)}" fill="${VOID}" fill-opacity=".45"/><rect x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${w}" height="${h}" rx="${f(w * 0.4)}" fill="url(#hkCyl)" stroke="${INK}"/>`
   + `<path d="M${f(x - w / 2)} ${f(y - h * 0.3)}h${w}M${f(x - w / 2)} ${f(y + h * 0.3)}h${w}" stroke="${INK}" stroke-opacity=".7" stroke-width="1.5"/><path d="M${f(x - w * 0.2)} ${f(y - h * 0.36)}v${f(h * 0.72)}" stroke="#d9f4fb" stroke-opacity=".35" stroke-width="1.2"/>${lamp(x, y, w * (0.12 + 0.035 * lv))}</g>`;
+// Una cápsula en forma de bloque facetado, con la luz en x,y.
+export const block = (P, x, y, lv, t = 2) => `<g>${slab(P, { b: 3.4, h: 3, t })}${lamp(x, y, 1.7 + 0.4 * lv)}</g>`;
+// Una cápsula esférica: un depósito geodésico, con un hexágono y seis juntas.
+export function ball(x, y, r, lv) {
+  const at = (k, i) => `${f(x + r * k * Math.cos(0.52 + i * Math.PI / 3))} ${f(y + r * k * Math.sin(0.52 + i * Math.PI / 3))}`, six = [0, 1, 2, 3, 4, 5];
+  return `<g><circle cx="${x + 2}" cy="${y + 4}" r="${r + 1}" fill="${VOID}" fill-opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#hkBall)" stroke="${INK}"/><path d="M${six.map((i) => at(0.55, i)).join('L')}Z${six.map((i) => `M${at(0.55, i)}L${at(1, i)}`).join('')}" fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width="1.3"/>${lamp(x, y, 1.9 + 0.5 * lv)}</g>`;
+}
 // Las toberas: [x de la boca, y, ancho, largo de la campana]. La campana se mete bajo la popa.
 export const bells = (list) => list.map(([x, y, w, n]) => `<path d="M${f(x - w / 2)} ${y}L${f(x - w * 0.37)} ${f(y - n * 0.6)}L${f(x - w * 0.42)} ${y - n}H${f(x + w * 0.42)}L${f(x + w * 0.37)} ${f(y - n * 0.6)}L${f(x + w / 2)} ${y}Z" fill="url(#hkCyl)" stroke="${INK}"/>`
   + `<path d="M${f(x - w * 0.45)} ${f(y - n * 0.22)}H${f(x + w * 0.45)}M${f(x - w * 0.4)} ${f(y - n * 0.45)}H${f(x + w * 0.4)}" stroke="${INK}" stroke-opacity=".6" stroke-width="1.2"/><ellipse cx="${x}" cy="${y}" rx="${f(w * 0.47)}" ry="${f(Math.max(1.8, w * 0.11))}" fill="#0e3a4a" stroke="${A}" stroke-width="1.4"/>`).join('');
@@ -147,6 +155,26 @@ export function cabins(n, y, w = 25, dy = 7) {
   return `<rect x="${CX - w / 2}" y="${y}" width="${w}" height="${f(r * dy + 6)}" rx="3" fill="url(#hkT2)" stroke="#7fb0c6"/>`
     + Array.from({ length: n }, (_, i) => `<rect x="${f(CX + (i % 2 ? 1.5 : -1.5 - ww))}" y="${f(y + 3 + dy * Math.floor(i / 2) + (dy - 3) / 2)}" width="${f(ww)}" height="3" rx="1.4" fill="#e2fbff"/>`).join('');
 }
+
+// Un anillo con volumen, de radio exterior R y ancho w: la cara de fuera, el techo y la de dentro,
+// cada tramo con su luz, y una línea de luces por el medio.
+export function ring(cx, cy, R, w) {
+  const N = 36, p = (r, i) => [cx + r * Math.sin(i * 2 * Math.PI / N), cy - r * Math.cos(i * 2 * Math.PI / N)], faces = {}; let joints = '';
+  const face = (r0, r1, i, k) => { const tone = Math.round(k * 7) / 7; faces[tone] = (faces[tone] || '') + path([p(r0, i), p(r0, i + 1), p(r1, i + 1), p(r1, i)]); };
+  for (let i = 0; i < N; i++) {
+    const m = (i + 0.5) * 2 * Math.PI / N, k = Math.sin(m) * L[0] - Math.cos(m) * L[1];
+    face(R, R - w * 0.28, i, k * 0.9); face(R - w * 0.28, R - w * 0.72, i, 0.2 + k * 0.12); face(R - w * 0.72, R - w, i, -k * 0.9);
+    if (i % 3 === 0) joints += line([p(R, i), p(R - w, i)]);
+  }
+  const circle = (r, at) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" ${at}/>`;
+  return `<circle cx="${cx + 3}" cy="${cy + 5}" r="${R - w / 2}" fill="none" stroke="${VOID}" stroke-opacity=".4" stroke-width="${w}"/>`
+    + Object.entries(faces).map(([k, d]) => { const c = shade(+k); return `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".6"/>`; }).join('')
+    + `<path d="${joints}" stroke="${INK}" stroke-opacity=".75" stroke-width="1.6"/>${circle(R - w / 2, `stroke="${GL}" stroke-opacity=".9" stroke-width="1.8" stroke-dasharray="3 4 3 4 3 16"`)}${circle(R, `stroke="${A}" stroke-width="1.8"`)}${circle(R - w, `stroke="${A}" stroke-width="1.8"`)}`;
+}
+// Una viga por los puntos dados, y un núcleo encendido tras su rejilla.
+export const beam = (P, w) => [[INK, 1, w + 2, 0], ['#2f4f6b', 1, w, 0], ['#a5d3e4', 0.5, 1.1, -w * 0.21]].map(([c, o, sw, k]) => `<path d="${line(P.map(([x, y]) => [x + k, y + k]))}" fill="none" stroke="${c}"${o < 1 ? ` stroke-opacity="${o}"` : ''} stroke-width="${sw}"/>`).join('');
+export const core = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="#0a1626" stroke="#6ea5bf" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${f(r * 2.1)}" fill="url(#exhG)" opacity=".55"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#hkLens)"/>`
+  + `<path d="M${x - r} ${y}h${2 * r}M${f(x - r / 2)} ${f(y - r * 0.87)}L${f(x + r / 2)} ${f(y + r * 0.87)}M${f(x + r / 2)} ${f(y - r * 0.87)}L${f(x - r / 2)} ${f(y + r * 0.87)}" stroke="#062030" stroke-opacity=".45"/>`;
 
 /* ---------- el detalle ---------- */
 // Una junta entre planchas, una línea de luces y una línea de neón, por los puntos dados.
