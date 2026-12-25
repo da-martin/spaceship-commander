@@ -37,7 +37,7 @@ La letra es la posición en la lista de propuestas del taller (`ALL[casco]`, A =
 - `public/js/config.js` (`HULLS`, `HULLS_ON`, estadísticas, especialidad, desbloqueo, precio), `core/hulls.js`, `core/voice.js`, textos, novedades, lógica de muelle/salto/alianza, servidor ni base de datos.
 - La lista de cascos: son los mismos 11, con el mismo orden de `HULLS`.
 - `public/js/ui/flagship-art.js`, `flagship-hulls.js` y `flagship-kit.js`: la nave insignia tiene su propio dibujo; solo cambia la miniatura de las escoltas porque reutiliza `HULL_THUMB`.
-- No hace falta migración, novedad ni `build:css` (no se prevén clases Tailwind nuevas). Al fusionar a `main`, la integración de GitHub despliega sola.
+- No hace falta migración ni `build:css` (no se prevén clases Tailwind nuevas). Al fusionar a `main`, la integración de GitHub despliega sola.
 
 **Material de partida:** los bocetos `k.mjs`, `r.mjs` y `s1`–`s9.mjs` ya están en `docs/bocetos/rediseno/` (unas 570 líneas, 110 KB). Son la única fuente de la geometría; la web HTML no se ha traído (pesa varios MB).
 
@@ -151,7 +151,7 @@ Añadir:
 2. **Antenas (decidido: `antAt`, respetando los dibujos).** Ocho de los once bocetos llevan el mástil fuera de y = 118. Recomendación: `antAt` y respetar los dibujos. La alternativa, recolocar los ocho platos en y ≈ 100, evita tocar `dock-art.js`, pero obliga a mover también bodegas, puentes y el núcleo del Ascua.
 3. **Degradados nuevos (decidido: los materiales del taller).** Recomendación: `HULL_DEFS` con los siete materiales del taller; alternativa más simple: pintar cristal, cilindros y esferas con colores planos de la paleta actual, con menos fidelidad a los bocetos.
 4. **Encuadre (`wrap`).** Los cascos nuevos más anchos son Navaja (±138), Cuadriga (±131), Abanico (±130) y Ascua (±126); los demás no pasan de ±96. El que más cambia es el Arca: hoy mide ±74 y no lleva `wrap`, y es el único que choca con el anillo del muelle. El resto son ajustes finos; se fija en la revisión visual de cada fase.
-5. **Faro de serie.** Todos los jugadores verán el Faro nuevo al desplegar (no hay interruptor por casco). No cambia datos ni textos; si se quisiera avisar como novedad, sería un cambio aparte y fuera de este plan.
+5. **Faro de serie.** Todos los jugadores verán el Faro nuevo al desplegar (no hay interruptor por casco). No cambia datos ni textos; al cierre, el usuario pidió avisarlo: es la novedad `hulls-redesign-2026-12` (`UPDATES`, en `config.js`), que anuncia también las naves insignia.
 
 ## Fuera de alcance
 
@@ -159,4 +159,4 @@ Añadir:
 - Añadir o quitar cascos del catálogo, o encender/apagar `HULLS_ON`.
 - Nuevos dibujos para la nave insignia (`FLAGSHIP_HULLS`); solo se actualizan las miniaturas de escolta que usan `HULL_THUMB`.
 - Animaciones nuevas en el muelle o en el salto; se mantienen las clases y CSS actuales.
-- Servidor, base de datos, noticias/novedades y textos de la interfaz.
+- Servidor, base de datos y textos de la interfaz (salvo la novedad que anuncia el rediseño).
