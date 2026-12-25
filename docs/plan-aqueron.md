@@ -23,7 +23,7 @@ Cada pista es un **epílogo**: un capítulo más de la historia de cada sistema,
 | Sistema | Capítulo | Pista |
 |---|---|---|
 | Betelgeuse | 10, «La lista» | La emisión de nombres vuelve, y el último es el de vuestra nave. El núcleo de navegación de la Marea Lenta se enciende solo y marca un rumbo. |
-| Canopo | 7, «Lo que dice la arena» | Bajo una zona en blanco de los mapas hay una ruta borrada y una moneda antigua. El nombre que los zahoríes dan a la nave significa «los que ya fueron llamados». |
+| Canopo | 10, «Lo que dice la arena» | Bajo una zona en blanco de los mapas hay una ruta borrada y una moneda antigua. El nombre que los zahoríes dan a la nave significa «los que ya fueron llamados». |
 | Umbral | 6, «La cuenta atrás» | Los pulsos de la Sima nunca pararon: el final que faltaba es una cuenta atrás. El reloj de a bordo pierde un minuto cada noche. |
 | Zeta Reticuli | 10, «Los dibujos de Ilse» | Ilse dibuja un sitio que nunca ha visto. El informe sin censurar de la expedición lo describe igual, y se borra solo mientras lo leéis. |
 

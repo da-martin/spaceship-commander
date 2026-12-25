@@ -87,7 +87,21 @@ export function normOverload(o){
   });
   return {day,pts,hits};
 }
+// La numeración de los capítulos. La 2 (diciembre de 2026) es la de Canopo con 10: los tres nuevos
+// van antes del final, que pasó del 6 al 9, y del epílogo, del 7 al 10. Las partidas sin `storyV`
+// llevan la de antes y se convierten una vez, al cargar; las alianzas, en la migración 0018.
+export const STORY_V=2;
+const CANOPO_MOVED=[6,7], CANOPO_SHIFT=3;
+function renumberStory(s){
+  if(!s||typeof s!=='object'||s.storyV===STORY_V) return s;
+  const to=(n)=>CANOPO_MOVED.includes(+n)?+n+CANOPO_SHIFT:n, c=s.contract;
+  return {...s,
+    ...(s.story&&typeof s.story==='object'&&Object.hasOwn(s.story,'canopo')?{story:{...s.story,canopo:to(s.story.canopo)}}:{}),
+    ...(Array.isArray(s.chronicle)?{chronicle:s.chronicle.map(e=>e?.sys==='canopo'&&e.n!==undefined?{...e,n:to(e.n)}:e)}:{}),
+    ...(c?.story&&MISSION_BY_ID[c.mid]?.system==='canopo'?{contract:{...c,chapter:to(c.chapter)}}:{})};
+}
 export function normShip(s){
+  s=renumberStory(s);
   const modules={};
   for(const k of Object.keys(MODS)){ const m=s?.modules?.[k]; modules[k]={lv:clampInt(m?.lv,0,5,0),cond:clampInt(m?.cond,0,100,100)}; }
   const c=s?.contract, b=s?.board;
@@ -222,7 +236,8 @@ export function normShip(s){
       debt:clampInt(b?.debt,0,1e7,0),
       news:{got:clampInt(b?.news?.got,0,999,0),lost:clampInt(b?.news?.lost,0,999,0)}
     },
-    // capítulos de historia hechos en cada sistema
+    // capítulos de historia hechos en cada sistema, y la numeración que usan (renumberStory)
+    storyV:STORY_V,
     story:Object.fromEntries(Object.entries(s?.story&&typeof s.story==='object'?s.story:{}).filter(([k])=>Object.hasOwn(SYSTEMS,k)).map(([k,n])=>[k,clampInt(n,0,999,0)]).filter(([,n])=>n>0)),
     // las rutas que conoce tu alianza (las copia la foto, core/chapters.js): al fundar otra, te las llevas
     routes:[...new Set(Array.isArray(s?.routes)?s.routes.filter(k=>typeof k==='string'&&k!==HOME&&Object.hasOwn(SYSTEMS,k)):[])],

@@ -144,7 +144,39 @@ export default {
      ]}],
      brief:'Para cruzar el desierto lejos de la Casa Morcai hacen falta rutas seguras, y para trazarlas hay que saber por dónde pasan los hondos, como llaman los zahoríes a lo que vive bajo la arena. La nave carga sismógrafos y se prepara para semanas de vuelo sobre las dunas.',
      win:'Durante semanas, la nave dibujó sobre el mapa las ondas de los hondos: por dónde pasan, cuándo descansan y qué zonas no pisan nunca. No vio a ninguno entero, solo la arena que se abría y se cerraba a su paso. Con esos datos, la tripulación trazó las primeras rutas seguras por el desierto profundo. Los zahoríes las revisaron y solo corrigieron una.'},
-    {id:'ca-h06', chapter:6, title:'El frente de arena', topic:'Escolta', flavor:'Escoltar la flota del desierto a través de la Gran Calima', open:true,
+    // Añadidos en diciembre de 2026 entre el 5 y el final, que pasó del 6 al 9, y el epílogo, del 7 al 10.
+    // El final y el epílogo conservan su id (ca-h06, ca-h07): lo llevan los contratos guardados.
+    {id:'ca-motores', chapter:6, title:'Los motores mudos', topic:'Reconocimiento', flavor:'Buscar en un desguace en órbita las naves perdidas de la Casa Vedran', open:true,
+     traits:['seals'],
+     events:[{at:0.5, title:'Focos en el desguace', text:'Una patrulla de la Casa Morcai entra en el desguace y empieza a barrer los cascos con los focos. Vuestra nave lleva una de las de Vedran enganchada a los cables.', opts:[
+       {label:'Apagar motores y dejarse llevar a la deriva', fx:{dist:2}, txt:'La nave flota entre la chatarra como un casco más. Los focos pasan por encima dos veces y siguen de largo.'},
+       {label:'Salir a toda potencia con el remolque', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+         okTxt:'La nave cruza el desguace con el remolque detrás, y la patrulla la pierde entre los cascos.', koTxt:'El remolque se balancea en un giro y golpea el casco. La patrulla se queda atrás, pero el ruido se oye en toda la nave.'}},
+       {label:'Calcular la órbita de la chatarra', role:'navigator', fx:{dist:-2, crewXp:20}, txt:'Navegación encuentra un hueco que solo se abre unos minutos. La nave lo cruza con el remolque, siempre a la sombra de un casco mayor.'},
+     ]}],
+     brief:'La Casa Morcai ha remolcado las naves de la Casa Vedran a un desguace en órbita, donde los sopletes trabajan sin parar. Son las que no pudieron despegar la noche del asalto, y nadie sabe todavía qué les hicieron a los motores. La vuestra se colará entre los cascos, los escaneará uno a uno y sacará a remolque los que aún sirvan.',
+     win:'El escáner encontró lo mismo en todos los motores: un precinto del tamaño de una mano que los mantenía bloqueados y que emitía en la frecuencia de los pilotos de Canopo. La Casa Morcai les había prometido las rutas del sistema para ellos solos, y ellos le entregaron la flota de Vedran sin disparar un tiro. Con la frecuencia en la mano, bastó una orden por radio para soltar los precintos. Las naves que quedaban enteras salieron del desguace, enganchadas a la vuestra, y esa noche aterrizaron en la sierra. Ilara Vedran las contó en voz alta. Le sobraron dedos, pero volvía a tener flota.'},
+    {id:'ca-cosecha', chapter:7, title:'La cosecha de Morcai', topic:'Minería', flavor:'Vaciar desde el aire los depósitos de ocrita de la Casa Morcai', open:true,
+     traits:['harvest'],
+     events:[{at:0.5, title:'Algo sube por la sonda', text:'Con la sonda de succión metida en un depósito, los sismógrafos marcan un hondo que sube directo hacia ella. La nave está quieta en el aire, con las bodegas a medio llenar.', opts:[
+       {label:'Soltar la carga y ganar altura', fx:{dist:2, crewXp:20}, txt:'La ocrita cae sobre la duna en una nube rojiza. El hondo se detiene debajo, da una vuelta lenta y se hunde. Hay que volver a llenar las bodegas.'},
+       {label:'Aguantar hasta llenar las bodegas', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{damage:10},
+         okTxt:'La sonda sube con las bodegas llenas y la arena se cierra justo debajo.', koTxt:'La arena estalla y la sonda sale despedida contra el casco. La nave se aleja con lo que lleva.'}},
+       {label:'Filtrar lo que ya hay en la sonda', role:'prospector', fx:{mats:2}, txt:'Prospección separa la ocrita del metal que arrastra. El metal se queda a bordo; la ocrita, para la arena.'},
+     ]}],
+     brief:'La Casa Morcai arranca ocrita del desierto profundo día y noche, y los hondos han dejado las rutas que trazasteis: cada vez pasan más cerca de las ciudades del borde. Los zahoríes creen que buscan lo que les han quitado. La nave bajará la sonda a los depósitos de Morcai, llenará las bodegas y soltará la ocrita sobre las dunas, pasada tras pasada.',
+     win:'Los depósitos se fueron vaciando noche tras noche, y las dunas se tiñeron de rojo al paso de la nave. Los sensores contaron el resto. Allí donde caía la ocrita, los hondos frenaban, daban vueltas despacio y volvían al desierto profundo. No la buscaban para comérsela: nace de ellos, capa a capa, y con ella sostienen la arena por la que se mueven. Los zahoríes lo sabían desde siempre. Dijeron que nadie se lo había preguntado. Ilara Vedran leyó el informe dos veces, y luego preguntó cuántas de aquellas cosechadoras habían sido suyas.'},
+    {id:'ca-consejo', chapter:8, title:'El consejo de la sierra', topic:'Chárter', flavor:'Llevar a dos rivales hasta el consejo de los zahoríes', open:true,
+     traits:['batteries'],
+     events:[{at:0.5, title:'Fijados como blanco', text:'A la entrada de la Sierra Quebrada, una batería de la Casa Morcai fija la nave como blanco. A bordo, Ilara Vedran y la piloto se miran por primera vez en todo el viaje.', opts:[
+       {label:'Bajar al cañón', fx:{dist:2}, txt:'La nave se deja caer entre las paredes de roca y la batería la pierde. El rodeo es largo, y en la cabina nadie protesta.'},
+       {label:'Preparar el escudo y seguir', role:'medic', fx:{shield:true}, txt:'Mantenimiento pasa toda la energía al escudo. La nave mantiene el rumbo con él listo.'},
+       {label:'Cruzar por delante de la batería', chance:{p:0.5, role:'pilot', ok:{dist:-3}, ko:{heavy:true},
+         okTxt:'La nave cruza tan deprisa que la batería dispara a donde ya no hay nadie.', koTxt:'La nave cruza, pero la batería ya le ha tomado la medida. El siguiente golpe va a ser fuerte.'}},
+     ]}],
+     brief:'Los zahoríes aceptan reunir a su consejo si acuden también los pilotos de Canopo. Hay que recoger a Ilara Vedran en un refugio y a Oriane Tal, la decana de los pilotos, en una baliza en órbita, y llevarlas a la Sierra Quebrada. La Casa Morcai ha puesto baterías en todos los pasos. Mientras dure el consejo, la nave vigilará el cielo.',
+     win:'La nave cruzó las baterías con las dos a bordo y después voló en círculos sobre la sierra, tres días y tres noches, apartando a cada patrulla que se acercaba. Abajo se cerró un pacto. Ilara Vedran no volverá a meter una cosechadora en el desierto profundo, y repartirá el agua de Puerto Ceniza si lo recupera. Los zahoríes cruzarán con ella las dunas. Oriane Tal tardó más en hablar, porque había visto las naves del desguace desde vuestra ventanilla. Al final pidió la radio de a bordo y dio una sola orden: ningún piloto de Canopo volverá a guiar una nave de la Casa Morcai. Esa misma noche, sus refuerzos se quedaron sin ruta.'},
+    {id:'ca-h06', chapter:9, title:'El frente de arena', topic:'Escolta', flavor:'Escoltar la flota del desierto a través de la Gran Calima', open:true,
      traits:['restricted','sand'],
      events:[
        {at:1/3, title:'La flota se dispersa', text:'En plena Gran Calima, dos naves zahoríes pierden la fila y se apartan de la ruta segura.', opts:[
@@ -160,9 +192,9 @@ export default {
          {label:'Posarse y esperar a la flota', fx:{dist:2}, txt:'La nave se posa tras una duna hasta que la flota la alcanza. Luego, todos juntos.'},
        ]},
      ],
-     brief:'La Gran Calima, una tormenta del tamaño de un continente, avanza hacia Puerto Ceniza. Los zahoríes y la Casa Vedran quieren cruzarla con todo lo que vuela, las naves de los zahoríes y lo que queda de la flota de Vedran, para llegar a la capital cuando nadie los espere. Las rutas seguras son las que trazó vuestra nave, así que irá delante.',
-     win:'La flota del desierto cruzó la Gran Calima detrás de vuestra nave, en fila, con la arena golpeando los cascos como granizo. Nadie se perdió. Al otro lado, la guarnición de la Casa Morcai encontró la flota posada ante sus puertas y se rindió sin disparar. Ilara Vedran ha vuelto a Puerto Ceniza, y en los muelles el agua se reparte gratis por primera vez.'},
-    {id:'ca-h07', chapter:7, epilogue:true, title:'Lo que dice la arena', topic:'Exploración', flavor:'Volar a la zona en blanco que los zahoríes nunca cruzan', open:true,
+     brief:'La Gran Calima, una tormenta del tamaño de un continente, avanza hacia Puerto Ceniza. Los zahoríes y la Casa Vedran quieren cruzarla con todo lo que vuela, las naves de los zahoríes y las que sacasteis del desguace, para llegar a la capital cuando nadie los espere. Las rutas seguras son las que trazó vuestra nave, así que irá delante.',
+     win:'La flota del desierto cruzó la Gran Calima detrás de vuestra nave, en fila, con la arena golpeando los cascos como granizo. Nadie se perdió. Al otro lado, la guarnición de la Casa Morcai encontró la flota posada ante sus puertas. Sin pilotos que le trajeran refuerzos, se rindió sin disparar. Ilara Vedran ha vuelto a Puerto Ceniza y ha cumplido lo pactado en la sierra: en los muelles, el agua se reparte gratis por primera vez.'},
+    {id:'ca-h07', chapter:10, epilogue:true, title:'Lo que dice la arena', topic:'Exploración', flavor:'Volar a la zona en blanco que los zahoríes nunca cruzan', open:true,
      traits:['dawn'],
      events:[{at:0.5, title:'La condición', text:'Sobre la zona en blanco, los sensores marcan algo bajo la arena. El guía zahorí repite su condición sin levantar la voz: aquí no se baja.', opts:[
        {label:'Medir desde el aire, sin bajar', fx:{dist:1, crewXp:20}, txt:'La nave da vueltas a la zona durante horas. El guía no aparta la vista de la ventanilla.'},

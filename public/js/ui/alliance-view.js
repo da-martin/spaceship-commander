@@ -778,6 +778,6 @@ export function init(){
     if(name.length<3){ toast(ERR.bad_name); return; }
     // Nace donde estás (o adonde vas, si estás saltando).
     const c=state.ship.contract;
-    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story,endings:state.ship.endings,routes:state.ship.routes},'Alianza fundada ✓');
+    await act('',{name,system:jumping()?c.to:state.ship.system,story:state.ship.story,storyV:state.ship.storyV,endings:state.ship.endings,routes:state.ship.routes},'Alianza fundada ✓');
   });
 }
