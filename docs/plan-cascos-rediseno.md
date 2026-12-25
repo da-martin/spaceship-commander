@@ -2,7 +2,7 @@
 
 Los once cascos del catálogo estrenan dibujo. Son las once propuestas elegidas del taller de diciembre de 2026 (elecciones del 24 de diciembre; el Halcón cambió el 25 a su versión de siete motores). El cambio es **solo de arte**: las estadísticas, especialidades, desbloqueos, precios, textos y la lógica de la nave se quedan como están.
 
-Este documento es el plan. No se ha tocado código del juego.
+Este documento es el plan. **Hechas las fases 0 y 1** (25 de diciembre de 2026): la base, el Faro y el Dardo. Faltan los otros nueve cascos.
 
 La web de propuestas sigue viva mientras dure la sesión en `http://192.168.60.2:8765/` (portada con «Los 11 cascos elegidos» y página `tridente.html`). Los bocetos fuente están en el repo, en `docs/bocetos/rediseno/` (copiados de la carpeta temporal del taller, más `s9.mjs`, el Halcón de siete motores).
 
@@ -66,10 +66,10 @@ Los dibujos del taller son ilustraciones completas y estáticas: traen su propio
    - `quarters(n)`: un ojo de buey por litera. El test cuenta elementos `circle`/`rect`/`path` de la pieza menos 1 y exige que sean exactamente `n` para `n = 2…7`: el marco puede ser **un** elemento y cada ventana uno; los remaches, rejillas o rayas decorativas de esa zona van en `hull`, no dentro de `quarters()`.
    - `cargo(lv)`: la bodega se alarga con el nivel (`0` y `5` tienen que ser distintos); los detalles fijos van en `hull`.
    - `pods(lv[4])`: exactamente 4 piezas, una por cápsula, con una luz que crece con el nivel de cada sistema. `podAt` lleva 4 centros `[x, y]` en el orden de `PODS`, que alterna las bandas: `spirit` (arriba a babor, x < 150), `social` (arriba a estribor, x > 150), `craft` (abajo a babor) y `health` (abajo a estribor). Las cápsulas se dibujan encima de todo: donde el boceto las mete debajo del cuerpo (las patas de la Mantis y los costados del Ascua) hay que recortar la parte tapada.
-   - `exh(lv, big)`: una entrada por tobera del boceto, con la boca en el sitio de la tobera y ensanchada de 0.75 a 1.25 con el nivel de Motores (`exhScale`). Devolver `[x, y, rx, ry, true]` para que en el salto se alargue hacia atrás. Las llamas del taller (`eng.glow`) se descartan: el juego dibuja sus elipses con `exhG`.
-5. **Sin copiar el motor del taller.** El `slab()` del taller genera texturas con `clipPath` (`K0…`) y degradados `T0`–`T3`, y el `draw()` de `r.mjs` envuelve todo en un SVG con su fondo. Nada de eso entra en `HULL_ART`: se escriben paths y piezas SVG normales con los helpers que ya tiene `hull-art.js` (`MOD`, `LINE`, `plate`, `rivets`, `vent`, `warn` para las franjas de peligro…). Las líneas de neón y de luz (`neon`, `lit`) y las rajas del Ascua (`hot`) solo existen en el taller, pero son trazos simples: se añaden a `hull-art.js` como helpers pequeños. Los materiales que sí aportan carácter (cristal, tubos y toberas, cilindro del Tonel, esferas del Halo, naranjas del Ascua y de la boca del Tonel) se cubren con degradados comunes (ver «Infraestructura de apoyo»). El resultado debe parecer el dibujo elegido, no una maqueta gris.
+   - `exh(lv, big)`: una entrada por tobera del boceto, con la boca en el sitio de la tobera y ensanchada de 0.75 a 1.25 con el nivel de Motores (`exhScale`). Se hace con `flames(toberas, lv, big)`, que da dos elipses por tobera (el halo y el núcleo) con el `true` que las alarga hacia atrás en el salto. Las llamas del taller (`eng.glow`) se descartan: el juego dibuja sus elipses con `exhG`.
+5. **Las piezas con volumen, en `ui/hull-kit.js`.** Como la nave insignia con `flagship-kit.js`, los cascos tienen su taller dentro del juego: `slab` (bloque con bisel, techo y planchas), `glass`, `tube`, `bells`, `antenna`, `hold`, `cabins`, `seam`, `lit`, `neon` y `paint`, y las cuentas `sym`, `side`, `cbox` y `curve`, que pasan de las medidas del boceto (x desde el eje) a las del dibujo. La idea inicial era no traer el `slab()` ni los techos `T0`–`T3`, pero sin ellos el resultado quedaba lejos del dibujo elegido. Lo que no se trae: los `clipPath` (las planchas se recortan con cuentas, así las piezas no llevan ids), las llamas ni el fondo de `r.mjs`. Las piezas que falten (bloque, esfera, anillo, núcleo y las rajas `hot`) se añaden en la fase del casco que las estrena.
 6. **Estados.** `shipArt()` ya envuelve puente, antena, camarotes, bodega, motores y cápsulas en grupos con su opacidad; no hay que meter opacidades en las piezas. El casco y `under` van siempre encendidos.
-7. **Miniatura.** Cada casco actualiza su `HULL_THUMB` con la silueta nueva, simplificada para leerse a 64 px (y a 56/96 px en el Muelle). Debe llevar al menos un `"F"`, usar solo los tokens `F/S/L/G` (sin `url(#…)`), cerrar bien los `<g>` (hoy cinco miniaturas cierran uno que no abren) y dibujar algo reconocible de cada diseño.
+7. **Miniatura.** Cada casco actualiza su `HULL_THUMB` con la silueta nueva, simplificada para leerse a 64 px (y a 56/96 px en el Muelle). Debe llevar al menos un `"F"`, usar solo los tokens `F/S/L/G` (sin `url(#…)`), cerrar bien los `<g>` y dibujar algo reconocible de cada diseño.
 
 ## Reparto por casco
 
@@ -91,8 +91,8 @@ Propuesta de dónde va cada cosa. La geometría exacta se toma del `sN.mjs` indi
 
 ## Infraestructura de apoyo (fase 0)
 
-- **Degradados comunes.** Hoy `ship-art.js` y `dock-art.js` repiten `hullG` y `podG` en sus `<defs>`; `exhG` solo está en `ship-art.js`, porque en el muelle no hay estelas. El núcleo de la Corona usa `exhG` dentro del casco, así que sin unos `<defs>` comunes faltaría en el muelle. Los bocetos usan además `glass`, `ball`, `lens`, `cylH`, `drumH`, `hotG` y `hotL` (definidos en `k.mjs`). Propuesta: extraer en `ui/hull-art.js` un `HULL_DEFS` con los degradados de los cascos (los tres actuales más esos siete) y que `shipArt` y `refitArt` lo incluyan junto a su `skyG`. `shipArtFor` ya renombra todos los `id` y `url(#…)` con su sufijo, y `test/ship-art.test.js` comprueba que no queden referencias sin resolver ni ids repetidos, pero solo en `shipArt()`: `refitArt()` no tiene hoy ningún test de dibujo. No se traen `T0`–`T3` ni los `clipPath` del taller.
-- **`antAt`.** `HULL_ART` admite `antAt: [x, y]`, el pie del mástil (por defecto `[150, 118]`). `dock-art.js` lo usa en lugar de `ANT_Y` para la línea discontinua, y `mast()` recibe el pie como parámetro. No es solo cosa del Estibador: en el Faro, el Halo y el Arca el 118 cae sobre la bodega, y en el Yunque, sobre el núcleo. Pie del mástil en cada boceto (y del plato + 1,5 × su radio):
+- **Degradados comunes.** Hoy `ship-art.js` y `dock-art.js` repiten `hullG` y `podG` en sus `<defs>`; `exhG` solo está en `ship-art.js`, porque en el muelle no hay estelas. El núcleo de la Corona usa `exhG` dentro del casco, así que sin unos `<defs>` comunes faltaría en el muelle. Los bocetos usan además `glass`, `ball`, `lens`, `cylH`, `drumH`, `hotG` y `hotL` (definidos en `k.mjs`). Propuesta: extraer un `HULL_DEFS` (hecho, en `ui/hull-kit.js`, con el prefijo `hk` en los ids nuevos) con los degradados de los cascos (los tres actuales más esos siete) y que `shipArt` y `refitArt` lo incluyan junto a su `skyG`. `shipArtFor` ya renombra todos los `id` y `url(#…)` con su sufijo, y `test/ship-art.test.js` comprueba que no queden referencias sin resolver ni ids repetidos, pero solo en `shipArt()`: `refitArt()` no tiene hoy ningún test de dibujo. No se traen los `clipPath` del taller.
+- **`antAt`.** `HULL_ART` admite `antAt: [x, y]`, el pie del mástil (por defecto `[150, 118]`). `dock-art.js` lo usa para la línea discontinua. No es solo cosa del Estibador: en el Faro, el Halo y el Arca el 118 cae sobre la bodega, y en el Yunque, sobre el núcleo. Pie del mástil en cada boceto (y del plato + 1,5 × su radio):
 
   | Pie (y) | Cascos |
   |---|---|
@@ -111,10 +111,10 @@ Cada fase deja el juego funcionando y con `npm test` en verde. El orden va de lo
 
 - **Fase 0 — Base y red de seguridad.**
   - Hecho: `k.mjs`, `r.mjs` y `s1`–`s8.mjs` del taller, copiados en `docs/bocetos/rediseno/`, y `s9.mjs` (Halcón de siete motores), añadido allí.
-  - `HULL_DEFS` común en `hull-art.js` + uso en `ship-art.js` y `dock-art.js`.
-  - `antAt` en `HULL_ART` y `dock-art.js`, y el pie como parámetro de `mast()`. Hace falta ya en la fase 1 (Faro y Dardo).
-  - Tests nuevos: `refitArt()` para cada casco (ida y vuelta), respuesta individual de las 4 cápsulas a su nivel, escenas con niveles extremos. Banco de pruebas visual compartido.
-- **Fase 1 — Arranque:** Faro (Lanzadera) y Dardo (Flecha). El Faro es la nave por defecto y la más vista; el Dardo es el dibujo más sencillo. Revisar con el usuario antes de seguir.
+  - Hecho: `HULL_DEFS` común en `hull-kit.js` + uso en `ship-art.js` y `dock-art.js`.
+  - Hecho: `antAt` en `HULL_ART` y `dock-art.js`. Los cascos nuevos dibujan su antena con `antenna(antAt, …)`; `mast()` se queda para los antiguos y desaparece con el último.
+  - Hecho: tests nuevos: `refitArt()` para cada casco (ida y vuelta), respuesta individual de las 4 cápsulas a su nivel, escenas con niveles extremos. Banco de pruebas visual: `docs/bocetos/rediseno/banco.mjs`.
+- **Fase 1 — Arranque (hecha, pendiente de que el usuario revise las capturas):** Faro (Lanzadera) y Dardo (Flecha). El Faro es la nave por defecto y la más vista; el Dardo es el dibujo más sencillo. Revisar con el usuario antes de seguir.
 - **Fase 2 — Clásicos:** Halcón (Abanico), Sombra (Navaja) y Halo (Corona). El Halo estrena esferas (cápsulas) y un anillo mayor en `under`.
 - **Fase 3 — Industriales:** Bastión (Tonel), Mula (Estibador) y Yunque (Ascua). Añaden el cilindro, las placas hexagonales y las luces naranjas (la boca del Tonel y el Ascua).
 - **Fase 4 — Estructuras singulares:** Tridente (Neptuno abierto), Arca (Cuadriga) y Mantis (Centinela ancha). Son los que más tuercen el reparto de cápsulas, motores y `outline`.
@@ -122,7 +122,7 @@ Cada fase deja el juego funcionando y con `npm test` en verde. El orden va de lo
   - Repaso final de `HULL_THUMB` de los 11 (siluetas distinguibles a 64 px y 96 px).
   - Repaso de encuadres (`wrap`) en panel, salto, muelle (ida y vuelta) y escoltas de la insignia.
   - Documentación: actualizar `docs/plan-naves.md` (el Faro ya no «se dibuja exactamente igual que antes»; donde dice «siete cascos» pasan a ser once; la lista de estelas por casco; lo que va debajo de los motores; y las fichas que describen el dibujo, como el «caparazón hexagonal» del Bastión; los «siete motores» del Halcón siguen valiendo, también en `docs/plan-cascos-stats.md`) y marcar este plan como hecho.
-  - Si ya ningún casco usa `top`, quitarlo de `ship-art.js` y `dock-art.js`.
+  - Si ya ningún casco usa `top`, quitarlo de `ship-art.js` y `dock-art.js`. Lo mismo con los helpers antiguos de `hull-art.js` que queden sin uso, y con el arreglo de `ship()` en `flagship-art.js` para miniaturas con un `</g>` de más, que ya no hace falta.
   - `npm test` completo y revisión visual final antes de fusionar a `main`.
 
 ## Pruebas
@@ -148,8 +148,8 @@ Añadir:
 ## Decisiones abiertas
 
 1. **Reparto de piezas en los cascos complejos.** Cuadriga (barril como cápsula y campana en `engines`), Ascua (dos tramos laterales como 4 cápsulas) y Estibador (4 topes-luz frente a las defensas fijas). Se propone lo indicado en la tabla; se confirma con el usuario al revisar cada lote.
-2. **Antenas.** Ocho de los once bocetos llevan el mástil fuera de y = 118. Recomendación: `antAt` y respetar los dibujos. La alternativa, recolocar los ocho platos en y ≈ 100, evita tocar `dock-art.js`, pero obliga a mover también bodegas, puentes y el núcleo del Ascua.
-3. **Degradados nuevos.** Recomendación: `HULL_DEFS` con los siete materiales del taller; alternativa más simple: pintar cristal, cilindros y esferas con colores planos de la paleta actual, con menos fidelidad a los bocetos.
+2. **Antenas (decidido: `antAt`, respetando los dibujos).** Ocho de los once bocetos llevan el mástil fuera de y = 118. Recomendación: `antAt` y respetar los dibujos. La alternativa, recolocar los ocho platos en y ≈ 100, evita tocar `dock-art.js`, pero obliga a mover también bodegas, puentes y el núcleo del Ascua.
+3. **Degradados nuevos (decidido: los materiales del taller).** Recomendación: `HULL_DEFS` con los siete materiales del taller; alternativa más simple: pintar cristal, cilindros y esferas con colores planos de la paleta actual, con menos fidelidad a los bocetos.
 4. **Encuadre (`wrap`).** Los cascos nuevos más anchos son Navaja (±138), Cuadriga (±131), Abanico (±130) y Ascua (±126); los demás no pasan de ±96. El que más cambia es el Arca: hoy mide ±74 y no lleva `wrap`, y es el único que choca con el anillo del muelle. El resto son ajustes finos; se fija en la revisión visual de cada fase.
 5. **Faro de serie.** Todos los jugadores verán el Faro nuevo al desplegar (no hay interruptor por casco). No cambia datos ni textos; si se quisiera avisar como novedad, sería un cambio aparte y fuera de este plan.
 

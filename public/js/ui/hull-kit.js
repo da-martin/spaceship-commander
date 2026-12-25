@@ -30,3 +30,127 @@ export const HULL_DEFS = [
   // lo que arde: el resplandor y la luz naranjas
   rad('hkHot', [[0, '#ffedd5'], [0.4, '#fb923c', 0.6], [1, '#ea580c', 0]]), rad('hkHotL', [[0, '#fffbeb'], [0.45, '#fdba74'], [1, '#c2410c']]),
 ].join('');
+
+/* ---------- geometría ---------- */
+const f = (v) => +v.toFixed(1);
+export const path = (P) => 'M' + P.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L') + ' Z';
+const line = (P) => 'M' + P.map(([x, y]) => `${f(x)} ${f(y)}`).join('L');
+// De la mitad de estribor de una silueta (x desde el eje) a la silueta entera.
+export const sym = (half) => [...half.map(([x, y]) => [CX + x, y]), ...half.filter((p) => p[0] !== 0).map(([x, y]) => [CX - x, y]).reverse()];
+// Una pieza de un costado: s=1 a estribor, s=-1 a babor.
+export const side = (P, s) => P.map(([x, y]) => [CX + s * x, y]);
+export const both = (fn) => fn(-1) + fn(1);
+// Un rectángulo centrado en x,y con las esquinas achaflanadas.
+export const cbox = (x, y, w, h, c = 3) => {
+  const a = x - w / 2, b = y - h / 2;
+  return [[a + c, b], [a + w - c, b], [a + w, b + c], [a + w, b + h - c], [a + w - c, b + h], [a + c, b + h], [a, b + h - c], [a, b + c]];
+};
+// Una silueta cerrada que pasa redondeada por sus puntos (Catmull-Rom, `n` tramos por lado).
+export const curve = (P, n = 4) => P.flatMap((b, i) => {
+  const N = P.length, a = P[(i + N - 1) % N], c = P[(i + 1) % N], e = P[(i + 2) % N];
+  return Array.from({ length: n }, (_, k) => { const t = k / n; return [0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * t ** 3)); });
+});
+const area = (P) => P.reduce((s, [x, y], i) => { const [u, v] = P[(i + 1) % P.length]; return s + x * v - u * y; }, 0);
+const cw = (P) => (area(P) < 0 ? [...P].reverse() : P);
+const rng = (seed) => { let r = Math.round(seed * 7919) + 13; return () => (r = (r * 16807) % 2147483647) / 2147483647; };
+// La silueta metida `k` hacia dentro.
+function inset(P0, k) {
+  const P = cw(P0), N = P.length, normal = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  return P.map((p, i) => {
+    const u = normal(P[(i + N - 1) % N], p), v = normal(p, P[(i + 1) % N]), m = Math.max(0.35, 1 + u[0] * v[0] + u[1] * v[1]);
+    return [p[0] + k * (u[0] + v[0]) / m, p[1] + k * (u[1] + v[1]) / m];
+  });
+}
+// La parte de la silueta que cae en el rectángulo x0,y0–x1,y1 (Sutherland–Hodgman).
+function cut(P, x0, y0, x1, y1) {
+  for (const [j, lim, s] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
+    P = P.flatMap((b, i) => {
+      const a = P[(i + P.length - 1) % P.length], ia = s * (a[j] - lim) >= 0, ib = s * (b[j] - lim) >= 0, t = (lim - a[j]) / (b[j] - a[j]);
+      return [...(ia !== ib ? [[a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]] : []), ...(ib ? [b] : [])];
+    });
+  }
+  return P;
+}
+
+/* ---------- las piezas con volumen ---------- */
+const RAMP = [[-1, [6, 11, 21]], [-0.3, [15, 28, 48]], [0.15, [36, 63, 94]], [0.65, [84, 132, 164]], [1, [156, 208, 226]]];
+function shade(k) {
+  let i = 1; while (i < RAMP.length - 1 && k > RAMP[i][0]) i++;
+  const [a, from] = RAMP[i - 1], [b, to] = RAMP[i], t = Math.max(0, Math.min(1, (k - a) / (b - a)));
+  return '#' + from.map((v, j) => Math.round(v + (to[j] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// Las planchas de un techo: placas de tonos distintos, iguales en las dos bandas si la pieza cruza
+// el eje (y entonces con la mitad de estribor en sombra). Un <path> por tono.
+function plating(P, seed) {
+  const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys), mid = x0 < CX - 4 && x1 > CX + 4;
+  const r = rng(seed), tone = ['', '', '']; let all = '', vents = '';
+  for (let y = Math.min(...ys) - r() * 8; y < y1;) {
+    const h = 16 + r() * 26;
+    for (let x = mid ? CX : x0; x < x1;) {
+      const w = 11 + r() * 14, q = r(), vent = r() > 0.88 && h > 20;
+      for (const X of mid ? [x, 2 * CX - x - w] : [x]) {
+        const c = cut(P, X, y, X + w, y + h); if (c.length < 3) continue;
+        const d = path(c); all += d;
+        if (q < 0.24) tone[0] += d; else if (q < 0.46) tone[1] += d; else if (q < 0.56) tone[2] += d;
+        // una rejilla, solo en las placas que caen enteras dentro
+        if (vent && Math.abs(area(c)) > 1.98 * w * h) for (let i = 0; i < 4; i++) vents += `M${f(X + 3)} ${f(y + 5 + i * 3.2)}h${f(w - 6)}`;
+      }
+      x += w;
+    }
+    y += h;
+  }
+  return `<path d="${tone[0]}" fill="#7fb4d0" fill-opacity=".17"/><path d="${tone[1]}" fill="${INK}" fill-opacity=".3"/><path d="${tone[2]}" fill="#a9dcee" fill-opacity=".14"/>`
+    + `<path d="${all}" fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width=".9"/>${vents ? `<path d="${vents}" stroke="${INK}" stroke-opacity=".8" stroke-width="1.5"/>` : ''}`
+    + (mid ? `<path d="${path(cut(P, CX, -99, 999, 999))}" fill="#02060e" fill-opacity=".26"/>` : '');
+}
+// Un bloque con volumen: su sombra (`h`: lo alto que está), las paredes en bisel (`b`) según la
+// luz, el techo (`t`: 0–3, del más bajo al más alto), sus planchas (`seed`; sin él, liso) y el
+// borde cian (`rim`; sin él, oscuro).
+export function slab(P0, { b = 5, h = 0, t = 1, seed = 0, rim = 0 } = {}) {
+  const P = cw(P0), top = inset(P, b), N = P.length, walls = {}; let edge = '';
+  for (let i = 0; i < N; i++) {
+    const p = P[i], q = P[(i + 1) % N], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.2) continue;
+    const k = ((q[1] - p[1]) * L[0] - (q[0] - p[0]) * L[1]) / l, tone = Math.round(k * 7) / 7;
+    walls[tone] = (walls[tone] || '') + path([p, q, top[(i + 1) % N], top[i]]);
+    if (k > 0.2) edge += line([top[i], top[(i + 1) % N]]);
+  }
+  return `${h ? `<path d="${path(P)}" fill="${VOID}" fill-opacity=".42" transform="translate(${f(h * 0.6)} ${h})"/>` : ''}<path d="${path(P)}" fill="#0b1526"/>`
+    + Object.entries(walls).map(([k, d]) => { const c = shade(k * 0.86 - 0.02); return `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".5"/>`; }).join('')
+    + `<path d="${path(top)}" fill="url(#hkT${t})"/>${seed ? plating(top, seed) : ''}<path d="${edge}" stroke="#c6eef8" stroke-opacity=".55" stroke-width=".9" fill="none"/>`
+    + `<path d="${path(P)}" fill="none" stroke="${rim ? A : INK}" stroke-width="${rim || 1}" stroke-linejoin="round"/>`;
+}
+// La cabina: el marco, el cristal con su reflejo y los montantes (`bars`: el `d` de un path).
+export function glass(P, bars) {
+  const y0 = Math.min(...P.map((p) => p[1])), y1 = Math.max(...P.map((p) => p[1]));
+  return slab(inset(P, -2.6), { b: 2.6, t: 0, h: 2 }) + `<path d="${path(P)}" fill="url(#hkGlass)" stroke="#e8fbff"/>`
+    + `<path d="${path(cut(inset(P, 1), 0, y0, CX, y0 + (y1 - y0) * 0.6))}" fill="#fff" fill-opacity=".16"/><path d="${bars}" stroke="#0b2233" stroke-width="1.6" fill="none"/>`;
+}
+const lamp = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 2)}" fill="#0a1626" stroke="#6ea5bf"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#hkLens)"/>`;
+// Una cápsula en forma de tubo; su luz crece con el nivel.
+export const tube = (x, y, w, h, lv) => `<g><rect x="${f(x - w / 2 + 2)}" y="${f(y - h / 2 + 4)}" width="${w}" height="${h}" rx="${f(w * 0.4)}" fill="${VOID}" fill-opacity=".45"/><rect x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${w}" height="${h}" rx="${f(w * 0.4)}" fill="url(#hkCyl)" stroke="${INK}"/>`
+  + `<path d="M${f(x - w / 2)} ${f(y - h * 0.3)}h${w}M${f(x - w / 2)} ${f(y + h * 0.3)}h${w}" stroke="${INK}" stroke-opacity=".7" stroke-width="1.5"/><path d="M${f(x - w * 0.2)} ${f(y - h * 0.36)}v${f(h * 0.72)}" stroke="#d9f4fb" stroke-opacity=".35" stroke-width="1.2"/>${lamp(x, y, w * (0.12 + 0.035 * lv))}</g>`;
+// Las toberas: [x de la boca, y, ancho, largo de la campana]. La campana se mete bajo la popa.
+export const bells = (list) => list.map(([x, y, w, n]) => `<path d="M${f(x - w / 2)} ${y}L${f(x - w * 0.37)} ${f(y - n * 0.6)}L${f(x - w * 0.42)} ${y - n}H${f(x + w * 0.42)}L${f(x + w * 0.37)} ${f(y - n * 0.6)}L${f(x + w / 2)} ${y}Z" fill="url(#hkCyl)" stroke="${INK}"/>`
+  + `<path d="M${f(x - w * 0.45)} ${f(y - n * 0.22)}H${f(x + w * 0.45)}M${f(x - w * 0.4)} ${f(y - n * 0.45)}H${f(x + w * 0.4)}" stroke="${INK}" stroke-opacity=".6" stroke-width="1.2"/><ellipse cx="${x}" cy="${y}" rx="${f(w * 0.47)}" ry="${f(Math.max(1.8, w * 0.11))}" fill="#0e3a4a" stroke="${A}" stroke-width="1.4"/>`).join('');
+// La antena: el mástil, con el pie en `foot` (el antAt del casco), y el plato en `y`, que se ensancha con el nivel.
+export const antenna = ([x, foot], y, r) => `<g><line x1="${x}" y1="${foot}" x2="${x}" y2="${y}" stroke="${INK}" stroke-width="4"/><line x1="${x}" y1="${foot}" x2="${x}" y2="${y}" stroke="#8fc4da" stroke-width="2"/><ellipse cx="${x + 1.5}" cy="${y + 3}" rx="${f(r + 1)}" ry="${f(r * 0.55)}" fill="${VOID}" fill-opacity=".5"/>`
+  + `<ellipse cx="${x}" cy="${y}" rx="${f(r + 1)}" ry="${f(r * 0.58)}" fill="#1c3852" stroke="#9fd3e6" stroke-width="1.1"/><ellipse cx="${x}" cy="${f(y - 0.6)}" rx="${f(r * 0.72)}" ry="${f(r * 0.36)}" fill="url(#hkBall)"/><circle cx="${x}" cy="${y - 1}" r="1.6" fill="#e8fbff"/></g>`;
+// La bodega, de `y` hacia popa: lamas y dos esquinas en ámbar.
+export function hold(y, w, h) {
+  const x = CX - w / 2, slats = Array.from({ length: Math.max(1, Math.round(h / 7) - 1) }, (_, i) => `M${x + 5} ${f(y + 7 + i * 7)}H${x + w - 5}`).join('');
+  return slab(cbox(CX, y + h / 2, w, h), { b: 2.4, h: 2.5, t: 2 }) + `<path d="${slats}" stroke="${INK}" stroke-opacity=".6" stroke-width="1.4"/>`
+    + `<path d="M${x + 3.5} ${y + 8}v-4.5h5M${x + w - 3.5} ${f(y + h - 8)}v4.5h-5" fill="none" stroke="${AMB}" stroke-opacity=".85" stroke-width="1.5"/>`;
+}
+// Los camarotes, de `y` hacia popa: el módulo y una ventana encendida por litera, en dos columnas.
+export function cabins(n, y, w = 25, dy = 7) {
+  const r = Math.ceil(n / 2), ww = (w - 11) / 2;
+  return `<rect x="${CX - w / 2}" y="${y}" width="${w}" height="${f(r * dy + 6)}" rx="3" fill="url(#hkT2)" stroke="#7fb0c6"/>`
+    + Array.from({ length: n }, (_, i) => `<rect x="${f(CX + (i % 2 ? 1.5 : -1.5 - ww))}" y="${f(y + 3 + dy * Math.floor(i / 2) + (dy - 3) / 2)}" width="${f(ww)}" height="3" rx="1.4" fill="#e2fbff"/>`).join('');
+}
+
+/* ---------- el detalle ---------- */
+// Una junta entre planchas, una línea de luces y una línea de neón, por los puntos dados.
+export const seam = (P) => `<path d="${line(P)}" fill="none" stroke="${INK}" stroke-opacity=".75" stroke-width="1.4"/><path d="${line(P)}" fill="none" stroke="#a5d8ea" stroke-opacity=".28" stroke-width=".7" transform="translate(.9 .9)"/>`;
+export const lit = (P, w = 1.8) => `<path d="${line(P)}" fill="none" stroke="${GL}" stroke-opacity=".9" stroke-width="${w}" stroke-dasharray="4 5"/>`;
+export const neon = (P, w = 2) => [[A, 0.25, 3.4], [A, 1, 1], ['#fff', 0.6, 0.35]].map(([c, o, k]) => `<path d="${line(P)}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${f(w * k)}" stroke-linecap="round"/>`).join('');
+export const paint = (P, op = 0.5) => `<path d="${path(P)}" fill="${A}" fill-opacity="${op}"/>`;
