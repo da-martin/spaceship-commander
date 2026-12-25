@@ -126,13 +126,21 @@ export function glass(P, bars) {
   return slab(inset(P, -2.6), { b: 2.6, t: 0, h: 2 }) + `<path d="${path(P)}" fill="url(#hkGlass)" stroke="#e8fbff"/>`
     + `<path d="${path(cut(inset(P, 1), 0, y0, CX, y0 + (y1 - y0) * 0.6))}" fill="#fff" fill-opacity=".16"/><path d="${bars}" stroke="#0b2233" stroke-width="1.6" fill="none"/>`;
 }
-const lamp = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 2)}" fill="#0a1626" stroke="#6ea5bf"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#hkLens)"/>`;
+export const lamp = (x, y, r) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 2)}" fill="#0a1626" stroke="#6ea5bf"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="url(#hkLens)"/>`;
 // Una cápsula en forma de tubo; su luz crece con el nivel.
 export const tube = (x, y, w, h, lv) => `<g><rect x="${f(x - w / 2 + 2)}" y="${f(y - h / 2 + 4)}" width="${w}" height="${h}" rx="${f(w * 0.4)}" fill="${VOID}" fill-opacity=".45"/><rect x="${f(x - w / 2)}" y="${f(y - h / 2)}" width="${w}" height="${h}" rx="${f(w * 0.4)}" fill="url(#hkCyl)" stroke="${INK}"/>`
   + `<path d="M${f(x - w / 2)} ${f(y - h * 0.3)}h${w}M${f(x - w / 2)} ${f(y + h * 0.3)}h${w}" stroke="${INK}" stroke-opacity=".7" stroke-width="1.5"/><path d="M${f(x - w * 0.2)} ${f(y - h * 0.36)}v${f(h * 0.72)}" stroke="#d9f4fb" stroke-opacity=".35" stroke-width="1.2"/>${lamp(x, y, w * (0.12 + 0.035 * lv))}</g>`;
-// Una cápsula en forma de bloque facetado, con la luz en x,y (`k`: el tamaño de la luz), y un tope redondo.
-export const block = (P, x, y, lv, t = 2, k = 1) => `<g>${slab(P, { b: 3.4, h: 3, t })}${lamp(x, y, (1.7 + 0.4 * lv) * k)}</g>`;
+// Una cápsula en forma de bloque facetado, con la luz en x,y (`k`: el tamaño de la luz; `rim`: el borde cian), y un tope redondo.
+export const block = (P, x, y, lv, t = 2, k = 1, rim = 0) => `<g>${slab(P, { b: 3.4, h: 3, t, rim })}${lamp(x, y, (1.7 + 0.4 * lv) * k)}</g>`;
 export const stud = (x, y, lv) => `<g><circle cx="${x + 1}" cy="${y + 3}" r="10" fill="${VOID}" fill-opacity=".45"/><circle cx="${x}" cy="${y}" r="9.5" fill="url(#hkT2)" stroke="${INK}"/>${lamp(x, y, 2.6 + 0.6 * lv)}</g>`;
+// Una cápsula propulsora, con el centro en x,y: la toma de aire delante, el barril con sus juntas y un
+// bloque con la luz. Su tobera va aparte, con las demás.
+export function barrel(x, y, w, h, lv) {
+  const x0 = x - w / 2, y0 = y - h / 2, hoop = (k) => `M${f(x0)} ${f(y0 + h * k)}h${w}`, by = y0 + h * 0.57;
+  return `<g><rect x="${f(x0 + 3)}" y="${f(y0 + 5)}" width="${w}" height="${h}" rx="${f(w * 0.2)}" fill="${VOID}" fill-opacity=".45"/><rect x="${f(x0)}" y="${f(y0)}" width="${w}" height="${h}" rx="${f(w * 0.2)}" fill="url(#hkCyl)" stroke="${A}" stroke-width="1.8"/>`
+    + `<path d="${[0.26, 0.33, 0.8, 0.88].map(hoop).join('')}" stroke="${INK}" stroke-opacity=".7" stroke-width="1.6"/>${slab(cbox(x, by, w * 0.62, h * 0.34, 4), { b: 2.6, h: 2, t: 2 })}${lamp(x, by, w * (0.07 + 0.016 * lv))}`
+    + `<ellipse cx="${x}" cy="${f(y0 + 1)}" rx="${f(w * 0.46)}" ry="${f(w * 0.2)}" fill="#050a14" stroke="#8fc4da" stroke-width="2"/><path d="${[-0.3, -0.15, 0, 0.15, 0.3].map((k) => `M${f(x + w * k)} ${f(y0 - w * 0.12)}V${f(y0 + w * 0.16)}`).join('')}" stroke="#4b728c" stroke-width="1.5"/></g>`;
+}
 // Una cápsula esférica: un depósito geodésico, con un hexágono y seis juntas.
 export function ball(x, y, r, lv) {
   const at = (k, i) => `${f(x + r * k * Math.cos(0.52 + i * Math.PI / 3))} ${f(y + r * k * Math.sin(0.52 + i * Math.PI / 3))}`, six = [0, 1, 2, 3, 4, 5];
