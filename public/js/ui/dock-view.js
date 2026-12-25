@@ -9,7 +9,7 @@ import { HULL_REMOUNT_MC, HULLS, HULLS_ON, REFIT_H, RES, TRAVEL_ON } from '../co
 import { crewUnlocked } from '../core/crew.js';
 import { hangarCut, hangarHours } from '../core/flagship.js';
 import { armorTxt, hullArmor, hullLock, hullManeuver, hullQuote, hullsHere, maneuverTxt, ownsHull, refitBlock, shownHulls, specTxt, woreHull } from '../core/hulls.js';
-import { backHours, hullPrep, isRefit, spanTxt } from '../core/refit.js';
+import { backHours, dockName, dockTxt, hullPrep, inHangar, isRefit, spanTxt } from '../core/refit.js';
 import { yardMult } from '../core/shipyard.js';
 import { state } from '../store.js';
 import { HOME, sysOf, sysPrep } from '../systems.js';
@@ -110,7 +110,7 @@ export function renderDock(){
   el.innerHTML=`
     ${away?'<p class="mono text-[11px] tracking-[.15em] uppercase text-cyan-300 mb-2">En el hangar de la nave insignia</p>':''}
     ${hang?`<p class="text-sm text-cyan-200 border border-cyan-800/70 bg-cyan-950/30 rounded-lg p-3 mb-3">${hang}. ${away?'El precio es el del Sistema Madre.':''}</p>`:''}
-    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en ${away?'el hangar de la nave insignia':'el muelle orbital'} y tarda 12 h, o 4 h si vuelves a un casco que ya has llevado${hang?', menos con el Hangar':''}.</p>
+    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Cambia el casco de tu nave. Los módulos y la tripulación se quedan como están. El cambio se hace en ${dockTxt()} y tarda 12 h, o 4 h si vuelves a un casco que ya has llevado${hang?', menos con el Hangar':''}.</p>
     ${allianceVoting()?'<p class="text-sm text-amber-200 border border-amber-700/70 bg-amber-950/30 rounded-lg p-3 mb-3">Hay un viaje de la alianza en votación. Podrás cambiar de casco cuando se decida.</p>':''}
     <div class="rounded-xl border border-slate-700 bg-slate-900 p-3 mb-4">
       <div class="flex items-baseline justify-between"><span class="text-sm font-semibold">Colección de cascos</span><span class="mono text-xs text-cyan-200">${owned.length} de ${ids.length}</span></div>
@@ -131,7 +131,7 @@ export function renderRefit(c,el){
   const [a,b]=back?[c.to,c.from]:[c.from,c.to];
   el.innerHTML=`
     <div class="sys-label">Situación táctica</div>
-    <h2 class="text-lg font-bold mt-1">${back?`Volviendo ${escapeHtml(hullPrep(c.from,'a'))}`:'En el muelle orbital'}</h2>
+    <h2 class="text-lg font-bold mt-1">${back?`Volviendo ${escapeHtml(hullPrep(c.from,'a'))}`:`En ${dockTxt()}`}</h2>
     <div class="rounded-xl border ${tone.box} p-3.5 mt-3">
       <div class="mono text-[11px] tracking-[.18em] uppercase ${tone.label}">${back?'Cambio cancelado':'Cambio de casco'}</div>
       <div class="flex items-center gap-2.5 mt-2">
@@ -147,12 +147,12 @@ export function renderRefit(c,el){
       </div>
       ${back?'':`<button type="button" data-refit-cancel class="w-full h-11 mt-3 rounded-lg border border-amber-700 text-amber-300 hover:border-amber-500 text-sm font-semibold">Cancelar el cambio</button>`}
     </div>
-    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'} en Starport. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>`;
+    <p class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 mt-4">Mientras la nave esté en ${dockTxt()} no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'} en Starport. Las tareas y los hábitos pagan como siempre${crewUnlocked()?', y la tripulación sigue cobrando su sueldo':''}.</p>`;
   el.querySelector('[data-refit-cancel]')?.addEventListener('click',()=>openDockSheet({kind:'cancel'}));
 }
 // La línea de estado y el chip de la cabecera.
-export const refitStatus=(c)=>c.back?`Cancelando · vuelta ${hullPrep(c.from,'a')}`:`Muelle orbital · ${HULLS[c.from].name} → ${HULLS[c.to].name}`;
-export const refitChip=(c)=>c.back?`Vuelta ${hullPrep(c.from,'a')}`:'Muelle orbital';
+export const refitStatus=(c)=>c.back?`Cancelando · vuelta ${hullPrep(c.from,'a')}`:`${inHangar()?'Hangar':'Muelle orbital'} · ${HULLS[c.from].name} → ${HULLS[c.to].name}`;
+export const refitChip=(c)=>c.back?`Vuelta ${hullPrep(c.from,'a')}`:inHangar()?'Hangar':'Muelle orbital';
 
 /* ---------- hojas: montar y cancelar (#dockSheet) ---------- */
 let sheet=null;   // {kind:'mount', id} | {kind:'cancel'}
@@ -176,7 +176,7 @@ export function paintDockSheet(){
     const id=sheet.id, q=hullQuote(id), why=refitBlock(id,{voting:allianceVoting()});
     if(!q||why){ closeDockSheet(); return; }
     const matsAfter=matsTxt(Object.fromEntries(Object.entries(q.mats||{}).map(([k,n])=>[k,state.wallet[k]-n])));
-    label.style.color=''; label.textContent='Muelle orbital';
+    label.style.color=''; label.textContent=dockName();
     title.textContent=`Montar ${HULLS[id].the}`;
     html=`
       <div class="flex items-center justify-center gap-3.5 mt-4">${hullThumb(state.ship.hull,96)}${ARROW('#67e8f9')}${hullThumb(id,96)}</div>
@@ -184,7 +184,7 @@ export function paintDockSheet(){
         ${row('Coste',costTxt(q),'text-amber-300')}${row('Saldo después',`${fmtN(state.wallet.mc-q.mc)} ¢${matsAfter?` · ${matsAfter}`:''}`)}
         ${row('Tiempo',dur(q.hours))}${hangarTxt()?row('Hangar',`−${Math.round(hangarCut()*100)} %`,'text-cyan-200'):''}${row('Listo',atTxt(Date.now()+q.hours*36e5))}
       </div>
-      <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en el muelle orbital no podrás aceptar misiones, viajar ni mejorar módulos. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'}. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
+      <p class="text-sm text-slate-300 leading-relaxed mt-4">Mientras la nave esté en ${dockTxt()} no podrás aceptar misiones, viajar ni mejorar módulos. El mercado${crewUnlocked()?' y los tripulantes siguen abiertos':' sigue abierto'}. Las tareas y los hábitos siguen dando ¢${crewUnlocked()?' y la tripulación sigue cobrando':''}.</p>
       <button type="button" data-ds-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Montar · ${costTxt(q)}</button>
       <button type="button" data-ds-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
   } else {

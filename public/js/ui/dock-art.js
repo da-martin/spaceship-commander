@@ -12,6 +12,7 @@
  * y un arco ámbar avanza contra el reloj. Las animaciones son clases de index.html
  * (dk-*), que se paran con prefers-reduced-motion. */
 import { HULLS } from '../config.js';
+import { dockTxt } from '../core/refit.js';
 import { HOME } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
 import { HULL_DEFS, bells } from './hull-kit.js';
@@ -58,8 +59,8 @@ export function refitArt(V){
   const podSvg=H.pods(PODS.map(k=>m[k].lv));
 
   let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="${back
-    ?`Nave en el muelle orbital: vuelve a montarse el casco ${HULLS[c.from].name}, la vuelta va al ${Math.round(p*100)} %`
-    :`Nave en el muelle orbital: el casco ${HULLS[c.to].name}, desmontado dentro del anillo de atraque, al ${Math.round(p*100)} %`}">
+    ?`Nave en ${dockTxt(V.system||HOME)}: vuelve a montarse el casco ${HULLS[c.from].name}, la vuelta va al ${Math.round(p*100)} %`
+    :`Nave en ${dockTxt(V.system||HOME)}: el casco ${HULLS[c.to].name}, desmontado dentro del anillo de atraque, al ${Math.round(p*100)} %`}">
   <defs>
     ${HULL_DEFS}
     <radialGradient id="skyG"><stop offset="0" stop-color="${amber?'#3a2a12':'#1b3a52'}" stop-opacity="${amber?.4:.45}"/><stop offset="1" stop-color="${amber?'#3a2a12':'#1b3a52'}" stop-opacity="0"/></radialGradient>

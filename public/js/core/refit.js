@@ -23,11 +23,18 @@ import { logShip } from './log.js';
 import { subW } from './rewards.js';
 import { hullSays } from './voice.js';
 import { state } from '../store.js';
+import { HOME } from '../systems.js';
 import { fmtN, todayStr, uid } from '../util.js';
 
 const H=36e5;
 export const isRefit=(c)=>c?.kind==='refit';
 export const refitting=()=>isRefit(state.ship.contract);
+
+// Dónde se cambia el casco: en casa, en el muelle orbital; fuera, en el hangar de la nave
+// insignia (solo ahí se puede: hullsHere, core/hulls.js).
+export const inHangar=(system=state.ship.system)=>system!==HOME;
+export const dockTxt=(system=state.ship.system)=>inHangar(system)?'el hangar de la nave insignia':'el muelle orbital';
+export const dockName=(system=state.ship.system)=>inHangar(system)?'Hangar de la insignia':'Muelle orbital';
 
 // El casco con preposición: hullPrep('halcon','a') → «al Halcón», hullPrep('sombra','de') → «de la Sombra».
 export function hullPrep(id,prep){
@@ -50,8 +57,8 @@ export const backHours=(c,now=Date.now())=>{
 };
 
 // El relato del informe de salida: lo único que se cuenta mientras dura el cambio.
-const refitStory=(c)=>`Los remolcadores acercan la nave al muelle orbital. Los técnicos sueltan los módulos uno a uno y los brazos del anillo los sujetan mientras retiran las placas ${hullPrep(c.from,'de')}.`;
-const title=(c)=>`Muelle orbital: ${HULLS[c.from].name} → ${HULLS[c.to].name}`;
+const refitStory=(c)=>`Los remolcadores ${inHangar()?'meten la nave en el hangar de la nave insignia':'acercan la nave al muelle orbital'}. Los técnicos sueltan los módulos uno a uno y ${inHangar()?'las grúas':'los brazos del anillo'} los sujetan mientras retiran las placas ${hullPrep(c.from,'de')}.`;
+const title=(c)=>`${dockName()}: ${HULLS[c.from].name} → ${HULLS[c.to].name}`;
 
 // Empieza a montar `id`. Devuelve el contrato, o null si no se puede (refitBlock dice por qué).
 // `voting`: la alianza tiene un viaje en votación. No guarda.
@@ -61,7 +68,7 @@ export function startRefit(id,now=new Date(),{voting=false}={}){
   for(const [k,n] of Object.entries(q.mats)) subW(k,n);
   subW('mc',q.mc); spend(q.mc,'yard',todayStr(now));
   if(!ownsHull(id)) sh.hulls[id]={worn:false};
-  const c={id:uid(),kind:'refit',from:sh.hull,to:id,topic:'Muelle orbital',flavor:title({from:sh.hull,to:id}),quota:0,progress:0,
+  const c={id:uid(),kind:'refit',from:sh.hull,to:id,topic:dockName(),flavor:title({from:sh.hull,to:id}),quota:0,progress:0,
     reward:{mc:0},diff:'normal',hours:q.hours,paid:q.mc,first:q.first,
     acceptedOn:todayStr(now),acceptedAt:now.getTime(),endsOn:todayStr(end),endsAt:end.getTime(),told:0,back:false};
   sh.contract=c;
@@ -77,7 +84,7 @@ export function tellRefit(){
   c.told=1;
   logShip({kind:'refit',big:true,tone:'warn',title:title(c),story:refitStory(c),
     lines:[`Pagas ${fmtN(c.paid)} ¢. El cambio estará listo en ${spanTxt(c.hours*H)}.`,
-      'Mientras la nave esté en el muelle orbital no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starport.']});
+      `Mientras la nave esté en ${dockTxt()} no hay tablón ni astillero, y no puedes aceptar misiones ni viajar. El mercado y los tripulantes siguen abiertos en Starport.`]});
 }
 
 // Cancela el cambio: la nave vuelve a montar su casco de antes. Devuelve las horas
@@ -105,7 +112,7 @@ export function finishRefit(now=Date.now()){
   } else {
     sh.hull=c.to; sh.hulls[c.to]={worn:true};
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,
-      story:`Los brazos del anillo se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. ${hullSays('aboard')||'La tripulación sube a bordo.'}`,   // sh.hull ya es el casco nuevo
+      story:`${inHangar()?'Las grúas del hangar':'Los brazos del anillo'} se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. ${hullSays('aboard')||'La tripulación sube a bordo.'}`,   // sh.hull ya es el casco nuevo
       lines:[`${F.name} → ${T.name}`,'Ya puedes aceptar misiones y viajar.',home].filter(Boolean)});
   }
   emit('refitDone',c);

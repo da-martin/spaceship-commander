@@ -8,7 +8,7 @@
 import { AREA_COLORS, MATS, MODS, RES } from '../config.js';
 import { hangarAway } from '../core/flagship.js';
 import { inPort, portClosed } from '../core/missions.js';
-import { refitting } from '../core/refit.js';
+import { dockTxt, refitting } from '../core/refit.js';
 import { herePrep, mod } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, sellOf, yardClosed } from '../core/shipyard.js';
 import { areaName, state } from '../store.js';
@@ -125,6 +125,7 @@ function renderYard(){
   const only=hangarOnly(), refit=refitting(), open=inPort()||(only&&!state.ship.contract);   // cambiando de casco el astillero espera
   document.getElementById('yardMods').classList.toggle('hidden',only);
   document.getElementById('yardRefit').classList.toggle('hidden',!refit);
+  if(refit) document.getElementById('yardRefitTxt').textContent=`La nave está en ${dockTxt()} cambiando de casco. Los módulos y los cascos vuelven cuando termine. El mercado y los tripulantes siguen abiertos.`;
   const ml=document.getElementById('modList'); ml.innerHTML='';
   for(const [k,def] of Object.entries(MODS)){
     const m=mod(k), up=m.lv>0, closed=yardClosed(k), cost=modCost(k), ok=open&&!closed&&cost&&canAfford(cost), effTxt=effNow(k);

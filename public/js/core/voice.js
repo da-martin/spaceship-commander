@@ -253,7 +253,7 @@ export const VOICE={
       'El Yunque vuelve {a} sin prisa. Nada lo ha desviado.'],
     report:['Aguantó. El Yunque no sabe hacer otra cosa.',
       'Trabajo cerrado. El Yunque sigue en pie, como siempre.'],
-    aboard:['El Yunque asienta su masa en el muelle orbital y las grúas tardan en soltarlo.',
+    aboard:['El Yunque asienta su masa y las grúas tardan en soltarlo.',
       'Placas nuevas sobre una mole vieja. El Yunque no ha cambiado de carácter.'],
     hits:{
       pirates:['Los disparos repican contra las placas del Yunque y abren una brecha en {m}. El Yunque ni se desvía.'],
