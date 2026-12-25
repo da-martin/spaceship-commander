@@ -52,7 +52,7 @@ export function shipArt(V) {
   // Cada sistema construido añade una pieza visible. Eso sí se nota, a
   // diferencia del 12 % de escala que crecía el casco antes.
   // En el sistema los motores están apagados: la nave espera a que hagas algo.
-  body += (H.wrap ? `<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">` : '<g>') + (H.under || '') + (H.top ? '' : eng) + H.hull + (H.top ? eng : '');
+  body += (H.wrap ? `<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">` : '<g>') + (H.under || '') + eng + H.hull;
   body += `<g opacity="${op('bridge')}">${H.bridge}</g>`;
   body += `<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;
   // Camarotes: un ojo de buey por litera, las de serie incluidas

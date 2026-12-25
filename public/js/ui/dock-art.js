@@ -82,9 +82,9 @@ export function refitArt(V){
   let body='';
   // (el contorno, con el encuadre de su propio casco, que puede no ser el de este)
   if(ghost) s+=inner(`<path d="${ghost.outline}" fill="none" stroke="#f59e0b" stroke-opacity=".28" stroke-width="1.6" stroke-dasharray="2 8" stroke-linejoin="round"/>`,ghost.wrap||null);
-  // los motores van debajo del casco o encima (`top`), como en ship-view.js; apagados, sin estelas
+  // los motores van debajo del casco, como en ship-art.js; apagados, sin estelas
   const eng=`<g opacity="${op('engines')}">${H.engines}</g>`;
-  body+=(H.under||'')+(H.top?'':eng)+H.hull+(H.top?eng:'')+`<g opacity="${op('bridge')}">${H.bridge}</g>`;
+  body+=(H.under||'')+eng+H.hull+`<g opacity="${op('bridge')}">${H.bridge}</g>`;
   body+=`<g opacity="${op('quarters')}">${H.quarters(V.berths)}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
   // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia); corren hacia el casco
   if(!back) body+=`<g class="dk-flow" fill="none" stroke="#67e8f9" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="3 4"><path d="${

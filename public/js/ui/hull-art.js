@@ -1,8 +1,8 @@
-/* Los dibujos de los cascos (docs/plan-naves.md, fase 4), sacados de los bocetos
- * del lienzo «Diseños de nave». Cada casco dice dónde y cómo van sus piezas;
- * shipArt() (ui/ship-view.js) las monta en este orden:
+/* Los dibujos de los cascos (docs/plan-cascos-rediseno.md), sacados de los bocetos de
+ * docs/bocetos/rediseno/ y montados con las piezas de ui/hull-kit.js. Cada casco dice dónde
+ * y cómo van las suyas; shipArt() (ui/ship-art.js) las monta en este orden:
  *   under   — lo que va debajo de los motores (el anillo del Halo y las mandíbulas de la Mantis)
- *   motores — las estelas y las toberas (encima del casco si `top`)
+ *   motores — las estelas y las toberas
  *   hull    — el casco
  *   módulos — puente, antena, camarotes, bodega y las cuatro cápsulas
  *

@@ -2,7 +2,7 @@
 
 Los once cascos del catálogo estrenan dibujo. Son las once propuestas elegidas del taller de diciembre de 2026 (elecciones del 24 de diciembre; el Halcón cambió el 25 a su versión de siete motores). El cambio es **solo de arte**: las estadísticas, especialidades, desbloqueos, precios, textos y la lógica de la nave se quedan como están.
 
-Este documento es el plan. **Hechas las fases 0 a 4** (25 de diciembre de 2026): la base y los once cascos. Falta el cierre (fase 5).
+Este documento es el plan. **Hecho** (25 de diciembre de 2026): las seis fases, de la 0 a la 5.
 
 La web de propuestas sigue viva mientras dure la sesión en `http://192.168.60.2:8765/` (portada con «Los 11 cascos elegidos» y página `tridente.html`). Los bocetos fuente están en el repo, en `docs/bocetos/rediseno/` (copiados de la carpeta temporal del taller, más `s9.mjs`, el Halcón de siete motores).
 
@@ -117,8 +117,8 @@ Cada fase deja el juego funcionando y con `npm test` en verde. El orden va de lo
 - **Fase 1 — Arranque (hecha):** Faro (Lanzadera) y Dardo (Flecha). El Faro es la nave por defecto y la más vista; el Dardo es el dibujo más sencillo. Revisar con el usuario antes de seguir.
 - **Fase 2 — Clásicos (hecha):** Halcón (Abanico), Sombra (Navaja) y Halo (Corona). El Halo estrena esferas (cápsulas) y un anillo mayor en `under`.
 - **Fase 3 — Industriales (hecha):** Bastión (Tonel), Mula (Estibador) y Yunque (Ascua). Añaden el cilindro, las placas hexagonales y las luces naranjas (la boca del Tonel y el Ascua).
-- **Fase 4 — Estructuras singulares (hecha, pendiente de que el usuario revise las capturas):** Tridente (Neptuno abierto), Arca (Cuadriga) y Mantis (Centinela ancha). Son los que más tuercen el reparto de cápsulas, motores y `outline`.
-- **Fase 5 — Cierre.**
+- **Fase 4 — Estructuras singulares (hecha):** Tridente (Neptuno abierto), Arca (Cuadriga) y Mantis (Centinela ancha). Son los que más tuercen el reparto de cápsulas, motores y `outline`.
+- **Fase 5 — Cierre (hecha).** `top` y el arreglo de `ship()` ya no existen: los dibujos salen idénticos sin ellos.
   - Repaso final de `HULL_THUMB` de los 11 (siluetas distinguibles a 64 px y 96 px).
   - Repaso de encuadres (`wrap`) en panel, salto, muelle (ida y vuelta) y escoltas de la insignia.
   - Documentación: actualizar `docs/plan-naves.md` (el Faro ya no «se dibuja exactamente igual que antes»; donde dice «siete cascos» pasan a ser once; la lista de estelas por casco; lo que va debajo de los motores; y las fichas que describen el dibujo, como el «caparazón hexagonal» del Bastión; los «siete motores» del Halcón siguen valiendo, también en `docs/plan-cascos-stats.md`) y marcar este plan como hecho.
