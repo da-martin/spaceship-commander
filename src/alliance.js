@@ -134,8 +134,13 @@ const later = (ctx, promise) => (ctx?.waitUntil ? ctx.waitUntil(promise) : promi
 // fase 4. Se fija
 // al salir (alliance_trips.per): eran 50 / 75 hasta diciembre de 2026, y los que
 // ya estaban en marcha, sin `per`, siguen con eso (LEGACY_PTS).
-export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10, aqueron: 8 };
-export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 6, betelgeuse: 9, aqueron: 8 };
+export const SYSTEM_CHAPTERS = { madre: 0, zeta: 10, umbral: 6, canopo: 10, betelgeuse: 10, aqueron: 8 };
+export const SYSTEM_FINALE = { madre: 0, zeta: 9, umbral: 5, canopo: 9, betelgeuse: 9, aqueron: 8 };
+// La numeración de los capítulos que manda la partida (STORY_V en public/js/store.js). Las de antes
+// de los 10 capítulos de Canopo no la mandan: su 6 (el final) es el 9 y su 7 (el epílogo), el 10.
+// Lo guardado en la base lo convirtió la migración 0018.
+export const STORY_V = 2;
+const renumbered = (story, v) => (v !== STORY_V && [6, 7].includes(story.canopo) ? { ...story, canopo: story.canopo + 3 } : story);
 export const STORY_PTS = 60;
 export const STORY_FINAL_PTS = 90;
 const LEGACY_PTS = { story: 50, finale: 75 };
@@ -451,7 +456,7 @@ async function create(request, env, user) {
   // historia: quien sale de una alianza sigue la suya desde donde iba.
   const system = known(str(body?.system)) ? body.system : HOME;
   // y su final, solo de las historias que ha terminado
-  const done = storyOf(body?.story), story = JSON.stringify(done);
+  const done = renumbered(storyOf(body?.story), body?.storyV), story = JSON.stringify(done);
   const endings = JSON.stringify(Object.fromEntries(Object.entries(endingsOut(body?.endings)).filter(([k]) => done[k] >= SYSTEM_CHAPTERS[k])));
   // y las rutas que conocía
   const routes = routesIn(body?.routes);

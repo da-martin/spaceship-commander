@@ -161,7 +161,7 @@ test('rutas conocidas: cada sistema tiene su resumen al zarpar y su llegada cort
 
 test('la historia: capítulos del 1 al N, sin plazo y fuera del catálogo', () => {
   const lens = Object.fromEntries(OTHERS.map((s) => [s.id, s.story.length]));
-  assert.deepEqual(lens, { zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 });
+  assert.deepEqual(lens, { zeta: 10, umbral: 6, canopo: 10, betelgeuse: 10 });
   for (const s of OTHERS) {
     // cada historia acaba con un epílogo, la pista de Aquerón (docs/plan-aqueron.md), después del final
     assert.deepEqual(s.story.map((m) => !!m.epilogue), s.story.map((_, i) => i === s.story.length - 1), s.id);
@@ -218,10 +218,21 @@ test('las historias de Canopo, Zeta Reticuli y Betelgeuse cuadran de principio a
   assert.doesNotMatch(ch('zeta', 7).win, /enfermería/);   // en Zeta no se vende la Enfermería
   // Canopo: Ilara Vedran se quedó sin flota en el capítulo 3; la ocrita de la intro sale en la historia
   assert.match(ch('canopo', 3).win, /sin flota/);
-  assert.doesNotMatch(ch('canopo', 6).brief, /con su flota/);
+  assert.doesNotMatch(ch('canopo', 9).brief, /con su flota/);
+  // los capítulos 6 a 8 cierran el sabotaje del 3 y explican la flota, la rendición y el agua del final
+  assert.match(ch('canopo', 6).win, /precinto/);
+  assert.match(ch('canopo', 8).win, /repartirá el agua/);
+  assert.match(ch('canopo', 9).brief, /sacasteis del desguace/);
+  assert.match(ch('canopo', 9).win, /lo pactado en la sierra/);
+  // y no adelantan nada de Aquerón: la moneda, las zonas en blanco y el nombre de la nave son del epílogo
+  for (const n of [6, 7, 8]) {
+    const m = ch('canopo', n);
+    assert.doesNotMatch(JSON.stringify(m), /moneda|en blanco|llamad|Barquero|voces|Aquerón|traduc/i, m.id);
+  }
+  assert.ok(ch('canopo', 10).epilogue);
   assert.match(SYSTEMS.canopo.intro, /ocrita/);
   assert.ok(SYSTEMS.canopo.story.some((m) => /ocrita/.test(m.brief + m.win)));
-  assert.match(ch('canopo', 7).brief, /los hondos no pisan nunca/);
+  assert.match(ch('canopo', 10).brief, /los hondos no pisan nunca/);
   // Betelgeuse: en Rojal los sensores solo veían a Moret, así que la flota no está en la colonia
   assert.match(ch('betelgeuse', 8).brief, /una sola fuente de calor/);
   assert.doesNotMatch(ch('betelgeuse', 9).brief, /escondida en el polvo de Rojal/);

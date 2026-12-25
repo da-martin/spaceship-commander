@@ -58,7 +58,7 @@ Cada sistema tiene un catálogo de 16 misiones (2 por tema, 2 o 3 sin plazo) y s
 |---|---|---|---|---|---|
 | Zeta Reticuli (`zeta`) | Alien | 3 días | aleaciones ×0,6 · biomasa ×0 · nexos ×1,5 | ×0,8; Enfermería cerrada | 9 capítulos |
 | el Umbral (`umbral`) | Interstellar | 1 día | biomasa ×2,5 · aleaciones ×1,3 · ecos ×0,5 | ×1,5 | 5 capítulos |
-| Canopo (`canopo`) | Dune | 4 días | biomasa ×3 · ecos ×0,4 · aleaciones ×1,4 | ×1,2; Motores cerrados | 6 capítulos |
+| Canopo (`canopo`) | Dune | 4 días | biomasa ×3 · ecos ×0,4 · aleaciones ×1,4 | ×1,2; Motores cerrados | 9 capítulos |
 | Betelgeuse (`betelgeuse`) | Blade Runner | 2 días | nexos ×2 · biomasa ×1,5 · ecos ×0,7 | ×1 | 9 capítulos |
 
 Zeta Reticuli no tiene Instrucción ni Comercio en el tablón de tripulación; el Umbral, ni Comercio ni Intendencia.
@@ -180,8 +180,13 @@ Las mismas reglas que el viaje (ver «Propuesta y votación»), con estas difere
 | 3. La noche del asalto | Puerto en llamas | El primer día todo cuenta ×1,5, y cada día que pasa, 0,25 menos (hasta ×0,5) | Contra reloj |
 | 4. Agua para el desierto | Agua racionada | Los hábitos diarios cuentan ×2 y todo lo demás ×0,5 | Ruta diaria |
 | 5. Lo que se mueve debajo | Los hondos borran el rastro | Una noche sin avance o con una caída de un hábito negativo, pierdes un 10 % de tu parte | Regenerativo |
-| 6. El frente de arena (final) | Escudos restringidos + Arena en los motores | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 · cada impacto hace un 50 % más de daño | Escudos restringidos + Impactos duros |
-| 7. Lo que dice la arena | Volar al amanecer | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
+| 6. Los motores mudos | Motor a motor | Las tareas cuentan ×1,5 y los hábitos ×0,5 | Ruta de encargos |
+| 7. La cosecha de Morcai | Bodegas de ocrita | +1 material a la recompensa cada 15 puntos de tu avance | Veta rica |
+| 8. El consejo de la sierra | Baterías en los pasos | Los impactos fuertes salen del 30 % al 50 % | Artillería pesada |
+| 9. El frente de arena (final) | Escudos restringidos + Arena en los motores | Tras bloquear, el escudo deja pasar 6 impactos en vez de 3 · cada impacto hace un 50 % más de daño | Escudos restringidos + Impactos duros |
+| 10. Lo que dice la arena | Volar al amanecer | Lo primero que completas cada día cuenta ×2 | Ventana de lanzamiento |
+
+Los capítulos 6 a 8 de Canopo se añadieron después (diciembre de 2026), y el final y el epílogo pasaron del 6 y el 7 al 9 y el 10. Como la historia se guarda como un número, lo guardado se convierte una vez: las alianzas, con la migración 0018, que se aplica **antes** de desplegar, y las partidas, al cargar (`storyV` y `renumberStory` en `store.js`). Quien ya había terminado el final o el epílogo los conserva, con el Bastión y la pista de Aquerón, y los capítulos nuevos cuentan como hechos.
 
 | Cap. de Zeta Reticuli | Regla | Efecto | Hace lo de |
 |---|---|---|---|

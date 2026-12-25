@@ -50,7 +50,7 @@ test('sin TRAVEL_ON las rutas de capítulo no existen; sin la migración 0010, �
   const ana = player('Ana');
   await allianceIn('zeta', {}, ana);
   assert.equal((await ana.post('/chapter')).status, 404);
-  ({ player } = server({ TRAVEL_ON: '1' }, ['0010']));
+  ({ player } = server({ TRAVEL_ON: '1' }, ['0010', '0018']));
   const bea = player('Bea');
   const r = await bea.post('', { name: 'Las Otras', system: 'zeta' });
   assert.equal(r.status, 201);

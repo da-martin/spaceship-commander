@@ -76,7 +76,7 @@ test('cerrados: sin TRAVEL_ON las rutas de viaje no existen', async () => {
 });
 
 test('sin la migración 0009 las alianzas siguen igual y los viajes responden «no preparado»', async () => {
-  ({ player, allianceOf } = server({ TRAVEL_ON: '1' }, ['0009', '0010', '0013', '0014', '0015']));
+  ({ player, allianceOf } = server({ TRAVEL_ON: '1' }, ['0018', '0009', '0010', '0013', '0014', '0015']));
   const ana = player('Ana'), bea = player('Bea');
   const r = await ana.post('', { name: 'Los Valientes', system: 'zeta' });
   assert.equal(r.status, 201);
@@ -368,7 +368,7 @@ test('rutas conocidas: una alianza fundada lejos conoce la ruta tras volver e ir
 test('rutas conocidas: Navegación recorta después, y Aquerón dura 24 h de base', async () => {
   const ana = player('Ana');
   // con las cuatro pistas (los epílogos), para poder saltar a Aquerón
-  await ana.post('', { name: 'Los Valientes', story: { zeta: 10, umbral: 6, canopo: 7, betelgeuse: 10 } });
+  await ana.post('', { name: 'Los Valientes', story: { zeta: 10, umbral: 6, canopo: 10, betelgeuse: 10 } });
   await ana.post('/ship', { ship: shipCard(4) });   // Élite: 5 %
   assert.equal(lenOf(await go(ana, 'aqueron')), 5 * DAY * 0.95);
   assert.equal(lenOf(await go(ana, 'madre')), 5 * DAY * 0.95);
