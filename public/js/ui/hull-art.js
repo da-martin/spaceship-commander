@@ -6,13 +6,13 @@
  *   hull    — el casco
  *   módulos — puente, antena, camarotes, bodega y las cuatro cápsulas
  *
- * `wrap`: [x, y, escala] si el boceto lleva su propio encuadre (el Bastión).
+ * `wrap`: [x, y, escala] si el casco lleva su propio encuadre (los más anchos).
  * `antAt`: [x, y] del pie del mástil de la antena, si no está en [150, 118]; de ahí sale su
  * línea discontinua en el muelle (ui/dock-art.js).
  * Como en el Faro, cada módulo crece con su nivel y se apaga con su estado
  * (el `op` que pasa shipArt). Las coordenadas son las del viewBox 300×300. */
 
-import { A, antenna, ball, beam, bells, block, both, cabins, cbox, core, curve, glass, hold, lit, neon, paint, path, ring, seam, side, slab, sym, tube } from './hull-kit.js';
+import { A, AMB, antenna, ball, beam, bells, block, both, cabins, cbox, core, curve, dome, drum, glass, hazard, hold, hot, lit, neon, paint, path, ring, seam, side, slab, stud, sym, tube, tunnel } from './hull-kit.js';
 
 const MOD='fill="#16273f" stroke="#3f7f96"';   // módulo
 const LINE='stroke="#2a4c68" stroke-width="1.2"';
@@ -29,7 +29,6 @@ const ellDish=(lv,base=7,cy=100,ry=4)=>`<ellipse cx="150" cy="${cy}" rx="${base+
 const exhScale=(lv)=>0.75+0.1*lv;
 // Las estelas de unas toberas [x, y de la boca, ancho]: el halo y, dentro, el núcleo de la llama.
 const flames=(list,lv,big)=>{ const f=exhScale(lv); return list.flatMap(([x,y,w])=>[[x,y+w*.4,w*.55*f,w*big,true],[x,y+w*.35,w*.3*f,w*.85*big,true]]); };
-const hex=(x0,x1,y,h,k=6)=>`M${x0} ${y} L${x1} ${y} L${x1+k} ${y+h/2} L${x1} ${y+h} L${x0} ${y+h} L${x0-k} ${y+h/2} Z`;
 
 // Detalle industrial (remaches, rejillas, marcas). Usado por Dardo/Mula/Mantis/Yunque.
 const RIVET=(x,y,r=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#5c93ad" fill-opacity=".9"/>`;
@@ -37,7 +36,6 @@ const rivets=(pts,r=1.5)=>pts.map(([x,y])=>RIVET(x,y,r)).join('');
 // Placa soldada sobre el casco: el parche de taller que llevan las naves viejas.
 const plate=(d,fill='#1b2c47',stroke='#3f7f96')=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round"/>`;
 const vent=(x,y,w,h,n=4)=>`<g fill="#0a1220" stroke="#2a4c68" stroke-width=".6">${Array.from({length:n},(_,i)=>`<rect x="${x}" y="${y+i*(h/n)}" width="${w}" height="${Math.max(1,h/n-1.2)}" rx="1"/>`).join('')}</g>`;
-const warn=(x,y,w)=>`<g fill="#f59e0b" fill-opacity=".6">${Array.from({length:Math.floor(w/8)},(_,i)=>`<rect x="${x+i*8}" y="${y}" width="4.5" height="4" rx=".7"/>`).join('')}</g>`;
 
 /* Miniaturas de los cascos (ui/dock-view.js): la silueta de cada casco, con las
  * mismas letras de color que sustituye hullThumb(). Una por casco del catálogo. */
@@ -63,19 +61,19 @@ export const HULL_THUMB={
     <path d="M137 146 h26 v18 h-26 Z" fill="none" stroke="L" stroke-width="4"/>`,
   halo:`<path d="M88 72 L212 196 M212 72 L88 196" stroke="L" stroke-width="9"/>
     <circle cx="150" cy="134" r="81" fill="none" stroke="S" stroke-width="24"/><circle cx="150" cy="134" r="81" fill="none" stroke="F" stroke-width="15"/>
-    <path d="M138 278 h24 M118 272 h16 M166 272 h16" stroke="S" stroke-width="8"/>
+    <path d="M119 250 H133 L134 270 H118 Z M167 250 H181 L182 270 H166 Z M140 252 H160 L162 276 H138 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/><path d="M118 270 h16 M166 270 h16 M138 276 h24" stroke="S" stroke-width="6"/>
     <path d="M150 10 L158 24 L165 60 L167 206 L133 206 L135 60 L142 24 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <path d="M122 200 L178 200 L196 220 L194 248 L178 258 L122 258 L106 248 L104 220 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <g fill="F" stroke="S" stroke-width="5"><circle cx="92" cy="77" r="15"/><circle cx="208" cy="77" r="15"/><circle cx="92" cy="191" r="15"/><circle cx="208" cy="191" r="15"/></g>
     <path d="M150 28 L155 36 L159 58 L150 66 L141 58 L145 36 Z" fill="G" fill-opacity=".5"/><circle cx="150" cy="230" r="11" fill="G" fill-opacity=".5"/>
     <path d="M141 102 h18 v28 h-18 Z M141 158 h18 M141 172 h18" fill="none" stroke="L" stroke-width="4"/>`,
-  bastion:`<g transform="translate(15 6) scale(.9)">
-    <path d="M122 30 L110 4 L116 2 L134 24 Z M178 30 L190 4 L184 2 L166 24 Z" fill="F" stroke="S" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M150 14 L196 40 L216 100 L216 214 L194 266 L150 282 L106 266 L84 214 L84 100 L104 40 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M88 88 L212 88 M84 150 L216 150 M84 210 L216 210" fill="none" stroke="L" stroke-width="3"/>
-    <circle cx="150" cy="66" r="14" fill="G" fill-opacity=".35"/>
-    <path d="M96 252 h10 M128 252 h10 M162 252 h10 M194 252 h10" stroke="L" stroke-width="3"/>
-    <circle cx="96" cy="122" r="1.7" fill="L"/><circle cx="204" cy="122" r="1.7" fill="L"/><circle cx="96" cy="192" r="1.7" fill="L"/><circle cx="204" cy="192" r="1.7" fill="L"/></g>`,
+  bastion:`<path d="M110 242 H130 L132 274 H108 Z M170 242 H190 L192 274 H168 Z M137 244 H163 L166 284 H134 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/><path d="M108 274 h24 M168 274 h24 M134 284 h32" stroke="S" stroke-width="6"/>
+    <path d="M177 34 L191 8 L200 11 L192 46 Z M123 34 L109 8 L100 11 L108 46 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M110 34 L82 80 L82 196 L108 246 A42 7 0 0 0 192 246 L218 196 L218 80 L190 34 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="150" cy="34" rx="40" ry="17" fill="F" stroke="S" stroke-width="5"/><ellipse cx="150" cy="37" rx="22" ry="8" fill="G" fill-opacity=".3"/>
+    <path d="M82 80 A68 11 0 0 0 218 80 M82 138 A68 11 0 0 0 218 138 M82 196 A68 11 0 0 0 218 196" fill="none" stroke="L" stroke-width="4"/>
+    <circle cx="150" cy="74" r="13" fill="G" fill-opacity=".5"/>
+    <path d="M96 104 h16 l7 14 l-7 14 h-16 l-7 -14 Z M188 104 h16 l7 14 l-7 14 h-16 l-7 -14 Z M96 162 h16 l7 14 l-7 14 h-16 l-7 -14 Z M188 162 h16 l7 14 l-7 14 h-16 l-7 -14 Z M131 160 h38 v32 h-38 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/>`,
   tridente:`<rect x="70" y="148" width="160" height="24" rx="4" fill="F" stroke="S" stroke-width="4"/>
     <path d="M88 40 L98 56 L104 160 L100 232 L74 238 L70 160 Z M212 40 L202 56 L196 160 L200 232 L226 238 L230 160 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <path d="M150 16 L176 64 L186 250 L114 250 L124 64 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
@@ -102,16 +100,21 @@ export const HULL_THUMB={
     <path d="M150 4 L156 30 L164 70 L169 120 L171 200 L169 252 L150 262 L131 252 L129 200 L131 120 L136 70 L144 30 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <path d="M150 38 L155 50 L160 75 L150 88 L140 75 L145 50 Z" fill="G" fill-opacity=".5"/>
     <path d="M140 118 h20 v24 h-20 Z M140 158 h20 M150 206 V246" fill="none" stroke="L" stroke-width="4"/>`,
-  mula:`<path d="M96 88 L84 96 L84 248 L96 256 M204 88 L216 96 L216 248 L204 256" fill="none" stroke="L" stroke-width="4"/>
-    <path d="M104 256 L132 256 L132 284 L104 284 Z M168 256 L196 256 L196 284 L168 284 Z" fill="F" stroke="L" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M126 30 L174 30 L184 56 L184 84 L116 84 L116 56 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M120 96 L180 96 L194 130 L194 228 L178 256 L122 256 L106 228 L106 130 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M150 56 L150 84 M106 150 L194 150 M112 210 L188 210" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M134 60 L166 60 L172 90 L128 90 Z" fill="G" fill-opacity=".35"/>`,
-  yunque:`<path d="M38 54 L262 54 L274 86 L228 102 L214 120 L86 120 L72 102 L26 86 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M110 126 L190 126 L210 164 L210 232 L188 264 L112 264 L90 232 L90 164 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M72 102 L228 102 M86 120 L214 120 M90 164 L210 164 M96 222 L204 222" fill="none" stroke="L" stroke-width="3"/>
-    <path d="M134 74 L166 74 L172 100 L128 100 Z" fill="G" fill-opacity=".35"/>`,
+  mula:`<path d="M83 242 H109 L111 278 H81 Z M191 242 H217 L219 278 H189 Z M136 246 H164 L167 282 H133 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/><path d="M81 278 h30 M189 278 h30 M133 282 h34" stroke="S" stroke-width="6"/>
+    <path d="M109 16 h82 v108 h-82 Z" fill="F" stroke="L" stroke-width="4"/><path d="M124 24 V116 M141 24 V116 M159 24 V116 M176 24 V116" stroke="L" stroke-width="3"/><path d="M112 70 h76" stroke="L" stroke-width="14"/>
+    <path d="M192 10 L212 6 L226 20 L230 150 L196 150 L196 34 Z M108 10 L88 6 L74 20 L70 150 L104 150 L104 34 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 124 L228 128 L242 152 L240 212 L220 244 L150 250 L80 244 L60 212 L58 152 L72 128 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M131 138 L169 138 L176 152 L150 158 L124 152 Z" fill="G" fill-opacity=".5"/>
+    <path d="M127 186 h46 v16 h-46 Z M127 214 h46" fill="none" stroke="L" stroke-width="4"/>
+    <g fill="F" stroke="L" stroke-width="5"><circle cx="87" cy="92" r="8"/><circle cx="213" cy="92" r="8"/><circle cx="86" cy="196" r="8"/><circle cx="214" cy="196" r="8"/></g>`,
+  yunque:`<path d="M75 228 H93 L95 262 H73 Z M207 228 H225 L227 262 H205 Z M110 248 H130 L132 284 H108 Z M170 248 H190 L192 284 H168 Z M139 248 H161 L163 288 H137 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/><path d="M73 262 h22 M205 262 h22 M108 284 h24 M168 284 h24 M137 288 h26" stroke="S" stroke-width="6"/>
+    <path d="M195 8 L206 8 L202 28 L191 28 Z M105 8 L94 8 L98 28 L109 28 Z" fill="F" stroke="S" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M190 116 L224 122 L240 142 L240 214 L228 234 L190 238 Z M110 116 L76 122 L60 142 L60 214 L72 234 L110 238 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M114 104 L186 104 L200 124 L200 222 L184 250 L116 250 L100 222 L100 124 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M54 24 L246 24 L260 50 L268 50 L276 66 L234 84 L212 100 L88 100 L66 84 L24 66 L32 50 L40 50 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 50 H124 M176 50 H260 M128 34 L172 34 L180 84 L120 84 Z M127 150 h46 v24 h-46 Z M127 190 h46" fill="none" stroke="L" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M136 40 L164 40 L170 61 L130 61 Z" fill="G" fill-opacity=".5"/><circle cx="150" cy="124" r="14" fill="G" fill-opacity=".6"/>
+    <path d="M66 68 L92 88 L114 88 M234 68 L208 88 L186 88 M68 180 l22 -8 M68 190 l22 -8 M232 180 l-22 -8 M232 190 l-22 -8" fill="none" stroke="G" stroke-width="4" stroke-opacity=".7"/>`,
 };
 
 // El fuselaje de la Lanzadera, redondeado (x desde el eje).
@@ -119,7 +122,9 @@ const FARO_BODY=curve([[0,10],[16,18],[27,44],[31,90],[33,170],[36,236],[20,250]
 // Las toberas de cada casco: [x, y de la boca, ancho, largo de la campana].
 const FARO_JETS=[[126,268,20,24],[174,268,20,24],[150,272,24,24]], DARDO_JETS=[[150,284,26,24]],
   HALCON_JETS=[[124,270,15,22],[176,270,15,22],[99,260,13,20],[201,260,13,20],[75,250,11,18],[225,250,11,18],[150,280,22,26]],
-  SOMBRA_JETS=[[124,214,20,12],[176,214,20,12]], HALO_JETS=[[126,270,16,20],[174,270,16,20],[150,276,24,24]];
+  SOMBRA_JETS=[[124,214,20,12],[176,214,20,12]], HALO_JETS=[[126,270,16,20],[174,270,16,20],[150,276,24,24]],
+  BASTION_JETS=[[120,274,24,32],[180,274,24,32],[150,284,32,30]], MULA_JETS=[[96,278,30,36],[204,278,30,36],[150,282,34,36]],
+  YUNQUE_JETS=[[84,262,22,34],[216,262,22,34],[120,284,24,34],[180,284,24,34],[150,288,26,44]];
 const SOMBRA_WING=sym([[0,60],[18,74],[136,190],[138,200],[112,214],[88,192],[62,220],[36,196],[0,236]]);
 export const HULL_ART={
   // Lanzadera: fuselaje redondeado con alas en delta y aleta dorsal
@@ -198,38 +203,21 @@ export const HULL_ART={
     pods:(lv)=>[[92,77],[208,77],[92,191],[208,191]].map(([x,y],i)=>ball(x,y,14,lv[i])),
   },
 
+  // Tonel: un cilindro con la boca encendida, dos cuernos y placas hexagonales
   bastion:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
-    podAt:[[108,120],[192,120],[108,191],[192,191]],
-    outline:'M150 14 L196 40 L216 100 L216 214 L194 266 L150 282 L106 266 L84 214 L84 100 L104 40 Z',
-    wrap:[15,0,.9],   // translate(15 0) scale(.9)
-    exh:(lv,big)=>{ const f=exhScale(lv); return [[119,304,14,22],[150,314,14,22],[181,304,14,22]].map(([x,y,rx,ry])=>[x,y,rx*f,ry*big,true]); },
-    engines:`<g fill="#16273f" stroke="${A}" stroke-width="1.8"><path d="M106 252 L132 252 L134 284 L130 290 L108 290 L104 284 Z"/><path d="M137 262 L163 262 L165 294 L161 300 L139 300 L135 294 Z"/><path d="M168 252 L194 252 L196 284 L192 290 L170 290 L166 284 Z"/></g>
-  <path d="M106 278 L132 278 M137 288 L163 288 M168 278 L194 278" stroke="#3f7f96" stroke-width="1.4"/>
-  <g fill="${A}" fill-opacity=".45"><rect x="110" y="283" width="18" height="4" rx="2"/><rect x="141" y="293" width="18" height="4" rx="2"/><rect x="172" y="283" width="18" height="4" rx="2"/></g>${rivets([[112,258],[188,258],[112,272],[188,272]],1)}`,
-    under:`<path d="M122 30 L110 4 L116 2 L134 24 Z M178 30 L190 4 L184 2 L166 24 Z" fill="#16273f" stroke="${A}" stroke-width="1.6" stroke-linejoin="round"/>`,
-    hull:`<path d="M150 14 L196 40 L216 100 L216 214 L194 266 L150 282 L106 266 L84 214 L84 100 L104 40 Z" fill="url(#hullG)" stroke="${A}" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M150 14 L150 46 M150 248 L150 282 M88 88 L212 88 M84 150 L216 150 M84 210 L216 210 M97 244 L203 244 M104 40 L118 88 M196 40 L182 88 M84 214 L98 244 M216 214 L202 244" fill="none" stroke="#2a4c68" stroke-width="1.3"/>
-  <g fill="#3f7f96" fill-opacity=".8">${[[92,100],[208,100],[92,140],[208,140],[92,160],[208,160],[92,200],[208,200],[100,222],[200,222],[110,254],[190,254]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6"/>`).join('')}</g>
-  <ellipse cx="150" cy="30" rx="26" ry="11" fill="#0a1220" stroke="${A}" stroke-width="1.8"/>
-  <ellipse cx="150" cy="30" rx="20" ry="7.5" fill="none" stroke="${GLASS}" stroke-opacity=".8" stroke-width="3.5" stroke-dasharray="1.5 3"/>
-  <ellipse cx="150" cy="30" rx="14" ry="4.5" fill="#05080f"/>
-  <path d="M140 218 L160 218 L166 230 L160 242 L140 242 L134 230 Z" ${MOD} stroke-width="1.5"/>
-  <circle cx="150" cy="230" r="6" fill="${A}" fill-opacity=".5"/>
-  <path d="M120 106 L138 106 L138 120 L120 120 Z" fill="#20344f" stroke="#3f7f96" stroke-width=".9"/>
-  <path d="M162 106 L180 106 L180 120 L162 120 Z" fill="#20344f" stroke="#3f7f96" stroke-width=".9"/>
-  ${rivets([[124,110],[134,110],[124,116],[134,116],[166,110],[176,110],[166,116],[176,116]],.8)}
-  ${plate('M98 164 L113 164 L113 186 L98 186 Z')}${rivets([[102,169],[109,169],[102,180],[109,180]],1.1)}
-  ${plate('M202 164 L187 164 L187 186 L202 186 Z')}${rivets([[191,169],[198,169],[191,180],[198,180]],1.1)}
-  ${rivets([[96,158],[204,158],[96,196],[204,196],[92,124],[208,124],[116,236],[184,236]],1.3)}
-  <path d="M96 176 L108 176 M204 176 L192 176" stroke="#3f7f96" stroke-opacity=".6" stroke-width="1.6"/>
-  <path d="M100 244 L116 244 M184 244 L200 244" stroke="#3f7f96" stroke-opacity=".5" stroke-width="1.4"/>`,
-    bridge:`<circle cx="150" cy="66" r="16" fill="#0e3a4a" stroke="${GLASS}" stroke-width="1.4"/><circle cx="150" cy="66" r="11" fill="${GLASS}" fill-opacity=".3"/><path d="M142 60 C145 56 150 55 155 57" fill="none" stroke="${GLASS}" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
-    comms:(lv)=>mast()+ellDish(lv),
-    quarters:(n)=>`<path d="${hex(138,162,170,8+8*rows(n,2))}" ${MOD} stroke-width="1.5"/>${dots(n,2,143,14,178,8)}`,
-    cargo:(lv)=>{ const h=16+3*lv; return `<path d="${hex(134,166,122,h)}" ${MOD} stroke-width="1.5"/><path d="M128 ${122+h/2} L172 ${122+h/2}" ${LINE}/>`; },
-    pods:(lv)=>[['M98 108 L118 104 L124 118 L118 134 L98 134 L92 120 Z',108,120],['M202 108 L182 104 L176 118 L182 134 L202 134 L208 120 Z',192,120],['M98 178 L118 176 L124 190 L118 206 L98 206 L92 192 Z',108,191],['M202 178 L182 176 L176 190 L182 206 L202 206 L208 192 Z',192,191]]
-      .map(([d,x,y],i)=>`<path d="${d}" ${MOD} stroke-width="1.6"/>${LIGHT(x,y,3+lv[i])}`),
+    podAt:[[104,118],[196,118],[104,176],[196,176]],
+    antAt:[150,119],
+    outline:'M182.5 24 L191 8 L200 11 L192.5 39 L218 80 L218 196 L192 246 A42 7.1 0 0 1 108 246 L82 196 L82 80 L107.5 39 L100 11 L109 8 L117.5 24 A40 16.8 0 0 1 182.5 24 Z',
+    exh:(lv,big)=>flames(BASTION_JETS,lv,big),
+    engines:bells(BASTION_JETS),
+    hull:both(s=>slab(side([[27,34],[41,8],[50,11],[42,42]],s),{b:2.6,h:2,t:2,rim:1.8}))
+      +drum([[34,40],[80,68],[196,68],[246,42]],[80,138,196],3)+tunnel(34,40)
+      +hazard([[126,224],[138,226.4],[150,227],[162,226.4],[174,224]],3.4),
+    bridge:dome(74,12),
+    comms:(lv)=>antenna([150,119],105,6.5+.7*lv),
+    quarters:(n)=>cabins(n,157,40,7.4),
+    cargo:(lv)=>hold(125,38,14+1.6*lv),
+    pods:(lv)=>[[104,118],[196,118],[104,176],[196,176]].map(([x,y],i)=>block([[x-7.7,y-14],[x+7.7,y-14],[x+14,y],[x+7.7,y+14],[x-7.7,y+14],[x-14,y]],x,y,lv[i],2,1.4)),
   },
 
   tridente:{
@@ -379,138 +367,48 @@ export const HULL_ART={
     pods:(lv)=>[[125,146],[175,146],[125,200],[175,200]].map(([x,y],i)=>tube(x,y,13,38,lv[i])),
   },
 
+  // Estibador: el bloque de carga delante, entre dos defensas, y el puente detrás
   mula:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
-    podAt:[[98,140],[202,140],[98,206],[202,206]],
-    outline:'M126 30 L174 30 L184 56 L184 84 L116 84 L116 56 Z M120 96 L180 96 L194 130 L194 228 L178 256 L122 256 L106 228 L106 130 Z',
-    wrap:[12,8,.92],
-    exh:(lv,big)=>{ const f=exhScale(lv); return [[118,296,13*f,20*big],[150,300,14*f,22*big],[182,296,13*f,20*big]]; },
-    engines:`<g ${MOD} stroke-width="1.7">
-      <rect x="104" y="256" width="28" height="28" rx="4"/>
-      <rect x="136" y="260" width="28" height="30" rx="4"/>
-      <rect x="168" y="256" width="28" height="28" rx="4"/>
-      <path d="M108 276 L128 276 M140 282 L160 282 M172 276 L192 276" stroke="#2a4c68" stroke-width="1"/>
-      ${rivets([[110,262],[126,262],[142,266],[158,266],[174,262],[190,262]],1)}
-    </g>
-    <g fill="${A}" fill-opacity=".35">${[118,150,182].map(x=>`<rect x="${x-6}" y="284" width="12" height="3" rx="1.5"/>`).join('')}</g>`,
-    under:`<g>
-      <path d="M96 88 L84 96 L84 248 L96 256 M204 88 L216 96 L216 248 L204 256" fill="none" stroke="#3f7f96" stroke-width="3" stroke-linecap="round"/>
-      <path d="M84 120 L96 120 M84 150 L96 150 M84 180 L96 180 M84 210 L96 210 M84 240 L96 240" stroke="#2a4c68" stroke-width="2"/>
-      <path d="M204 120 L216 120 M204 150 L216 150 M204 180 L216 180 M204 210 L216 210 M204 240 L216 240" stroke="#2a4c68" stroke-width="2"/>
-      <path d="M84 110 L216 110 M84 232 L216 232" stroke="#2a4c68" stroke-width="1.4" stroke-dasharray="4 3"/>
-      <rect x="66" y="158" width="18" height="40" rx="2" fill="#132037" stroke="#3f7f96" stroke-width="1.2"/>
-      <rect x="216" y="158" width="18" height="40" rx="2" fill="#132037" stroke="#3f7f96" stroke-width="1.2"/>
-      <path d="M66 168 L84 168 M66 188 L84 188 M216 168 L234 168 M216 188 L234 188" stroke="#2a4c68" stroke-width=".8"/>
-      ${rivets([[72,164],[78,164],[72,194],[78,194],[222,164],[228,164],[222,194],[228,194]],1)}
-    </g>`,
-    hull:`<g>
-      <path d="M126 30 L174 30 L184 56 L184 84 L116 84 L116 56 Z" fill="url(#hullG)" stroke="${A}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M122 56 L178 56" ${LINE}/>
-      <path d="M130 38 L170 38 L176 56 L124 56 Z" fill="#1a304f" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      ${rivets([[132,44],[150,44],[168,44],[124,72],[176,72]],1.1)}
-      <path d="M128 84 L172 84 L176 100 L124 100 Z" fill="#162a45" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M120 96 L180 96 L194 130 L194 228 L178 256 L122 256 L106 228 L106 130 Z" fill="url(#hullG)" stroke="${A}" stroke-width="2.3" stroke-linejoin="round"/>
-      <path d="M126 104 L174 104 L184 132 L150 140 L116 132 Z" fill="#1a304f" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M114 142 L186 142 L186 190 L150 198 L114 190 Z" fill="#162a45" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M114 198 L186 198 L176 236 L150 244 L124 236 Z" fill="#152740" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M150 56 L150 84 M124 100 L176 100 M106 150 L194 150 M112 210 L188 210 M128 244 L172 244" fill="none" ${LINE}/>
-      <path d="M136 142 L136 228 M164 142 L164 228 M150 140 L150 244" fill="none" stroke="#2a4c68" stroke-width=".9"/>
-      <path d="M128 106 L118 126 L118 230 L130 248" fill="none" stroke="#3f7f96" stroke-width="2" stroke-linecap="round"/><path d="M128 106 L118 126 L118 230 L130 248" fill="none" stroke="#7dd3fc" stroke-opacity=".25" stroke-width=".8" stroke-linecap="round"/>
-      <path d="M172 106 L182 126 L182 230 L170 248" fill="none" stroke="#3f7f96" stroke-width="2" stroke-linecap="round"/><path d="M172 106 L182 126 L182 230 L170 248" fill="none" stroke="#7dd3fc" stroke-opacity=".25" stroke-width=".8" stroke-linecap="round"/>
-      <path d="M150 244 L150 260" fill="none" stroke="#3f7f96" stroke-width="2" stroke-linecap="round"/><path d="M150 244 L150 260" fill="none" stroke="#7dd3fc" stroke-opacity=".25" stroke-width=".8" stroke-linecap="round"/>
-      <path d="M150 96 L150 78 L164 72" fill="none" stroke="#3f7f96" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M164 72 L170 80 L164 82" fill="none" stroke="#3f7f96" stroke-width="1.4"/>
-      <circle cx="150" cy="84" r="2.5" fill="#16273f" stroke="${A}" stroke-width="1"/>
-      ${vent(138,164,24,20,5)}
-      <path d="M110 224 L122 224 M178 224 L190 224" stroke="#3f7f96" stroke-opacity=".6" stroke-width="1.4"/>
-      ${rivets([[132,60],[168,60],[128,104],[172,104],[118,146],[182,146],[118,200],[182,200],[136,246],[164,246],[150,124]],1.2)}
-      <g fill="${GLASS}" fill-opacity=".35">${[162,172,182].map(y=>`<rect x="118" y="${y}" width="5" height="3" rx="1"/><rect x="177" y="${y}" width="5" height="3" rx="1"/>`).join('')}</g>
-    </g>`,
-    bridge:`<path d="M134 60 L166 60 L172 90 L128 90 Z" fill="#0e3a4a" stroke="#7dd3fc" stroke-width="1.5"/>
-      <path d="M138 66 L162 66 L166 84 L134 84 Z" fill="${GLASS}" fill-opacity=".3"/>
-      <path d="M140 74 L150 70 L160 74" fill="none" stroke="${GLASS}" stroke-opacity=".6" stroke-width="1.3" stroke-linecap="round"/>
-      <rect x="146" y="78" width="8" height="2" rx="1" fill="#7dd3fc" fill-opacity=".35"/>`,
-    comms:(lv)=>mast(102)+`<g ${DISH}><rect x="${141-lv}" y="96" width="${18+2*lv}" height="8" rx="2"/></g><path d="M${141-lv} 100 L${159+lv} 100" stroke="#2a4c68" stroke-width=".8"/><line x1="150" y1="91" x2="136" y2="100" stroke="${A}" stroke-width=".8" stroke-opacity=".6"/><circle cx="136" cy="100" r="1.6" fill="${A}" fill-opacity=".7"/>`,
-    quarters:(n)=>`<rect x="132" y="176" width="36" height="${10+8*rows(n,2)}" rx="4" ${MOD} stroke-width="1.5"/>${dots(n,2,141,18,184,8,2.1)}`,
-    cargo:(lv)=>`<rect x="126" y="120" width="48" height="${16+4*lv}" rx="4" ${MOD} stroke-width="1.6"/><path d="M126 ${130+Math.round((16+4*lv)/2)} L174 ${130+Math.round((16+4*lv)/2)} M150 120 L150 ${136+4*lv}" ${LINE}/>${rivets([[130,124],[170,124],[130,132+4*lv],[170,132+4*lv]],1)}`,
-    pods:(lv)=>[
-      ['M114 126 L90 136 L90 154 L114 158 L124 144 Z',98,140],
-      ['M186 126 L210 136 L210 154 L186 158 L176 144 Z',202,140],
-      ['M114 192 L90 202 L90 220 L114 224 L124 210 Z',98,206],
-      ['M186 192 L210 202 L210 220 L186 224 L176 210 Z',202,206],
-    ].map(([d,x,y],i)=>`<g><path d="${d}" ${MOD} stroke-width="1.6"/>${LIGHT(x,y,3+0.5*lv[i])}${rivets([[x+(x<150?6:-6),y-10],[x+(x<150?6:-6),y+10]],1)}</g>`),
+    podAt:[[87,92],[213,92],[86,196],[214,196]],
+    antAt:[150,184],
+    outline:path(sym([[0,16],[41,16],[42,10],[62,6],[76,20],[79,128],[92,152],[90,212],[70,244],[0,250]])),
+    wrap:[12,12,.92],   // la más voluminosa: al 92 % pesa como las demás
+    exh:(lv,big)=>flames(MULA_JETS,lv,big),
+    engines:bells(MULA_JETS),
+    hull:slab(cbox(150,70,82,108,4),{t:0})
+      +`<path d="${[-30,-18,-6,6,18,30].map(x=>`M${150+x} 24V116`).join('')}" stroke="#040914" stroke-opacity=".6" stroke-width="2.4"/><path d="${[-29,-17,-5,7,19,31].map(x=>`M${150+x} 24V116`).join('')}" stroke="#8fc4da" stroke-opacity=".3"/>`
+      +paint(cbox(150,70,74,16),.6,AMB)+beam([[106,40],[194,40]],5)+beam([[106,100],[194,100]],5)
+      +both(s=>slab(side([[42,10],[62,6],[76,20],[80,150],[46,150],[46,34]],s),{h:3,seed:501,rim:2})+hazard(side([[62,22],[62,52]],s),5))
+      +slab(sym([[0,124],[78,128],[92,152],[90,212],[70,244],[0,250]]),{b:8,seed:502,rim:2.2})
+      +slab(sym([[0,130],[28,133],[40,150],[40,214],[28,238],[0,240]]),{b:5.5,h:5,t:2,seed:503}),
+    bridge:glass(sym([[0,136],[19,138],[26,152],[0,157]]),'M141 137V155M159 137V155'),
+    comms:(lv)=>antenna([150,184],170,6.5+.7*lv),
+    quarters:(n)=>cabins(n,208,52,8,4),
+    cargo:(lv)=>hold(187,46,11+1.4*lv),
+    pods:(lv)=>[[87,92],[213,92],[86,196],[214,196]].map(([x,y],i)=>stud(x,y,lv[i])),
   },
 
+  // Ascua: el yunque de hombros anchos, con el núcleo y las rajas al rojo
   yunque:{
-    // muelle orbital (ui/dock-art.js): centro de cada cápsula y la silueta
-    podAt:[[80,148],[220,148],[86,214],[214,214]],
-    outline:'M38 54 L262 54 L274 86 L228 102 L214 120 L86 120 L72 102 L26 86 Z M110 126 L190 126 L210 164 L210 232 L188 264 L112 264 L90 232 L90 164 Z',
+    podAt:[[79,143],[221,143],[79,213],[221,213]],
+    antAt:[150,91],
+    outline:path(sym([[0,24],[43,24],[45,8],[56,8],[53,24],[96,24],[110,50],[118,50],[126,66],[84,84],[62,100],[36,102],[46,117],[74,122],[90,142],[90,214],[78,234],[44,238],[34,250],[0,252]])),
     wrap:[4,0,.973],   // más grande que el resto: premio de Aquerón
-    exh:(lv,big)=>{ const f=exhScale(lv); return [[118,298,14*f,20*big],[150,304,18*f,24*big],[182,298,14*f,20*big],[94,286,10*f,16*big],[206,286,10*f,16*big]]; },
-    engines:`<g ${MOD} stroke-width="1.8">
-      <rect x="80" y="254" width="28" height="24" rx="4"/>
-      <rect x="104" y="258" width="28" height="30" rx="4"/>
-      <rect x="136" y="262" width="28" height="32" rx="4"/>
-      <rect x="168" y="258" width="28" height="30" rx="4"/>
-      <rect x="192" y="254" width="28" height="24" rx="4"/>
-      <path d="M84 272 L104 272 M108 280 L128 280 M140 286 L160 286 M172 280 L192 280 M196 272 L216 272" stroke="#2a4c68" stroke-width="1"/>
-    </g>
-    <g fill="${A}" fill-opacity=".35">${[94,118,150,182,206].map(x=>`<rect x="${x-6}" y="${x===150?292:282}" width="12" height="3" rx="1.5"/>`).join('')}</g>`,
-    hull:`<g>
-      <path d="M38 54 L262 54 L274 86 L228 102 L214 120 L86 120 L72 102 L26 86 Z" fill="#121e33" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M46 62 L254 62 L262 84 L226 98 L216 112 L84 112 L74 98 L38 84 Z" fill="#182a42" fill-opacity=".5" stroke="#2a4c68" stroke-width="1.1"/>
-      <path d="M72 102 L228 102 M86 120 L214 120" fill="none" ${LINE}/>
-      <path d="M26 86 L38 54 L60 54 L48 86 Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.3"/>
-      <path d="M274 86 L262 54 L240 54 L252 86 Z" fill="#16273f" stroke="#3f7f96" stroke-width="1.3"/>
-      ${warn(108,66,84)}
-      ${warn(60,76,24)}
-      ${warn(216,76,24)}
-      ${rivets([[56,72],[80,72],[104,72],[128,72],[150,72],[172,72],[196,72],[220,72],[244,72],[46,88],[254,88],[100,106],[150,106],[200,106],[70,96],[230,96]],1.4)}
-      <path d="M90 54 L84 34 L96 34 L102 54 M210 54 L198 34 L210 34 L216 54" fill="#16273f" stroke="${A}" stroke-width="1.4"/>
-      <circle cx="90" cy="40" r="4" fill="none" stroke="#f59e0b" stroke-opacity=".7" stroke-width="1.4"/>
-      <circle cx="204" cy="40" r="4" fill="none" stroke="#f59e0b" stroke-opacity=".7" stroke-width="1.4"/>
-      <circle cx="90" cy="40" r="1.5" fill="#f59e0b" fill-opacity=".4"/>
-      <circle cx="204" cy="40" r="1.5" fill="#f59e0b" fill-opacity=".4"/>
-      <path d="M122 112 L178 112 L186 132 L114 132 Z" fill="#162a45" stroke="#2a4c68" stroke-width="1.2"/>
-      ${rivets([[130,122],[150,122],[170,122]],1.2)}
-      <path d="M110 126 L190 126 L210 164 L210 232 L188 264 L112 264 L90 232 L90 164 Z" fill="url(#hullG)" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M118 134 L182 134 L196 164 L150 174 L104 164 Z" fill="#1a304f" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M100 174 L200 174 L200 222 L150 232 L100 222 Z" fill="#162a45" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M108 230 L192 230 L180 254 L150 260 L120 254 Z" fill="#152740" fill-opacity=".55" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M150 120 L150 140 M114 132 L186 132 M90 164 L210 164 M96 222 L204 222 M120 254 L180 254" fill="none" ${LINE}/>
-      <path d="M130 174 L130 222 M170 174 L170 222 M150 174 L150 232" fill="none" stroke="#2a4c68" stroke-width="1"/>
-      <path d="M112 190 L188 190" fill="none" stroke="#2a4c68" stroke-width=".8"/>
-      <path d="M90 176 L70 194 L70 226 L90 236" fill="none" stroke="#3f7f96" stroke-width="3"/>
-      <path d="M210 176 L230 194 L230 226 L210 236" fill="none" stroke="#3f7f96" stroke-width="3"/>
-      <path d="M74 202 L90 202 M74 216 L90 216 M210 202 L226 202 M210 216 L226 216" stroke="#2a4c68" stroke-width="1.4"/>
-      ${rivets([[76,194],[76,226],[224,194],[224,226]],1.4)}
-      <path d="M96 138 L110 138 L110 158 L96 158 Z" fill="#20344f" stroke="#3f7f96" stroke-width=".9"/>
-      <path d="M190 138 L204 138 L204 158 L190 158 Z" fill="#20344f" stroke="#3f7f96" stroke-width=".9"/>
-      ${rivets([[100,142],[106,142],[100,154],[106,154],[194,142],[200,142],[194,154],[200,154]],.9)}
-      <path d="M126 168 L114 186 L114 236 L128 252" fill="none" stroke="#3f7f96" stroke-width="2" stroke-linecap="round"/><path d="M126 168 L114 186 L114 236 L128 252" fill="none" stroke="#7dd3fc" stroke-opacity=".25" stroke-width=".8" stroke-linecap="round"/>
-      <path d="M174 168 L186 186 L186 236 L172 252" fill="none" stroke="#3f7f96" stroke-width="2" stroke-linecap="round"/><path d="M174 168 L186 186 L186 236 L172 252" fill="none" stroke="#7dd3fc" stroke-opacity=".25" stroke-width=".8" stroke-linecap="round"/>
-      <path d="M150 232 L150 262" fill="none" stroke="#3f7f96" stroke-width="2" stroke-linecap="round"/><path d="M150 232 L150 262" fill="none" stroke="#7dd3fc" stroke-opacity=".25" stroke-width=".8" stroke-linecap="round"/>
-      ${vent(136,184,28,24,6)}
-      <rect x="108" y="240" width="14" height="8" rx="2" fill="#0a1220" stroke="#2a4c68" stroke-width=".8"/>
-      <rect x="178" y="240" width="14" height="8" rx="2" fill="#0a1220" stroke="#2a4c68" stroke-width=".8"/>
-      ${warn(126,250,48)}
-      <path d="M100 230 L116 230 M184 230 L200 230" stroke="#f59e0b" stroke-opacity=".5" stroke-width="1.6"/>
-      <path d="M96 176 L104 184 M200 210 L192 218" stroke="#3f7f96" stroke-opacity=".25" stroke-width="1.5"/>
-      ${rivets([[128,136],[172,136],[118,168],[182,168],[104,222],[196,222],[132,256],[168,256],[150,128],[150,154],[78,196],[222,196]],1.3)}
-      <g fill="${GLASS}" fill-opacity=".35">${[182,192,204].map(y=>`<rect x="108" y="${y}" width="7" height="3.5" rx="1"/><rect x="185" y="${y}" width="7" height="3.5" rx="1"/>`).join('')}</g>
-    </g>`,
-    bridge:`<path d="M134 70 L166 70 L172 100 L128 100 Z" fill="#0e3a4a" stroke="#7dd3fc" stroke-width="1.6"/>
-      <path d="M138 76 L162 76 L166 94 L134 94 Z" fill="${GLASS}" fill-opacity=".28"/>
-      <path d="M130 96 L120 106 M170 96 L180 106" stroke="#3f7f96" stroke-width="1.2"/>
-      <rect x="144" y="84" width="12" height="2.5" rx="1" fill="#7dd3fc" fill-opacity=".35"/>`,
-    comms:(lv)=>mast(100)+`<g ${DISH}><rect x="${140-lv}" y="94" width="${20+2*lv}" height="10" rx="2"/></g><path d="M${140-lv} 99 L${160+lv} 99" stroke="#2a4c68" stroke-width=".8"/><line x1="150" y1="89" x2="168" y2="100" stroke="${A}" stroke-width=".8" stroke-opacity=".6"/><circle cx="168" cy="100" r="1.8" fill="${A}" fill-opacity=".7"/>`,
-    quarters:(n)=>`<rect x="130" y="180" width="40" height="${10+8*rows(n,2)}" rx="4" ${MOD} stroke-width="1.6"/>${dots(n,2,140,20,188,8,2.2)}`,
-    cargo:(lv)=>`<rect x="124" y="130" width="52" height="${18+4*lv}" rx="4" ${MOD} stroke-width="1.7"/><path d="M124 ${140+Math.round((18+4*lv)/2)} L176 ${140+Math.round((18+4*lv)/2)} M150 130 L150 ${148+4*lv}" ${LINE}/>${rivets([[128,134],[172,134],[128,144+4*lv],[172,144+4*lv]],1.1)}`,
-    pods:(lv)=>[
-      ['M100 132 L70 144 L68 164 L98 170 L112 154 Z',80,148],
-      ['M200 132 L230 144 L232 164 L202 170 L188 154 Z',220,148],
-      ['M104 196 L76 208 L76 230 L104 234 L116 218 Z',86,214],
-      ['M196 196 L224 208 L224 230 L196 234 L184 218 Z',214,214],
-    ].map(([d,x,y],i)=>`<g><path d="${d}" ${MOD} stroke-width="1.7"/><path d="M${x<150?x+12:x-12} ${y-12} L${x<150?x+12:x-12} ${y+12}" stroke="#2a4c68" stroke-width=".9"/>${LIGHT(x,y,3.4+0.5*lv[i])}${rivets([[x+(x<150?8:-8),y-16],[x+(x<150?8:-8),y+16]],1.1)}</g>`),
+    exh:(lv,big)=>flames(YUNQUE_JETS,lv,big),
+    engines:bells(YUNQUE_JETS),
+    hull:both(s=>slab(side([[45,8],[56,8],[51,30],[40,30]],s),{b:2,h:2,t:2,rim:1.6})+`<circle cx="${150+s*50.5}" cy="14" r="4.6" fill="#0a1626" stroke="${AMB}" stroke-width="1.6"/><circle cx="${150+s*50.5}" cy="14" r="2" fill="${AMB}"/>`
+        // los costados: las cápsulas van encima, a los dos lados de las rajas
+        +slab(side([[40,116],[74,122],[90,142],[90,214],[78,234],[40,238]],s),{h:5,rim:2.1})+[168,177,186].map(y=>hot(side([[60,y],[82,y+6]],s),3)).join(''))
+      +slab(sym([[0,88],[30,88],[38,112],[0,114]]),{b:4,t:0})+slab(sym([[0,104],[36,104],[50,124],[50,222],[34,250],[0,252]]),{b:7,seed:921,rim:2.3})
+      +slab(sym([[0,50],[118,50],[126,66],[84,84],[62,100],[0,102]]),{b:7,seed:922,rim:2.3})+slab(sym([[0,24],[96,24],[110,50],[104,58],[0,60]]),{b:7,h:5,t:2,seed:923,rim:2.2})
+      +both(s=>hazard(side([[36,42],[90,42]],s),3.8)+hot(side([[36,90],[58,90],[80,76],[114,66]],s),3.2)+hot(side([[40,136],[40,216]],s),3))
+      +slab(sym([[0,32],[22,34],[30,84],[0,92]]),{b:4,h:4,t:2,seed:924})+core(150,122,14,true)+hot([[118,228],[130,239],[170,239],[182,228]],3.2),
+    bridge:glass(sym([[0,40],[14,41],[20,60],[0,64]]),'M143 41V62M157 41V62'),
+    comms:(lv)=>antenna([150,91],77,6.5+.7*lv),
+    quarters:(n)=>cabins(n,185,40,8),
+    cargo:(lv)=>hold(149,46,14+2.4*lv),
+    pods:(lv)=>[-1,1,-1,1].map((s,i)=>i<2
+      ?block(side([[54,122],[72,125],[86,143],[86,161],[54,153]],s),150+s*71,143,lv[i],2,1.4)
+      :block(side([[54,196],[86,204],[86,213],[76,230],[54,234]],s),150+s*71,213,lv[i],2,1.4)),
   },
 };
