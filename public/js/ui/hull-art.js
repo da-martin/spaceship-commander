@@ -58,7 +58,7 @@ export const HULL_THUMB={
     <path d="M150 6 L157 30 L170 72 L176 120 L180 220 L174 252 L126 252 L120 220 L124 120 L130 72 L143 30 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <path d="M150 46 L162 80 L158 92 L142 92 L138 80 Z" fill="G" fill-opacity=".5"/><path d="M137 132 h26 v28 h-26 Z M138 190 h24" fill="none" stroke="L" stroke-width="4"/>
     <g fill="F" stroke="L" stroke-width="4"><rect x="70" y="96" width="16" height="40" rx="7"/><rect x="214" y="96" width="16" height="40" rx="7"/><rect x="70" y="176" width="16" height="40" rx="7"/><rect x="214" y="176" width="16" height="40" rx="7"/></g>`,
-  arca:`<path d="M23 117 H53 L56 141 H20 Z M247 117 H277 L280 141 H244 Z M57 225 H91 L94 251 H54 Z M209 225 H243 L246 251 H206 Z M139 246 H161 L163 276 H137 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/><path d="M20 141 h36 M244 141 h36 M54 251 h40 M206 251 h40 M137 276 h26" stroke="S" stroke-width="6"/>
+  arca:`<path d="M23 117 H53 L56 141 H20 Z M247 117 H277 L280 141 H244 Z M57 225 H91 L94 251 H54 Z M209 225 H243 L246 251 H206 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/><path d="M20 141 h36 M244 141 h36 M54 251 h40 M206 251 h40" stroke="S" stroke-width="6"/>
     <path d="M180 70 L254 78 L254 100 L190 112 Z M120 70 L46 78 L46 100 L110 112 Z M186 172 L226 180 L226 206 L186 216 Z M114 172 L74 180 L74 206 L114 216 Z" fill="F" stroke="S" stroke-width="4" stroke-linejoin="round"/>
     <path d="M150 8 L170 12 L184 34 L188 66 L198 90 L200 204 L190 238 L172 252 L128 252 L110 238 L100 204 L102 90 L112 66 L116 34 L130 12 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <g fill="F" stroke="S" stroke-width="5"><rect x="19" y="58" width="38" height="64" rx="8"/><rect x="243" y="58" width="38" height="64" rx="8"/><rect x="53" y="160" width="42" height="70" rx="8"/><rect x="205" y="160" width="42" height="70" rx="8"/></g>
@@ -211,7 +211,7 @@ export const HULL_ART={
     antAt:[150,87],
     outline:path(sym([[0,8],[20,12],[34,34],[39,71],[93,77],[93,62],[97,58],[127,58],[131,62],[131,122],[93,122],[93,102],[49,110],[50,174],[55,175],[55,164],[59,160],[93,160],[97,164],[97,230],[55,230],[55,211],[47.5,213],[40,238],[22,252],[0,254]])),
     wrap:[21,21,.86],   // la más ancha: así las cápsulas, separadas, caben en el anillo del muelle
-    jets:[[38,141,36,24,44],[262,141,36,24,44],[74,251,40,26,42],[226,251,40,26,42],[150,276,26,30,30]],
+    jets:[[38,141,36,24,44],[262,141,36,24,44],[74,251,40,26,42],[226,251,40,26,42]],
     hull:both(s=>slab(side([[88,80],[120,84],[125,92],[125,120],[99,120],[97,100],[88,100]],s),{b:3,t:0})+slab(side([[30,70],[95,77],[95,102],[40,112]],s),{b:4.6,seed:601,rim:1.8})
         +slab(side([[50,182],[84,182],[91,190],[91,227],[61,227],[59,206],[50,206]],s),{b:3,t:0})+slab(side([[36,172],[57,177],[57,210],[36,216]],s),{b:4.6,rim:1.8}))
       +slab(sym([[0,8],[20,12],[34,34],[38,66],[48,90],[50,204],[40,238],[22,252],[0,254]]),{b:7,seed:602,rim:2.2})
