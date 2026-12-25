@@ -38,10 +38,7 @@ const ghost = (shape) => `<g class="fs-ghost" ${GHOST}>${shape.replace(ATTRS, ''
 const label = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="13" letter-spacing="2.5" fill="#67e8f9" stroke="#060b14" stroke-width="4" paint-order="stroke">${t}</text>`;
 // Una nave de jugador (miniatura del juego), mirando a la derecha, centrada en x,y.
 export function ship(id, x, y, s = 0.28, glow = true, op = 1) {
-  let art = (HULL_THUMB[id] || HULL_THUMB.faro).replace(/"([FSLG])"/g, (_, k) => `"${C[k]}"`);
-  // Algunas miniaturas cierran un <g> que no abren (en HTML no importa; en un .svg sí).
-  const extra = (art.match(/<\/g>/g) || []).length - (art.match(/<g[ >]/g) || []).length;
-  if (extra > 0) art = '<g>'.repeat(extra) + art;
+  const art = (HULL_THUMB[id] || HULL_THUMB.faro).replace(/"([FSLG])"/g, (_, k) => `"${C[k]}"`);
   return `${glow ? `<ellipse class="fs-glow" cx="${x - 150 * s - 10}" cy="${y}" rx="16" ry="5" fill="url(#exhG)"/>` : ''}<g transform="translate(${x} ${y}) rotate(90) scale(${s}) translate(-150 -150)"${op < 1 ? ` opacity="${op}"` : ''}>${art}</g>`;
 }
 // Filas de ventanas cálidas, para la miniatura de la Academia.

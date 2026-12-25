@@ -9,6 +9,7 @@
 import { HULLS, SHIP_LV_MAX } from '../config.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
+import { HULL_DEFS, bells, flames } from './hull-kit.js';
 import { shipBackdrop } from './scene-art.js';
 
 // La nave ocupa solo parte del dibujo: deja espacio alrededor (y margen para
@@ -24,10 +25,8 @@ export const JUMP_TILT = 18;   // grados de rotateX: proa hacia dentro, popa hac
 
 const PODS = ['spirit', 'social', 'craft', 'health'];   // arriba a babor, arriba a estribor, abajo a babor, abajo a estribor
 
-// Degradados de la propia nave (el fondo del salto trae los suyos en scene-art.js).
-const DEFS = `<linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
-    <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
-    <radialGradient id="exhG"><stop offset="0" stop-color="#cffafe"/><stop offset=".4" stop-color="#22d3ee" stop-opacity=".6"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>`;
+// El cielo de detrás de la nave; sus propios degradados, en ui/hull-kit.js (el fondo del salto
+// trae los suyos en scene-art.js).
 const SKY = `<radialGradient id="skyG"><stop offset="0" stop-color="#1b3a52" stop-opacity=".45"/><stop offset="1" stop-color="#1b3a52" stop-opacity="0"/></radialGradient>`;
 
 // La nave ocupa solo parte del dibujo y no lleva ni una etiqueta encima: todo el
@@ -46,14 +45,13 @@ export function shipArt(V) {
 
   // En el salto, a la mitad de tamaño y con la estela a tope: se alarga.
   const scale = scene === 'jump' ? JUMP_SCALE : SHIP_SCALE;
-  const big = scene === 'jump' ? 1.65 : 1, n1 = (v) => +v.toFixed(1);
-  const exh = scene === 'home' ? '' : H.exh(m.engines.lv, big).map(([x, y, rx, ry, back]) => `<ellipse cx="${x}" cy="${n1(back ? y + ry - ry / big : y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#exhG)"/>`).join('');
-  const eng = `<g opacity="${op('engines')}">${exh}${H.engines}</g>`;
+  // En el sistema los motores están apagados: la nave espera a que hagas algo.
+  const on = scene !== 'home';
+  const eng = `<g opacity="${op('engines')}">${on ? flames(H.jets, m.engines.lv, scene === 'jump' ? 1.65 : 1) : ''}${bells(H.jets, on)}</g>`;
   let body = `<g transform="translate(150 150) scale(${scale}) translate(-150 -150)">`;
   // Cada sistema construido añade una pieza visible. Eso sí se nota, a
   // diferencia del 12 % de escala que crecía el casco antes.
-  // En el sistema los motores están apagados: la nave espera a que hagas algo.
-  body += (H.wrap ? `<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">` : '<g>') + (H.under || '') + (H.top ? '' : eng) + H.hull + (H.top ? eng : '');
+  body += (H.wrap ? `<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">` : '<g>') + (H.under || '') + eng + H.hull;
   body += `<g opacity="${op('bridge')}">${H.bridge}</g>`;
   body += `<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;
   // Camarotes: un ojo de buey por litera, las de serie incluidas
@@ -64,9 +62,9 @@ export function shipArt(V) {
 
   // El salto: dos capas (el túnel detrás, la nave delante) para poder inclinar solo
   // la nave con CSS 3D; un <g> dentro de un <svg> no admite perspective().
-  if (scene === 'jump') return `<div class="jump-art"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shipBackdrop('jump', V.system)}</svg><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="jump-ship" role="img" aria-label="${aria}"><defs>${DEFS}</defs>${body}</svg></div>`;
+  if (scene === 'jump') return `<div class="jump-art"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shipBackdrop('jump', V.system)}</svg><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="jump-ship" role="img" aria-label="${aria}"><defs>${HULL_DEFS}</defs>${body}</svg></div>`;
 
   return `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="${aria}">
-  <defs>${DEFS}${SKY}</defs>
+  <defs>${HULL_DEFS}${SKY}</defs>
   <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${shipBackdrop(scene, V.system)}${body}</svg>`;
 }

@@ -736,6 +736,11 @@ export const UPDATES = [
     'Al llegar se libera solo todo lo que hayas marcado durante el viaje, sin cansar a la tripulación. Lo que guardaste antes de zarpar se queda en el reactor.',
     `Cada punto que sobre en la barra se convierte en ${WORK_LEFT_MC} ¢.`,
   ]},
+  {id:'hulls-redesign-2026-12', kind:'refit', title:'Novedad: cascos y naves insignia, rediseñados', lines:[
+    'Aprovechando las capacidades del nuevo modelo Opus 5.6, se han rediseñado todos los cascos y las tres naves insignia: Baluarte, Pica y Albatros.',
+    'Los cascos tienen ahora más volumen y detalle, y las toberas se encienden cuando la nave está en marcha.',
+    'Solo cambia el aspecto: las especialidades, el Blindaje, la Maniobra y los precios siguen igual.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

@@ -1,5 +1,7 @@
 # Diseños de nave
 
+> **Los once cascos se volvieron a dibujar en diciembre de 2026** (docs/plan-cascos-rediseno.md, con sus bocetos en `docs/bocetos/rediseno/`). El lienzo «Diseños de nave» del que habla este plan es el de los dibujos anteriores.
+
 > **Ya no hay misiones urgentes ni bonificación de rapidez** (docs/plan-sin-urgentes.md). Lo que este plan dice sobre ellas queda como historia.
 
 El jugador podrá cambiar el aspecto de su nave por otros cascos. Un casco cambia el dibujo, el carácter de los textos y da una especialidad pequeña (ver «Qué hace diferente a cada casco»): la nave sigue teniendo los mismos módulos (puente, motores, bodega, comunicaciones, camarotes y las cuatro cápsulas), y cada módulo sigue creciendo con su nivel y apagándose con su estado como ahora en `shipArt()` (`public/js/ui/ship-view.js`).
@@ -72,7 +74,7 @@ Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En 
   - Impacto: «La tormenta atraviesa el anillo. El blindaje del eje protege {m} todo lo que puede.»
   - Informe final: «Datos nuevos para el archivo. Alguien, algún día, los necesitará.»
 
-**Bastión**: un caparazón hexagonal de placas remachadas, con dos mandíbulas delante.
+**Bastión**: un cilindro blindado de placas, con la boca encendida en la proa entre dos cuernos y cuatro cápsulas hexagonales.
 - **Personalidad:** pesado, terco y paciente; aguanta lo que le echen.
 - **Acorazado y nave de chárter.** Además de ir blindado, se dedica a llevar pasaje y carga de otros, sobre todo en chárter. Está inspirado en las naves de la Cofradía de navegantes de Dune: un transportista antiguo, discreto y de fiar, con rutas y costumbres propias, que cobra por llevar a otros a salvo por el espacio.
   - En los textos puede salir esta idea: pasajeros importantes que viajan en silencio, contratos que se cumplen al pie de la letra, el viaje como un servicio casi sagrado.
@@ -93,7 +95,7 @@ Cada casco tiene una ficha que sirve de base para escribir todos sus textos. En 
   - Impacto: «Un mamparo cede junto a {m}. El travesaño reparte el golpe entre las tres proas.»
   - Informe final: «Otra tripulación que vuelve a casa gracias a nosotros.»
 
-**Arca**: un casco largo y escalonado, con cuatro pontones de carga.
+**Arca**: un cuerpo largo y estrecho, con cuatro módulos propulsores al final de sus brazos (son los «pontones» de sus frases).
 - **Personalidad:** carguero obrero, práctico y cansado, con humor de turno de noche. Tiene pasillos largos y algún ruido que nadie explica.
 - **Tono:** frases de currante con un punto inquietante.
 - **Frases:**
@@ -214,7 +216,7 @@ De arriba abajo:
    - **Desbloqueado:** dibujo en color, «Desbloqueado», el precio y el tiempo («1000 ¢ · 12 h») y **Montar**. Si no llega el saldo, en lugar del botón: «Faltan 580 ¢».
    - **Bloqueado:** dibujo en silueta oscura, borde discontinuo, un candado con lo que falta («Acaba la historia de Canopo» o «Llega a Capitán de fragata · te faltan 340 méritos») y el precio en gris, para saber cuánto ahorrar.
 
-Las miniaturas son siluetas sencillas de los bocetos del lienzo «Diseños de nave».
+Las miniaturas son siluetas sencillas de los dibujos de cada casco (`HULL_THUMB`, en `ui/hull-art.js`).
 
 Cada tarjeta y cada fila llevan debajo del nombre la especialidad del casco, por ejemplo «Misiones cortas · +8 % ¢» (ver «Especialidad»). En el Faro dice «Todoterreno».
 
@@ -259,7 +261,7 @@ Todo va detrás de un interruptor, `HULLS_ON` en `config.js`, igual que `TRAVEL_
 
 ### Fase 1 — Catálogo y partida (hecha)
 
-- **`HULLS` en `config.js`:** los siete cascos. Cada uno lleva:
+- **`HULLS` en `config.js`:** los cascos del catálogo (siete al principio; hoy, once). Cada uno lleva:
   - el nombre;
   - cómo se desbloquea: por rango (Capitán de fragata) o por historia (el sistema cuya historia hay que acabar);
   - el precio del primer montaje (1000 o 2000 ¢);
@@ -341,26 +343,24 @@ Cómo ha quedado (`ui/dock-view.js`):
 - **Lo que hay en cada casco:** su silueta y dónde van sus módulos (puente, motores, bodega, antena, camarotes y las cuatro cápsulas).
 - **Lo que no cambia:** cada módulo crece con su nivel y se apaga con su estado, igual que en el Faro.
 - **Escenas:** el sistema, la órbita, la misión y el salto funcionan con todos los cascos.
-- Es la fase más grande: siete dibujos, que se pueden hacer de uno en uno.
+- Es la fase más grande: siete dibujos (hoy, once), que se pueden hacer de uno en uno.
 
-Cómo ha quedado (`ui/hull-art.js`, tests en `test/hull-art.test.js`):
+Cómo ha quedado, con el rediseño de diciembre de 2026 (`ui/hull-art.js`, con las piezas de `ui/hull-kit.js`; tests en `test/hull-art.test.js`):
 
 - **Cada casco** dice dónde y cómo van sus piezas:
-  - lo que va debajo de los motores (el anillo del Halo, las proas laterales del Tridente, los pontones del Arca);
-  - los motores y sus estelas;
+  - lo que va debajo de los motores (el anillo del Halo y las mandíbulas de la Mantis);
+  - los motores y sus llamas;
   - el casco;
   - el puente, la antena, los camarotes, la bodega y las cuatro cápsulas.
 
   `shipArt()` las monta en ese orden y les aplica el estado de cada módulo, como antes.
-- **Las piezas** son las de los bocetos y crecen igual que en el Faro:
+- **Las piezas** son las de los bocetos y crecen igual en todos:
   - el plato de la antena se ensancha;
   - la bodega se alarga;
-  - los camarotes tienen un ojo de buey por litera;
+  - los camarotes tienen una ventana por litera, en dos columnas (tres en la Mantis y cuatro en la Mula);
   - las luces de las cápsulas crecen.
-
-  Las del Tridente y el Arca van en tres columnas. Las de la Sombra son ranuras, y sus cápsulas, cuchillas con una luz pequeña.
-- **Las estelas** salen de las toberas de cada boceto: 7 en el Halcón, 4 en la Sombra, el Tridente y el Arca, y 3 en el Halo y el Bastión. Se ensanchan con el nivel de Motores. En el salto se alargan hacia atrás, sin subir por el casco.
-- **El Faro** se dibuja exactamente igual que antes.
+- **Las toberas** (`jets`) son las de cada boceto: 7 en el Halcón; 5 en el Yunque; 4 en el Tridente y el Arca; 3 en el Faro, el Halo, el Bastión, la Mantis y la Mula; 2 en la Sombra, y 1 en el Dardo. Con los motores encendidos (en misión, en órbita y en el salto), la boca es blanca y sale una llama en punta, que se alarga con el nivel de Motores y más en el salto, siempre hacia popa. Apagados (en el sistema y en el muelle), la boca es oscura y no hay llama.
+- **El Faro** también cambió con el rediseño: ahora es una lanzadera con alas en delta.
 
 ### Fase 5 — La escena del muelle (hecha)
 
@@ -373,9 +373,9 @@ Cómo ha quedado (`ui/hull-art.js`, tests en `test/hull-art.test.js`):
 
 Cómo ha quedado (`ui/dock-art.js`):
 
-- **Vale para los siete cascos:** cada casco dice en `ui/hull-art.js` dónde están sus cápsulas y cuál es su silueta. La escena:
+- **Vale para todos los cascos:** cada casco dice en `ui/hull-art.js` dónde están sus cápsulas y cuál es su silueta. La escena:
   - separa las cápsulas hacia fuera, sujetas por los brazos;
-  - separa la antena hacia un lado (en todos los cascos el mástil arranca en el mismo punto);
+  - separa la antena hacia un lado (la línea sale del pie de su mástil: `antAt`, en cada casco);
   - deja el puente y los motores montados en el casco nuevo (diciembre de 2026: un puente flotando se veía raro).
 
   Los brazos salen del anillo en la dirección de cada cápsula, así que se adaptan al casco.
@@ -419,7 +419,7 @@ Cómo ha quedado (`core/hulls.js`: `specFits`, `specMult`, `specTxt`; tests en `
   - impactos y bloqueos del escudo, para cada amenaza;
   - al zarpar y al volver al Sistema Madre;
   - en el informe final.
-- **Lo que hay que escribir:** las frases de los siete cascos, a partir de sus fichas. Si un casco no tiene la suya, sale la de siempre.
+- **Lo que hay que escribir:** las frases de cada casco, a partir de sus fichas. Si un casco no tiene la suya, sale la de siempre.
 
 Cómo ha quedado (`core/voice.js`, tests en `test/voice.test.js`):
 
