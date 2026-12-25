@@ -7,6 +7,8 @@
  *   módulos — puente, antena, camarotes, bodega y las cuatro cápsulas
  *
  * `wrap`: [x, y, escala] si el boceto lleva su propio encuadre (el Bastión).
+ * `antAt`: [x, y] del pie del mástil de la antena, si no está en [150, 118]; de ahí sale su
+ * línea discontinua en el muelle (ui/dock-art.js).
  * Como en el Faro, cada módulo crece con su nivel y se apaga con su estado
  * (el `op` que pasa shipArt). Las coordenadas son las del viewBox 300×300. */
 
@@ -56,12 +58,12 @@ export const HULL_THUMB={
     <path d="M138 62 L162 62 L168 88 L132 88 Z" fill="G" fill-opacity=".35"/>
     <path d="M76 212 L98 202 L104 212 L82 222 Z" stroke="L" stroke-width="3"/>
     <path d="M30 246 h10 M46 246 h10 M236 246 h10 M252 246 h10" stroke="L" stroke-width="2"/>
-    <circle cx="150" cy="46" r="1.7" fill="L"/><circle cx="176" cy="86" r="1.7" fill="L"/><circle cx="124" cy="86" r="1.7" fill="L"/><circle cx="180" cy="150" r="1.7" fill="L"/><circle cx="120" cy="150" r="1.7" fill="L"/></g>`,
+    <circle cx="150" cy="46" r="1.7" fill="L"/><circle cx="176" cy="86" r="1.7" fill="L"/><circle cx="124" cy="86" r="1.7" fill="L"/><circle cx="180" cy="150" r="1.7" fill="L"/><circle cx="120" cy="150" r="1.7" fill="L"/>`,
   sombra:`<path d="M150 10 L190 112 L284 214 L226 228 L200 276 L150 254 L100 276 L74 228 L16 214 L110 112 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <path d="M150 10 L226 228 M150 10 L74 228 M110 112 L190 112 M74 228 L226 228" fill="none" stroke="L" stroke-width="3"/>
     <path d="M150 56 L164 88 L136 88 Z" fill="G" fill-opacity=".35"/>
     <path d="M206 192 L222 204 L216 212 L200 200 Z" stroke="L" stroke-width="3"/>
-    <circle cx="214" cy="246" r="1.6" fill="L"/><circle cx="206" cy="256" r="1.6" fill="L"/><circle cx="86" cy="246" r="1.6" fill="L"/><circle cx="94" cy="256" r="1.6" fill="L"/><circle cx="150" cy="268" r="1.6" fill="L"/><circle cx="128" cy="98" r="1.6" fill="L"/><circle cx="172" cy="98" r="1.6" fill="L"/></g>`,
+    <circle cx="214" cy="246" r="1.6" fill="L"/><circle cx="206" cy="256" r="1.6" fill="L"/><circle cx="86" cy="246" r="1.6" fill="L"/><circle cx="94" cy="256" r="1.6" fill="L"/><circle cx="150" cy="268" r="1.6" fill="L"/><circle cx="128" cy="98" r="1.6" fill="L"/><circle cx="172" cy="98" r="1.6" fill="L"/>`,
   halo:`<circle cx="150" cy="138" r="70" fill="none" stroke="F" stroke-width="18"/>
     <circle cx="150" cy="138" r="80" fill="none" stroke="S" stroke-width="5"/>
     <circle cx="150" cy="138" r="60" fill="none" stroke="L" stroke-width="3"/>
@@ -70,7 +72,7 @@ export const HULL_THUMB={
     <path d="M141 50 L159 50 L163 86 L137 86 Z" fill="G" fill-opacity=".35"/>
     <circle cx="199" cy="86" r="1.7" fill="L"/><circle cx="101" cy="86" r="1.7" fill="L"/><circle cx="199" cy="190" r="1.7" fill="L"/><circle cx="101" cy="190" r="1.7" fill="L"/>
     <path d="M126 262 h8 M144 262 h8 M164 262 h8" stroke="L" stroke-width="3"/>
-    <path d="M98 234 h10 M192 234 h10" stroke="L" stroke-width="2.5"/></g>`,
+    <path d="M98 234 h10 M192 234 h10" stroke="L" stroke-width="2.5"/>`,
   bastion:`<g transform="translate(15 6) scale(.9)">
     <path d="M122 30 L110 4 L116 2 L134 24 Z M178 30 L190 4 L184 2 L166 24 Z" fill="F" stroke="S" stroke-width="4" stroke-linejoin="round"/>
     <path d="M150 14 L196 40 L216 100 L216 214 L194 266 L150 282 L106 266 L84 214 L84 100 L104 40 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
@@ -84,13 +86,13 @@ export const HULL_THUMB={
     <path d="M124 96 L176 96 M117 214 L183 214" fill="none" stroke="L" stroke-width="3"/>
     <path d="M136 56 L164 56 L170 88 L130 88 Z" fill="G" fill-opacity=".35"/>
     <circle cx="89" cy="84" r="1.7" fill="L"/><circle cx="211" cy="84" r="1.7" fill="L"/><circle cx="89" cy="128" r="1.7" fill="L"/><circle cx="211" cy="128" r="1.7" fill="L"/>
-    <path d="M80 218 h8 M96 218 h8 M196 218 h8 M212 218 h8" stroke="L" stroke-width="3"/></g>`,
+    <path d="M80 218 h8 M96 218 h8 M196 218 h8 M212 218 h8" stroke="L" stroke-width="3"/>`,
   arca:`<g fill="F" stroke="S" stroke-width="4"><rect x="72" y="100" width="22" height="58" rx="3"/><rect x="206" y="100" width="22" height="58" rx="3"/><rect x="46" y="176" width="22" height="66" rx="3"/><rect x="232" y="176" width="22" height="66" rx="3"/></g>
     <path d="M134 44 L166 44 L172 90 L198 100 L198 160 L224 176 L224 252 L76 252 L76 176 L102 160 L102 100 L128 90 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>
     <path d="M128 90 L172 90 M102 160 L198 160 M76 236 L224 236" fill="none" stroke="L" stroke-width="3"/>
     <path d="M138 50 L162 50 L166 84 L134 84 Z" fill="G" fill-opacity=".35"/>
     <path d="M84 178 h8 M100 178 h8 M192 178 h8 M208 178 h8" stroke="L" stroke-width="3"/>
-    <circle cx="96" cy="120" r="1.7" fill="L"/><circle cx="204" cy="120" r="1.7" fill="L"/><circle cx="96" cy="232" r="1.7" fill="L"/><circle cx="204" cy="232" r="1.7" fill="L"/></g>`,
+    <circle cx="96" cy="120" r="1.7" fill="L"/><circle cx="204" cy="120" r="1.7" fill="L"/><circle cx="96" cy="232" r="1.7" fill="L"/><circle cx="204" cy="232" r="1.7" fill="L"/>`,
   mantis:`<path d="M132 52 L104 24 L96 30 L120 66 Z M168 52 L196 24 L204 30 L180 66 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/>
     <path d="M118 120 L86 136 L82 146 L114 140 Z M182 120 L214 136 L218 146 L186 140 Z M116 196 L88 214 L90 226 L120 216 Z M184 196 L212 214 L210 226 L180 216 Z" fill="F" stroke="L" stroke-width="4" stroke-linejoin="round"/>
     <path d="M150 28 L176 54 L182 84 L150 94 L118 84 L124 54 Z" fill="F" stroke="S" stroke-width="5" stroke-linejoin="round"/>

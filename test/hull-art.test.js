@@ -14,6 +14,9 @@ test('cada casco tiene su miniatura para el Muelle', () => {
     assert.equal(typeof thumb, 'string', id);
     assert.doesNotMatch(thumb, /undefined|NaN/, id);
     assert.match(thumb, /"F"/, `${id}: falta el relleno`);
+    // se dibuja sin <defs> y dentro de otros SVG (el Muelle, la escolta de la insignia)
+    assert.doesNotMatch(thumb, /url\(|\sid=/, `${id}: sin degradados`);
+    assert.equal(tags(thumb).open, tags(thumb).close, `${id}: <g> sin cerrar`);
   }
 });
 
@@ -48,5 +51,15 @@ test('las piezas crecen con el nivel: un ojo de buey por litera', () => {
     assert.notEqual(H.cargo(0), H.cargo(5), `${id}: bodega`);
     assert.notEqual(H.comms(0), H.comms(5), `${id}: antena`);
     assert.notEqual(H.pods([0, 0, 0, 0]).join(''), H.pods([5, 5, 5, 5]).join(''), `${id}: cápsulas`);
+  }
+});
+
+test('cada cápsula responde a su propio nivel, y solo al suyo', () => {
+  for (const [id, H] of Object.entries(HULL_ART)) {
+    const base = H.pods([0, 0, 0, 0]);
+    for (let i = 0; i < 4; i++) {
+      const up = H.pods([0, 1, 2, 3].map((k) => (k === i ? 5 : 0)));
+      assert.deepEqual(up.map((p, k) => p !== base[k]), [0, 1, 2, 3].map((k) => k === i), `${id}: cápsula ${i}`);
+    }
   }
 });

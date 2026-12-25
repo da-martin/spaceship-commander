@@ -14,12 +14,13 @@
 import { HULLS } from '../config.js';
 import { HOME } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
+import { HULL_DEFS } from './hull-kit.js';
 import { homeBackdrop } from './scene-art.js';
 import { SHIP_SCALE } from './ship-art.js';
 
 const C=150, RING=118;
 const POD_DX=28, POD_DY=10, ANT_DX=34, ANT_DY=-6;     // cuánto se separan las piezas (coordenadas del casco)
-const ANT_Y=118;                                         // pie del mástil de la antena, en todos los cascos
+const ANT_AT=[C,118];                                    // pie del mástil de la antena, si el casco no trae el suyo (antAt)
 const POD_SLIDE=7;                                         // cuánto se desliza cada cápsula por su brazo
 const PODS=['spirit','social','craft','health'];
 const f1=(v)=>+v.toFixed(1);
@@ -53,14 +54,14 @@ export function refitArt(V){
 
   // dónde queda cada cápsula, separada de su sitio
   const pods=H.podAt.map(([x,y],i)=>{ const dx=(x<C?-POD_DX:POD_DX)*out, dy=(i<2?-POD_DY:POD_DY)*out; return {x,y,dx,dy}; });
+  const [antX,antY]=H.antAt||ANT_AT;
   const podSvg=H.pods(PODS.map(k=>m[k].lv));
 
   let s=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="${back
     ?`Nave en el muelle orbital: vuelve a montarse el casco ${HULLS[c.from].name}, la vuelta va al ${Math.round(p*100)} %`
     :`Nave en el muelle orbital: el casco ${HULLS[c.to].name}, desmontado dentro del anillo de atraque, al ${Math.round(p*100)} %`}">
   <defs>
-    <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
-    <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
+    ${HULL_DEFS}
     <radialGradient id="skyG"><stop offset="0" stop-color="${amber?'#3a2a12':'#1b3a52'}" stop-opacity="${amber?.4:.45}"/><stop offset="1" stop-color="${amber?'#3a2a12':'#1b3a52'}" stop-opacity="0"/></radialGradient>
   </defs>
   <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${homeBackdrop(V.system||HOME)}`;
@@ -87,7 +88,7 @@ export function refitArt(V){
   body+=`<g opacity="${op('quarters')}">${H.quarters(V.berths)}</g><g opacity="${op('cargo')}">${H.cargo(m.cargo.lv)}</g>`;
   // líneas discontinuas de cada pieza a su sitio (solo mientras se cambia); corren hacia el casco
   if(!back) body+=`<g class="dk-flow" fill="none" stroke="#67e8f9" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="3 4"><path d="${
-    pods.map(q=>`M${q.x} ${q.y} L${f1(q.x+q.dx)} ${f1(q.y+q.dy)}`).join(' ')} M${C} ${ANT_Y} L${C+ANT_DX} ${ANT_Y+ANT_DY}"/></g>`;
+    pods.map(q=>`M${q.x} ${q.y} L${f1(q.x+q.dx)} ${f1(q.y+q.dy)}`).join(' ')} M${antX} ${antY} L${antX+ANT_DX} ${antY+ANT_DY}"/></g>`;
   // la antena, fuera de su sitio; mientras se cambia, flota un poco
   const comms=H.comms(m.comms.lv);
   body+=`<g transform="translate(${f1(ANT_DX*out)} ${f1(ANT_DY*out)})" opacity="${op('comms')}">${back?comms:`<g class="dk-bob">${comms}</g>`}</g>`;

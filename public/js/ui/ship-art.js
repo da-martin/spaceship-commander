@@ -9,6 +9,7 @@
 import { HULLS, SHIP_LV_MAX } from '../config.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
+import { HULL_DEFS } from './hull-kit.js';
 import { shipBackdrop } from './scene-art.js';
 
 // La nave ocupa solo parte del dibujo: deja espacio alrededor (y margen para
@@ -24,10 +25,8 @@ export const JUMP_TILT = 18;   // grados de rotateX: proa hacia dentro, popa hac
 
 const PODS = ['spirit', 'social', 'craft', 'health'];   // arriba a babor, arriba a estribor, abajo a babor, abajo a estribor
 
-// Degradados de la propia nave (el fondo del salto trae los suyos en scene-art.js).
-const DEFS = `<linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2d49"/><stop offset=".45" stop-color="#132037"/><stop offset="1" stop-color="#0c1526"/></linearGradient>
-    <linearGradient id="podG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a1220"/><stop offset=".35" stop-color="#22385a"/><stop offset="1" stop-color="#0a1220"/></linearGradient>
-    <radialGradient id="exhG"><stop offset="0" stop-color="#cffafe"/><stop offset=".4" stop-color="#22d3ee" stop-opacity=".6"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>`;
+// El cielo de detrás de la nave; sus propios degradados, en ui/hull-kit.js (el fondo del salto
+// trae los suyos en scene-art.js).
 const SKY = `<radialGradient id="skyG"><stop offset="0" stop-color="#1b3a52" stop-opacity=".45"/><stop offset="1" stop-color="#1b3a52" stop-opacity="0"/></radialGradient>`;
 
 // La nave ocupa solo parte del dibujo y no lleva ni una etiqueta encima: todo el
@@ -64,9 +63,9 @@ export function shipArt(V) {
 
   // El salto: dos capas (el túnel detrás, la nave delante) para poder inclinar solo
   // la nave con CSS 3D; un <g> dentro de un <svg> no admite perspective().
-  if (scene === 'jump') return `<div class="jump-art"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shipBackdrop('jump', V.system)}</svg><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="jump-ship" role="img" aria-label="${aria}"><defs>${DEFS}</defs>${body}</svg></div>`;
+  if (scene === 'jump') return `<div class="jump-art"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${shipBackdrop('jump', V.system)}</svg><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="jump-ship" role="img" aria-label="${aria}"><defs>${HULL_DEFS}</defs>${body}</svg></div>`;
 
   return `<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" class="block w-full h-auto sm:h-full" role="img" aria-label="${aria}">
-  <defs>${DEFS}${SKY}</defs>
+  <defs>${HULL_DEFS}${SKY}</defs>
   <circle cx="150" cy="150" r="128" fill="url(#skyG)"/>${shipBackdrop(scene, V.system)}${body}</svg>`;
 }
