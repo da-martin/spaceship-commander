@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HULLS } from '../public/js/config.js';
 import { HULL_ART, HULL_THUMB } from '../public/js/ui/hull-art.js';
+import { bells, flames } from '../public/js/ui/hull-kit.js';
 
-const parts = ['exh', 'engines', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods', 'podAt', 'outline'];
+const parts = ['jets', 'hull', 'bridge', 'comms', 'quarters', 'cargo', 'pods', 'podAt', 'outline'];
 const tags = (s) => ({ open: (s.match(/<g[\s>]/g) || []).length, close: (s.match(/<\/g>/g) || []).length });
 
 test('cada casco tiene su miniatura para el Muelle', () => {
@@ -34,12 +35,12 @@ test('cada casco del catálogo tiene su dibujo con todas las piezas', () => {
 test('con cualquier nivel salen números y etiquetas cerradas', () => {
   for (const [id, H] of Object.entries(HULL_ART)) {
     for (let lv = 0; lv <= 5; lv++) {
-      const svg = [H.under || '', H.engines, H.hull, H.bridge, H.comms(lv), H.quarters(2 + lv), H.cargo(lv), ...H.pods([lv, lv, lv, lv])].join('');
+      const svg = [H.under || '', flames(H.jets, lv, 1.65), bells(H.jets, true), H.hull, H.bridge, H.comms(lv), H.quarters(2 + lv), H.cargo(lv), ...H.pods([lv, lv, lv, lv])].join('');
       assert.doesNotMatch(svg, /NaN|undefined/, `${id} nivel ${lv}`);
       const t = tags(svg);
       assert.equal(t.open, t.close, `${id} nivel ${lv}: <g> sin cerrar`);
       assert.equal(H.pods([lv, lv, lv, lv]).length, 4, id);
-      for (const e of H.exh(lv, 1.65)) assert.ok(e.slice(0, 4).every(Number.isFinite), `${id}: estela`);
+      for (const j of H.jets) assert.ok(j.length === 5 && j.every(Number.isFinite), `${id}: tobera`);
     }
   }
 });

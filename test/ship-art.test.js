@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HULLS } from '../public/js/config.js';
+import { refitArt } from '../public/js/ui/dock-art.js';
+import { HULL_ART } from '../public/js/ui/hull-art.js';
+import { flames } from '../public/js/ui/hull-kit.js';
 import { JUMP_PERSP, JUMP_SCALE, JUMP_TILT, SHIP_SCALE, shipArt } from '../public/js/ui/ship-art.js';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -64,4 +67,25 @@ test('todos los cascos y escenas: SVG bien formado, sin huecos y con los ids ún
       for (const ref of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref[1]), `${hull} en ${scene}: falta #${ref[1]}`);
     }
   }
+});
+
+test('las toberas: blancas y con llama en marcha, oscuras y sin llama en el sistema y en el muelle', () => {
+  const count = (svg, re) => (svg.match(re) || []).length;
+  const LIT = /<ellipse[^>]*fill="#e6fdff"/g, DARK = /<ellipse[^>]*fill="#0e3a4a"/g, PLUME = /<path[^>]*fill="url\(#hkPlume\)"/g;
+  for (const hull of Object.keys(HULLS)) {
+    const n = HULL_ART[hull].jets.length;
+    for (const scene of ['away', 'orbit', 'jump']) {
+      const svg = shipArt(card(scene, hull));
+      assert.deepEqual([count(svg, LIT), count(svg, DARK), count(svg, PLUME)], [n, 0, n], `${hull} en ${scene}`);
+    }
+    const other = hull === 'faro' ? 'halo' : 'faro';
+    const dock = refitArt({ ...card('refit'), refit: { from: other, to: hull, p: 0.4 } });
+    for (const svg of [shipArt(card('home', hull)), dock]) assert.deepEqual([count(svg, LIT), count(svg, DARK), count(svg, PLUME)], [0, n, 0], `${hull} parado`);
+  }
+});
+
+test('la llama nace en la boca y se alarga con el nivel de Motores y en el salto', () => {
+  // la punta y la base de la primera llama
+  const reach = (lv, big) => { const [, base, tip] = flames([[150, 280, 20, 24, 40]], lv, big).match(/^<path d="M[\d.]+ ([\d.]+)Q[\d.]+ [\d.]+ [\d.]+ ([\d.]+)Q/); return [+base, +tip]; };
+  assert.deepEqual([reach(0, 1), reach(5, 1), reach(5, 1.65)], [[277, 310], [277, 330], [277, 362.5]]);
 });

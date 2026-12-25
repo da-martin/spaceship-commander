@@ -9,7 +9,7 @@
 import { HULLS, SHIP_LV_MAX } from '../config.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { HULL_ART } from './hull-art.js';
-import { HULL_DEFS } from './hull-kit.js';
+import { HULL_DEFS, bells, flames } from './hull-kit.js';
 import { shipBackdrop } from './scene-art.js';
 
 // La nave ocupa solo parte del dibujo: deja espacio alrededor (y margen para
@@ -45,13 +45,12 @@ export function shipArt(V) {
 
   // En el salto, a la mitad de tamaño y con la estela a tope: se alarga.
   const scale = scene === 'jump' ? JUMP_SCALE : SHIP_SCALE;
-  const big = scene === 'jump' ? 1.65 : 1, n1 = (v) => +v.toFixed(1);
-  const exh = scene === 'home' ? '' : H.exh(m.engines.lv, big).map(([x, y, rx, ry, back]) => `<ellipse cx="${x}" cy="${n1(back ? y + ry - ry / big : y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="url(#exhG)"/>`).join('');
-  const eng = `<g opacity="${op('engines')}">${exh}${H.engines}</g>`;
+  // En el sistema los motores están apagados: la nave espera a que hagas algo.
+  const on = scene !== 'home';
+  const eng = `<g opacity="${op('engines')}">${on ? flames(H.jets, m.engines.lv, scene === 'jump' ? 1.65 : 1) : ''}${bells(H.jets, on)}</g>`;
   let body = `<g transform="translate(150 150) scale(${scale}) translate(-150 -150)">`;
   // Cada sistema construido añade una pieza visible. Eso sí se nota, a
   // diferencia del 12 % de escala que crecía el casco antes.
-  // En el sistema los motores están apagados: la nave espera a que hagas algo.
   body += (H.wrap ? `<g transform="translate(${H.wrap[0]} ${H.wrap[1]}) scale(${H.wrap[2]})">` : '<g>') + (H.under || '') + eng + H.hull;
   body += `<g opacity="${op('bridge')}">${H.bridge}</g>`;
   body += `<g opacity="${op('comms')}">${H.comms(m.comms.lv)}</g>`;

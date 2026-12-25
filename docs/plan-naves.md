@@ -349,7 +349,7 @@ Cómo ha quedado, con el rediseño de diciembre de 2026 (`ui/hull-art.js`, con l
 
 - **Cada casco** dice dónde y cómo van sus piezas:
   - lo que va debajo de los motores (el anillo del Halo y las mandíbulas de la Mantis);
-  - los motores y sus estelas;
+  - los motores y sus llamas;
   - el casco;
   - el puente, la antena, los camarotes, la bodega y las cuatro cápsulas.
 
@@ -359,7 +359,7 @@ Cómo ha quedado, con el rediseño de diciembre de 2026 (`ui/hull-art.js`, con l
   - la bodega se alarga;
   - los camarotes tienen una ventana por litera, en dos columnas (tres en la Mantis y cuatro en la Mula);
   - las luces de las cápsulas crecen.
-- **Las estelas** salen de las toberas de cada boceto: 7 en el Halcón; 5 en el Arca y el Yunque; 4 en el Tridente; 3 en el Faro, el Halo, el Bastión, la Mantis y la Mula; 2 en la Sombra, y 1 en el Dardo. Se ensanchan con el nivel de Motores. En el salto se alargan hacia atrás, sin subir por el casco.
+- **Las toberas** (`jets`) son las de cada boceto: 7 en el Halcón; 5 en el Arca y el Yunque; 4 en el Tridente; 3 en el Faro, el Halo, el Bastión, la Mantis y la Mula; 2 en la Sombra, y 1 en el Dardo. Con los motores encendidos (en misión, en órbita y en el salto), la boca es blanca y sale una llama en punta, que se alarga con el nivel de Motores y más en el salto, siempre hacia popa. Apagados (en el sistema y en el muelle), la boca es oscura y no hay llama.
 - **El Faro** también cambió con el rediseño: ahora es una lanzadera con alas en delta.
 
 ### Fase 5 — La escena del muelle (hecha)

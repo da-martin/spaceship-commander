@@ -2,23 +2,18 @@
  * docs/bocetos/rediseno/ y montados con las piezas de ui/hull-kit.js. Cada casco dice dónde
  * y cómo van las suyas; shipArt() (ui/ship-art.js) las monta en este orden:
  *   under   — lo que va debajo de los motores (el anillo del Halo y las mandíbulas de la Mantis)
- *   motores — las estelas y las toberas
+ *   jets    — las toberas, con su llama si los motores están encendidos
  *   hull    — el casco
  *   módulos — puente, antena, camarotes, bodega y las cuatro cápsulas
  *
+ * `jets`: cada tobera, [x, y de la boca, ancho, largo de la campana, largo de la llama].
  * `wrap`: [x, y, escala] si el casco lleva su propio encuadre (los más anchos).
  * `antAt`: [x, y] del pie del mástil de la antena, si no está en [150, 118]; de ahí sale su
  * línea discontinua en el muelle (ui/dock-art.js).
  * Como en el Faro, cada módulo crece con su nivel y se apaga con su estado
  * (el `op` que pasa shipArt). Las coordenadas son las del viewBox 300×300. */
 
-import { A, AMB, antenna, ball, barrel, beam, bells, block, both, cabins, cbox, core, curve, dome, drum, glass, hazard, hold, hot, lamp, lit, neon, paint, path, ring, seam, side, slab, stud, sym, tube, tunnel } from './hull-kit.js';
-
-// Las estelas: de nivel 0 a 5 de Motores, del 75 % al 125 % de ancho.
-// El 5.º valor pide alargarlas hacia atrás en el salto, sin que el brillo suba por el casco.
-const exhScale=(lv)=>0.75+0.1*lv;
-// Las estelas de unas toberas [x, y de la boca, ancho]: el halo y, dentro, el núcleo de la llama.
-const flames=(list,lv,big)=>{ const f=exhScale(lv); return list.flatMap(([x,y,w])=>[[x,y+w*.4,w*.55*f,w*big,true],[x,y+w*.35,w*.3*f,w*.85*big,true]]); };
+import { A, AMB, antenna, ball, barrel, beam, block, both, cabins, cbox, core, curve, dome, drum, glass, hazard, hold, hot, lamp, lit, neon, paint, path, ring, seam, side, slab, stud, sym, tube, tunnel } from './hull-kit.js';
 
 /* Miniaturas de los cascos (ui/dock-view.js): la silueta de cada casco, con las
  * mismas letras de color que sustituye hullThumb(). Una por casco del catálogo. */
@@ -102,13 +97,6 @@ export const HULL_THUMB={
 // El fuselaje de la Lanzadera, redondeado (x desde el eje).
 const FARO_BODY=curve([[0,10],[16,18],[27,44],[31,90],[33,170],[36,236],[20,250],[-20,250],[-36,236],[-33,170],[-31,90],[-27,44],[-16,18]]);
 // Las toberas de cada casco: [x, y de la boca, ancho, largo de la campana].
-const FARO_JETS=[[126,268,20,24],[174,268,20,24],[150,272,24,24]], DARDO_JETS=[[150,284,26,24]],
-  HALCON_JETS=[[124,270,15,22],[176,270,15,22],[99,260,13,20],[201,260,13,20],[75,250,11,18],[225,250,11,18],[150,280,22,26]],
-  SOMBRA_JETS=[[124,214,20,12],[176,214,20,12]], HALO_JETS=[[126,270,16,20],[174,270,16,20],[150,276,24,24]],
-  BASTION_JETS=[[120,274,24,32],[180,274,24,32],[150,284,32,30]], MULA_JETS=[[96,278,30,36],[204,278,30,36],[150,282,34,36]],
-  YUNQUE_JETS=[[84,262,22,34],[216,262,22,34],[120,284,24,34],[180,284,24,34],[150,288,26,44]],
-  TRIDENTE_JETS=[[80,250,16,20],[220,250,16,20],[136,272,22,22],[164,272,22,22]], ARCA_JETS=[[38,141,36,24],[262,141,36,24],[74,251,40,26],[226,251,40,26],[150,276,26,30]],
-  MANTIS_JETS=[[125,258,18,62],[175,258,18,62],[150,284,20,26]];
 const SOMBRA_WING=sym([[0,60],[18,74],[136,190],[138,200],[112,214],[88,192],[62,220],[36,196],[0,236]]);
 export const HULL_ART={
   // Lanzadera: fuselaje redondeado con alas en delta y aleta dorsal
@@ -116,8 +104,7 @@ export const HULL_ART={
     podAt:[[102,196],[198,196],[82,214],[218,214]],
     antAt:[150,88],
     outline:path(sym([...FARO_BODY.filter(([x])=>x>=0).slice(0,9),[32,122],[40,150],[94,212],[96,238],[60,244],[26,246],[20,250],[5,250.5],[5,256],[0,262]])),
-    exh:(lv,big)=>flames(FARO_JETS,lv,big),
-    engines:bells(FARO_JETS),
+    jets:[[126,268,20,24,34],[174,268,20,24,34],[150,272,24,24,42]],
     hull:both(s=>slab(side([[24,96],[40,150],[94,212],[96,238],[60,244],[26,246]],s),{seed:321,rim:2})+lit(side([[42,158],[90,214]],s))+paint(side([[78,222],[92,222],[92,234],[70,238]],s)))
       +slab(FARO_BODY.map(([x,y])=>[150+x,y]),{b:6,t:2,seed:322,rim:2})
       +slab(cbox(150,140,44,96,4),{b:2.6,h:2})+slab(sym([[0,196],[4,210],[5,256],[0,262]]),{b:1.8,h:5,t:3,rim:1.4}),
@@ -134,8 +121,7 @@ export const HULL_ART={
     antAt:[150,120],
     outline:path(sym([[0,6],[7,40],[16,84],[17,94.5],[44,118],[46,128],[21.5,123],[128,230],[130,246],[86,232],[62,242],[38,252],[22.5,253],[14,262],[0,264]])),
     wrap:[21,21,.86],   // las alas llegan casi al borde: al 86 %, centrado, pesa como las demás
-    exh:(lv,big)=>flames(HALCON_JETS,lv,big),
-    engines:bells(HALCON_JETS),
+    jets:[[124,270,15,22,34],[176,270,15,22,34],[99,260,13,20,28],[201,260,13,20,28],[75,250,11,18,22],[225,250,11,18,22],[150,280,22,26,46]],
     hull:both(s=>slab(side([[14,92],[44,118],[46,128],[18,122]],s),{b:3,t:2,rim:1.4})
         +slab(side([[22,126],[128,230],[130,246],[86,232],[62,242],[38,252],[20,256]],s),{seed:31,rim:2})
         +seam(side([[34,152],[78,236]],s))+seam(side([[60,178],[104,238]],s))+paint(side([[104,214],[116,226],[112,238],[100,236]],s),.55))
@@ -156,8 +142,7 @@ export const HULL_ART={
     antAt:[150,137],
     outline:path(SOMBRA_WING),
     wrap:[21,33,.86],   // como el Halcón, y más a popa: así los drones del muelle sueldan sobre chapa
-    exh:(lv,big)=>flames(SOMBRA_JETS,lv,big),
-    engines:bells(SOMBRA_JETS),
+    jets:[[124,214,20,12,22],[176,214,20,12,22]],
     hull:slab(SOMBRA_WING,{t:0,seed:61,rim:1.8,plates:{op:.8,w:[16,22],h:[20,30]}})
       +slab(sym([[0,84],[14,94],[44,140],[36,176],[14,196],[0,212]]),{h:4,seed:62,plates:{op:.7}})
       +both(s=>seam(side([[50,116],[88,192]],s))+seam(side([[92,158],[112,210]],s))+neon(side([[136,192],[112,211],[90,190]],s),1.2)),
@@ -176,8 +161,7 @@ export const HULL_ART={
     antAt:[150,90],
     outline:'M150 10 L158 24 L161.7 42.8 A92 92 0 0 1 192.2 215.8 L196 220 L194 248 L178 258 L122 258 L106 248 L104 220 L107.8 215.8 A92 92 0 0 1 138.3 42.8 L142 24 Z M80 134 A70 70 0 1 1 220 134 A70 70 0 1 1 80 134 Z',
     under:beam([[88,72],[212,196]],9)+beam([[212,72],[88,196]],9)+ring(150,134,92,22),
-    exh:(lv,big)=>flames(HALO_JETS,lv,big),
-    engines:bells(HALO_JETS),
+    jets:[[126,270,16,20,28],[174,270,16,20,28],[150,276,24,24,34]],
     hull:slab(sym([[0,10],[8,24],[15,60],[17,206],[0,214]]),{seed:91,rim:2})
       +slab(sym([[0,196],[28,200],[46,220],[44,248],[28,258],[0,258]]),{b:6,seed:92,rim:2})+core(150,232,9),
     bridge:glass(sym([[0,28],[5,36],[9,58],[0,64]]),'M143 46H157'),
@@ -192,8 +176,7 @@ export const HULL_ART={
     podAt:[[104,118],[196,118],[104,176],[196,176]],
     antAt:[150,119],
     outline:'M182.5 24 L191 8 L200 11 L192.5 39 L218 80 L218 196 L192 246 A42 7.1 0 0 1 108 246 L82 196 L82 80 L107.5 39 L100 11 L109 8 L117.5 24 A40 16.8 0 0 1 182.5 24 Z',
-    exh:(lv,big)=>flames(BASTION_JETS,lv,big),
-    engines:bells(BASTION_JETS),
+    jets:[[120,274,24,32,30],[180,274,24,32,30],[150,284,32,30,34]],
     hull:both(s=>slab(side([[27,34],[41,8],[50,11],[42,42]],s),{b:2.6,h:2,t:2,rim:1.8}))
       +drum([[34,40],[80,68],[196,68],[246,42]],[80,138,196],3)+tunnel(34,40)
       +hazard([[126,224],[138,226.4],[150,227],[162,226.4],[174,224]],3.4),
@@ -209,8 +192,7 @@ export const HULL_ART={
     podAt:[[78,116],[222,116],[78,196],[222,196]],
     antAt:[150,121],
     outline:path(sym([[0,6],[7,30],[20,72],[26,120],[28,172],[53,166],[56,140],[58,90],[58,56],[62,24],[74,44],[86,72],[92,130],[90,190],[82,230],[68,242],[56,236],[54.5,228],[34,240],[26,240.5],[24,250],[0,254]])),
-    exh:(lv,big)=>flames(TRIDENTE_JETS,lv,big),
-    engines:bells(TRIDENTE_JETS),
+    jets:[[80,250,16,20,26],[220,250,16,20,26],[136,272,22,22,36],[164,272,22,22,36]],
     hull:both(s=>slab(side([[62,24],[74,44],[86,72],[92,130],[90,190],[82,230],[68,242],[56,236],[50,200],[56,140],[58,90],[58,56]],s),{seed:231,rim:2})+neon(side([[65,40],[60,88]],s),1.8))
       +slab(sym([[0,178],[62,164],[72,194],[68,220],[34,240],[0,242]]),{t:0,seed:232,rim:1.6})
       +slab(sym([[0,6],[7,30],[20,72],[26,120],[30,220],[24,250],[0,254]]),{b:5.5,seed:233,rim:2})
@@ -229,8 +211,7 @@ export const HULL_ART={
     antAt:[150,87],
     outline:path(sym([[0,8],[20,12],[34,34],[39,71],[93,77],[93,62],[97,58],[127,58],[131,62],[131,122],[93,122],[93,102],[49,110],[50,174],[55,175],[55,164],[59,160],[93,160],[97,164],[97,230],[55,230],[55,211],[47.5,213],[40,238],[22,252],[0,254]])),
     wrap:[21,21,.86],   // la más ancha: así las cápsulas, separadas, caben en el anillo del muelle
-    exh:(lv,big)=>flames(ARCA_JETS,lv,big),
-    engines:bells(ARCA_JETS),
+    jets:[[38,141,36,24,44],[262,141,36,24,44],[74,251,40,26,42],[226,251,40,26,42],[150,276,26,30,30]],
     hull:both(s=>slab(side([[88,80],[120,84],[125,92],[125,120],[99,120],[97,100],[88,100]],s),{b:3,t:0})+slab(side([[30,70],[95,77],[95,102],[40,112]],s),{b:4.6,seed:601,rim:1.8})
         +slab(side([[50,182],[84,182],[91,190],[91,227],[61,227],[59,206],[50,206]],s),{b:3,t:0})+slab(side([[36,172],[57,177],[57,210],[36,216]],s),{b:4.6,rim:1.8}))
       +slab(sym([[0,8],[20,12],[34,34],[38,66],[48,90],[50,204],[40,238],[22,252],[0,254]]),{b:7,seed:602,rim:2.2})
@@ -249,8 +230,7 @@ export const HULL_ART={
     outline:path(sym([[0,18],[25,46],[25.6,49],[42,26],[52,31],[31,76],[23,84],[28,84],[46,118],[70,122],[84,142],[66,142],[66,160],[46,163],[37,176],[50,178],[76,198],[80,218],[54,206],[37.5,206],[42,228],[38,244],[30,250],[14,250],[8,263],[0,270]])),
     wrap:[15,10,.9],
     under:both(s=>slab(side([[18,60],[42,26],[52,31],[30,76]],s),{b:4.4,h:4,t:2,rim:2.1})+lit(side([[32,54],[44,35]],s),1.7)),
-    exh:(lv,big)=>flames(MANTIS_JETS,lv,big),
-    engines:bells(MANTIS_JETS),
+    jets:[[125,258,18,62,26],[175,258,18,62,26],[150,284,20,26,34]],
     hull:slab(sym([[0,180],[21,186],[37,204],[42,228],[38,244],[30,250],[14,250],[8,263],[0,270]]),{b:5.5,seed:801,rim:2.2})
       +[[33,206,4],[38,226,4.5],[32,244,3]].map(([w,y,k])=>seam([[150-w,y],[150-w/2,y+k*.75],[150,y+k],[150+w/2,y+k*.75],[150+w,y]])).join('')
       +both(s=>lamp(150+s*30,222,3.8))+hazard([[143,251],[157,251]],3)
@@ -270,8 +250,7 @@ export const HULL_ART={
     podAt:[[125,146],[175,146],[125,200],[175,200]],
     antAt:[150,111],
     outline:path(sym([[0,4],[5,30],[12,70],[14,87],[34,110],[34,120],[17,115],[18,120],[20,196],[58,244],[62,276],[44,268],[18,251],[0,262]])),
-    exh:(lv,big)=>flames(DARDO_JETS,lv,big),
-    engines:bells(DARDO_JETS),
+    jets:[[150,284,26,24,44]],
     hull:both(s=>slab(side([[14,190],[58,244],[62,276],[44,268],[16,250]],s),{b:4,seed:221,rim:2})+paint(side([[44,238],[52,246],[55,264],[46,260]],s),.55)+slab(side([[12,84],[34,110],[34,120],[14,114]],s),{b:2.8,t:2,rim:1.4}))
       +slab(sym([[0,4],[5,30],[12,70],[18,120],[20,200],[18,252],[0,262]]),{seed:222,rim:2})+neon([[150,206],[150,248]],2.4),
     bridge:glass(sym([[0,40],[4,50],[8,74],[0,86]]),'M143 66H157'),
@@ -287,8 +266,7 @@ export const HULL_ART={
     antAt:[150,184],
     outline:path(sym([[0,16],[41,16],[42,10],[62,6],[76,20],[79,128],[92,152],[90,212],[70,244],[0,250]])),
     wrap:[12,12,.92],   // la más voluminosa: al 92 % pesa como las demás
-    exh:(lv,big)=>flames(MULA_JETS,lv,big),
-    engines:bells(MULA_JETS),
+    jets:[[96,278,30,36,34],[204,278,30,36,34],[150,282,34,36,36]],
     hull:slab(cbox(150,70,82,108,4),{t:0})
       +`<path d="${[-30,-18,-6,6,18,30].map(x=>`M${150+x} 24V116`).join('')}" stroke="#040914" stroke-opacity=".6" stroke-width="2.4"/><path d="${[-29,-17,-5,7,19,31].map(x=>`M${150+x} 24V116`).join('')}" stroke="#8fc4da" stroke-opacity=".3"/>`
       +paint(cbox(150,70,74,16),.6,AMB)+beam([[106,40],[194,40]],5)+beam([[106,100],[194,100]],5)
@@ -308,8 +286,7 @@ export const HULL_ART={
     antAt:[150,91],
     outline:path(sym([[0,24],[43,24],[45,8],[56,8],[53,24],[96,24],[110,50],[118,50],[126,66],[84,84],[62,100],[36,102],[46,117],[74,122],[90,142],[90,214],[78,234],[44,238],[34,250],[0,252]])),
     wrap:[4,0,.973],   // más grande que el resto: premio de Aquerón
-    exh:(lv,big)=>flames(YUNQUE_JETS,lv,big),
-    engines:bells(YUNQUE_JETS),
+    jets:[[84,262,22,34,28],[216,262,22,34,28],[120,284,24,34,30],[180,284,24,34,30],[150,288,26,44,32]],
     hull:both(s=>slab(side([[45,8],[56,8],[51,30],[40,30]],s),{b:2,h:2,t:2,rim:1.6})+`<circle cx="${150+s*50.5}" cy="14" r="4.6" fill="#0a1626" stroke="${AMB}" stroke-width="1.6"/><circle cx="${150+s*50.5}" cy="14" r="2" fill="${AMB}"/>`
         // los costados: las cápsulas van encima, a los dos lados de las rajas
         +slab(side([[40,116],[74,122],[90,142],[90,214],[78,234],[40,238]],s),{h:5,rim:2.1})+[168,177,186].map(y=>hot(side([[60,y],[82,y+6]],s),3)).join(''))

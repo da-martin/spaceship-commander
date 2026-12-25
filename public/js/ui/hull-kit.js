@@ -27,6 +27,8 @@ export const HULL_DEFS = [
   lin('hkGlass', [[0, '#d9f9ff'], [0.35, '#5fc3da'], [1, '#125067']]),
   rad('hkLens', [[0, '#ffffff'], [0.45, '#8beaf8'], [1, '#1590ab']]),
   rad('hkBall', [[0, '#e2f8fd'], [0.35, '#7fb0c6'], [1, '#152c45']], ' cx=".34" cy=".26" r=".85"'),
+  // la llama y su centro
+  lin('hkPlume', [[0, '#67e8f9', 0.9], [0.4, '#22d3ee', 0.4], [1, '#22d3ee', 0]]), lin('hkCore', [[0, '#ffffff'], [0.5, '#cffafe', 0.6], [1, '#e6fdff', 0]]),
   // lo que arde: el resplandor y la luz naranjas
   rad('hkHot', [[0, '#ffedd5'], [0.4, '#fb923c', 0.6], [1, '#ea580c', 0]]), rad('hkHotL', [[0, '#fffbeb'], [0.45, '#fdba74'], [1, '#c2410c']]),
 ].join('');
@@ -146,9 +148,17 @@ export function ball(x, y, r, lv) {
   const at = (k, i) => `${f(x + r * k * Math.cos(0.52 + i * Math.PI / 3))} ${f(y + r * k * Math.sin(0.52 + i * Math.PI / 3))}`, six = [0, 1, 2, 3, 4, 5];
   return `<g><circle cx="${x + 2}" cy="${y + 4}" r="${r + 1}" fill="${VOID}" fill-opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#hkBall)" stroke="${INK}"/><path d="M${six.map((i) => at(0.55, i)).join('L')}Z${six.map((i) => `M${at(0.55, i)}L${at(1, i)}`).join('')}" fill="none" stroke="${INK}" stroke-opacity=".5" stroke-width="1.3"/>${lamp(x, y, 1.9 + 0.5 * lv)}</g>`;
 }
-// Las toberas: [x de la boca, y, ancho, largo de la campana]. La campana se mete bajo la popa.
-export const bells = (list) => list.map(([x, y, w, n]) => `<path d="M${f(x - w / 2)} ${y}L${f(x - w * 0.37)} ${f(y - n * 0.6)}L${f(x - w * 0.42)} ${y - n}H${f(x + w * 0.42)}L${f(x + w * 0.37)} ${f(y - n * 0.6)}L${f(x + w / 2)} ${y}Z" fill="url(#hkCyl)" stroke="${INK}"/>`
-  + `<path d="M${f(x - w * 0.45)} ${f(y - n * 0.22)}H${f(x + w * 0.45)}M${f(x - w * 0.4)} ${f(y - n * 0.45)}H${f(x + w * 0.4)}" stroke="${INK}" stroke-opacity=".6" stroke-width="1.2"/><ellipse cx="${x}" cy="${y}" rx="${f(w * 0.47)}" ry="${f(Math.max(1.8, w * 0.11))}" fill="#0e3a4a" stroke="${A}" stroke-width="1.4"/>`).join('');
+// Las toberas de un casco (`jets`: [x, y de la boca, ancho, largo de la campana, largo de la llama]).
+// La campana se mete bajo la popa; la boca, oscura con los motores apagados, se pone blanca al encenderlos.
+export const bells = (jets, on = false) => jets.map(([x, y, w, n]) => `<path d="M${f(x - w / 2)} ${y}L${f(x - w * 0.37)} ${f(y - n * 0.6)}L${f(x - w * 0.42)} ${y - n}H${f(x + w * 0.42)}L${f(x + w * 0.37)} ${f(y - n * 0.6)}L${f(x + w / 2)} ${y}Z" fill="url(#hkCyl)" stroke="${INK}"/>`
+  + `<path d="M${f(x - w * 0.45)} ${f(y - n * 0.22)}H${f(x + w * 0.45)}M${f(x - w * 0.4)} ${f(y - n * 0.45)}H${f(x + w * 0.4)}" stroke="${INK}" stroke-opacity=".6" stroke-width="1.2"/><ellipse cx="${x}" cy="${y}" rx="${f(w * 0.47)}" ry="${f(Math.max(1.8, w * 0.11))}" fill="${on ? '#e6fdff' : '#0e3a4a'}" stroke="${A}" stroke-width="1.4"/>`).join('');
+// Las llamas, en punta y con el centro casi blanco: se alargan hacia popa con el nivel de Motores
+// (del 75 % al 125 %) y con `big` en el salto, sin subir por el casco. Van debajo de las campanas.
+export const flames = (jets, lv, big = 1) => jets.map(([x, y, w, , n]) => {
+  const k = 0.75 + 0.1 * lv, l = n * k * big;
+  const tongue = (a, b, c, len, id) => `<path d="M${f(x - w * a)} ${y - 3}Q${f(x - w * b)} ${f(y + l * c)} ${x} ${f(y + l * len)}Q${f(x + w * b)} ${f(y + l * c)} ${f(x + w * a)} ${y - 3}Z" fill="url(#${id})"/>`;
+  return `${tongue(0.46, 0.42, 0.45, 1, 'hkPlume')}${tongue(0.26, 0.2, 0.3, 0.62, 'hkCore')}<ellipse cx="${x}" cy="${y}" rx="${f(w * 0.8 * k)}" ry="${f(w * 0.62 * k)}" fill="url(#exhG)" opacity=".6"/>`;
+}).join('');
 // La antena: el mástil, con el pie en `foot` (el antAt del casco), y el plato en `y`, que se ensancha con el nivel.
 export const antenna = ([x, foot], y, r) => `<g><line x1="${x}" y1="${foot}" x2="${x}" y2="${y}" stroke="${INK}" stroke-width="4"/><line x1="${x}" y1="${foot}" x2="${x}" y2="${y}" stroke="#8fc4da" stroke-width="2"/><ellipse cx="${x + 1.5}" cy="${y + 3}" rx="${f(r + 1)}" ry="${f(r * 0.55)}" fill="${VOID}" fill-opacity=".5"/>`
   + `<ellipse cx="${x}" cy="${y}" rx="${f(r + 1)}" ry="${f(r * 0.58)}" fill="#1c3852" stroke="#9fd3e6" stroke-width="1.1"/><ellipse cx="${x}" cy="${f(y - 0.6)}" rx="${f(r * 0.72)}" ry="${f(r * 0.36)}" fill="url(#hkBall)"/><circle cx="${x}" cy="${y - 1}" r="1.6" fill="#e8fbff"/></g>`;
