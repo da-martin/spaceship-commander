@@ -25,7 +25,7 @@ export function whereTxt(card, short = false) {
     case 'away': return 'en misión';
     case 'orbit': return 'en un capítulo';
     case 'jump': return short ? 'saltando' : `saltando ${sysPrep(sysOf(card.to), 'a')}`;
-    case 'refit': return 'en el muelle';
+    case 'refit': return card.system === HOME ? 'en el muelle' : 'en el hangar';
     default: return 'sin datos';
   }
 }

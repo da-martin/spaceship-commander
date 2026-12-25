@@ -7,7 +7,7 @@ import { hasAbilities } from '../public/js/core/abilities.js';
 import { crewPayroll, missionCrewXp } from '../public/js/core/crew.js';
 import { hullQuote } from '../public/js/core/hulls.js';
 import { checkContractEnd, docked, inPort, portOpen, tickBoard } from '../public/js/core/missions.js';
-import { backHours, cancelRefit, finishRefit, hullPrep, refitting, spanTxt, startRefit } from '../public/js/core/refit.js';
+import { backHours, cancelRefit, dockTxt, finishRefit, hullPrep, refitting, spanTxt, startRefit, tellRefit } from '../public/js/core/refit.js';
 import { addEffort } from '../public/js/core/ship.js';
 import { followJump, startJump } from '../public/js/core/travel.js';
 import { VOICE } from '../public/js/core/voice.js';
@@ -51,6 +51,21 @@ test('empezar: se paga, se anota en el astillero y el casco nuevo queda comprado
   assert.equal(e.title, 'Muelle orbital: Faro → Halcón');
   assert.match(e.story, /placas del Faro/);
   assert.match(e.lines[0], /Pagas 1.000 ¢\. El cambio estará listo en 12 h\./);
+});
+
+test('fuera del Sistema Madre la nave está en el hangar de la nave insignia, no en el muelle orbital', () => {
+  const s = ready();
+  startRefit('halcon');
+  s.ship.log.length = 0;
+  s.ship.system = 'betelgeuse';
+  s.ship.contract.told = 0;
+  tellRefit();
+  const [e] = refitLog(s);
+  assert.equal(e.title, 'Hangar de la insignia: Faro → Halcón');
+  assert.doesNotMatch([e.story, ...e.lines].join(' '), /muelle orbital|anillo/);
+  assert.match(e.story, /hangar de la nave insignia/);
+  assert.equal(dockTxt(), 'el hangar de la nave insignia');
+  assert.equal(dockTxt('madre'), 'el muelle orbital');
 });
 
 test('no se empieza si algo lo impide, y entonces no se cobra nada', () => {
