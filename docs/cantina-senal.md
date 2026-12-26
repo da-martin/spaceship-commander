@@ -1,6 +1,6 @@
 # La señal · Preguntar en las cantinas y comentarios en la cocina
 
-**Estado: borrador para revisar.** Todavía no está en el juego. Son 55 textos: 45 respuestas en las cantinas y 10 frases de la cocina. Las reglas están en [plan-cantina.md](plan-cantina.md), en «La señal».
+Están en `public/js/cantina/senal.js` (las cantinas) y en `public/js/cantina/cocina.js` (la cocina): si se cambia algo aquí, hay que cambiarlo también allí. Son 55 textos: 45 respuestas en las cantinas y 10 frases de la cocina. Las reglas están en [plan-cantina.md](plan-cantina.md), en «La señal».
 
 ## Cómo leerlo
 

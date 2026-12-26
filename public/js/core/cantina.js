@@ -10,7 +10,8 @@
  * En la partida, state.ship.cantina (normCantina, en store.js):
  *   heard  — ids de lo ya oído, lo más reciente al final: no se repite nada mientras quede algo por oír
  *   day    — el día de `rounds` y `galley`; al cambiar de día se vacían
- *   rounds — la ronda de cada sistema: {madre:{free, told:[{who, id}]}}
+ *   rounds — la ronda de cada sistema: {madre:{free, told:[{who, id}], ask:{who, id}}}; `ask`, si has
+ *            preguntado allí por la señal, y a quién
  *   galley — lo de la cocina: {mission:{id, name, role}, jump:…}; name y role, si habló un contratado
  *   events — lo que ha pasado y aún no se ha comentado, con su día: {k:'mission', topic},
  *            {k:'chapter', who:[nombres]}, {k:'arrive', sys}, {k:'hull', hull} y {k:'flag'}
@@ -22,6 +23,7 @@ import UMBRAL from '../cantina/umbral.js';
 import ZETA from '../cantina/zeta.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../cantina/cocina.js';
 import { EVENT_RUMORS, MISSION_RUMORS } from '../cantina/rumores.js';
+import { SIGNAL_ANSWERS, SIGNAL_ASK } from '../cantina/senal.js';
 import { HULLS, MISSION_BY_ID } from '../config.js';
 import { spend } from './books.js';
 import { portOpen } from './missions.js';
@@ -33,7 +35,7 @@ import { SYSTEMS } from '../systems.js';
 import { addDays, hash01, todayStr } from '../util.js';
 
 export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE, umbral:UMBRAL, zeta:ZETA, canopo:CANOPO};
-export const PEOPLE_DAY = 2, RUMOR_DAYS = 7, EVENTS_MAX = 10;
+export const PEOPLE_DAY = 2, RUMOR_DAYS = 7, EVENTS_MAX = 10, SIGNAL_GALLEY = 1/3;
 
 const pickBy=(a,seed)=>a[Math.floor(hash01(seed)*a.length)];
 // Vacía lo de otro día. Solo lo llama lo que escribe: pintar no toca la partida.
@@ -47,6 +49,40 @@ function markHeard(id){ const c=state.ship.cantina; c.heard=[...c.heard.filter(x
 function nextOf(list){
   const h=state.ship.cantina.heard;
   return list.find(x=>!h.includes(x.id))||[...list].sort((a,b)=>h.indexOf(a.id)-h.indexOf(b.id))[0];
+}
+
+/* ---------- la señal ---------- */
+// Si se puede hablar de la señal: desde que la bitácora anuncia la primera pista de Aquerón
+// (`clues`, core/aqueron.js) hasta que zarpas hacia allí. Tampoco si ya has ido, ni si tu alianza
+// ha empezado esa historia sin ti.
+export function signalOpen(){
+  const sh=state.ship, c=sh.contract;
+  return sh.clues>0&&sh.system!=='aqueron'&&!(isJump(c)&&c.to==='aqueron')
+    &&!sh.story.aqueron&&!sh.chronicle.some(e=>e.k==='arrive'&&e.sys==='aqueron');
+}
+// Lo próximo que contestaría alguien, o null si ya lo ha dicho todo: no se repite.
+const answerOf=(who)=>(Object.hasOwn(SIGNAL_ANSWERS,who)?SIGNAL_ANSWERS[who]:[]).find(x=>!state.ship.cantina.heard.includes(x.id))||null;
+const askOf=(who,id)=>SIGNAL_ANSWERS[who][0].id===id?SIGNAL_ASK.first:SIGNAL_ASK.again;
+// La pregunta que se le puede hacer hoy a alguien, o null. Con la ronda pedida, a quien está hoy, y
+// una sola al día contando todos los puertos.
+export function signalAsk(who,day=todayStr()){
+  if(!cantinaOpen()||!signalOpen()||!roundToday(day)?.told.some(t=>t.who.id===who)) return null;
+  if(Object.values(state.ship.cantina.rounds).some(r=>r.ask)) return null;
+  const x=answerOf(who); return x&&askOf(who,x.id);
+}
+// Lo que han contestado hoy aquí, o null: {who, ask, text}.
+export function signalSaid(day=todayStr()){
+  const s=state.ship.cantina, a=s.day===day?s.rounds[state.ship.system]?.ask:null;
+  const x=a&&Object.hasOwn(SIGNAL_ANSWERS,a.who)?SIGNAL_ANSWERS[a.who].find(y=>y.id===a.id):null;
+  return x?{who:a.who,ask:askOf(a.who,x.id),text:x.text}:null;
+}
+// Preguntar. Devuelve lo que contesta, o null si no se puede.
+export function askSignal(who,day=todayStr()){
+  if(!signalAsk(who,day)) return null;
+  const {id}=answerOf(who);
+  state.ship.cantina.rounds[state.ship.system].ask={who,id};
+  markHeard(id);
+  return signalSaid(day);
 }
 
 /* ---------- la cantina ---------- */
@@ -165,12 +201,15 @@ export function galleyToday(day=todayStr()){
 }
 // Pasarse por la cocina: habla alguien, y ya es lo de hoy en esa situación. Primero lo que no se
 // ha oído; entre eso, la mitad de las veces un contratado, si hay, y si no, según el peso de cada uno.
+// Lo de la señal caduca al viajar: mientras quede algo, sale uno de cada tres días (SIGNAL_GALLEY),
+// y siempre si ya no hay otra cosa nueva.
 export function visitGalley(day=todayStr()){
   const at=galleyWhere(); if(!at) return null;
   if(galleyToday(day)) return galleyToday(day);
   const s=openDay(day), crew=state.ship.crew, seed=`cocina:${day}:${at}`;
-  const can=GALLEY_LINES.filter(x=>x.at===at&&(!x.sys||canTell(x,x.sys))&&(x.who!=='crew'||crew.some(m=>!x.role||m.role===x.role)));
-  const news=can.filter(x=>!s.heard.includes(x.id));
+  const can=GALLEY_LINES.filter(x=>x.at===at&&(!x.signal||signalOpen())&&(!x.sys||canTell(x,x.sys))&&(x.who!=='crew'||crew.some(m=>!x.role||m.role===x.role)));
+  const fresh=can.filter(x=>!s.heard.includes(x.id)), sig=fresh.filter(x=>x.signal), rest=fresh.filter(x=>!x.signal);
+  const news=sig.length&&(!rest.length||hash01(seed+':signal')<SIGNAL_GALLEY)?sig:rest;
   let line;
   if(news.length){
     const who=[...new Set(news.map(x=>x.who))], others=who.filter(w=>w!=='crew').reduce((a,w)=>a+GALLEY_PEOPLE[w].w,0);

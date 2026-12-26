@@ -3,9 +3,10 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOOKS, ROLES, UPDATES } from '../public/js/config.js';
-import { CANTINAS, canTell, cantinaOpen, galleyToday, galleyWhere, noteWin, orderRound, peopleToday, roundPrice, roundToday, visitGalley } from '../public/js/core/cantina.js';
+import { CANTINAS, askSignal, canTell, cantinaOpen, galleyToday, galleyWhere, noteWin, orderRound, peopleToday, roundPrice, roundToday, signalAsk, signalOpen, signalSaid, visitGalley } from '../public/js/core/cantina.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../public/js/cantina/cocina.js';
 import { EVENT_RUMORS, MISSION_RUMORS } from '../public/js/cantina/rumores.js';
+import { SIGNAL_ANSWERS, SIGNAL_ASK } from '../public/js/cantina/senal.js';
 import { followChapter } from '../public/js/core/chapters.js';
 import { adoptFlag } from '../public/js/core/flagship.js';
 import { cancelRefit, finishRefit } from '../public/js/core/refit.js';
@@ -45,9 +46,9 @@ test('los textos: ids únicos, cada historia con su parroquiano y rumores para c
   for (const [k, l] of Object.entries(MISSION_RUMORS)) assert.equal(l.length, 3, k);
 });
 
-test('la cocina: 61 frases, cada una de alguien, y en cada situación también sin contratados', () => {
+test('la cocina: 71 frases, cada una de alguien, y en cada situación también sin contratados', () => {
   const n = (f) => GALLEY_LINES.filter(f).length;
-  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [26, 18, 17]);
+  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [31, 23, 17]);
   for (const x of GALLEY_LINES) {
     assert.ok(x.who === 'crew' || Object.hasOwn(GALLEY_PEOPLE, x.who), x.id);
     assert.ok(['mission', 'jump', 'aqueron'].includes(x.at), x.id);
@@ -491,7 +492,7 @@ test('sin contratados siempre habla alguien, y nunca con una frase de contratado
   const s = fresh();
   for (const [at, c, sys] of [['mission', run(), 'madre'], ['jump', jump(), 'madre'], ['aqueron', null, 'aqueron']]) {
     s.ship.system = sys; s.ship.contract = c; s.ship.cantina = normCantina();
-    const can = GALLEY_LINES.filter((x) => x.at === at && x.who !== 'crew' && !x.from).map((x) => x.id);
+    const can = GALLEY_LINES.filter((x) => x.at === at && x.who !== 'crew' && !x.from && !x.signal).map((x) => x.id);
     const ids = days(can.length * 2).map((d) => { const g = visitGalley(d); assert.equal(g.role, null); return g.id; });
     assert.deepEqual(ids.slice(0, can.length).toSorted(), can.toSorted(), at);
     assert.deepEqual(ids.slice(can.length), ids.slice(0, can.length), at + ', segunda vuelta');
@@ -526,6 +527,92 @@ test('con contratados, hablan ellos más o menos la mitad de las veces, con su n
   s.ship.crew = [];
   setState(normState(clone(state)));
   assert.deepEqual([galleyToday().id, galleyToday().name], ['contrato-01', 'Kofi Santos']);
+});
+
+/* ---------- la señal ---------- */
+const withClue = (over = {}) => { const s = fresh({ wallet: { mc: 500 } }); Object.assign(s.ship, { clues: 1 }, over); return s; };
+const ANSWERS = Object.values(SIGNAL_ANSWERS).flat();
+const SIGNAL_LINES = GALLEY_LINES.filter((x) => x.signal);
+
+test('la señal: tres respuestas de cada parroquiano, con ids propios, y diez frases en la cocina', () => {
+  const people = Object.values(CANTINAS).flatMap((c) => c.people.map((p) => p.id));
+  assert.deepEqual(Object.keys(SIGNAL_ANSWERS).sort(), people.sort());
+  for (const [who, l] of Object.entries(SIGNAL_ANSWERS)) assert.deepEqual(l.map((x) => x.id), [1, 2, 3].map((n) => `senal-${who}-0${n}`));
+  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => SIGNAL_LINES.filter((x) => x.at === at).length), [5, 5, 0]);
+  for (const x of GALLEY_LINES) if (/señal\b/i.test(x.text)) assert.ok(x.signal, x.id);
+});
+
+test('la señal: nadie nombra Aquerón ni adelanta nada de lo que es', () => {
+  const spoiler = /aquer|\bvoz\b|voces|\bradio|muert|\br[ií]os?\b|orilla|naves|auxilio|socorro|ayuda\b|moneda|óbolo|nombres|reloj|cuenta atrás|\bsueñ|\bsoñ|dibuj|puerta|sin estrella|\bbarc|baliza|diario|contestéis|polvo|esclusa|taquilla|\bhueco|\bilse\b|\biria\b|marea lenta/i;
+  for (const x of [...ANSWERS, ...SIGNAL_LINES, ...Object.values(SIGNAL_ASK).map((text) => ({ id: 'ask', text }))]) assert.doesNotMatch(x.text, spoiler, x.id);
+});
+
+test('de la señal se habla entre la primera pista y el viaje', () => {
+  const s = fresh();
+  assert.equal(signalOpen(), false, 'sin pistas');
+  s.ship.clues = 1; assert.equal(signalOpen(), true);
+  s.ship.clues = 4; assert.equal(signalOpen(), true, 'con todas, hasta zarpar');
+  s.ship.contract = jump('zeta'); assert.equal(signalOpen(), true, 'en un salto a otro sitio');
+  s.ship.contract = jump('aqueron'); assert.equal(signalOpen(), false, 'camino de Aquerón');
+  s.ship.contract = null; s.ship.system = 'aqueron'; assert.equal(signalOpen(), false, 'allí');
+  s.ship.system = 'madre'; s.ship.chronicle = [{ k: 'arrive', sys: 'aqueron', at: null }]; assert.equal(signalOpen(), false, 'ya has ido');
+  s.ship.chronicle = []; s.ship.story = { aqueron: 1 }; assert.equal(signalOpen(), false, 'la alianza ha empezado sin ti');
+});
+
+test('preguntar por la señal: con la ronda pedida, a uno de los dos, gratis y una vez al día', () => {
+  const s = withClue(), [a, b] = peopleToday().map((p) => p.id);
+  assert.equal(signalAsk(a), null, 'sin pedir nada');
+  orderRound();
+  const absent = CANTINAS.madre.people.find((p) => ![a, b].includes(p.id)).id;
+  assert.deepEqual([a, b, absent].map((w) => signalAsk(w)), [SIGNAL_ASK.first, SIGNAL_ASK.first, null]);
+  assert.equal(askSignal(absent), null);
+  const mc = s.wallet.mc, said = askSignal(a);
+  assert.deepEqual(said, { who: a, ask: SIGNAL_ASK.first, text: SIGNAL_ANSWERS[a][0].text });
+  assert.equal(s.wallet.mc, mc);
+  assert.deepEqual([signalAsk(a), signalAsk(b), askSignal(b)], [null, null, null]);
+  setState(normState(clone(state)));   // al recargar sigue ahí
+  assert.deepEqual(signalSaid(), said);
+  state.ship.system = 'zeta';          // otro puerto el mismo día: ya no se pregunta más
+  const c = orderRound().told[0].who.id;
+  assert.deepEqual([signalSaid(), signalAsk(c)], [null, null]);
+  const next = addDays(T, 1), d = orderRound(next).told[0].who.id;
+  assert.deepEqual([signalSaid(next), signalAsk(d, next)], [null, SIGNAL_ASK.first]);
+});
+
+test('sin pistas no hay a quién preguntar', () => {
+  fresh({ wallet: { mc: 100 } });
+  for (const t of orderRound().told) assert.deepEqual([signalAsk(t.who.id), askSignal(t.who.id)], [null, null]);
+});
+
+test('cada uno contesta en orden, sin repetirse, y al acabar ya no se le pregunta', () => {
+  withClue();
+  const got = [];
+  for (const d of days(40)) {
+    if (!orderRound(d).told.some((t) => t.who.id === 'nela')) continue;
+    const ask = signalAsk('nela', d), r = askSignal('nela', d);
+    got.push(r && r.text);
+    assert.equal(ask, [SIGNAL_ASK.first, SIGNAL_ASK.again, SIGNAL_ASK.again][got.length - 1] || null);
+  }
+  assert.ok(got.length > 5);
+  assert.deepEqual(got.slice(0, 4), [...SIGNAL_ANSWERS.nela.map((x) => x.text), null]);
+});
+
+test('la cocina comenta la señal más o menos uno de cada tres días, mientras quede algo que decir', () => {
+  const isSignal = (id) => SIGNAL_LINES.some((x) => x.id === id);
+  const s = withClue({ contract: run() });
+  let n = 0;
+  for (const d of days(300)) { s.ship.cantina = normCantina(); if (isSignal(visitGalley(d).id)) n++; }
+  assert.ok(n > 70 && n < 130, String(n));
+  // si lo demás ya se ha oído, lo nuevo es la señal; y todo se oye una vez antes de repetir
+  s.ship.cantina = normCantina({ heard: GALLEY_LINES.filter((x) => !x.signal).map((x) => x.id) });
+  const mine = SIGNAL_LINES.filter((x) => x.at === 'mission' && x.who !== 'crew').map((x) => x.id);
+  assert.deepEqual(days(mine.length).map((d) => visitGalley(d).id).toSorted(), mine.toSorted());
+  // fuera de ese tiempo, nunca
+  for (const over of [{ clues: 0 }, { contract: jump('aqueron') }]) {
+    const t = withClue({ contract: run(), ...over });
+    for (const d of days(80)) assert.ok(!isSignal(visitGalley(d).id));
+    assert.ok(t);
+  }
 });
 
 /* ---------- la partida ---------- */
