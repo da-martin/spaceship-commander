@@ -4,8 +4,8 @@
  * - La cantina, con el puerto abierto (portOpen): dos parroquianos al día, los mismos para todos
  *   los que estén en ese sistema. Se paga una ronda, una vez por sistema y día, y cada uno cuenta
  *   una historia, o un rumor de tu última misión. Sin ¢ para la ronda, invita la casa.
- * - La cocina de la nave, con el puerto cerrado: una persona al día en misión y otra en un salto.
- *   Es gratis. En Aquerón todavía no hay textos (fase 2) y no sale.
+ * - La cocina de la nave, con el puerto cerrado: una persona al día en misión, otra en un salto y
+ *   otra en Aquerón, estéis en misión allí o no. Es gratis.
  *
  * En la partida, state.ship.cantina (normCantina, en store.js):
  *   heard  — ids de lo ya oído, lo más reciente al final: no se repite nada mientras quede algo por oír
@@ -101,10 +101,10 @@ export function noteWin(c,day=todayStr()){
 }
 
 /* ---------- la cocina ---------- */
-// Dónde estáis para la cocina: 'jump', 'mission' o null (en puerto, o en Aquerón, que aún no tiene textos).
+// Dónde estáis para la cocina: 'jump', 'aqueron' (el único sistema sin puerto), 'mission' o null (en puerto).
 export function galleyWhere(){
   if(isJump(state.ship.contract)) return 'jump';
-  return portOpen()||!here().port?null:'mission';
+  return portOpen()?null:here().port?'mission':'aqueron';
 }
 // Lo que se ha oído hoy en la cocina, o null: {id, name, job, text}.
 export function galleyToday(day=todayStr()){
