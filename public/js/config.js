@@ -320,8 +320,8 @@ export const TRAVEL_ON = true;
 // FLAGSHIP_ON del Worker (wrangler.jsonc): sin ella, sus rutas responden 404 y la foto de la
 // alianza no la trae. Con false, se puede ver con localStorage 'spaceship-commander:flagship' = '1'.
 export const FLAGSHIP_ON = true;
-// Los tres cascos que el fundador elige al encargarla. No se cambia después.
-export const FLAGSHIP_HULLS = {cuna:{name:'Baluarte'}, lanza:{name:'Pica'}, portanaves:{name:'Albatros'}};
+// Los cascos entre los que el fundador elige al encargarla. No se cambia después.
+export const FLAGSHIP_HULLS = {cuna:{name:'Baluarte'}, lanza:{name:'Pica'}, portanaves:{name:'Albatros'}, goleta:{name:'Goleta'}, ariete:{name:'Ariete'}, ciudadela:{name:'Ciudadela'}};
 // La obra, en orden, en el astillero del Sistema Madre: 5 000 ¢ en total.
 export const FLAGSHIP_BUILD = [{name:'Quilla',mc:800},{name:'Casco',mc:1600},{name:'Motores',mc:1400},{name:'Sistemas',mc:1200}];
 // Las salas, abiertas al botarla: `mc`, el precio de cada nivel (src/alliance.js los repite y

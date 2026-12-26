@@ -1144,7 +1144,7 @@ async function setShip(request, env, user) {
 /* ---------- la nave insignia (docs/plan-nave-insignia.md) ---------- */
 
 // Los cascos que puede elegir el fundador al encargarla. No se cambian después.
-export const FLAGSHIP_HULLS = ['cuna', 'lanza', 'portanaves'];
+export const FLAGSHIP_HULLS = ['cuna', 'lanza', 'portanaves', 'goleta', 'ariete', 'ciudadela'];
 // Lo que cuesta cada paso: las cuatro etapas de la obra ('build') y los niveles de cada
 // sala. Son los de public/js/config.js (un test lo comprueba).
 export const FLAGSHIP_COST = {

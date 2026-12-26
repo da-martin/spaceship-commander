@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FLAGSHIP_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
+import { hullParts } from '../public/js/ui/flagship-hulls.js';
 import { FLAG_H, FLAG_ROOM_IDS, FLAG_W, TUN_X, TUN_Y, flagStage, flagshipArt, roomAnchor, roomThumb } from '../public/js/ui/flagship-art.js';
 
 const HULLS = Object.keys(FLAGSHIP_HULLS);
@@ -384,4 +385,69 @@ test('baluarte: la popa la ponen los motores', () => {
 test('cada casco se calcula una vez: el dibujo sale igual, sea cual sea el orden', () => {
   const a = HULLS.map((h) => flagshipArt(here(h, all(5)))), b = HULLS.toReversed().map((h) => flagshipArt(here(h, all(5)))).reverse();
   assert.deepEqual(a, b);
+});
+
+test('cada casco cabe en el visor del encargo: ni la proa ni los letreros salen cortados', () => {
+  const src = readFileSync(new URL('../public/js/ui/flagship-view.js', import.meta.url), 'utf8');
+  const [x, y, w, h] = src.match(/PICK_BOX=\{x:(\d+),y:(\d+),w:(\d+),h:(\d+)\}/).slice(1).map(Number);
+  for (const hull of HULLS) {
+    const svg = flagshipArt(here(hull, all(5)));
+    for (const [px, py] of hullShapes(svg).flat()) assert.ok(px >= x && px <= x + w && py + FLAG_H / 2 >= y && py + FLAG_H / 2 <= y + h, `${hull}: casco cortado en ${px},${py}`);
+    for (const k of FLAG_ROOM_IDS) {
+      const ty = +roomOf(svg, k).match(/<text x="\d+" y="(-?\d+)"/)[1] + FLAG_H / 2;
+      assert.ok(ty - 10 >= y && ty + 10 <= y + h, `${hull}: letrero de ${k} cortado`);   // el texto y sus puntitos
+    }
+  }
+});
+
+test('los letreros de las salas no pisan los nombres de la escolta', () => {
+  const escort = ['Ana', 'Luis', 'Sierra', 'Mara', 'Leo'].map((name) => ({ name, card: card('halcon', 'home') }));
+  for (const hull of HULLS) for (const jump of [null, { to: 'canopo' }]) {
+    const svg = flagshipArt(here(hull, all(5)), { escort, jump });
+    const names = [...svg.matchAll(/<text x="(\d+)" y="(\d+)"[^>]*fill="#94a3b8">([^<]+)</g)].map(([, x, y, t]) => [+x, +x + t.length * 9.2, +y - 10, +y + 2]);
+    assert.equal(names.length, 5);
+    for (const k of FLAG_ROOM_IDS) {
+      const [, x, y, t] = roomOf(svg, k).match(/<text x="(\d+)" y="(-?\d+)"[^>]*>([^<]+)</), w = t.length * 10.4 / 2, ty = +y + FLAG_H / 2;
+      assert.ok(!names.some(([x0, x1, y0, y1]) => +x + w > x0 && +x - w < x1 && ty > y0 && ty - 11 < y1), `${hull}: ${t} pisa un nombre`);
+    }
+  }
+});
+
+test('las bahías del Hangar se abren al vacío, no contra el casco', () => {
+  for (const hull of HULLS) {
+    const shapes = hullShapes(flagshipArt(here(hull)));
+    for (const b of hullParts(hull).bays) {
+      const y = b.s < 0 ? b.y - 10 : b.y + b.h + 10;
+      for (const x of [b.x + 10, b.x + b.w / 2, b.x + b.w - 10]) assert.ok(!shapes.some((p) => inside(p, x, y)), `${hull}: la bahía de ${b.x},${b.y} se abre contra el casco`);
+    }
+  }
+});
+
+test('la matrícula se pinta con el casco (la Pica no lleva)', () => {
+  for (const hull of HULLS) {
+    const plate = (lv) => count(flagshipArt({ hull, rooms: rooms({ lv, pot: 50 }) }), />01<\/text>/g);
+    assert.deepEqual([plate(1), plate(2)], [0, hull === 'lanza' ? 0 : 1], hull);
+  }
+});
+
+test('goleta: las velas las ponen los motores, y se encienden con los sistemas', () => {
+  const at = (lv) => flagshipArt({ hull: 'goleta', rooms: rooms({ lv, pot: 50 }) });
+  const sails = (svg) => count(svg, /fill="url\(#fkSailD?-fs\)"/g);
+  assert.deepEqual([0, 1, 2, 3].map((lv) => sails(at(lv))), [0, 0, 0, 6]);
+  assert.doesNotMatch(at(3), /stroke="#cffafe" stroke-opacity="\.9"/);
+  assert.equal(count(flagshipArt(here('goleta')), /stroke="#cffafe" stroke-opacity="\.9"/g), 6);
+});
+
+test('ariete: el escudo solo se enciende con los sistemas, y la Academia llena los huecos entre los depósitos', () => {
+  const shield = /M1491 -156C1565 -104 1565 104 1491 156/;
+  assert.doesNotMatch(flagshipArt({ hull: 'ariete', rooms: rooms({ lv: 3, pot: 50 }) }), shield);
+  assert.match(flagshipArt(here('ariete')), shield);
+  // niveles 1 y 2, una pareja de módulos en los vanos; el 3, el módulo del eje
+  const mods = (lv) => count(roomOf(flagshipArt(here('ariete', { academy: { lv, pot: 0 } })), 'academy'), /fill="#fcd34d" fill-opacity="\.09"/g);
+  assert.deepEqual([0, 1, 2, 3].map(mods), [0, 2, 4, 5]);
+});
+
+test('ciudadela: cada nivel del Hangar abre una de sus cuatro bahías, y el quinto enciende los focos', () => {
+  const open = (lv) => count(roomOf(flagshipArt(here('ciudadela', { hangar: { lv, pot: 0 } })), 'hangar').replace(/<g class="fs-ghost".*?<\/g>/g, ''), /class="fs-bay"/g);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(open), [0, 1, 2, 3, 4, 4]);
 });

@@ -42,6 +42,9 @@ const HULL_LINE={
   cuna:'Una fortaleza con la proa partida en dos y un gran cañón en medio. Las naves salen del hangar al abrigo de las dos proas.',
   lanza:'Un casco fino y continuo, con dos anillos habitables, el hangar en dos góndolas y una proa de raíles.',
   portanaves:'Un portaviones, con su pista en ángulo, sus catapultas y el Puente en una isla a un lado de la cubierta.',
+  goleta:'Un casco esbelto con tres pares de velas solares, el Puente a popa y el Hangar en el castillo de proa, detrás de un bauprés.',
+  ariete:'Un martillo blindado con su escudo por delante, un cuello de depósitos a la vista y dos motores enormes a popa.',
+  ciudadela:'Un acorazado escalonado como un zigurat, con el Puente en lo más alto y cuatro bahías en los costados.',
 };
 const INTRO_BUILD='Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.';
 const FOOT='Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ventajas son para todos los miembros.';
@@ -141,7 +144,7 @@ function footer(a,me){
     <p class="text-slate-400 text-xs mt-3">${FOOT}</p>`;
 }
 
-// Antes del encargo (solo el fundador): qué es y cuánto cuesta, los tres cascos en botones y un
+// Antes del encargo (solo el fundador): qué es y cuánto cuesta, los cascos en botones y un
 // solo visor con el elegido, terminado y con las salas al máximo (así es como quedará). El dibujo
 // va recortado a la nave: sin escolta no hace falta su sitio. En el móvil se desliza desde la popa;
 // en pantallas anchas se ve entera.
@@ -159,7 +162,7 @@ function orderPanel(a){
   return `<section class="panel p-4 sm:p-5" id="flagSection">
       <div class="sys-label">Nave insignia</div>
       <p class="text-sm text-slate-300 mt-2">${ORDER_INTRO()}</p>
-      <p class="text-sm text-slate-300 mt-2">Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.</p>
+      <p class="text-sm text-slate-300 mt-2">Elige su casco: todos dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.</p>
       <div class="grid grid-cols-3 gap-2 mt-3" role="group" aria-label="El casco">${tabs}</div>
       ${win('pick',pickArt(h),{pick:true})}
       <p class="text-sm text-slate-300 mt-2"><span class="font-semibold text-slate-100">${name}.</span> ${HULL_LINE[h]}</p>
