@@ -21,7 +21,7 @@ En los juegos de rol clásicos se podía ir a la taberna y escuchar a los locale
 
 El puerto se cierra en misión y en los saltos, y en Aquerón no hay. Con solo la cantina, habría muchos días sin nadie con quien hablar. Por eso se turnan: **siempre hay un sitio abierto, y solo uno**.
 
-| Situación | Cantina (Starport) | Cocina (Spaceship › Nave) |
+| Situación | Cantina (Starport) | Cocina (Spaceship › Tripulación) |
 |---|---|---|
 | Atracado en un sistema con puerto | Abierta | No sale |
 | Cambiando de casco en un puerto | Abierta | No sale |
@@ -77,7 +77,7 @@ Un día cualquiera, uno de los dos puede contar un rumor en vez de una historia.
 | El casco nuevo | Se apunta al terminar el cambio. Solo si aún lo llevas |
 | La nave insignia, recién botada | Se apunta cuando la copia de la partida (`state.ship.flag`) pasa a botada |
 
-Todo sale de tu propia partida, así que funciona sin conexión. Los rumores sobre las misiones que hizo tu amigo **por su cuenta** necesitarían los avisos del chat de la alianza, y se dejan para la fase 4.
+Todo sale de tu propia partida, así que funciona sin conexión. Los rumores sobre las misiones que hizo tu amigo **por su cuenta** necesitarían los avisos del chat de la alianza, y se dejan para la fase 5.
 
 ## La cocina
 
@@ -125,7 +125,30 @@ Quien entra en una alianza avanzada oye solo las historias que valen siempre, ha
 
 **En qué orden:** cada persona se presenta primero (la primera de su lista, que nunca lleva límites), después cuenta lo que tiene que ver con los capítulos y luego lo demás. Así se comenta lo que acabáis de hacer, y lo que caduca no se pierde esperando su turno.
 
-Sobre Aquerón, **en las cantinas no se habla**. La señal es cosa de a bordo, y que nadie en los puertos la mencione da más miedo.
+Sobre Aquerón, **en las cantinas nadie saca el tema**. La señal es cosa de a bordo, y que nadie en los puertos la mencione da más miedo. Se puede preguntar por ella, pero nadie sabe nada de verdad (ver «La señal»).
+
+## La señal
+
+Entre la primera pista de Aquerón y el viaje, la señal se puede comentar. Los textos están en [cantina-senal.md](cantina-senal.md).
+
+**Cuándo:** desde que la bitácora anuncia la primera pista (`state.ship.clues` mayor que 0) hasta que zarpas hacia Aquerón. Tampoco sale si tu crónica ya tiene la llegada, ni si la alianza ha empezado esa historia (`state.ship.story.aqueron`).
+
+**En la cantina, pregunta el jugador:**
+
+- Con la ronda pagada, cada vecino lleva un botón: «¿Te suena una señal que no sale en ningún mapa?». Si ya le has preguntado otro día, pone «¿Has averiguado algo de la señal?».
+- **Una pregunta al día**, a uno de los dos, contando todos los puertos. No cuesta nada más, y la respuesta se puede releer hasta el día siguiente.
+- Cada vecino tiene tres respuestas, siempre en el mismo orden: la primera vez que se lo preguntas, lo que pasa cuando pregunta por ti y cómo lo deja. No se repiten: cuando las ha dado todas, su botón desaparece.
+- **Nadie averigua nada.** De los quince, seis vuelven con las manos vacías, tres se topan con burlas, tres creen que es una avería de la nave y tres encuentran a alguien incómodo, como mucho uno por sistema: con más, parecería una conspiración.
+
+**En la cocina, lo comentan ellos:** 10 frases, 5 de misión y 5 de salto. Mientras quede alguna sin oír, sale más o menos uno de cada tres días, para que no se pierda entre las demás.
+
+**Sin spoilers:**
+
+- El nombre de Aquerón no sale nunca, aunque a bordo ya lo usen.
+- Nadie propone qué puede ser la señal, salvo una avería, ni se aclara si quien se incomoda sabe algo. Los temas prohibidos están en el documento de los textos, y un test buscará esas palabras.
+- **No se anuncia como novedad:** revelaría que hay una señal a quien aún no la ha descubierto.
+
+**En la partida:** la pregunta del día se guarda en la ronda de su sistema (`rounds`, en `ask`), y lo oído, en `heard`, como lo demás. Las reglas están en `core/cantina.js` (`signalOpen`, `signalAsk` y `askSignal`) y las respuestas, en `cantina/senal.js`. No hace falta tocar el servidor.
 
 ## Muestras
 
@@ -269,7 +292,8 @@ En Aquerón:
 |---|---|---|
 | Historias de parroquianos | 12 por cada uno, 36 por sistema, **180** en total | Unos 18 días de puerto en cada sistema sin repetir |
 | Rumores | 3 por cada tipo de misión (8 tipos), 4 de capítulos y 3 por cada uno de los otros tres hechos, **37** | Uno al día, como mucho |
-| Frases de la cocina | **61**: 26 de misión, 18 de salto y 17 de Aquerón. Por quién habla: 24 de Tizón, 15 de gente sin nombre, 16 de contratados y 6 del ordenador | De dos a cuatro semanas en cada situación. Sin contratados quedan 45, algo menos |
+| La señal | 3 respuestas por parroquiano, **45**, y 10 frases de la cocina | Mientras dura la espera hasta el viaje |
+| Frases de la cocina, sin contar las de la señal | **61**: 26 de misión, 18 de salto y 17 de Aquerón. Por quién habla: 24 de Tizón, 15 de gente sin nombre, 16 de contratados y 6 del ordenador | De dos a cuatro semanas en cada situación. Sin contratados quedan 45, algo menos |
 
 Las historias con límites de capítulo no están disponibles todas a la vez, así que en la práctica los 18 días serán algo menos.
 
@@ -282,7 +306,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 - **Partida:** `state.ship.cantina = {heard, day, rounds, galley, events}`: lo ya oído; de hoy, las rondas pagadas (`rounds`, por sistema, con lo que contaron) y las frases de la cocina (`galley`, por situación), para que nada cambie al recargar ni se cobre dos veces; y los hechos recientes para los rumores. Al cambiar de día se vacían `rounds` y `galley`. Se normaliza en `store.js`. Una partida antigua empieza vacía.
 - **El cobro:** sale del monedero y se apunta con `spend` (`core/books.js`) en una categoría de gasto nueva de `BOOKS` (`config.js`), «Cantina».
 - **Misiones completadas:** se apuntan en `finishIfDone` (`core/ship.js`). Los capítulos en grupo, que los termina el servidor, en `finish` (`core/chapters.js`).
-- **Vista:** `public/js/ui/cantina-view.js`, con la pestaña en `starport-view.js` y la tarjeta en `ship-view.js`. Los botones, en `actions.js` (`orderDrink` y `goToGalley`). En el móvil, las pestañas de Starport pasan de una fila de tres a dos filas de dos.
+- **Vista:** `public/js/ui/cantina-view.js`, con la pestaña en `starport-view.js` y la tarjeta en `crew-view.js`. Los botones, en `actions.js` (`orderDrink`, `askAboutSignal` y `goToGalley`). En el móvil, las pestañas de Starport pasan de una fila de tres a dos filas de dos.
 - **Nombres de jugadores y tripulantes:** siempre con `escapeHtml`.
 - **Servidor:** no se toca. No hay migraciones.
 
@@ -309,7 +333,8 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás.
 2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, llegó en la fase 3, con su cantina, y hace la número 61.
 3. **Hecha. Los otros cuatro sistemas**, uno por PR, y los demás rumores. Con ella llega la novedad en la bitácora.
-4. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
+4. **Hecha. La señal:** preguntar por ella en las cantinas y comentarios en la cocina.
+5. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
 
 ## Fuera de este plan
 
@@ -320,6 +345,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 ## Decidido
 
 - **Dos personas al día**, no tres: hay algo menos de ambiente, pero las historias duran más.
+- **Por la señal se pregunta una vez al día**, y nadie averigua nada. Se descartaron las leyendas de marinero: quitaban misterio, y contradecían al vecino que otro día decía no saber nada.
 - **La cantina se paga**, con una ronda simbólica al día. La cocina, no.
 - **El cocinero se llama Tizón**, y en la cocina habla también gente sin nombre, no solo la tripulación contratada.
 

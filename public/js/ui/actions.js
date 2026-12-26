@@ -2,7 +2,7 @@
  * aplican la regla de core/, guardan, repintan y avisan. */
 import { ABILITIES, CREW_DAYS, CREW_LV, hasQuota, LEG_KINDS, MISSION_BY_ID, MODS, RES } from '../config.js';
 import { useAbility } from '../core/abilities.js';
-import { orderRound, visitGalley } from '../core/cantina.js';
+import { askSignal, orderRound, visitGalley } from '../core/cantina.js';
 import { spend } from '../core/books.js';
 import { crewUnlocked, hireBlock, nextLv, overtimeCost, payDebt, payOvertime, promoteBlock, renameCrew, returnHome } from '../core/crew.js';
 import { overtimePaid } from '../core/fatigue.js';
@@ -227,8 +227,9 @@ export function buildMod(k){
   tickBoard();   // con un hueco más entra la transmisión que esperaba
   save(); render(); toast(`${MODS[k].name} Nv.${m.lv} ✓`);
 }
-// La cantina y la cocina (docs/plan-cantina.md): pedir la ronda de hoy y pasarse por la cocina.
+// La cantina y la cocina (docs/plan-cantina.md): pedir la ronda de hoy, preguntar por la señal y pasarse por la cocina.
 export function orderDrink(){ if(orderRound()) save(); render(); }
+export function askAboutSignal(who){ if(askSignal(who)) save(); render(); }
 export function goToGalley(){ if(visitGalley()) save(); render(); }
 // Muelle orbital (docs/plan-naves.md): empezar a montar un casco y cancelar el cambio.
 // `voting`: la alianza tiene un viaje en votación (lo sabe la vista de la alianza).

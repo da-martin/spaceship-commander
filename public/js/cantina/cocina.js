@@ -6,6 +6,7 @@
  *          o 'aqueron' (allí, en misión o no: sin adelantar capítulos y con cualquiera de sus finales)
  *   role — solo si hay a bordo alguien contratado con ese rol
  *   sys, from — solo si has vivido ese capítulo de la historia de ese sistema
+ *   signal — habla de la señal: solo entre la primera pista y el viaje (docs/cantina-senal.md)
  * `w`: cuánto sale cada uno. Con tripulación contratada, la mitad de las veces habla ella. */
 export const GALLEY_PEOPLE = {
   tizon:    {name:'Tizón', job:'Cocinero', w:12},
@@ -76,4 +77,15 @@ export const GALLEY_LINES = [
   {id:'contrato-16', who:'crew', at:'aqueron', text:'«Alguien ha empezado a tararear en el pasillo, y los demás hemos seguido sin darnos cuenta. Al rato nos hemos callado todos a la vez. Nadie conocía la canción.»'},
   {id:'ordenador-05', who:'ordenador', at:'aqueron', text:'El ordenador de a bordo ha anotado que esta noche no ha entrado nadie en la cocina. Lo ha anotado cuatro veces, una cada hora. Nadie se lo había preguntado.'},
   {id:'ordenador-06', who:'ordenador', at:'aqueron', text:'El ordenador de a bordo ya no apaga la luz de la cocina por la noche. En el registro, donde va el motivo, ha dejado el espacio en blanco.'},
+  // de la señal: solo entre la primera pista y el viaje (signalOpen, en core/cantina.js)
+  {id:'tizon-25', who:'tizon', at:'mission', signal:true, text:'«Desde que apareció la señal, se quedan más rato después de cenar. Nadie habla de ella. Friegan platos que ya están limpios.»'},
+  {id:'guardia-07', who:'guardia', at:'mission', signal:true, text:'«Cada vez que bajo a puerto pregunto por la señal. Nadie la ha oído. Habría preferido que alguien se riera.»'},
+  {id:'nuevo-05', who:'nuevo', at:'mission', signal:true, text:'«Pregunté si lo de la señal era una novatada. Me dijeron que no, muy serios. Ahora no sé qué prefiero.»'},
+  {id:'contrato-17', who:'crew', at:'mission', signal:true, text:'«He intentado explicar lo de la señal en una carta a casa. La he empezado tres veces. Al final he escrito que aquí se come bien.»'},
+  {id:'contrato-18', who:'crew', at:'mission', role:'engineer', signal:true, text:'«He revisado la antena de arriba abajo, por lo de la señal. Está perfecta. Llevo todo el día deseando que estuviera rota.»'},
+  {id:'tizon-26', who:'tizon', at:'jump', signal:true, text:'«Alguien ha propuesto apagar el escáner durante la cena, para no pensar en la señal. Todos han dicho que sí. Nadie se ha levantado a apagarlo.»'},
+  {id:'maquinas-06', who:'maquinas', at:'jump', signal:true, text:'«Abajo, con el ruido, nadie se acuerda de la señal. Desde que lo saben arriba, viene mucha más gente a ayudarnos.»'},
+  {id:'contrato-19', who:'crew', at:'jump', role:'navigator', signal:true, text:'«En los saltos me toca vigilar el rumbo. Lo miro, lo apunto y lo vuelvo a mirar. Antes de la señal, con una vez me bastaba.»'},
+  {id:'contrato-20', who:'crew', at:'jump', signal:true, text:'«Jugábamos a adivinar qué es la señal. Quien decía la mayor tontería no fregaba. Hoy nadie ha querido jugar.»'},
+  {id:'ordenador-07', who:'ordenador', at:'jump', signal:true, text:'El ordenador de a bordo ha cambiado la señal de carpeta. Estaba en «Averías». Ahora está en una nueva, sin nombre. Nadie le ha preguntado por qué.'},
 ];

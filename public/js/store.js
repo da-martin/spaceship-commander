@@ -77,7 +77,8 @@ export function normCantina(x){
   const name=(v)=>typeof v==='string'?v.replace(/[\u0000-\u001F\u007F]/g,' ').trim().slice(0,40):'';
   const rounds={}, galley={};
   for(const [k,r] of Object.entries(obj(x?.rounds))) if(Object.hasOwn(SYSTEMS,k)&&Array.isArray(r?.told))
-    rounds[k]={free:r.free===true,told:r.told.filter(t=>id(t?.who)&&id(t.id)).slice(0,10).map(t=>({who:t.who,id:t.id,...(name(t.arg)?{arg:name(t.arg)}:{})}))};
+    rounds[k]={free:r.free===true,told:r.told.filter(t=>id(t?.who)&&id(t.id)).slice(0,10).map(t=>({who:t.who,id:t.id,...(name(t.arg)?{arg:name(t.arg)}:{})})),
+      ...(id(r.ask?.who)&&id(r.ask.id)?{ask:{who:r.ask.who,id:r.ask.id}}:{})};
   for(const k of ['mission','jump','aqueron']){
     const g=obj(x?.galley)[k]; if(!id(g?.id)) continue;
     galley[k]={id:g.id,...(crewName(g.name)&&Object.hasOwn(ROLES,g.role??'')?{name:crewName(g.name),role:g.role}:{})};
