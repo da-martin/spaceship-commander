@@ -1,11 +1,12 @@
 /* Vista Starport (docs/plan-starport.md): el puerto del sistema en el que está la
- * nave. Tres pestañas: Astillero (los módulos y, en el Sistema Madre, los cascos),
- * Mercado y Tripulantes. La nave, el tablón y la misión en curso siguen en Spaceship.
+ * nave. Cuatro pestañas: Astillero (los módulos y, en el Sistema Madre, los cascos),
+ * Mercado, Tripulantes y Cantina (donde la haya: core/cantina.js). La nave, el tablón y la misión en curso siguen en Spaceship.
  *
  * Fuera de puerto (en misión o en un salto) y en Aquerón, que no tiene puerto, la
  * vista enseña un aviso. Cambiando de casco el puerto sigue abierto (portOpen):
  * hay mercado y tripulantes, pero el astillero espera a que termine el cambio. */
 import { AREA_COLORS, MATS, MODS, RES } from '../config.js';
+import { cantinaHere } from '../core/cantina.js';
 import { hangarAway } from '../core/flagship.js';
 import { inPort, portClosed } from '../core/missions.js';
 import { dockTxt, refitting } from '../core/refit.js';
@@ -13,6 +14,7 @@ import { herePrep, mod } from '../core/ship.js';
 import { buyPrice, canAfford, fmtCost, modCost, onSale, priceHistory, priceOf, priceStats, sellOf, yardClosed } from '../core/shipyard.js';
 import { areaName, state } from '../store.js';
 import { buildMod, buyMat, sellMat } from './actions.js';
+import { renderCantina } from './cantina-view.js';
 import { renderCands } from './crew-view.js';
 import { dockOn, hullsOn, paintDockSheet, renderDock } from './dock-view.js';
 import { setMode, uiMode } from './mode.js';
@@ -22,7 +24,9 @@ import { addDays, escapeHtml, fmtN, todayStr } from '../util.js';
 
 /* ---------- pestañas: se recuerda la última abierta ---------- */
 export const PORTKEY='spaceship-commander:porttab';
-export const PORT_TABS=['yard','market','crew'];
+export const PORT_TABS=['yard','market','crew','cantina'];
+// Las de este puerto: sin cantina en el sistema, no sale su pestaña (y si era la abierta, el Astillero).
+const tabsHere=()=>PORT_TABS.filter(t=>t!=='cantina'||cantinaHere());
 // La pestaña guardada; si no hay, la que se usaba en el panel del Sistema Madre de antes
 // (el Muelle ahora vive dentro del Astillero).
 export function savedTab(get){
@@ -181,11 +185,15 @@ export function renderStarport(){
     document.getElementById('portShutText').textContent=CLOSED_TXT[why];
     return;
   }
-  document.querySelectorAll('#portTabs [data-porttab]').forEach(t=>{ const on=t.dataset.porttab===portTab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showTab(t.dataset.porttab); });
-  document.querySelectorAll('#portBody [data-portpane]').forEach(p=>p.classList.toggle('hidden',p.dataset.portpane!==portTab));
+  const tabs=tabsHere(), tab=tabs.includes(portTab)?portTab:'yard', box=document.getElementById('portTabs');
+  box.classList.toggle('grid-cols-2',tabs.length===4); box.classList.toggle('grid-cols-3',tabs.length===3);
+  document.getElementById('portTab-cantina').classList.toggle('hidden',!tabs.includes('cantina'));
+  document.querySelectorAll('#portTabs [data-porttab]').forEach(t=>{ const on=t.dataset.porttab===tab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; t.onclick=()=>showTab(t.dataset.porttab); });
+  document.querySelectorAll('#portBody [data-portpane]').forEach(p=>p.classList.toggle('hidden',p.dataset.portpane!==tab));
   renderYard();
   renderMarket();
   renderCands();
+  renderCantina();
 }
 
 /* ---------- wiring: lo llama main.js al arrancar ---------- */
@@ -195,7 +203,7 @@ export function init(){
   const tabs=document.getElementById('portTabs');
   tabs.addEventListener('keydown',e=>{
     const t=e.target instanceof Element&&e.target.closest('[data-porttab]'); if(!t) return;
-    const next=tabKey(t.dataset.porttab,e.key,PORT_TABS); if(!next) return;
+    const next=tabKey(t.dataset.porttab,e.key,tabsHere()); if(!next) return;
     e.preventDefault(); showTab(next);
     tabs.querySelector(`[data-porttab="${next}"]`)?.focus();
   });

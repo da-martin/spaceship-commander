@@ -23,16 +23,16 @@ test('Starport: desde la pestaña abierta, el teclado llega a Mercado y Tripulan
   // starport-view.js no se carga en node (necesita el navegador): sus pestañas se leen del código
   const view = await src('js/ui/starport-view.js');
   const PORT_TABS = JSON.parse(view.match(/export const PORT_TABS=(\[[^\]]*\])/)[1].replace(/'/g, '"'));
-  assert.deepEqual(PORT_TABS, ['yard', 'market', 'crew']);
+  assert.deepEqual(PORT_TABS, ['yard', 'market', 'crew', 'cantina']);
   assert.equal(tabKey('yard', 'ArrowRight', PORT_TABS), 'market');
-  assert.equal(tabKey('yard', 'End', PORT_TABS), 'crew');
-  assert.equal(tabKey('yard', 'ArrowLeft', PORT_TABS), 'crew');
+  assert.equal(tabKey('yard', 'End', PORT_TABS), 'cantina');
+  assert.equal(tabKey('yard', 'ArrowLeft', PORT_TABS), 'cantina');
   const init = view.slice(view.indexOf('export function init()'));
   // las inactivas siguen fuera del tabulador; el teclado las abre y les lleva el foco
   assert.match(view, /t\.tabIndex=on\?0:-1/);
   assert.match(init, /getElementById\('portTabs'\)/);
   assert.match(init, /addEventListener\('keydown'/);
-  assert.match(init, /tabKey\(t\.dataset\.porttab,e\.key,PORT_TABS\)/);
+  assert.match(init, /tabKey\(t\.dataset\.porttab,e\.key,tabsHere\(\)\)/);
   assert.match(init, /e\.preventDefault\(\); showTab\(next\);/);
   assert.match(init, /\[data-porttab="\$\{next\}"\]`\)\?\.focus\(\)/);
   // cada pestaña dice qué panel abre, y cada panel, qué pestaña lo nombra

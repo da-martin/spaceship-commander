@@ -391,7 +391,7 @@ export const MARKED_DAYS = 7;
 // Solo los Megacréditos. Se guardan BOOKS_DAYS días, como la actividad de la nave.
 export const BOOKS = {
   in: {task:'Tareas', habit:'Hábitos', free:'Hábitos libres', mission:'Misiones', forster:'Protocolo Forster', sale:'Venta de material', jump:'Rutina de salto'},
-  out:{wages:'Sueldos', overtime:'Horas extra', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal', flagship:'Nave insignia'}
+  out:{wages:'Sueldos', overtime:'Horas extra', crew:'Contratos y ascensos', debt:'Deudas', yard:'Astillero', repair:'Reparaciones', buy:'Compra de material', sweep:'Barrido de señal', flagship:'Nave insignia', cantina:'Cantina'}
 };
 export const BOOKS_DAYS = 30;
 export const BOOKS_WEEKS = 4;   // la previsión de cada día: media de ese día de la semana en las últimas 4 semanas

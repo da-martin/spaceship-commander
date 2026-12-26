@@ -1,0 +1,77 @@
+/* La cantina del Sistema Madre (docs/plan-cantina.md). Solo datos. El texto se revisa primero en
+ * docs/cantina-madre.md y luego se pasa aquí.
+ *   drink, price — lo que se pide y lo que cuesta la ronda, en ¢
+ *   scene        — una frase de ambiente al entrar, distinta cada día
+ *   free         — lo que pasa cuando no te llega e invita la casa
+ *   people       — los parroquianos fijos; cada día hay dos (core/cantina.js)
+ *   stories      — lo que cuentan, en el orden en que lo cuentan: algunas se apoyan en otras de
+ *                  antes. `more`: la pregunta del botón y la segunda parte */
+export default {
+  id:'madre', drink:'un café', price:5,
+  scene:[
+    'La cantina huele a café quemado y a metal frío. Alguien ha dejado una silla libre, como si os esperara.',
+    'Hay cambio de turno en los muelles. Entra medio puerto y sale el otro medio.',
+    'Es una hora tranquila. Se oye la cafetera y, de fondo, la radio del tráfico.',
+    'Todas las mesas están ocupadas, pero siempre cabe alguien más en la barra.',
+    'Fuera, una grúa mueve contenedores. Dentro, nadie tiene prisa.',
+  ],
+  free:[
+    'Nela: «Hoy invito yo. Lo apunto, pero invito yo.»',
+    'Nela: «Guarda eso, anda. Con lo que llevas ahí no pagas ni la cucharilla.»',
+    'Nela te pone la taza delante antes de que digas nada. «Se me ha ido la mano con la cafetera. Bébetelo tú.»',
+  ],
+  people:[
+    {id:'nela', name:'Nela', job:'Dueña de la cantina'},
+    {id:'evaristo', name:'Evaristo', job:'Estibador jubilado'},
+    {id:'pia', name:'Pía', job:'Mensajera de los muelles'},
+  ],
+  stories:[
+    {id:'nela-01', who:'nela', text:'«Todos dicen que mi café es malo. Todos repiten. Yo no saco conclusiones, solo cobro.»'},
+    {id:'nela-02', who:'nela', text:'«Tengo una libreta con lo que me debe cada uno. Cuando alguien se muere, arranco su hoja y la quemo. Es lo más parecido a un funeral que hay por aquí, y viene más gente.»',
+      more:{ask:'¿Y alguien ha pagado alguna vez?', text:'«Uno. Entró un hombre con el pelo blanco y dejó en la barra lo que costaba un café hace veinte años. Le cobré otro, por la espera.»'}},
+    {id:'nela-03', who:'nela', text:'«La mesa de la puerta no se reserva. Es para quien acaba de llegar y todavía no sabe si se queda. Se les nota enseguida: se sientan sin quitarse la chaqueta.»',
+      more:{ask:'¿Y tú, cuándo te la quitaste?', text:'«Llevo aquí toda la vida y la tengo colgada al lado de la puerta. Nunca se sabe.»'}},
+    {id:'nela-04', who:'nela', text:'«No compro tazas. Cuando desguazan una nave, siempre baja alguien con la vajilla y me la deja en la barra sin decir nada. La que tienes en la mano era de un carguero de grano. Las asas han durado más que los motores.»'},
+    {id:'nela-05', who:'nela', text:'«Vino uno de Betelgeuse, de ese mundo donde nunca deja de llover. Se pasó la tarde mirando al techo. Le pregunté si esperaba a alguien. Me dijo que esperaba la gotera.»'},
+    {id:'nela-06', who:'nela', text:'«Aquí hay tres normas. No se fía, no se pelea y no se pregunta de dónde ha salido la carga. La primera me la salto yo. La segunda, los viernes. La tercera no se la salta nadie.»'},
+    {id:'nela-07', who:'nela', text:'«Una vez me trajeron una cafetera nueva. Reluciente. El café salía bueno de verdad. En una semana perdí a media clientela. Decían que ya no era lo mismo.»',
+      more:{ask:'¿Qué hiciste con ella?', text:'«Está en el almacén. La uso para mí.»'}},
+    {id:'nela-08', who:'nela', text:'«La radio solo coge el canal de tráfico del puerto. Hay quien la prefiere a la música. Oyen a su nave pedir permiso para atracar y, antes de que baje la rampa, ya han pedido otra taza y otra silla.»'},
+    {id:'nela-09', who:'nela', text:'«Cuando hay botadura, cierro una hora. No es por fiesta, es que no viene nadie: están todos pegados al cristal, viendo salir una nave nueva. Yo también la miro, desde el almacén. Que no se entere nadie.»'},
+    {id:'nela-10', who:'nela', text:'«Un turista me pidió la carta. Le señalé la cafetera. Me pidió otra cosa. Le señalé la puerta. Se quedó toda la tarde y dejó propina.»'},
+    {id:'nela-11', who:'nela', text:'«La cantina tenía un letrero con luces. Se fueron fundiendo una a una y solo queda la ene. La gente cree que es por mí.»',
+      more:{ask:'¿Y no lo es?', text:'«Es la ene de “cantina”. Pero no voy a gastar dinero en arreglar algo que ya funciona.»'}},
+    {id:'nela-12', who:'nela', text:'«Cuando llega un convoy de familias, no cobro la leche. No está escrito en ningún sitio, así que no lo cuentes. Una vez se supo y esto se llenó de estibadores con cara de niño.»'},
+    {id:'evaristo-01', who:'evaristo', text:'«¿Ves la grúa tres? Lleva parada desde antes de que yo entrara a trabajar. Cada año viene alguien a desmontarla, la mira un rato y se va.»',
+      more:{ask:'¿Y qué pasó?', text:'«Un año pregunté. Me dijeron que en los planos no hay ninguna grúa tres. Desde entonces le doy los buenos días, por si acaso.»'}},
+    {id:'evaristo-02', who:'evaristo', text:'«El muro de los que cumplen empezó con rayas. Un capataz marcaba una por cada carga que llegaba a su hora. Un día, en vez de la raya, escribió el nombre de la nave. Del capataz ya no se acuerda nadie. De las naves, sí.»'},
+    {id:'evaristo-03', who:'evaristo', text:'«En mi familia siempre se ha contado que uno de los nuestros cargó munición en la guerra vieja. Le preguntaron contra quién era. Se lo pensó y dijo que eso vendría en los papeles, que él solo movía cajas.»'},
+    {id:'evaristo-04', who:'evaristo', text:'«Un día se nos escapó una vaca en el muelle seis. Justo ese día fallaba la gravedad. Tardamos cuatro horas en bajarla del techo.»',
+      more:{ask:'¿Y la vaca?', text:'«Tan tranquila. Fue la única que no gritó. El que no ha vuelto a comer queso es el de la grúa.»'}},
+    {id:'evaristo-05', who:'evaristo', text:'«Cuarenta años cargando, y sé lo que hay en una caja por cómo la coge quien la lleva. Los libros se cogen con pereza. El cristal, con miedo. Y lo que no debería estar ahí, con muchísima naturalidad.»'},
+    {id:'evaristo-06', who:'evaristo', text:'«Me jubilaron hace nueve años, pero nadie ha avisado a mis piernas. A las seis estoy aquí. Me siento, miro trabajar a los nuevos y a las dos me voy a casa cansado. Es el mejor turno que he tenido.»'},
+    {id:'evaristo-07', who:'evaristo', text:'«En el almacén dos hay una caja sin remitente ni destino. Ya estaba en mi primer día. En cada inventario se apunta lo mismo: “una caja”.»',
+      more:{ask:'¿Nadie la ha abierto?', text:'«No es de nadie, así que nadie puede dar permiso. Lo que sí hice fue pesarla todos los años. Cada vez pesa un poco menos. Eso no me lo ha preguntado nadie.»'}},
+    {id:'evaristo-08', who:'evaristo', text:'«Cuando una nave zarpa para mucho tiempo, el muelle apaga y enciende las luces dos veces. No está en el reglamento. Lo empezó una mujer que quería despedirse de su hijo y tenía a mano el interruptor general.»',
+      more:{ask:'¿Y no le dijeron nada?', text:'«Dejó a oscuras medio puerto. Le pusieron una multa. Al mes siguiente instalaron otro interruptor, solo para eso.»'}},
+    {id:'evaristo-09', who:'evaristo', text:'«Las balizas del sistema parpadean cada cuatro segundos. Una vez las pusieron a tres, para modernizar. Los pilotos viejos llegaron con prisa a todas partes durante un mes. Al final las volvieron a dejar como estaban.»'},
+    {id:'evaristo-10', who:'evaristo', text:'«Estos guantes han tocado más mundos que cualquier capitán, y no han salido del muelle. Cada caja trae el polvo de su sitio. Rojo, blanco, uno verde que olía a menta. Ese no lo he lavado.»'},
+    {id:'evaristo-11', who:'evaristo', text:'«A los nuevos los mandábamos a buscar la llave de la gravedad. Volvían a la hora, colorados. Hasta que una chica volvió con ella.»',
+      more:{ask:'¿Con la llave?', text:'«Pequeña, con su etiqueta: “Gravedad, muelle cuatro”. La dejamos donde estaba. No hemos vuelto a gastar esa broma.»'}},
+    {id:'evaristo-12', who:'evaristo', text:'«Dicen que en el vacío no se oye nada. Pon la mano en el casco de una nave que acaba de llegar y verás. Sigue temblando un buen rato, como un perro que ha corrido.»'},
+    {id:'pia-01', who:'pia', text:'«Reparto en los once muelles y nunca he subido a una nave en marcha. Algún día. Hoy no, que llevo tres paquetes y uno gotea.»'},
+    {id:'pia-02', who:'pia', text:'«Esta mañana he llevado una carta a un hombre que no se atrevía a abrirla. Me ha pedido que se la leyera. Eran buenas noticias. Me ha pedido que se la leyera otra vez, más despacio.»'},
+    {id:'pia-03', who:'pia', text:'«Hay correo para el Umbral, al otro lado del Paso. Allí el tiempo va a su aire y la gente no sabe qué fecha poner. Una señora escribe siempre “hoy”. Dice que así, llegue cuando llegue, acierta.»'},
+    {id:'pia-04', who:'pia', text:'«Los sobres del Consorcio Varga llevan tres sellos. He repartido cientos. Una vez se me abrió uno, sin querer. Era una factura por los sellos.»'},
+    {id:'pia-05', who:'pia', text:'«Ha llegado un paquete de Canopo, pequeño y envuelto en cuatro mantas. El señor lo ha abierto con las manos temblando. Era una botella de agua, llena hasta arriba. Dice que allí eso solo se regala en las bodas.»'},
+    {id:'pia-06', who:'pia', text:'«Del muelle uno al nueve se tarda veinte minutos por el pasillo y cuatro por el conducto de la lavandería. Yo no he dicho nada. Y si algún día huelo a suavizante, tú tampoco.»'},
+    {id:'pia-07', who:'pia', text:'«Sé qué nave está entrando por cómo tiembla el suelo. Los cargueros viejos se notan en las rodillas. Las patrullas, en los dientes. Las que vienen de muy lejos no sé explicarlo, pero me paro siempre.»'},
+    {id:'pia-08', who:'pia', text:'«En el muelle siete hay un robot de limpieza jubilado. Le quitaron las escobillas, pero sigue haciendo la ronda. La gente tira algún papelito para que se sienta útil. Yo llevo siempre uno en el bolsillo.»',
+      more:{ask:'¿Y cómo lo recoge?', text:'«No puede. Se para al lado y pita. Lo recojo yo, y él se va tan contento.»'}},
+    {id:'pia-09', who:'pia', text:'«Para entregar un paquete necesito una firma. Me han puesto equis, huellas, el dibujo de un pez y una vez un poema. No cabía en la casilla. Volví al día siguiente con un formulario más grande.»'},
+    {id:'pia-10', who:'pia', text:'«Un novio me pagó el triple por llevar un anillo al muelle dos. Corrí como nunca y llegué con un minuto de sobra. La novia llegó tres horas tarde. Venía a pie, por el pasillo. Tengo que enseñarle lo de la lavandería.»'},
+    {id:'pia-11', who:'pia', text:'«Evaristo dice que no corra, que en los muelles solo corren quienes llegan tarde y quienes se escapan. Le dije que yo soy de las primeras. “Por ahora”, me contestó.»'},
+    {id:'pia-12', who:'pia', text:'«Llevo un año intentando entregar el mismo paquete. El destinatario siempre se muda antes de que llegue. Eso sí, deja la dirección nueva en la puerta. Muy educado.»',
+      more:{ask:'¿Y no te cansas?', text:'«Ayer había una nota: “No se rinda. Ya casi me apetece abrirlo”.»'}},
+  ],
+};

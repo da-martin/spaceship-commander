@@ -66,7 +66,7 @@ test('HTML: astillero (con los cascos), mercado y tripulantes están en Starport
     assert.ok(!ship.includes(`id="${id}"`), `${id} fuera de Spaceship`);
   }
   // Una pestaña por sección: el Muelle ya no es una aparte, va dentro del Astillero.
-  assert.deepEqual([...sb.matchAll(/data-porttab="(\w+)"/g)].map((m) => m[1]), ['yard', 'market', 'crew']);
+  assert.deepEqual([...sb.matchAll(/data-porttab="(\w+)"/g)].map((m) => m[1]), ['yard', 'market', 'crew', 'cantina']);
   assert.ok(!src.includes('data-tab="dock"'));
   assert.ok(!src.includes('id="homeTabs"'));
   // En Spaceship quedan el tablón y la tripulación a bordo.
