@@ -744,13 +744,6 @@ export const UPDATES = [
     'Los cascos tienen ahora más volumen y detalle, y las toberas se encienden cuando la nave está en marcha.',
     'Solo cambia el aspecto: las especialidades, el Blindaje, la Maniobra y los precios siguen igual.',
   ]},
-  {id:'flagship-hulls-2026-12', kind:'flagship', title:'Novedad: tres cascos más para la nave insignia', lines:[
-    'El fundador de una alianza que aún no ha encargado su nave insignia tiene ahora seis cascos para elegir. A Baluarte, Pica y Albatros se suman tres:',
-    'Goleta: un casco esbelto con tres pares de velas solares.',
-    'Ariete: un martillo blindado con su escudo por delante.',
-    'Ciudadela: un acorazado escalonado con cuatro bahías en los costados.',
-    'Todos dan lo mismo: solo cambia cómo se ve la nave. Las que ya están encargadas conservan su casco.',
-  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

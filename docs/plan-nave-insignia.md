@@ -567,6 +567,22 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - El nombre lo cambia el fundador.
 - La interfaz: una sección en Spaceship › Alianza, y los cascos en el Astillero de Starport donde esté la alianza.
 
+## Novedad guardada: los tres cascos nuevos
+
+La Goleta, el Ariete y la Ciudadela están en el juego, pero **aún no se anuncian** (decidido el 25 de diciembre de 2026). Quien vaya a encargar su nave ya los ve; a los demás no les sale ningún aviso.
+
+Para publicarla, añadir esto al final de `UPDATES` (`public/js/config.js`), con el mes del `id` al día, y vaciar la lista `later` de `test/flagship-view.test.js`:
+
+```js
+  {id:'flagship-hulls-2026-12', kind:'flagship', title:'Novedad: tres cascos más para la nave insignia', lines:[
+    'El fundador de una alianza que aún no ha encargado su nave insignia tiene ahora seis cascos para elegir. A Baluarte, Pica y Albatros se suman tres:',
+    'Goleta: un casco esbelto con tres pares de velas solares.',
+    'Ariete: un martillo blindado con su escudo por delante.',
+    'Ciudadela: un acorazado escalonado con cuatro bahías en los costados.',
+    'Todos dan lo mismo: solo cambia cómo se ve la nave. Las que ya están encargadas conservan su casco.',
+  ]},
+```
+
 ## Pendiente de decidir
 
 - **Los precios**, con los ingresos reales a los tres meses.

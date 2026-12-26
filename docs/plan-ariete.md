@@ -2,7 +2,7 @@
 
 Añadir **Ariete** a los cascos que el fundador puede elegir al encargar la nave insignia. Da exactamente lo mismo que los demás (salas, niveles, ventajas y precios): solo cambia cómo se ve. Las naves ya encargadas conservan su casco y no hay migración.
 
-Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con la Goleta y la Ciudadela: los tres cascos entraron a la vez, con una sola novedad (`flagship-hulls-2026-12`) y en el orden Goleta, Ariete y Ciudadela. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
+Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con la Goleta y la Ciudadela: los tres cascos entraron a la vez, en el orden Goleta, Ariete y Ciudadela. La novedad que los anuncia, conjunta, queda guardada para más adelante en `docs/plan-nave-insignia.md`. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
 
 ## La nave
 
@@ -94,7 +94,7 @@ Los planes de la Goleta, el Ariete y la Ciudadela tocan las mismas líneas: mejo
 
 ## Decisiones
 
-1. **La novedad.** `flagship-hulls-2026-12`, conjunta para los tres cascos. Una novedad que ya se ha publicado no se vuelve a avisar aunque se edite (`core/log.js` guarda los `id` vistos).
+1. **La novedad.** `flagship-hulls-2026-12`, conjunta para los tres cascos, que se publicará más adelante. Una novedad que ya se ha publicado no se vuelve a avisar aunque se edite (`core/log.js` guarda los `id` vistos).
 2. **El nombre.** «Ariete» no choca con nada, pero entre los cascos de los jugadores hay un Yunque: por eso no se llama Martillo.
 3. **La matrícula.** `01`, como en todos los cascos que la llevan.
 

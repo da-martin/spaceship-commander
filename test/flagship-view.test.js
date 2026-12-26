@@ -223,9 +223,11 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
   assert.equal(u.kind, 'flagship');
   const txt = u.lines.join(' ');
   assert.match(txt, /fundador/);
-  // los cascos que llegaron después salen en su propia novedad: la primera ya se vio y no se repite
+  // los cascos que llegaron después salen en su propia novedad: la primera ya se vio y no se repite.
+  // La de estos tres está guardada en docs/plan-nave-insignia.md: al publicarla, vaciar la lista.
+  const later = ['goleta', 'ariete', 'ciudadela'];
   const every = UPDATES.filter((x) => x.kind === 'flagship').flatMap((x) => x.lines).join(' ');
-  for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(every.includes(h.name), h.name);
+  for (const [k, h] of Object.entries(FLAGSHIP_HULLS)) assert.equal(every.includes(h.name), !later.includes(k), h.name);
   for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
   assert.ok(txt.includes(`${FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0).toLocaleString('es-ES', { useGrouping: 'always' })} ¢`));
   assert.match(txt, /oficial de enlace/);
