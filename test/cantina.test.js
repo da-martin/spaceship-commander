@@ -12,7 +12,7 @@ import { cancelRefit, finishRefit } from '../public/js/core/refit.js';
 import { finishIfDone } from '../public/js/core/ship.js';
 import { arrive } from '../public/js/core/travel.js';
 import { MISSIONS } from '../public/js/missions.js';
-import { normCantina, normState, setState, state } from '../public/js/store.js';
+import { normCantina, normLog, normState, setState, state } from '../public/js/store.js';
 import { SYSTEMS } from '../public/js/systems.js';
 import { addDays } from '../public/js/util.js';
 import { clock, clone, fresh, restore, seed } from './helpers.js';
@@ -438,6 +438,15 @@ test('la novedad llega a la bitácora y no nombra Aquerón', () => {
   const u = UPDATES.find((x) => x.id === 'cantina-2026-12');
   assert.doesNotMatch([u.title, ...u.lines].join(' '), /aquer|señal|capítulo 9|gratis en canopo/i);
   assert.match(u.lines.join(' '), /5 ¢/);
+});
+
+test('la línea retirada de la novedad no se anuncia y se borra de las partidas que ya la recibieron', () => {
+  const u = UPDATES.find((x) => x.id === 'cantina-2026-12');
+  assert.doesNotMatch(u.lines.join(' '), /nada a cambio/);
+  const kept = u.lines.map((l) => '• ' + l);
+  const old = { kind: u.kind, title: u.title, big: true, upd: true, at: 1,
+    lines: [...kept, '• No dan nada a cambio: ni ¢, ni méritos, ni pistas. Son para charlar un rato.'] };
+  assert.deepEqual(normLog([old])[0].lines, kept);
 });
 
 /* ---------- la cocina ---------- */

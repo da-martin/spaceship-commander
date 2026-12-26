@@ -758,7 +758,6 @@ export const UPDATES = [
     'Para oírlos se paga una ronda, una vez al día en cada puerto: 5 ¢, salvo en Canopo, donde el agua es más cara. Si no te llega, invita la casa.',
     'Algunas historias dependen de los capítulos que has vivido, y a veces alguien comenta lo último que habéis hecho.',
     'Con el puerto cerrado, pásate por la cocina, en Spaceship › Nave. Es gratis, y allí manda Tizón, el cocinero.',
-    'No dan nada a cambio: ni ¢, ni méritos, ni pistas. Son para charlar un rato.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
