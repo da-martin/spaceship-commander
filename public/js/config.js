@@ -759,6 +759,10 @@ export const UPDATES = [
     'Algunas historias dependen de los capítulos que has vivido, y a veces alguien comenta lo último que habéis hecho.',
     'Con el puerto cerrado, pásate por la cocina, en Spaceship › Nave. Es gratis, y allí manda Tizón, el cocinero.',
   ]},
+  {id:'crew-tab-2026-12', kind:'crew', title:'Cambio en Spaceship: la pestaña Tripulación', lines:[
+    'La tripulación a bordo y la cocina ya no están en Nave: tienen su propia pestaña, Tripulación.',
+    'La Contabilidad, si la tienes encendida, está ahí dentro, en Cuentas.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

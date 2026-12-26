@@ -1,4 +1,4 @@
-/* La cantina (Starport) y la cocina de la nave (Spaceship › Nave): docs/plan-cantina.md.
+/* La cantina (Starport) y la cocina de la nave (Spaceship › Tripulación): docs/plan-cantina.md.
  * Las reglas y lo que se cuenta están en core/cantina.js; aquí solo se pinta. */
 import { ROLES } from '../config.js';
 import { cantinaHere, cantinaOpen, galleyToday, galleyWhere, peopleToday, roundPrice, roundToday, sceneToday } from '../core/cantina.js';

@@ -1,4 +1,4 @@
-/* Vista Contabilidad (pestaña de Spaceship, si está activada en Ajustes):
+/* Cuentas, dentro de Spaceship › Tripulación (si la Contabilidad está encendida en Ajustes):
  * los próximos 7 días con las entradas y los gastos previstos y el saldo que
  * quedaría. Cada cifra abre un modal que explica de dónde sale. Los cálculos
  * están en core/forecast.js y core/books.js; aquí solo se pinta. */
@@ -6,6 +6,7 @@ import { CREW_LV, ROLES } from '../config.js';
 import { inName, outName, payDetail, weekPlan } from '../core/forecast.js';
 import { state } from '../store.js';
 import { FDAY, addDays, dayParse, escapeHtml, fDate, fmtN, plural, todayStr } from '../util.js';
+import { crewTabNow } from './crew-view.js';
 import { uiMode } from './mode.js';
 
 const C=(n)=>`${n}&nbsp;¢`;
@@ -13,24 +14,10 @@ const short=(d)=>FDAY[dayParse(d).getDay()]+' '+dayParse(d).getDate();
 const when=(d)=>d===addDays(todayStr(),1)?'mañana':fDate(d);
 let plan=null;   // lo último pintado: los modales explican lo que se ve
 
-/* ---------- punto de aviso ---------- */
-// Rojo en la pestaña y en el botón Spaceship mientras algún cobro no llegue ni
-// con lo previsto. Dentro de la vista sobra; el del botón, dentro de Spaceship.
-function paintDots(p){
-  const red=state.settings.showLedger&&p&&p.risks.length>0, inShip=['ship','alliance','vr','books'].includes(uiMode);
-  document.querySelectorAll('[data-booksdot]').forEach(e=>{
-    const tab=e.closest('#shipTabs');
-    e.classList.toggle('hidden',!red||(tab?uiMode==='books':inShip));
-  });
-}
-export function paintBooksTab(){ document.getElementById('booksTab').classList.toggle('hidden',!state.settings.showLedger); }
-
 export function renderBooks(){
-  plan=state.settings.showLedger?weekPlan():null;
-  paintDots(plan);
-  if(uiMode!=='books'||!plan) return;
-  const p=plan, el=document.getElementById('booksBody');
-  el.innerHTML=warnings(p)+summary(p)+days(p);
+  if(uiMode!=='crew'||crewTabNow()!=='books'){ plan=null; return; }
+  plan=weekPlan();
+  document.getElementById('booksBody').innerHTML=warnings(plan)+summary(plan)+days(plan);
 }
 
 /* ---------- avisos: impago, justo, deudas ---------- */
@@ -43,14 +30,14 @@ function warnings(p){
     <div class="font-semibold">${when(r.day)} · ${escapeHtml(r.name)} cobra si ganas lo de siempre</div>
     <div class="mono text-[11px] text-amber-300 mt-0.5">sueldo ${C(r.due)} · con el saldo de ahora no llega · si antes ganas ${C(r.rely)}</div></div>`);
   for(const d of p.debts) out.push(`<div class="rounded-lg border border-amber-700/60 bg-amber-950/30 px-3 py-2 mono text-[11px] text-amber-300">
-    Deuda pendiente con ${escapeHtml(d.name)}: ${C(d.debt)} y sube ${C(d.perDay)} al día. Se paga en Nave › Tripulación.</div>`);
+    Deuda pendiente con ${escapeHtml(d.name)}: ${C(d.debt)} y sube ${C(d.perDay)} al día. Se paga en Tripulación › A bordo.</div>`);
   return out.length?`<div class="space-y-2 mb-4">${out.join('')}</div>`:'';
 }
 
 function summary(p){
   const s=p.spent, since=s.from>addDays(todayStr(),-7);
   return `<section class="panel corner p-4 sm:p-5 mb-4">
-    <div class="sys-label">Contabilidad</div>
+    <div class="sys-label">Cuentas</div>
     <h2 class="text-lg font-bold mt-1">Próximos 7 días</h2>
     <div class="text-sm text-slate-300 mt-2">
       Saldo <span class="mono font-semibold text-amber-200">${C(p.now)}</span>
@@ -86,7 +73,7 @@ function days(p){
 
 /* ---------- modales ---------- */
 function openModal(kind,title,body){
-  document.getElementById('booksKind').textContent='Contabilidad // '+kind;
+  document.getElementById('booksKind').textContent='Cuentas // '+kind;
   document.getElementById('booksTitle').textContent=title;
   document.getElementById('booksModalBody').innerHTML=body;
   document.getElementById('booksModal').classList.remove('hidden');
