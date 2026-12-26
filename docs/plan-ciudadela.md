@@ -2,13 +2,11 @@
 
 Añadir **Ciudadela** a los cascos que el fundador puede elegir al encargar la nave insignia. Da exactamente lo mismo que los demás (salas, niveles, ventajas y precios): solo cambia cómo se ve. Las naves ya encargadas conservan su casco y no hay migración.
 
-De las tres propuestas de `docs/bocetos/insignias/` se lleva al juego **solo** esta: Ballesta y Manta se quedan allí.
-
 Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con la Goleta y el Ariete: los tres cascos entraron a la vez, con una sola novedad (`flagship-hulls-2026-12`) y en el orden Goleta, Ariete y Ciudadela. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
 
 ## La nave
 
-El dibujo está en `docs/bocetos/insignias/nuevas.mjs` (`ciudadela()`), pero **no se copia tal cual**: antes hay que aplicarle las correcciones de abajo.
+El dibujo está en `public/js/ui/flagship-hulls.js` (`ciudadela()`), con las correcciones de abajo ya aplicadas al boceto del que salió.
 
 - **Forma:** un acorazado escalonado como un zigurat: base ancha, dos pisos (`t1`, `t2`) y una acrópolis central (`t3`) con el Puente y una torreta de tres cañones; cubierta de proa (`fore`) y popa (`aft`).
 - **Clave:** `ciudadela`; **nombre:** `Ciudadela`; **matrícula pintada:** `01`.
@@ -27,7 +25,7 @@ Las salas, ya corregidas:
 
 ## Correcciones al dibujo
 
-`check.mjs` y los tests de hoy dan el boceto por bueno, pero tiene seis fallos que se ven al mirarlo:
+Los tests que había daban el boceto por bueno, pero tenía seis fallos que se veían al mirarlo:
 
 | Fallo | Por qué | Corrección |
 |---|---|---|
@@ -159,4 +157,3 @@ La rejilla de pestañas ya no es una decisión: se queda en `grid-cols-3`. Con c
 
 - **Una app abierta con la versión anterior** no conoce el casco: dibuja una Pica y el chat dice «de tipo desconocido» hasta que se recarga. No se pierde nada. Se acepta, porque dura lo que tarda en actualizarse.
 - **No tiene vuelta atrás fácil.** Cuando una alianza la encargue, quitar el casco del juego la convertiría en una Pica. Si hubiera que retirarla, se quita del encargo pero se deja el dibujo.
-- **La galería y el juego no coincidirán**, porque las correcciones no están en `docs/bocetos/insignias/`. Manda este plan.
