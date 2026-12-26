@@ -1,9 +1,9 @@
-// La cantina y la cocina (docs/plan-cantina.md, fases 1 y 2): quién habla, qué cuesta y que no se
+// La cantina y la cocina (docs/plan-cantina.md, fases 1 a 3): quién habla, qué cuesta y que no se
 // repita, no cobre dos veces ni dé nada a cambio.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOOKS, ROLES } from '../public/js/config.js';
-import { CANTINAS, cantinaOpen, galleyToday, galleyWhere, noteWin, orderRound, peopleToday, roundPrice, roundToday, visitGalley } from '../public/js/core/cantina.js';
+import { CANTINAS, canTell, cantinaOpen, galleyToday, galleyWhere, noteWin, orderRound, peopleToday, roundPrice, roundToday, visitGalley } from '../public/js/core/cantina.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../public/js/cantina/cocina.js';
 import { MISSION_RUMORS } from '../public/js/cantina/rumores.js';
 import { finishIfDone } from '../public/js/core/ship.js';
@@ -63,6 +63,14 @@ test('nadie nombra Aquerón ni destripa capítulos', () => {
   const texts = [...STORIES.flatMap((s) => [s.text, s.more?.ask, s.more?.text]), ...RUMORS.map((r) => r.text), ...GALLEY_LINES.map((x) => x.text),
     ...Object.values(CANTINAS).flatMap((c) => [...c.scene, ...c.free])].filter(Boolean);
   for (const t of texts) assert.doesNotMatch(t, spoiler);
+});
+
+test('Betelgeuse: sin haberlo vivido no se cuenta nada de los capítulos, y nunca lo que solo sabe la nave', () => {
+  const said = (s) => [s.text, s.more?.ask, s.more?.text].filter(Boolean).join(' ');
+  for (const s of CANTINAS.betelgeuse.stories) {
+    assert.doesNotMatch(said(s), /trigal|rojal|moret|cápsula|nacieron|han nacido/i, s.id);
+    if (!s.from) assert.doesNotMatch(said(s), /carguero|asilo|llamarada|canción|inspectores|\bcuna\b/i, s.id);
+  }
 });
 
 /* ---------- dónde está cada una ---------- */
@@ -155,6 +163,71 @@ test('no se repite una historia hasta haberlas oído todas; después, la de hace
     assert.deepEqual(l.slice(12, 24), all, who + ', segunda vuelta');
   }
   assert.equal(s.ship.cantina.heard.length, 36);
+});
+
+/* ---------- historias con límite de capítulo ---------- */
+const lived = (...n) => [{ k: 'arrive', sys: 'betelgeuse', at: null }, ...n.map((i) => ({ k: 'done', sys: 'betelgeuse', n: i, at: null }))];
+const at = (story, chronicle) => {
+  const s = fresh({ wallet: { mc: 1e4 } });
+  s.ship.system = 'betelgeuse'; s.ship.story = story ? { betelgeuse: story } : {}; s.ship.chronicle = chronicle;
+  return s;
+};
+const can = () => CANTINAS.betelgeuse.stories.filter((x) => canTell(x, 'betelgeuse')).map((x) => x.id);
+const TIED = CANTINAS.betelgeuse.stories.filter((x) => x.from || x.to);
+
+test('los límites apuntan a capítulos que existen, y cada uno se abre antes de cerrarse', () => {
+  for (const c of Object.values(CANTINAS)) for (const s of c.stories) {
+    for (const n of [s.from, s.to]) if (n !== undefined) assert.ok(SYSTEMS[c.id].story[n - 1], s.id);
+    if (s.from && s.to) assert.ok(s.from < s.to, s.id);
+  }
+  // cada persona empieza presentándose, y tiene bastante que contar sin haber vivido nada
+  for (const c of Object.values(CANTINAS)) for (const p of c.people) {
+    const l = c.stories.filter((s) => s.who === p.id);
+    assert.ok(!l[0].from && !l[0].to, p.id);
+    assert.ok(l.filter((s) => !s.from && !s.to).length >= 8, p.id);
+  }
+});
+
+test('`from` pide haber vivido el capítulo, y `to` se cierra cuando la alianza lo termina', () => {
+  at(0, lived());
+  assert.deepEqual(can().filter((id) => TIED.some((x) => x.id === id)), ['ovidio-09']);
+  at(5, lived(1, 2, 3, 4, 5));
+  for (const id of ['sabela-11', 'ovidio-11', 'dimas-11']) assert.ok(can().includes(id), id);
+  for (const id of ['ovidio-09', 'ovidio-10', 'sabela-10', 'dimas-10', 'sabela-12']) assert.ok(!can().includes(id), id);
+  at(7, lived(1, 2, 3, 4, 5, 6, 7));
+  assert.ok(!can().includes('sabela-11'));
+});
+
+test('quien entra en una alianza que va por delante oye solo lo que vale siempre', () => {
+  at(10, lived());
+  assert.deepEqual(can().filter((id) => TIED.some((x) => x.id === id)), []);
+  const heard = days(60).flatMap((d) => orderRound(d).told.map((t) => t.id));
+  assert.ok(!heard.some((id) => TIED.some((x) => x.id === id)));
+  assert.equal(new Set(heard).size, 24);
+});
+
+test('primero se presentan, y después va lo de los capítulos, antes que lo demás', () => {
+  at(5, lived(1, 2, 3, 4, 5));
+  const by = { sabela: [], ovidio: [], dimas: [] };
+  for (const d of days(20)) for (const t of orderRound(d).told) by[t.who.id].push(t.id);
+  assert.deepEqual(by.sabela.slice(0, 3), ['sabela-01', 'sabela-11', 'sabela-02']);
+  assert.deepEqual(by.ovidio.slice(0, 3), ['ovidio-01', 'ovidio-11', 'ovidio-02']);
+  assert.deepEqual(by.dimas.slice(0, 3), ['dimas-01', 'dimas-11', 'dimas-02']);
+});
+
+test('lo que ya se ha contado hoy sigue ahí aunque el capítulo se termine entretanto', () => {
+  const s = at(5, lived(1, 2, 3, 4, 5));
+  s.ship.cantina.rounds = { betelgeuse: { free: false, told: [{ who: 'sabela', id: 'sabela-11' }] } }; s.ship.cantina.day = T;
+  s.ship.story.betelgeuse = 7;
+  assert.deepEqual(roundToday().told.map((t) => t.id), ['sabela-11']);
+});
+
+test('cada puerto cobra su ronda el mismo día', () => {
+  const s = fresh({ wallet: { mc: 100 } });
+  orderRound(); s.ship.system = 'betelgeuse'; orderRound(); orderRound();
+  assert.equal(s.wallet.mc, 90);
+  assert.deepEqual(s.ship.books.days[T].out, { cantina: 10 });
+  assert.deepEqual(Object.keys(s.ship.cantina.rounds), ['madre', 'betelgeuse']);
 });
 
 /* ---------- rumores ---------- */

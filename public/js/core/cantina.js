@@ -14,6 +14,7 @@
  *   galley — lo de la cocina: {mission:{id, name, role}, jump:…}; name y role, si habló un contratado
  *   events — misiones completadas de las que aún no se ha hablado: [{k:'mission', topic, day}]
  * Nada de esto guarda: lo hace quien lo llama. */
+import BETELGEUSE from '../cantina/betelgeuse.js';
 import MADRE from '../cantina/madre.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../cantina/cocina.js';
 import { MISSION_RUMORS } from '../cantina/rumores.js';
@@ -25,7 +26,7 @@ import { isJump } from './travel.js';
 import { state } from '../store.js';
 import { addDays, hash01, todayStr } from '../util.js';
 
-export const CANTINAS = {madre:MADRE};
+export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE};
 export const PEOPLE_DAY = 2, RUMOR_DAYS = 7, EVENTS_MAX = 10;
 
 const pickBy=(a,seed)=>a[Math.floor(hash01(seed)*a.length)];
@@ -52,6 +53,17 @@ export function peopleToday(day=todayStr()){
   const c=cantinaHere(), score=(p)=>hash01(`cantina:${day}:${c.id}:${p.id}`);
   const on=[...c.people].sort((a,b)=>score(a)-score(b)).slice(0,PEOPLE_DAY);
   return c.people.filter(p=>on.includes(p));
+}
+// Si una historia se puede contar ya, y todavía. `from` mira tu crónica, lo que has vivido tú, para
+// no destripar nada a quien entra en una alianza que va por delante; `to`, la historia de la
+// alianza, que es cómo está el mundo ahora.
+export const canTell=(x,sys)=>(!x.from||state.ship.chronicle.some(e=>e.k==='done'&&e.sys===sys&&e.n===x.from))
+  &&(!x.to||(state.ship.story[sys]||0)<x.to);
+// Lo que cuenta hoy alguien: primero su presentación (la primera de su lista), después lo que tiene
+// que ver con los capítulos, que es lo que se comenta y lo que puede caducar, y después lo demás.
+function storyOf(c,who){
+  const [first,...rest]=c.stories.filter(x=>x.who===who&&canTell(x,c.id)), tied=(x)=>!!(x.from||x.to);
+  return nextOf([first,...rest.filter(tied),...rest.filter(x=>!tied(x))]);
 }
 // Lo que cuesta la ronda ahora: {mc, free}. `free`: no te llega, y hoy invita la casa.
 export function roundPrice(){
@@ -87,7 +99,7 @@ export function orderRound(day=todayStr()){
   const c=cantinaHere(), s=openDay(day), {mc,free}=roundPrice();
   if(!free){ subW('mc',mc); spend(mc,'cantina',day); }
   const people=peopleToday(day), rumor=takeRumor(day), gossip=rumor&&pickBy(people,`cantina:${day}:${c.id}:rumor`);
-  const told=people.map(p=>({who:p.id,id:(p===gossip?rumor:nextOf(c.stories.filter(x=>x.who===p.id))).id}));
+  const told=people.map(p=>({who:p.id,id:(p===gossip?rumor:storyOf(c,p.id)).id}));
   for(const t of told) markHeard(t.id);
   s.rounds[c.id]={free,told};
   return roundToday(day);

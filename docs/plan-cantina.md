@@ -1,6 +1,6 @@
 # La cantina y la cocina: gente con la que hablar
 
-**Estado: fases 1 y 2 programadas.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
+**Estado: fases 1 y 2 programadas, y de la fase 3, Betelgeuse.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
 
 En los juegos de rol clásicos se podía ir a la taberna y escuchar a los locales, sin ganar nada con ello. Aquí el lore llega en informes, capítulos y viajes, y nunca de alguien que te lo cuente. Este plan añade dos sitios donde eso pasa:
 
@@ -37,7 +37,7 @@ Una cuarta pestaña en Starport: **Astillero · Mercado · Tripulantes · Cantin
 
 - **Tres parroquianos fijos por sistema**, con nombre, oficio y forma de hablar. Son siempre los mismos, para que acaben siendo conocidos.
 - **Cada día hay dos.** Salen de la fecha y del sistema, así que dos amigos que están en el mismo sitio ven a la misma gente y pueden comentarlo.
-- **Cada uno cuenta sus historias en orden**, porque algunas se apoyan en otras de antes.
+- **Cada uno cuenta sus historias en orden**, porque algunas se apoyan en otras de antes. Las que dependen de un capítulo se adelantan (ver «Cuándo se puede contar algo»).
 - **Cada uno cuenta una cosa al día**, de 15 a 60 palabras. A cada jugador le toca algo que no haya oído, así que tu amigo y tú podéis oír historias distintas de la misma persona.
 - **Algunas historias tienen un «¿Y qué pasó?»**: un botón que añade una segunda parte. No hay más opciones ni respuestas buenas o malas.
 - **Cuando ya lo has oído todo**, se repite lo que oíste hace más tiempo.
@@ -122,6 +122,8 @@ Hay dos cosas que mirar, porque la historia es de la alianza y puedes entrar en 
 - **`to` mira la historia de la alianza** (`state.ship.story`): cómo está el mundo ahora.
 
 Quien entra en una alianza avanzada oye solo las historias que valen siempre, hasta que se ponga al día.
+
+**En qué orden:** cada persona se presenta primero (la primera de su lista, que nunca lleva límites), después cuenta lo que tiene que ver con los capítulos y luego lo demás. Así se comenta lo que acabáis de hacer, y lo que caduca no se pierde esperando su turno.
 
 Sobre Aquerón, **en las cantinas no se habla**. La señal es cosa de a bordo, y que nadie en los puertos la mencione da más miedo.
 
@@ -275,7 +277,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 
 ## Cómo está hecho
 
-- **Contenido:** `public/js/cantina/<sistema>.js`, `rumores.js` y `cocina.js`. Solo datos: `{id, who, text, more}`, y en cada sistema, su bebida y su precio. `from` y `to` llegan en la fase 3, con los sistemas que tienen capítulos.
+- **Contenido:** `public/js/cantina/<sistema>.js`, `rumores.js` y `cocina.js`. Solo datos: `{id, who, text, more, from, to}`, y en cada sistema, su bebida y su precio. Los límites los mira `canTell` (`core/cantina.js`).
 - **Reglas:** `public/js/core/cantina.js`, sin DOM: quién hay hoy, qué cuesta la ronda, qué cuenta cada uno y qué rumor toca. La gente del día sale de `hash01` (`util.js`), que ya se usa para los precios del mercado.
 - **Partida:** `state.ship.cantina = {heard, day, rounds, galley, events}`: lo ya oído; de hoy, las rondas pagadas (`rounds`, por sistema, con lo que contaron) y las frases de la cocina (`galley`, por situación), para que nada cambie al recargar ni se cobre dos veces; y los hechos recientes para los rumores. Al cambiar de día se vacían `rounds` y `galley`. Se normaliza en `store.js`. Una partida antigua empieza vacía.
 - **El cobro:** sale del monedero y se apunta con `spend` (`core/books.js`) en una categoría de gasto nueva de `BOOKS` (`config.js`), «Cantina».
@@ -289,8 +291,8 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 - Siempre está abierta la cantina o la cocina, y nunca las dos (completo desde la fase 3, con todos los sistemas).
 - Dos partidas distintas ven a la misma gente el mismo día en el mismo sistema.
 - No se repite una historia mientras quede alguna por oír, y recargar no cambia la de hoy.
-- (Fase 3) `from` y `to` se respetan, también al entrar en una alianza que va por delante.
-- No hay dos `id` iguales. (Fase 3) Cada `from` y `to` apunta a un capítulo que existe.
+- `from` y `to` se respetan, también al entrar en una alianza que va por delante.
+- No hay dos `id` iguales. Cada `from` y `to` apunta a un capítulo que existe.
 - Las historias sin `from` no contienen palabras que destripen capítulos, y las de la cantina no nombran Aquerón. Ya hay un test parecido en `test/aqueron.test.js`.
 - Hay como mucho un rumor al día, y ninguno se repite.
 - Sin tripulación contratada, la cocina siempre tiene a alguien que hable, y nunca sale una frase de contratado.
@@ -306,7 +308,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 
 1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás. Hasta la fase 3, en los demás puertos no sale la pestaña Cantina.
 2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, espera a la fase 3, con `from`.
-3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. La novedad en la bitácora se da al terminar esta fase.
+3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. Betelgeuse, hecho; faltan Umbral, Zeta Reticuli y Canopo. La novedad en la bitácora se da al terminar esta fase.
 4. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
 
 ## Fuera de este plan
