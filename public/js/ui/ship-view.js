@@ -22,9 +22,10 @@ import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, hereP
 import { fmtCost, modCost, repairCost, repairQuote, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, gameView, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, payOvertimeNow, repairMod, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerOpen, payDebtNow, payOvertimeNow, repairMod, sweep, toggleOffer, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
 import { overtimeBtn, renderRank } from './crew-view.js';
+import { diffChip, offerCard, traitTag } from './offer-card.js';
 import { paintDockSheet, refitChip, refitStatus, renderRefit } from './dock-view.js';
 import { condBar, shipSystems, WRENCH } from './systems-list.js';
 import { sceneOf, shipCard } from '../core/card.js';
@@ -204,7 +205,6 @@ function overloadBox(){
 }
 // Rasgos (fase C): chip con el nombre y lo que hace. En la misión en curso, Ventana de
 // lanzamiento avisa si lo próximo de hoy aún cuenta doble.
-const TRAIT_CHIP={good:'border-emerald-600 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-red-600 text-red-300',story:'border-violet-600 text-violet-300'};
 // Lo que dice un rasgo en la misión en curso: Ventana de lanzamiento, si lo próximo de hoy aún
 // cuenta doble; Contra reloj, cuánto cuenta hoy y mañana; Veta rica, cuánto falta para el próximo material.
 function liveTrait(c,t){
@@ -213,26 +213,18 @@ function liveTrait(c,t){
   if(t==='vein'){ const left=Math.round((((c.vein||0)+1)*VEIN_PTS-(+c.progress||0))*100)/100; return ` · próximo material en ${fmtEf(Math.max(0,left))} ${left===1?'punto':'puntos'}`; }
   return '';
 }
-function traitList(o,live=false){
-  const ts=(o.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
-  return `<div class="flex flex-col gap-1 mt-2">${ts.map(k=>{ const T=TRAITS[k];
-    const now=live?liveTrait(o,T.as||k):'';
-    const off=live&&suppressed(o,k);   // Moral alta (fase E)
-    return `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_CHIP[T.kind]}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span><span class="mono text-[11px] text-slate-400">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(o.suppress.until)} puntos</span>`:T.desc+now}</span></div>`; }).join('')}</div>`;
-}
 // En la misión en curso los rasgos se enseñan en dos sitios según lo que pese su nombre: en la
 // línea principal solo los chips (para ver a qué te enfrentas de un vistazo) y en «Detalles» el
 // efecto de cada uno. El amarillo avisa de lo adverso sin competir con el rojo de una amenaza.
-const TRAIT_TAG={good:'border-emerald-700 text-emerald-300',mid:'border-slate-600 text-slate-300',bad:'border-amber-700 text-amber-300',story:'border-violet-600 text-violet-300'};
 function missionTags(c){
   const ts=(c.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
   return `<div class="flex flex-wrap gap-1.5 mt-3">${ts.map(k=>{ const T=TRAITS[k];
-    return `<span class="mono text-[11px] px-1.5 py-0.5 rounded border ${TRAIT_TAG[T.kind]||TRAIT_TAG.mid}" title="${escapeHtml(T.name)}: ${escapeHtml(T.desc)}">${T.name}</span>`; }).join('')}</div>`;
+    return `<span class="mono text-[11px] px-1.5 py-0.5 rounded border ${traitTag(T.kind)}" title="${escapeHtml(T.name)}: ${escapeHtml(T.desc)}">${T.name}</span>`; }).join('')}</div>`;
 }
 function missionTraits(c){
   const ts=(c.traits||[]).filter(k=>TRAITS[k]); if(!ts.length) return '';
   return ts.map(k=>{ const T=TRAITS[k], now=liveTrait(c,T.as||k), off=suppressed(c,k);
-    return `<div class="mt-2 first:mt-0"><span class="mono text-[10px] px-1.5 py-0.5 rounded border ${TRAIT_TAG[T.kind]||TRAIT_TAG.mid}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span>
+    return `<div class="mt-2 first:mt-0"><span class="mono text-[10px] px-1.5 py-0.5 rounded border ${traitTag(T.kind)}${off?' line-through opacity-60':''}">${T.name.toUpperCase()}</span>
       <div class="text-[12.5px] leading-snug text-slate-400 mt-1">${off?`<span class="line-through">${T.desc}</span> · <span class="text-cyan-300">anulado hasta llevar ${fmtEf(c.suppress.until)} puntos</span>`:`${T.desc}${now}`}</div></div>`; }).join('');
 }
 // Una carta del punto de ruta: cuánto mide el tramo, lo que da o cuesta respecto a Directo (lo
@@ -493,7 +485,6 @@ function groupBox(c){
 // cartas de un punto de ruta piden un segundo toque en 3 s (ui/confirm.js).
 const wireAbandon=(ab,sure)=>wireConfirm(ab,sure,abandonContract,['text-red-300','border-red-700']);
 
-export const diffChip=(d)=>{ const D=DIFFS[d]||DIFFS.normal; return `<span class="mono text-[11px] px-1.5 py-0.5 rounded border ${D.chip}">${D.name.toUpperCase()}</span>`; };
 export const fmtNum=(v)=>String(Math.round(v*10)/10).replace('.',',');
 export const dayDiff=(s)=>Math.round((dayParse(s)-dayParse(todayStr()))/864e5);
 export const expiryTxt=(o)=>{ const l=dayDiff(o.expiresOn); return l<=0?'caduca hoy':l===1?'caduca mañana':`caduca en ${l} días`; };
@@ -527,7 +518,7 @@ export function paintSignal(){
       <span class="mono text-[11px] text-red-300 flex-1 min-w-[10rem]">Deuda del anticipo: ${fmtN(debt)} ¢. Hasta saldarla no puedes aceptar misiones.</span>
       <button id="btnDebt" class="${btnCls(payable>0)} px-3" ${payable>0?'':'disabled'}>${payable>=debt?`Saldar · ${fmtN(debt)} ¢`:payable>0?`Pagar ${fmtN(payable)} ¢`:'Sin ¢'}</button></div>`:''}
     <div class="flex flex-wrap items-center gap-2 mt-2.5">
-      <span class="mono text-[11px] text-slate-400 flex-1 min-w-[10rem]">${fmtNum(signalRate(todayStr()))} misiones al día · el barrido adelanta la próxima pagando lo que le falta a la barra</span>
+      <span class="mono text-[11px] text-slate-400 flex-1 min-w-[10rem]">${fmtNum(signalRate(todayStr()))} misiones al día</span>
       <button id="btnSweep" class="${btnCls(ok)} px-3" ${ok?'':'disabled'}>${full?'Tablón lleno':`⌁ Barrido de señal · ${fmtN(cost)} ¢`}</button>
     </div>`;
   if(ok) document.getElementById('btnSweep').onclick=sweep;
@@ -542,6 +533,29 @@ export function walletHtml(){
 }
 
 export let lastShipArt='', shipArtRO=null;
+// Lo que enseña la tarjeta de una misión del tablón (ui/offer-card.js).
+function offerData(o,debt){
+  const ch=o.story&&MISSION_BY_ID[o.mid], dl=hasDeadline(o), age=dl?offerAge(o):0;
+  return { id:o.id, topic:o.topic, diff:o.diff, flavor:o.flavor, quota:o.quota, traits:o.traits, debt:debt>0,
+    chapter:ch?ch.chapter:0, title:ch?ch.title:'', expiry:expiryTxt(o), today:o.expiresOn<=todayStr(),
+    pay:rewardText({mc:Math.floor(offerMc(o)*cargoMult()*specMult(o)+1e-9),mats:o.reward.mats}),
+    length:dl?`en ${o.days===1?'1 día':o.days+' días'}`:[openTag(o),SIZES[o.size]&&!o.story?`${legCount(o.quota)} tramos`:''].filter(Boolean).join(' · '),
+    threat:THREATS[o.threat]?`Amenaza: ${THREATS[o.threat].name} · un impacto a mitad de cada tramo, −${HIT[o.diff]||HIT.normal} % a un módulo`:'',
+    bonus:[age?`+${Math.round(AGE_BONUS*age*100)} % ¢ por espera`:'',specFits(o)?`Ideal para tu ${HULLS[state.ship.hull].name} · +${SPEC_PCT} % ¢`:'',dealOn(o)?`Estudio del destino · +${Math.round(DEAL_PAY*100)} % ¢`:''].filter(Boolean) };
+}
+// Qué botón del tablón tiene el foco, como selector, para devolvérselo tras repintar.
+function focusedOffer(ol){
+  const b=document.activeElement; if(!b||!ol.contains(b)) return null;
+  const at=['data-offer-head','data-offer','data-drop'].find(k=>b.hasAttribute(k));
+  return at?`[${at}="${CSS.escape(b.getAttribute(at))}"]`:null;
+}
+// Abrir una cierra la otra: si la que se cierra está encima, la página se corre lo mismo para
+// que la que has tocado no se mueva de debajo del dedo.
+function openOffer(id){
+  const top=()=>document.querySelector(`[data-offer-head="${CSS.escape(id)}"]`)?.getBoundingClientRect().top??0;
+  const was=top(); toggleOffer(id); scrollBy(0,top()-was);
+}
+let helpTouched=false;
 export function renderShip(){
   const sh=state.ship, c=sh.contract, w=state.wallet;
   // El saldo y la misión se enseñan en todas las vistas de juego (Spaceship y Starport):
@@ -604,7 +618,10 @@ export function renderShip(){
   // misiones
   const b=sh.board;
   paintSignal();
-  const ol=document.getElementById('offerList'); ol.innerHTML='';
+  const help=document.getElementById('boardHelp');   // abierta hasta completar la primera misión, si no la has tocado
+  if(!helpTouched) help.open=state.cmd.stats.missions===0;
+  help.firstElementChild.onclick=()=>{ helpTouched=true; };
+  const ol=document.getElementById('offerList'), focus=focusedOffer(ol); ol.innerHTML='';
   const offers=missionsUnlocked()?b.offers:[];   // bloqueado: la pista ya está en #signalBox
   const debt=advanceDebt();                       // con deuda del Anticipo no se acepta nada (el aviso, en #signalBox)
   const nc=missionsUnlocked()&&nextChapter();     // la historia ya no llega al tablón: se propone en la alianza
@@ -620,31 +637,11 @@ export function renderShip(){
     ol.appendChild(el);
   }
   if(missionsUnlocked()&&!offers.length) ol.insertAdjacentHTML('beforeend','<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-3 text-center sm:col-span-2">No hay misiones en el tablón. Espera la próxima transmisión o haz un barrido de señal.</div>');
-  offers.forEach(o=>{
-    const sure=offerSailing===o.id, drop=offerDiscarding===o.id, age=hasDeadline(o)?offerAge(o):0, open=!hasDeadline(o), ch=o.story&&MISSION_BY_ID[o.mid], el=document.createElement('div');
-    el.className='rounded-xl border '+(ch?'border-violet-700':'border-slate-700')+' bg-slate-900/70 p-3';
-    el.innerHTML=`
-      <div class="flex items-center gap-2">
-        ${ch?`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-violet-600 text-violet-300">HISTORIA · CAPÍTULO ${ch.chapter}</span>`:`<span class="mono text-[11px] px-1.5 py-0.5 rounded border border-slate-600 text-slate-300">${o.topic.toUpperCase()}</span>`}${diffChip(o.diff)}
-        ${open?(openTag(o)?`<span class="mono text-[11px] text-slate-400">${openTag(o)}</span>`:''):`<span class="mono text-[11px] text-slate-400">${o.days} ${o.days===1?'día':'días'}</span>`}
-        ${ch?'':`<button data-drop="${o.id}" aria-label="Descartar misión" class="ml-auto mono text-[11px] px-1.5 py-0.5 rounded border ${drop?'border-red-700 text-red-300':'border-transparent text-slate-400 hover:text-red-300'}">${drop?'¿Descartar?':'✕'}</button>`}
-      </div>
-      ${ch?`<div class="text-sm font-semibold text-violet-100 mt-1.5">${escapeHtml(ch.title)}</div>`:''}
-      <div class="text-sm font-medium mt-1.5">${o.flavor}</div>
-      <div class="mono text-[11px] text-slate-400 mt-1">${open?`Reúne ${o.quota} puntos de esfuerzo${SIZES[o.size]&&!o.story?` en ${legCount(o.quota)} tramos`:''}`:`Reúne ${o.quota} puntos de esfuerzo en ${o.days===1?'1 día':o.days+' días'}`}</div>
-      ${THREATS[o.threat]?`<div class="mono text-[11px] text-slate-400 mt-1">Amenaza: ${THREATS[o.threat].name} · un impacto a mitad de cada tramo, −${HIT[o.diff]||HIT.normal} % a un módulo</div>`:''}
-      ${traitList(o)}
-      ${ch?'':`<div class="mono text-[11px] mt-1 ${o.expiresOn<=todayStr()?'text-amber-300':'text-slate-400'}">${expiryTxt(o)}${age?` · <span class="text-emerald-300">+${Math.round(AGE_BONUS*age*100)}% por espera</span>`:''}</div>`}
-      ${specFits(o)?`<div class="mono text-[11px] text-cyan-300 mt-1">Ideal para tu ${escapeHtml(HULLS[state.ship.hull].name)} · +${SPEC_PCT} % ¢</div>`:''}
-      ${dealOn(o)?`<div class="mono text-[11px] text-emerald-300 mt-1">Estudio del destino · +${Math.round(DEAL_PAY*100)} % ¢</div>`:''}
-      <div class="flex flex-wrap items-center gap-2 mt-2">
-        <span class="mono text-xs text-amber-300">${rewardText({mc:Math.floor(offerMc(o)*cargoMult()*specMult(o)+1e-9),mats:o.reward.mats})}</span>
-        ${debt?'<button disabled class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold bg-slate-800 text-slate-500 cursor-not-allowed">Deuda pendiente</button>'
-          :`<button data-offer="${o.id}" class="ml-auto py-1.5 px-3 rounded-lg text-sm font-semibold ${sure?'bg-cyan-500 text-slate-950 hover:bg-cyan-400':'bg-cyan-700 hover:bg-cyan-600 text-white'}">${sure?'¿Zarpar? Confirmar':'Aceptar y zarpar'}</button>`}
-      </div>`;
-    const ob=el.querySelector('[data-offer]'); if(ob) ob.onclick=()=>acceptOffer(o.id);
-    const dr=el.querySelector('[data-drop]'); if(dr) dr.onclick=()=>discardOffer(o.id);
-    ol.appendChild(el);
-  });
+  ol.insertAdjacentHTML('beforeend',offers.map(o=>offerCard(offerData(o,debt),{open:offerOpen===o.id,drop:offerDiscarding===o.id})).join(''));
+  ol.querySelectorAll('[data-offer-head]').forEach(bt=>bt.onclick=()=>openOffer(bt.dataset.offerHead));
+  ol.querySelectorAll('[data-offer]').forEach(bt=>bt.onclick=()=>acceptOffer(bt.dataset.offer));
+  ol.querySelectorAll('[data-drop]').forEach(bt=>bt.onclick=()=>discardOffer(bt.dataset.drop));
+  // El foco sigue donde estaba; si esa misión ya no está, pasa a la primera del tablón.
+  if(focus) (ol.querySelector(focus)||ol.querySelector('[data-offer-head]'))?.focus({preventScroll:true});
 
 }

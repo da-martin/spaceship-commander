@@ -1,6 +1,6 @@
 # Tripulación: una pestaña propia en Spaceship
 
-**Estado: fases 1 y 2 programadas; la 3, pendiente.**
+**Estado: programadas las tres fases.**
 
 La pestaña Nave es demasiado larga. La tripulación y la cocina se mudan a una pestaña nueva, **Tripulación**, y las Cuentas pasan a vivir dentro de ella.
 

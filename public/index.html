@@ -614,9 +614,14 @@
       <h2 id="homeTitle" class="text-lg font-bold mt-1">En Sistema Madre</h2>
       <p id="homeNote" class="hidden mono text-[13px] text-slate-400 mt-2 leading-relaxed">Aquí no hay puerto: ni astillero, ni mercado, ni tripulantes nuevos. Para reparar un módulo, tócalo en el esquema de la nave. Quien termine su contrato seguirá a bordo hasta volver a un sistema con puerto.</p>
       <div class="mt-4">
-        <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Las misiones llegan con la señal y esperan en el tablón hasta que caducan; cuanto más esperan, más pagan. Al aceptar una zarpas y <span data-sys>el Sistema Madre</span> queda atrás hasta que termine. Cada hábito o tarea completada suma sus puntos de esfuerzo: micro 0,1 · fácil 0,5 · normal 1 · difícil 2 · épica 3.</p>
+        <details id="boardHelp" class="group mb-2">
+          <summary class="list-none flex items-center gap-2 cursor-pointer select-none min-h-[44px] text-sm text-slate-300 hover:text-white">
+            <span class="text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">▸</span><span>Cómo funciona el tablón</span>
+          </summary>
+          <p class="mono text-[13px] text-slate-400 pb-2 leading-relaxed">Toca una misión para ver su amenaza, qué hacen sus rasgos y aceptarla. Las misiones llegan con la señal y esperan en el tablón hasta que caducan. El barrido adelanta la próxima: pagas lo que le falta a la barra. Al aceptar una zarpas y <span data-sys>el Sistema Madre</span> queda atrás hasta que termine. Cada hábito o tarea completada suma sus puntos de esfuerzo: micro 0,1 · fácil 0,5 · normal 1 · difícil 2 · épica 3.</p>
+        </details>
         <div id="signalBox" class="rounded-xl border border-slate-700 bg-slate-900/70 p-3 mb-3"></div>
-        <div id="offerList" class="grid sm:grid-cols-2 gap-3"></div>
+        <div id="offerList" class="grid sm:grid-cols-2 gap-3 items-start"></div>
       </div>
     </div>
     <div id="homeMission" class="hidden"></div>

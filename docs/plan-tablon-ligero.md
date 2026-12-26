@@ -1,6 +1,6 @@
 # Aligerar el tablón de misiones
 
-**Estado: propuesta, sin programar.** Es la fase 3 de [plan-tripulacion.md](plan-tripulacion.md).
+**Estado: programado.** Es la fase 3 de [plan-tripulacion.md](plan-tripulacion.md).
 
 Con la tripulación en su pestaña, el tablón es lo más largo de Nave en puerto. Cada misión enseña de entrada todo lo que tiene, y encima hay un párrafo de ayuda que siempre dice lo mismo. Este plan deja a la vista lo que sirve para comparar misiones y guarda el resto a un toque.
 
@@ -18,7 +18,7 @@ Alto del panel «Situación táctica» en puerto, ahora y con un prototipo de la
 | Móvil de 320 px | 3 | 1540 | 890 | 2715 → 2065 |
 | Escritorio de 1280 px | 8 | 1169 | 820 | 2147 → 1798 |
 
-A 390 px, cada misión baja de entre 223 y 284 px a 127, y el párrafo de ayuda, de 169 a 44. El tablón crece con el Puente, así que quien más lo ha mejorado es quien más gana.
+A 390 px, cada misión baja de entre 223 y 284 px a 127, y el párrafo de ayuda, de 169 a 44. Ya programado, a 390 px el panel mide 726, 1004 y 1396 px con 3, 5 y 8 misiones, y a 320 px, unos 930 con 3. El tablón crece con el Puente, así que quien más lo ha mejorado es quien más gana.
 
 ## La tarjeta plegada
 
@@ -59,12 +59,13 @@ Reglas:
 
 Hoy son dos en el mismo botón: «Aceptar y zarpar» y «¿Zarpar? Confirmar». Con la tarjeta plegada serían tres.
 
-Propuesta: **quitar la confirmación de aceptar**. Abrir la tarjeta ya es el primer toque, y el botón está en otro sitio, así que siguen siendo dos y no se zarpa por un toque suelto. **Descartar sí conserva la suya**, porque la misión se pierde.
+Por eso **aceptar ya no pide confirmación**. Abrir la tarjeta ya es el primer toque, y el botón está en otro sitio, así que siguen siendo dos y no se zarpa por un toque suelto. **Descartar sí conserva la suya**, porque la misión se pierde.
 
 ## Los textos de ayuda
 
 - **«Cómo funciona el tablón»:** el párrafo de ahora pasa a un desplegable cerrado. Sale abierto hasta completar la primera misión (`stats.missions`), para quien empieza.
 - **Señal:** la línea fija se queda en «2 misiones al día». Lo que hace el barrido se explica en la ayuda.
+- **La ayuda ya no dice «cuanto más esperan, más pagan»:** solo subía la paga de las misiones con plazo, que ya no llegan.
 - **Aquerón:** la nota de que no hay puerto se queda a la vista. No es ayuda general: dice qué no se puede hacer allí.
 
 ## Lo que no cambia
@@ -92,7 +93,7 @@ Propuesta: **quitar la confirmación de aceptar**. Abrir la tarjeta ya es el pri
 - **En el navegador:** a 320, 360, 390 y 1280 px, con 3 y 8 misiones. Con teclado: abrir, aceptar y que el foco no se pierda. Volver a medir la tabla de arriba.
 - `npm test` entero.
 
-## Por decidir
+## Decidido
 
-1. **Confirmación al aceptar.** Propuesta: quitarla. La alternativa es mantenerla y que sean tres toques.
-2. **Rasgos en la tarjeta plegada.** Propuesta: con su nombre, porque cambian qué misión te conviene. Quitarlos ahorraría una línea más, pero obligaría a abrir cada misión para comparar.
+1. **Confirmación al aceptar.** Se quita. Mantenerla eran tres toques.
+2. **Rasgos en la tarjeta plegada.** Se quedan, con su nombre, porque cambian qué misión te conviene. Quitarlos ahorraría una línea más, pero obligaría a abrir cada misión para comparar.
