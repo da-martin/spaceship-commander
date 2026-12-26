@@ -8,7 +8,7 @@ import { cloud } from '../sync/cloud.js';
 import { disablePush, enablePush, nativePush, onPush, push, PUSH_RESULT } from '../sync/push.js';
 import { escapeHtml } from '../util.js';
 import { render } from './commander.js';
-import { paintBooksTab, renderBooks } from './books-view.js';
+import { renderCrewView } from './crew-view.js';
 import { paintReactorCount, paintVRTab, setMode, uiMode } from './mode.js';
 import { toast } from './toast.js';
 import { view } from './view.js';
@@ -135,9 +135,8 @@ export function init(){
     state.settings.showVR=!state.settings.showVR; save(); paintSettings(); paintVRTab();
     if(!state.settings.showVR&&uiMode==='vr') setMode('ship');
   };
-  // Contabilidad: igual. El libro se sigue anotando aunque no se vea.
+  // Contabilidad: es Tripulación › Cuentas; al apagarla con ella abierta, queda A bordo. El libro se sigue anotando aunque no se vea.
   document.getElementById('setBooks').onclick=()=>{
-    state.settings.showLedger=!state.settings.showLedger; save(); paintSettings(); paintBooksTab(); renderBooks();
-    if(!state.settings.showLedger&&uiMode==='books') setMode('ship');
+    state.settings.showLedger=!state.settings.showLedger; save(); paintSettings(); renderCrewView();
   };
 }

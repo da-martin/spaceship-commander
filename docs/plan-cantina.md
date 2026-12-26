@@ -81,7 +81,7 @@ Todo sale de tu propia partida, así que funciona sin conexión. Los rumores sob
 
 ## La cocina
 
-Una tarjeta en Spaceship › Nave, debajo de la tripulación a bordo, con el botón «Pasarse por la cocina». Lo que se dice sale al pulsarlo, para no dar por oído algo que no se ha leído. Los textos del juego ya hablan de «la cocina», así que se queda con ese nombre.
+Una tarjeta en Spaceship › Tripulación, encima de la tripulación a bordo, con el botón «Pasarse por la cocina». Lo que se dice sale al pulsarlo, para no dar por oído algo que no se ha leído. Los textos del juego ya hablan de «la cocina», así que se queda con ese nombre.
 
 - **Cada día habla una persona.** Lo que dice depende de dónde estáis: de misión, en un salto o en Aquerón.
 - **La nave nunca está vacía.** Los textos del juego ya cuentan con más gente a bordo que la contratada («quien estaba de guardia no ha vuelto a dormir»), así que sin tripulantes contratados la cocina funciona igual.

@@ -18,7 +18,7 @@ import { addTaskRowEl, doneFoldEl, doneStripEl, habitFolded, habitRowEl, HOY_LG_
 import { renderShip } from './ship-view.js';
 import { renderStarport } from './starport-view.js';
 import { toast } from './toast.js';
-import { renderBooks } from './books-view.js';
+import { renderCrewView } from './crew-view.js';
 import { view } from './view.js';
 import { applyWeeks, closeWkModal, measureBars, renderWeeks, setWeeks, weeksOpen, wideMQ } from './weeks.js';
 import { todayStr } from '../util.js';
@@ -218,7 +218,7 @@ export function render(){
   scheduleRecent(t);
   renderShip();
   renderStarport();   // solo si está a la vista
-  renderBooks();   // pinta la pestaña si está a la vista; el punto de aviso, siempre
+  renderCrewView();   // pinta la pestaña si está a la vista; el punto de aviso, siempre
   if(uiMode==='focus') renderFocus();
   renderWeeks();
 }

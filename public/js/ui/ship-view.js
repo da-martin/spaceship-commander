@@ -1,9 +1,11 @@
-/* Vista Spaceship: ilustración, sistemas, misión en curso y tablón. El astillero,
+/* Vista Spaceship › Nave: ilustración, sistemas, misión en curso y tablón. La tripulación
+ * a bordo y la cocina están en su pestaña (ui/crew-view.js); el astillero,
  * el mercado y los tripulantes del sistema están en Starport (ui/starport-view.js). */
 import { ABILITIES, AGE_BONUS, AREA_COLORS, CARGO_PUSH, CREW_LV, DEAL_PAY, WORK_LEFT_MC, WORK_MAX, WORK_PTS, ROLES, DIFFS, ENGINE_PUSH, hasDeadline, HIT, HULLS, LEG_KINDS, OFFER_PAY, THREATS, TRAITS, VEIN_PTS, WINDOW_MULT, isAway, MISSION_BY_ID, MODS, RES, SELFHEAL, SHIP_LV_MAX, SIZES, WAGE_CUT, XP_BONUS, YARD_CUT } from '../config.js';
 import { abilitiesFor, badTraits, cooldownPts } from '../core/abilities.js';
 import { chapterPts, isFinale, isGroup, missionTotal, nextChapter, perHead } from '../core/chapters.js';
-import { crewUnlocked } from '../core/crew.js';
+import { crewUnlocked, overtimeCost } from '../core/crew.js';
+import { crewTired } from '../core/fatigue.js';
 import { reactorOn } from '../core/reactor.js';
 import { on } from '../core/events.js';
 import { advanceDebt, advanceQuote, dealOn, hitOf, missionHint, missionsUnlocked, offerAge, offerMc, rushMult, shieldGap, shieldReady, slotsUsed, suppressed, sweepCost, traitOn } from '../core/missions.js';
@@ -20,10 +22,9 @@ import { baseSignal, berths, berthsUsable, boardCap, cargoMult, eff, here, hereP
 import { fmtCost, modCost, repairCost, repairQuote, yardClosed } from '../core/shipyard.js';
 import { SHIP_NAME_DEFAULT, areaName, gameView, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
-import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sweep, toggleShield, useCrewAbility } from './actions.js';
+import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, payOvertimeNow, repairMod, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
-import { renderGalley } from './cantina-view.js';
-import { renderCrew, renderRank } from './crew-view.js';
+import { overtimeBtn, renderRank } from './crew-view.js';
 import { paintDockSheet, refitChip, refitStatus, renderRefit } from './dock-view.js';
 import { condBar, shipSystems, WRENCH } from './systems-list.js';
 import { sceneOf, shipCard } from '../core/card.js';
@@ -341,6 +342,9 @@ function abilityCard(a,c){
       ${rel.length?`<div class="flex flex-col gap-1.5 mt-2">${rel.map(o=>relegBtn(c,o)).join('')}</div>`:''}
     </div>`;
 }
+// Cansada, las habilidades no funcionan, y las horas extra se pagan en la pestaña Tripulación:
+// el mismo botón sale también aquí, para no tener que salir de la misión.
+const tiredRow=()=>crewTired()&&overtimeCost()>0?`<div data-crew-tired class="rounded-lg border border-amber-600 p-2.5 mb-2"><div class="text-sm text-amber-200">Tripulación cansada: sin bonos ni habilidades hasta mañana.</div>${overtimeBtn()}</div>`:'';
 function abilityCards(c){
   const list=abilitiesFor(c); if(!list.length) return '';
   const ready=list.filter(a=>a.state==='ready'), rest=list.filter(a=>a.state!=='ready');
@@ -448,7 +452,7 @@ export function renderMission(c){
     ${groupBox(c)}
     ${c.boost?'<div class="mono text-[11px] text-cyan-300 mt-2">Doble turno: lo próximo que completes cuenta ×2 para la misión</div>':''}
     ${c.advance?`<div class="mono text-[11px] text-amber-300 mt-2">Anticipo cobrado: al terminar se descuentan ${fmtN(c.advance.due)} ¢</div>`:''}
-    ${routePick(c)}${eventBox(c)}${beatBox(c)}${abil?`<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>${abil}</div>`:''}
+    ${routePick(c)}${eventBox(c)}${beatBox(c)}${abil?`<div class="mt-4"><div class="sys-label mb-2">Tripulación en misión</div>${tiredRow()}${abil}</div>`:''}
     <details data-mission-det class="group mt-3 border-t border-[#162033]">
       <summary class="list-none flex items-center gap-2 cursor-pointer select-none py-2.5 text-sm font-semibold text-slate-200 hover:text-white">
         <span class="text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">▸</span>
@@ -464,6 +468,7 @@ export function renderMission(c){
       </div>
     </details>
     <div class="flex mt-4"><button data-act="abandon" class="ml-auto text-sm px-3 py-2 rounded-lg border border-slate-800 hover:border-red-500 text-slate-400">Abandonar misión</button></div>`;
+  const ot=el.querySelector('[data-crew="overtime"]'); if(ot) ot.onclick=payOvertimeNow;
   const shb=el.querySelector('[data-shield]'); if(shb&&!shb.disabled) shb.onclick=toggleShield;
   el.querySelectorAll('[data-leg]').forEach(bt=>wireConfirm(bt,'Toca otra vez para confirmar',()=>chooseLeg(bt.dataset.leg),['ring-2','ring-amber-400'],true));
   el.querySelectorAll('[data-event]').forEach(bt=>{ if(!bt.disabled) wireConfirm(bt,'¿Seguro? Toca otra vez',()=>chooseEvent(+bt.dataset.event),['ring-2','ring-violet-400']); });
@@ -552,8 +557,6 @@ export function renderShip(){
   const titleEl=document.getElementById('shipTitle'); titleEl.textContent=sh.name||SHIP_NAME_DEFAULT; titleEl.title=titleEl.textContent;
 
   renderRank();
-  renderCrew();
-  renderGalley();
 
   // estado: en el Sistema Madre o en misión
   const ss=document.getElementById('shipStatus');

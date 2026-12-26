@@ -69,14 +69,14 @@ test('HTML: astillero (con los cascos), mercado y tripulantes están en Starport
   assert.deepEqual([...sb.matchAll(/data-porttab="(\w+)"/g)].map((m) => m[1]), ['yard', 'market', 'crew', 'cantina']);
   assert.ok(!src.includes('data-tab="dock"'));
   assert.ok(!src.includes('id="homeTabs"'));
-  // En Spaceship quedan el tablón y la tripulación a bordo.
-  for (const id of ['signalBox', 'offerList', 'crewList']) assert.ok(ship.includes(`id="${id}"`), id);
+  // En Spaceship › Nave queda el tablón; la tripulación a bordo, en su pestaña (test/crew-tabs.test.js).
+  for (const id of ['signalBox', 'offerList']) assert.ok(ship.includes(`id="${id}"`), id);
 });
 
 // Los informes y avisos de la bitácora salen en toda la parte del juego, nunca en Commander.
 test('la parte del juego: Spaceship con sus pestañas y Starport; Commander y el Protocolo Forster, no', async () => {
   const { gameView } = await import('../public/js/store.js');
-  for (const m of ['ship', 'alliance', 'vr', 'books', 'starport']) assert.equal(gameView(m), true, m);
+  for (const m of ['ship', 'crew', 'alliance', 'vr', 'books', 'starport']) assert.equal(gameView(m), true, m);
   for (const m of ['commander', 'focus', null, 'basura']) assert.equal(gameView(m), false, String(m));
 });
 

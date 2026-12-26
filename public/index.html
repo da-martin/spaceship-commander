@@ -421,7 +421,7 @@
          la cabecera recupera la fila que ocupaba. -->
     <div id="navToggle" role="group" aria-label="Modo" class="hidden sm:flex bg-slate-900 border border-slate-700 rounded-lg p-1 shrink-0">
       <button id="btnCommander" aria-pressed="true" class="px-3 py-2 text-sm rounded-md bg-cyan-700 text-white font-medium">Commander</button>
-      <button id="btnSpaceship" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Spaceship<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full" aria-hidden="true"></span><span data-allydot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span><span data-booksdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
+      <button id="btnSpaceship" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Spaceship<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full" aria-hidden="true"></span><span data-allydot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span><span data-crewdot class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
       <button id="btnStarport" aria-pressed="false" class="relative px-3 py-2 text-sm rounded-md text-slate-300 hover:text-white">Starport</button>
     </div>
     <div id="focusNav" class="hidden w-full sm:w-auto order-2 sm:order-none items-center gap-2 shrink-0 sm:ml-auto">
@@ -438,13 +438,14 @@
      estrecha y la cabecera se queda donde está. -->
 <div id="views">
 
-<!-- PESTAÑAS DE SPACESHIP: la nave y la alianza viven en el mismo modo -->
+<!-- PESTAÑAS DE SPACESHIP. En el móvil, cada una mide según su texto y los puntos de aviso van
+     detrás de él, en la misma línea: así no se montan sobre las letras ni a 320 px. -->
 <nav id="shipTabs" aria-label="Spaceship" class="hidden max-w-6xl mx-auto px-4 pt-4">
   <div class="flex border-b border-slate-800">
-    <button type="button" data-stab="ship" aria-pressed="true" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Nave<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full" aria-hidden="true"></span></button>
-    <button type="button" data-stab="alliance" aria-pressed="false" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Alianza<span data-allydot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span></button>
-    <button type="button" id="vrTab" data-stab="vr" aria-pressed="false" class="stab hidden relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">VR Training</button>
-    <button type="button" id="booksTab" data-stab="books" aria-pressed="false" class="stab hidden relative flex-1 sm:flex-none sm:px-6 h-11 text-sm"><span class="sm:hidden">Cuentas</span><span class="hidden sm:inline">Contabilidad</span><span data-booksdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span></button>
+    <button type="button" data-stab="ship" aria-pressed="true" class="stab relative flex-auto sm:flex-none sm:px-6 h-11 text-sm">Nave<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full" aria-hidden="true"></span></button>
+    <button type="button" data-stab="crew" aria-pressed="false" class="stab relative flex-auto sm:flex-none sm:px-6 h-11 text-sm">Tripulación<span data-crewdot class="hidden inline-block align-middle ml-1.5 w-2 h-2 rounded-full"><span data-crewdot-txt class="sr-only"></span></span></button>
+    <button type="button" data-stab="alliance" aria-pressed="false" class="stab relative flex-auto sm:flex-none sm:px-6 h-11 text-sm">Alianza<span data-allydot class="hidden inline-block align-middle ml-1.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span></button>
+    <button type="button" id="vrTab" data-stab="vr" aria-pressed="false" class="stab hidden relative flex-auto sm:flex-none sm:px-6 h-11 text-sm"><span class="sm:hidden">VR</span><span class="hidden sm:inline">VR Training</span></button>
   </div>
 </nav>
 
@@ -621,24 +622,7 @@
     <div id="homeMission" class="hidden"></div>
   </section>
 
-  <!-- 3) Tripulación a bordo -->
-  <section class="panel p-4 sm:p-5">
-    <div class="sys-label">Tripulación</div>
-    <h2 class="text-lg font-bold mt-1 mb-1">A bordo <span id="crewBerths" class="text-slate-400 font-medium text-sm"></span></h2>
-    <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Contratos semanales que se renuevan solos y cobran el sueldo cada 7 días. Si cancelas, el tripulante trabaja hasta el final de lo pagado. Sin ¢ el día del cobro, deja de trabajar y acumula deuda.</p>
-    <div id="crewFatigue" class="hidden mb-3"></div>
-    <div id="crewWarn" class="hidden mono text-[11px] text-amber-300 border border-amber-700/60 bg-amber-950/30 rounded-lg px-3 py-2 mb-3"></div>
-    <div id="crewList" class="grid sm:grid-cols-2 gap-3"></div>
-  </section>
-
-  <!-- La cocina de la nave: solo con el puerto cerrado (ui/cantina-view.js) -->
-  <section id="galleyPanel" class="hidden panel p-4 sm:p-5" aria-labelledby="galleyTitle">
-    <div class="sys-label">A bordo</div>
-    <h2 id="galleyTitle" class="text-lg font-bold mt-1 mb-3">La cocina</h2>
-    <div id="galleyBody"></div>
-  </section>
-
-  <!-- 4) Hoja de servicios: rango y estadísticas (acordeón) -->
+  <!-- 3) Hoja de servicios: rango y estadísticas (acordeón) -->
   <section class="panel acc p-4 sm:p-5" data-acc="service">
     <button type="button" class="acc-head w-full flex items-center gap-3 text-left" aria-expanded="false">
       <span id="rankBadge" class="w-10 h-10 shrink-0 rounded-lg grid place-items-center border border-amber-600 bg-amber-950/40 mono text-sm font-bold text-amber-300" aria-hidden="true"></span>
@@ -713,9 +697,38 @@
   <div id="vrBody" class="space-y-4"></div>
 </main>
 
-<!-- CONTABILIDAD: la pinta ui/books-view.js -->
-<main id="books-view" class="hidden max-w-6xl mx-auto px-4 pb-24 pt-5">
-  <div id="booksBody"></div>
+<!-- TRIPULACIÓN: pestaña de Spaceship (ui/crew-view.js). A bordo y, con la Contabilidad
+     encendida en Ajustes, Cuentas (ui/books-view.js); sin ella no hay subpestañas. -->
+<main id="crew-view" class="hidden max-w-6xl mx-auto px-4 pb-24 pt-5">
+  <div id="crewTabsBox" class="hidden mb-4">
+    <div id="crewTabs" role="tablist" aria-label="Tripulación" class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-900 border border-slate-700">
+      <button type="button" role="tab" id="crewTab-aboard" aria-controls="crewPane-aboard" data-crewtab="aboard" class="home-tab min-h-[44px]">A bordo</button>
+      <button type="button" role="tab" id="crewTab-books" aria-controls="crewPane-books" data-crewtab="books" class="home-tab min-h-[44px]">Cuentas</button>
+    </div>
+  </div>
+  <div id="crewPane-aboard" data-crewpane="aboard" role="tabpanel" aria-labelledby="crewTab-aboard">
+    <div class="flex flex-col gap-5">
+      <!-- La cocina de la nave: solo con el puerto cerrado (ui/cantina-view.js) -->
+      <section id="galleyPanel" class="hidden panel p-4 sm:p-5" aria-labelledby="galleyTitle">
+        <div class="sys-label">A bordo</div>
+        <h2 id="galleyTitle" class="text-lg font-bold mt-1 mb-3">La cocina</h2>
+        <div id="galleyBody"></div>
+      </section>
+
+      <!-- Tripulación a bordo -->
+      <section class="panel p-4 sm:p-5">
+        <div class="sys-label">Tripulación</div>
+        <h2 class="text-lg font-bold mt-1 mb-1">A bordo <span id="crewBerths" class="text-slate-400 font-medium text-sm"></span></h2>
+        <p class="mono text-[13px] text-slate-400 mb-3 leading-relaxed">Contratos semanales que se renuevan solos y cobran el sueldo cada 7 días. Si cancelas, el tripulante trabaja hasta el final de lo pagado. Sin ¢ el día del cobro, deja de trabajar y acumula deuda.</p>
+        <div id="crewFatigue" class="hidden mb-3"></div>
+        <div id="crewWarn" class="hidden mono text-[11px] text-amber-300 border border-amber-700/60 bg-amber-950/30 rounded-lg px-3 py-2 mb-3"></div>
+        <div id="crewList" class="grid sm:grid-cols-2 gap-3"></div>
+      </section>
+    </div>
+  </div>
+  <div id="crewPane-books" data-crewpane="books" role="tabpanel" aria-labelledby="crewTab-books" class="hidden">
+    <div id="booksBody"></div>
+  </div>
 </main>
 
 <!-- FOCUS VIEW: PROTOCOLO FORSTER -->
@@ -1303,7 +1316,7 @@
     <div class="flex items-center gap-3">
       <div class="flex-1 min-w-0">
         <div id="lblBooks" class="text-sm font-medium">Previsión de entradas y gastos</div>
-        <div class="mono text-[11px] text-slate-400 mt-0.5">Los próximos 7 días, con los sueldos y el saldo que quedaría. Aparece como pestaña en Spaceship. El aviso de impago de la tripulación sale igual</div>
+        <div class="mono text-[11px] text-slate-400 mt-0.5">Los próximos 7 días, con los sueldos y el saldo que quedaría. Aparece en Spaceship › Tripulación, como Cuentas. El aviso de impago de la tripulación sale igual</div>
       </div>
       <button id="setBooks" type="button" role="switch" aria-checked="false" aria-labelledby="lblBooks" class="switch"><span class="switch-knob" aria-hidden="true"></span></button>
     </div>
@@ -1373,7 +1386,7 @@
   <button type="button" data-mode="ship" aria-pressed="false" class="bnav relative flex-1 flex flex-col items-center gap-1 pt-2.5 pb-5 text-[11px]">
     <span data-logdot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full" aria-hidden="true"></span>
     <span data-allydot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span>
-    <span data-booksdot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span>
+    <span data-crewdot class="hidden absolute top-2 left-1/2 ml-2.5 w-2 h-2 rounded-full bg-red-400" aria-hidden="true"></span>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c2.4 2.7 3.7 6.1 3.7 9.5v4.5l2.3 2.3v1.2H6v-1.2L8.3 16.5V12c0-3.4 1.3-6.8 3.7-9.5z"/><circle cx="12" cy="10" r="1.6"/></svg>
     <span>Spaceship<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span></span>
   </button>

@@ -1,7 +1,7 @@
 /* Cambio de vista. Hay tres modos en la navegación: Commander (que incluye el
  * Protocolo Forster, 'focus'), Spaceship (con sus pestañas Nave, 'ship',
- * Alianza, 'alliance', y VR Training, 'vr', y Contabilidad, 'books', si están
- * activadas en Ajustes) y Starport, 'starport': el puerto del sistema
+ * Tripulación, 'crew', Alianza, 'alliance', y VR Training, 'vr', si está
+ * activada en Ajustes) y Starport, 'starport': el puerto del sistema
  * (astillero, mercado y tripulantes; ui/starport-view.js).
  * uiMode sigue siendo la vista concreta. */
 import { pendingSignal } from '../core/beats.js';
@@ -11,7 +11,7 @@ import { reactorBadge, reactorBadgeShown } from '../core/reactor.js';
 import { paintFocusClock, requestFocusExit } from '../features/focus.js';
 import { shipArrive } from '../features/log.js';
 import { enterAlliance, renderAlliance } from './alliance-view.js';
-import { paintBooksTab, renderBooks } from './books-view.js';
+import { pickBooksTab } from './crew-view.js';
 import { gameView, state } from '../store.js';
 import { render } from './commander.js';
 import { view } from './view.js';
@@ -24,8 +24,8 @@ export let uiMode = 'commander';
 // Pestaña de Spaceship a la que se vuelve al entrar en el modo.
 const STABKEY = 'spaceship-commander:stab';
 let shipTab = 'ship';
-try{ const t=localStorage.getItem(STABKEY); if(t==='alliance'||t==='vr'||t==='books') shipTab=t; }catch{}
-export const SHIP_TABS = ['ship','alliance','vr','books'];
+try{ const t=localStorage.getItem(STABKEY); if(t==='crew'||t==='alliance'||t==='vr'||t==='books') shipTab=t; }catch{}
+export const SHIP_TABS = ['ship','crew','alliance','vr'];
 const navMode = (m) => m==='starport' ? 'starport' : SHIP_TABS.includes(m) ? 'ship' : 'commander';
 // En la parte del juego (store.js, gameView): ahí salen los informes y avisos de la bitácora.
 export const inGame = (m=uiMode) => gameView(m);
@@ -58,16 +58,17 @@ export function paintSignalAlert(){
 export function paintVRTab(){ document.getElementById('vrTab').classList.toggle('hidden',!state.settings.showVR); }
 export function setMode(m){
   if(m==='vr'&&!state.settings.showVR) m='ship';
-  if(m==='books'&&!state.settings.showLedger) m='ship';
-  uiMode=m; const ship=m==='ship', focus=m==='focus', alliance=m==='alliance', vr=m==='vr', books=m==='books', port=m==='starport';
-  document.getElementById('commander-view').classList.toggle('hidden',ship||focus||alliance||vr||books||port);
+  // La Contabilidad fue una pestaña aparte: guardada como última vista, abre Tripulación › Cuentas.
+  if(m==='books'){ pickBooksTab(); m='crew'; }
+  uiMode=m; const ship=m==='ship', focus=m==='focus', alliance=m==='alliance', vr=m==='vr', crew=m==='crew', port=m==='starport';
+  document.getElementById('commander-view').classList.toggle('hidden',ship||focus||alliance||vr||crew||port);
   document.getElementById('starport-view').classList.toggle('hidden',!port);
   document.getElementById('spaceship-view').classList.toggle('hidden',!ship);
   document.getElementById('focus-view').classList.toggle('hidden',!focus);
   document.getElementById('alliance-view').classList.toggle('hidden',!alliance);
   document.getElementById('vr-view').classList.toggle('hidden',!vr);
-  document.getElementById('books-view').classList.toggle('hidden',!books);
-  paintVRTab(); paintBooksTab();
+  document.getElementById('crew-view').classList.toggle('hidden',!crew);
+  paintVRTab();
   document.getElementById('navToggle').classList.toggle('nav-off',focus);
   const fn=document.getElementById('focusNav'); fn.classList.toggle('hidden',!focus); fn.classList.toggle('flex',focus);
   const modeBtn=(id,on)=>{ const b=document.getElementById(id);

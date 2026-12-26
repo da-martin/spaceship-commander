@@ -1,5 +1,7 @@
 # Starport: el puerto como tercer modo
 
+> Después, la tripulación a bordo y la Contabilidad pasaron a la pestaña Tripulación de Spaceship: [plan-tripulacion.md](plan-tripulacion.md).
+
 > La pestaña Spaceship tenía demasiadas cosas. Lo que solo se usa atracado en un puerto se muda a un modo propio, **Starport**, junto a Commander y Spaceship.
 
 ## Qué cambia
