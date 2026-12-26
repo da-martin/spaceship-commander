@@ -1,5 +1,5 @@
 /* El taller de dibujo de la nave insignia (docs/plan-nave-insignia.md, «El casco»): bloques con
- * volumen, planchas, ventanas, toberas y las piezas de las salas. Los tres cascos, en
+ * volumen, planchas, ventanas, toberas y las piezas de las salas. Los cascos, en
  * ui/flagship-hulls.js; las etapas, la escolta y el salto, en ui/flagship-art.js.
  *
  * El eje de la nave es y=0, con la proa a la derecha. Todo recibe la luz de la misma dirección (L).
@@ -56,6 +56,8 @@ export const KIT_DEFS = [
   grad('fkPlume', [[0, '#22d3ee', 0], [0.6, '#22d3ee', 0.3], [1, '#67e8f9', 0.85]], false), grad('fkCore', [[0, '#e6fdff', 0], [0.5, '#cffafe', 0.6], [1, '#ffffff']], false),
   grad('fkBayU', [[0, A, 0], [1, A, 0.5]]), grad('fkBayD', [[0, A, 0.5], [1, A, 0]]),
   grad('fkGlass', [[0, '#f2feff'], [0.5, '#8fe3f3'], [1, '#3a9db4']]), grad('fkBeam', [[0, '#cffafe', 0.4], [1, '#cffafe', 0]], false),
+  // las velas, según la banda
+  grad('fkSail', [[0, '#0c2436'], [0.55, '#17506a'], [1, '#2f8ba6']]), grad('fkSailD', [[0, '#2f8ba6'], [0.45, '#17506a'], [1, '#0c2436']]),
   '<radialGradient id="fkDome" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="#e2f8fd"/><stop offset=".35" stop-color="#7fb7cc"/><stop offset="1" stop-color="#17304a"/></radialGradient>',
 ].join('');
 
@@ -149,6 +151,44 @@ export function fin(P, slope) {
   for (let y = Math.min(...ys) - Math.abs(dy); y < Math.max(...ys) + Math.abs(dy); y += 8) d += `M${x0} ${f(y)}L${x1} ${f(y + dy)}`;
   const s = slab(P, { b: 3, t: 0 });
   return { shape: s.shape, deco: s.deco + clip(inset(P, 4), `<path d="${d}" stroke="#6fb0c9" stroke-opacity=".34" stroke-width="1.5"/>`) };
+}
+
+// Una silueta curva: pasa por los puntos `P` (Catmull-Rom), con `n` tramos entre cada dos.
+export function smooth(P, n = 4) {
+  const out = [], at = (i) => P[Math.max(0, Math.min(P.length - 1, i))];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    for (let j = 0; j < n; j++) {
+      const t = j / n, q = (m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3);
+      out.push([q(0), q(1)]);
+    }
+  }
+  return [...out, P.at(-1)];
+}
+// Una vela solar entre su palo (de `a`, en el casco, a `b`, la punta) y la baluma (de `d` a `c`):
+// `n` paños a lo largo y `m` cuarteles, con la verga y los sables.
+export function sail([a, b, c, d], s, n = 5, m = 6) {
+  const T = (P) => side(P, s), mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  const at = (u, v) => { const p = mix(mix(a, b, v), mix(d, c, v), u); return [p[0], p[1] * (s < 0 ? 1 : -1)]; };
+  const seg = (p, q) => `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`;
+  const P = T([a, b, c, d]); let cells = '', hi = '', grid = '', bat = '';
+  const r = rng(a[0] + 3);
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const q = [at((i + 0.08) / n, (j + 0.07) / m), at((i + 0.92) / n, (j + 0.07) / m), at((i + 0.92) / n, (j + 0.93) / m), at((i + 0.08) / n, (j + 0.93) / m)];
+    const p = `M${q.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}Z`, k = r();
+    if (k < 0.28) hi += p; else if (k > 0.72) cells += p;
+  }
+  for (let i = 1; i < n; i++) grid += seg(at(i / n, 0), at(i / n, 1));
+  for (let j = 1; j < m; j++) bat += seg(at(0, j / m), at(1, j / m));
+  const up = s < 0 ? '' : 'D';
+  return { shape: outline(P),
+    deco: `<polygon points="${pts(P)}" transform="translate(5 11)" fill="${VOID}" fill-opacity=".4"/><polygon points="${pts(P)}" fill="url(#fkSail${up})"/><path d="${cells}" fill="#050b16" fill-opacity=".3"/><path d="${hi}" fill="${GL}" fill-opacity=".13"/><path d="${grid}" stroke="#050b15" stroke-opacity=".75" stroke-width="1.6"/><path d="${bat}" stroke="#050b15" stroke-width="4"/><path d="${bat}" stroke="#7fb2ca" stroke-width="1.8"/><polygon points="${pts(P)}" fill="none" stroke="${A}" stroke-width="1.4" stroke-linejoin="round"/><path d="${seg(at(0, 0), at(0, 1.02))}" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="${seg(at(0, 0), at(0, 1.02))}" stroke="#6f9db6" stroke-width="6.5" stroke-linecap="round"/><path d="${seg(at(0, 0), at(0, 1.02))}" stroke="#c2e2ec" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round" transform="translate(-1 -1.4)"/>` };
+}
+// Un depósito a presión, a lo largo de la nave, con sus zunchos.
+export function tank(x, y, l, h) {
+  const r = f(h * 0.42), body = `<rect x="${x}" y="${f(y - h / 2)}" width="${l}" height="${h}" rx="${r}"`;
+  return { shape: `${body} fill="url(#fkCyl)" stroke="${A}" stroke-width="1.2"/>`,
+    deco: `<rect x="${x + 3}" y="${f(y - h / 2 + 7)}" width="${l}" height="${h}" rx="${r}" fill="${VOID}" fill-opacity=".45"/>${body} fill="url(#fkCyl)" stroke="${INK}" stroke-width="1.2"/><path d="${[0.2, 0.5, 0.8].map((k) => `M${f(x + l * k)} ${f(y - h / 2)}v${h}`).join('')}" stroke="${INK}" stroke-width="6"/><path d="${[0.2, 0.5, 0.8].map((k) => `M${f(x + l * k)} ${f(y - h / 2)}v${h}`).join('')}" stroke="#5f91ab" stroke-width="3"/>` };
 }
 
 /* ---------- las piezas de las salas: [{min, shape, deco}], una por nivel ---------- */

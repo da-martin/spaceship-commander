@@ -34,7 +34,7 @@ test('precios: la obra cuesta 5 000 ¢ y las cuatro salas, 67 400 ¢; el Hangar 
   assert.equal(sum(FLAGSHIP_COST.build), 5000);
   assert.equal(sum(['hangar', 'academy', 'nav', 'bridge'].flatMap((k) => FLAGSHIP_COST[k])), 67400);
   assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_COST).map(([k, v]) => [k, v.length])), { build: 4, hangar: 5, academy: 3, nav: 5, bridge: 3 });
-  assert.deepEqual(FLAGSHIP_HULLS, ['cuna', 'lanza', 'portanaves']);
+  assert.deepEqual(FLAGSHIP_HULLS, ['cuna', 'lanza', 'portanaves', 'goleta', 'ariete', 'ciudadela']);
 });
 
 test('apagada: sin FLAGSHIP_ON las rutas no existen y la foto no la trae', async () => {
@@ -77,6 +77,16 @@ test('encargo: solo el fundador, una vez y con un casco que existe', async () =>
   const again = await ana.post('/flagship/order', { hull: 'cuna' });
   assert.equal(again.error, 'already_ordered');
   assert.equal((await ana.get()).alliance.flagship.hull, 'lanza');
+});
+
+test('encargo: el servidor acepta todos los cascos del juego', async () => {
+  for (const hull of Object.keys(GAME_HULLS)) {
+    const ana = s.player('Ana ' + hull);
+    await s.allianceOf(ana);
+    const r = await ana.post('/flagship/order', { hull });
+    assert.equal(r.status, 200, hull);
+    assert.equal(r.alliance.flagship.hull, hull);
+  }
 });
 
 test('colecta: antes del encargo no se aporta; datos inválidos fuera', async () => {

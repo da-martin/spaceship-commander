@@ -98,7 +98,7 @@ test('el holograma: cada casco con sus salas a su nivel, sin letreros', () => {
   }
 });
 
-test('por fuera, los niveles 2 y 3 del Puente se ven: ventanal encendido y cúpula, en los tres cascos', () => {
+test('por fuera, los niveles 2 y 3 del Puente se ven: ventanal encendido y cúpula, en todos los cascos', () => {
   for (const hull of Object.keys(FLAGSHIP_HULLS)) {
     const room = (lv) => flagshipArt(flag(hull, lv)).split('class="fs-room"').find((p) => p.startsWith(' data-room="bridge"'));
     const built = (lv) => room(lv).replace(/<g class="fs-ghost".*?<\/g>/g, '');

@@ -39,7 +39,7 @@ Ninguna alianza empieza con nave insignia.
 
 ### El encargo
 
-- **Lo hace el fundador.** Elige uno de los tres cascos (ver «El casco») y pulsa **Encargar la nave**. Sin encargo no hay obra ni colecta.
+- **Lo hace el fundador.** Elige uno de los seis cascos (ver «El casco») y pulsa **Encargar la nave**. Sin encargo no hay obra ni colecta.
 - **Hasta el encargo, los demás miembros no ven nada:** ni la sección, ni los cascos, ni un aviso de espera. Para ellos, la nave insignia aparece de golpe con el anuncio del chat: «Ana ha encargado una nave insignia de tipo lanza».
 - **Cómo se enteran de que existe:** por la novedad que se publica al encender la función, que llega a todos los jugadores y dice que el fundador de cada alianza puede encargarla.
 - **El casco no se cambia después**, ni durante la obra ni una vez botada. Si el fundador se va, la nave se queda como está.
@@ -209,21 +209,24 @@ Cada etapa de la construcción y cada sala tienen su bote para el paso siguiente
 
 La nave insignia tiene que parecer una nave capital de verdad, no una estación: muy larga, con masa y con una silueta que se reconozca. Puede inspirarse en las grandes naves de la ciencia ficción, pero la silueta tiene que ser nuestra, no la copia de ninguna.
 
-Los tres se ven desde arriba, con la proa a la derecha, como las naves del juego. Los primeros bocetos siguen en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e `insignia-portanaves.png`; se generan con `node docs/bocetos/insignia.mjs`), pero **ya no son los del juego**: en diciembre de 2026 se rediseñaron los tres, eligiendo uno entre tres propuestas para cada uno.
+Todos se ven desde arriba, con la proa a la derecha, como las naves del juego. Los primeros bocetos siguen en `docs/bocetos/` (`insignia-cuna.png`, `insignia-lanza.png` e `insignia-portanaves.png`; se generan con `node docs/bocetos/insignia.mjs`), pero **ya no son los del juego**: en diciembre de 2026 se rediseñaron los tres, eligiendo uno entre tres propuestas para cada uno, y se añadieron otros tres: Goleta, Ariete y Ciudadela (`docs/plan-goleta.md`, `docs/plan-ariete.md` y `docs/plan-ciudadela.md`).
 
 | | Forma | Dónde van las salas | Qué aporta |
 |---|---|---|---|
 | **A · Baluarte** (`cuna`) | Una fortaleza con la proa partida en dos, como un rompeolas, y un gran cañón a lo largo del eje | El Puente y la Astrometría, en la terraza de popa; la Academia, en las dos proas; las bahías del Hangar se abren hacia dentro, al abrigo de las proas | Es la que más dice «nave insignia»: masa, amenaza y jerarquía |
 | **B · Pica** (`lanza`) | Un casco fino y continuo, con aletas a popa y una proa de raíles | La Academia es un módulo y dos anillos habitables, vistos de canto; el Hangar, dos góndolas; el Puente, casi en la punta | Es la más rápida a la vista, y cada sala se ve crecer |
 | **C · Albatros** (`portanaves`) | Un portaviones asimétrico, con la pista en ángulo, las catapultas y los ascensores en la cubierta | El Puente, en una isla a un lado; cuatro bahías de Hangar, dos por banda; la Astrometría, en una plataforma hacia la proa | Cuenta mejor que nada lo del hangar y las naves que entran y salen |
+| **D · Goleta** (`goleta`) | Un casco esbelto con tres pares de velas solares y un bauprés | El Puente, en el alcázar de popa; la Academia, entre los palos; el Hangar y la Astrometría, en el castillo de proa | Es la más elegante, y la única con velas |
+| **E · Ariete** (`ariete`) | Una proa de martillo, blindada y con un escudo por delante, un cuello de depósitos y dos motores enormes | El Puente, en el centro del martillo, con una bahía de Hangar en cada punta; la Academia, entre los depósitos; la Astrometría, a popa | Pura fuerza: la única con la proa más ancha que el centro |
+| **F · Ciudadela** (`ciudadela`) | Un acorazado escalonado, como un zigurat | El Puente, en lo más alto; la Academia, en los primeros pisos; cuatro bahías de Hangar en los costados; la Astrometría, en la cubierta de proa | Es la más maciza: se lee por capas |
 
-**Los tres están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Los tres dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
+**Los seis están en el juego**, y el fundador elige uno al encargar la nave (ver «El encargo»). Todos dan exactamente lo mismo: las salas, los niveles y las ventajas son iguales, y solo cambia el dibujo. Así nadie elige mal.
 
-**Cómo se construyen:** la quilla es una viga con cuadernas; el casco la cubre; los motores ponen también la popa (y en la Pica, las aletas); los sistemas encienden ventanas, luces, torretas y toberas.
+**Cómo se construyen:** la quilla es una viga con cuadernas; el casco la cubre; los motores ponen también la popa (en la Pica, también las aletas, y en la Goleta, las velas); los sistemas encienden ventanas, luces, torretas y toberas.
 
-**Los tres llevan el mismo detalle:** planchas de tonos distintos, cantos con luz y sombra, terrazas, ventanas en racimos, rejillas, zanjas con maquinaria, marcas de peligro y una matrícula pintada.
+**Todos llevan el mismo detalle:** planchas de tonos distintos, cantos con luz y sombra, terrazas, ventanas en racimos, rejillas, zanjas con maquinaria, marcas de peligro y una matrícula pintada.
 
-**Cómo se dibujan sin triplicar el trabajo:** las piezas (planchas, toberas, bahías, telescopios, cúpulas…) están una sola vez en `ui/flagship-kit.js`, y cada casco de `ui/flagship-hulls.js` es, sobre todo, unas siluetas y unas coordenadas. Cada pieza tiene su silueta (`shape`), que sirve para lo que falta y para el holograma, y su detalle (`deco`).
+**Cómo se dibujan sin repetir el trabajo:** las piezas (planchas, toberas, bahías, telescopios, cúpulas…) están una sola vez en `ui/flagship-kit.js`, y cada casco de `ui/flagship-hulls.js` es, sobre todo, unas siluetas y unas coordenadas. Cada pieza tiene su silueta (`shape`), que sirve para lo que falta y para el holograma, y su detalle (`deco`).
 
 **Que vaya ligera:** cada casco se calcula una vez y se guarda; no hay filtros ni desenfoques, y solo se mueven las llamas, la escolta y las estelas del salto. Un test pone tope a los elementos, al peso y a las animaciones.
 
@@ -278,8 +281,8 @@ Una sección **Nave insignia**, debajo de los miembros y encima de los viajes. S
 **Antes del encargo (solo el fundador):**
 
 1. **Cabecera:** «Nave insignia».
-2. **Texto de entrada:** «Encarga una nave para toda la alianza. Elige su casco: los tres dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.»
-3. **Los tres cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Baluarte: una fortaleza con la proa partida en dos y un gran cañón en medio…»).
+2. **Texto de entrada:** «Encarga una nave para toda la alianza. Elige su casco: todos dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.»
+3. **Los cascos**, cada uno en su ventana con scroll, con su nombre y una línea («Baluarte: una fortaleza con la proa partida en dos y un gran cañón en medio…»).
 4. **Encargar la nave**, con una hoja de confirmación: «Encargar una nave insignia de tipo lanza. El casco no se podrá cambiar.»
 
 Los demás miembros no ven la sección.

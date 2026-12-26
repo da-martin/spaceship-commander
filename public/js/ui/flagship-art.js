@@ -1,6 +1,6 @@
 /* El dibujo de la nave insignia (docs/plan-nave-insignia.md, fase 4). Vista desde arriba, con la
  * proa a la derecha, en un lienzo de FLAG_W × FLAG_H que la vista enseña en una ventana con scroll
- * (fase 5). Los tres cascos van en ui/flagship-hulls.js y sus piezas, en ui/flagship-kit.js; aquí
+ * (fase 5). Los cascos van en ui/flagship-hulls.js y sus piezas, en ui/flagship-kit.js; aquí
  * se montan según la etapa y los niveles, con la escolta, el salto y el holograma del Puente.
  *
  * - Durante la obra, cada etapa terminada pone su parte: la quilla, el casco, los motores

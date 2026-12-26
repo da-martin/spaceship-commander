@@ -1,4 +1,4 @@
-/* Los tres cascos de la nave insignia (docs/plan-nave-insignia.md, «El casco»), con las piezas de
+/* Los cascos de la nave insignia (docs/plan-nave-insignia.md, «El casco»), con las piezas de
  * ui/flagship-kit.js. El eje es y=0 y la proa, a la derecha. Cada casco:
  * - `span`: de dónde a dónde llegan los andamios de la obra;
  * - `keel`, `hull` y `engines`: lo que pone cada etapa, {shape, deco}. Se dibujan en el orden
@@ -9,7 +9,7 @@
  * - `holo` (si hace falta): lo que la quilla deja a la vista y el holograma también enseña;
  * - `bays`: las bahías, en el orden en que se construyen;
  * - `rooms`: cada sala, con sus piezas por nivel, dónde va su letrero (`at`) y a qué apunta (`to`). */
-import { both, box, bridge, dots, engines, fin, hangar, hoop, inter, join, levels, only, outline, paint, plaque, radome, resetKit, school, scope, sensors, side, slab, sym, trench, turret, windows } from './flagship-kit.js';
+import { both, box, bridge, dots, engines, fin, hangar, hoop, inter, join, levels, only, outline, paint, plaque, radome, resetKit, school, scope, sail, sensors, side, slab, smooth, sym, tank, trench, turret, windows } from './flagship-kit.js';
 
 const steel = 'fill="none" stroke="#3d6985"';
 // Las cuadernas de la quilla: lo que se ve de la obra antes de poner el casco.
@@ -110,6 +110,142 @@ const HULLS = {
         academy: { at: [280, 156], to: [280, 112], pieces: levels(school([[196, 84], [204, 76], [348, 76], [356, 84], [356, 112], [196, 114]], 3), school(box(366, 78, 70, 34, 5), 5), school(box(446, 80, 40, 30, 4), 7)) },
         nav: { at: [1250, 136], to: [1240, 84], pieces: levels(join(slab(watch, { b: 6, h: 6, t: 2, seed: 116 }), scope(1196, 62, 86, 17)), scope(1158, 82, 66, 13), sensors(1118, 60, 28, 28), inter(1160, 46, 78), radome(1318, 57, 11)) },
         bridge: { at: [640, 170], to: [640, 142], pieces: bridge(640, 99, 0.84).map((p, i) => (i ? p : { min: 1, ...join(slab(island, { b: 7, h: 9, t: 2, seed: 117, rim: 1.2 }), only(windows(island, 7, 117)), p) })) },
+      },
+    };
+  },
+
+  // Goleta: un casco esbelto con tres pares de velas solares, el alcázar del Puente a popa, el
+  // castillo de proa con el Hangar y un bauprés.
+  goleta() {
+    const e = engines([[112, 0, 52, 70, 108], [128, -52, 34, 56, 96], [128, 52, 34, 56, 96]]);
+    const spine = sym([[190, -16], [1400, -14], [1470, -8], [1548, -2.5]]);
+    const aft = sym([[172, -62], [186, -80], [226, -88], [250, -88]]);
+    const body = sym(smooth([[246, -88], [330, -86], [430, -68], [560, -52], [760, -48], [980, -48], [1130, -58], [1210, -82], [1290, -96], [1370, -90], [1430, -62], [1470, -28], [1484, 0]], 3));
+    const poop = sym([[262, -50], [282, -68], [404, -66], [446, -44], [462, -20]]);
+    const deck = sym(smooth([[520, -18], [560, -30], [800, -30], [1080, -30], [1150, -40], [1220, -48], [1390, -46], [1424, -20]], 2));
+    // las velas, de popa a proa: [pie del palo, punta, baluma arriba, baluma abajo]
+    const cloth = [[[700, -44], [562, -157], [406, -159], [476, -58]], [[912, -42], [792, -149], [642, -151], [726, -46]], [[1106, -48], [1008, -137], [872, -139], [936, -44]]];
+    const bays = [{ x: 1222, y: -94, w: 146, h: 42, s: -1 }, { x: 1222, y: 52, w: 146, h: 42, s: 1 }];
+    const rig = `<path d="${both((s) => `M1484 ${s * 4}L1008 ${s * 137}L792 ${s * 149}L562 ${s * 157}M406 ${s * 159}L286 ${s * 84}`).join('')}" fill="none" stroke="#7fb2ca" stroke-opacity=".6" stroke-width="1.2"/>`;
+    return {
+      span: [110, 1555], bays, glow: e.glow,
+      keel: join(slab(spine, { b: 5, t: 1, seed: 241, rim: 1 }), [1490, 1514].map((x, i) => slab(box(x, -11 + i * 3, 9, 22 - i * 6, 3), { b: 2.5, t: 3 }))),
+      frame: join(ribs(steps(290, 1370, 90), 40)),
+      holo: outline(sym([[1470, -8], [1548, -2.5]])),
+      engines: join(e, cloth.flatMap((P) => both((s) => sail(P, s))), slab(aft, { b: 10, t: 1, seed: 243, rim: 1.6 })),
+      hull: join(only(rig), slab(body, { b: 11, t: 0, seed: 245, rim: 1.6 }), slab(poop, { b: 7, h: 10, t: 1, seed: 247 }), slab(deck, { b: 6, h: 6, t: 1, seed: 249 }),
+        // los pies de los palos
+        only(cloth.map(([[x]]) => both((s) => `<circle cx="${x - 2}" cy="${s * 41}" r="9" fill="url(#fkT3)" stroke="#040914" stroke-width="1.4"/><circle cx="${x - 2}" cy="${s * 41}" r="3.4" fill="#0d1829"/>`).join('')), plaque(1158, 0, 50, 26, '01', 16))),
+      systems: [windows(aft, 10, 243, (x) => x < 244), windows(body, 11, 245, (x, y) => x > 260 && Math.abs(y) > 30), windows(poop, 7, 247), windows(deck, 6, 249, (x) => x > 540),
+        // las velas, encendidas: el filo de luz de la baluma y las puntas de los palos
+        cloth.map(([, b, c, d]) => both((s) => `<path d="M${b[0]} ${-s * b[1]}L${c[0]} ${-s * c[1]}L${d[0]} ${-s * d[1]}" fill="none" stroke="#22d3ee" stroke-opacity=".28" stroke-width="8"/><path d="M${b[0]} ${-s * b[1]}L${c[0]} ${-s * c[1]}L${d[0]} ${-s * d[1]}" fill="none" stroke="#cffafe" stroke-opacity=".9" stroke-width="1.8"/>`).join('')),
+        e.hot, dots([...cloth.flatMap(([, [x, y]]) => [[x, y], [x, -y]]), [1546, 0]])].flat().join(''),
+      rooms: {
+        hangar: { at: [1300, 132], to: [1300, 94], pieces: hangar(bays) },
+        academy: { at: [660, 178], to: [690, 24], pieces: levels(school(box(716, -26, 150, 52, 8), 29), school(box(546, -26, 150, 52, 8), 32), school(box(930, -26, 150, 52, 8), 35)) },
+        nav: { at: [1180, -128], to: [1236, -30], pieces: levels(scope(1262, -28, 84, 17), scope(1262, 28, 84, 17), sensors(1216, -17, 30, 34), inter(1262, 0, 82), radome(1384, 0, 15)) },
+        bridge: { at: [236, -122], to: [322, -46], pieces: bridge(356, 0, 0.98) },
+      },
+    };
+  },
+
+  // Ariete: la proa es un martillo blindado, de banda a banda, con un escudo por delante. Detrás, un
+  // cuello con los depósitos a la vista y un bloque de popa con dos motores enormes.
+  ariete() {
+    const e = engines([[96, -66, 100, 92, 94], [96, 66, 100, 92, 94], [112, 0, 26, 64, 70]]);
+    const spine = sym([[220, -20], [1290, -20], [1330, -12]]);
+    const aft = sym([[168, -104], [184, -132], [218, -146], [300, -146], [300, -120]]);
+    const stern = sym([[296, -146], [520, -146], [566, -126], [610, -84], [668, -60], [668, -40]]);
+    const roof = sym([[312, -76], [334, -98], [506, -98], [544, -76], [586, -46], [604, -26]]);
+    const neck = sym([[640, -44], [1252, -44], [1290, -56], [1300, -40]]);
+    const head = sym([[1262, -48], [1296, -92], [1278, -122], [1264, -142], [1282, -154], [1432, -154], [1468, -138], [1492, -80], [1498, -30]]);
+    const cheek = sym([[1304, -62], [1322, -84], [1430, -84], [1454, -62], [1462, -30]]);
+    // el testuz: las placas de choque, por delante del martillo
+    const plate = (y0, y1) => { const X = (y) => 1530 - 58 * (Math.abs(y) / 160) ** 2.2; return [[X(y0) - 42, y0], [X(y0) - 5, y0], [X(y1) - 5, y1], [X(y1) - 42, y1]]; };
+    const ram = [[-148, -104], [-100, -55], [-51, -4]].flatMap(([a, b]) => [plate(a, b), plate(-b, -a)]);
+    const bays = [{ x: 1300, y: -151, w: 132, h: 42, s: -1 }, { x: 1300, y: 109, w: 132, h: 42, s: 1 }];
+    const tanks = both((s) => [688, 912, 1136].map((x) => tank(x, s * 72, 98, 48))).flat();
+    const braces = `<path d="${both((s) => [681, 793, 905, 1017, 1129, 1241].map((x) => `M${x} ${s * 40}V${s * 100}`).join('')).join('')}M681 -100H1264M681 100H1264" ${steel} stroke-width="7"/>`;
+    return {
+      span: [100, 1535], bays, glow: e.glow,
+      keel: slab(spine, { b: 6, t: 1, seed: 221, rim: 1 }),
+      frame: join(ribs(steps(330, 600, 90), 60), ribs(steps(700, 1240, 90), 34), ribs([1330, 1420], 112)),
+      engines: join(e, slab(aft, { b: 12, t: 1, seed: 223, rim: 1.6 })),
+      hull: join({ shape: braces, deco: braces }, tanks, slab(neck, { b: 8, t: 1, seed: 225, rim: 1.4 }), slab(stern, { b: 12, t: 0, seed: 227, rim: 1.6 }), slab(roof, { b: 8, h: 11, t: 2, seed: 229 }),
+        slab(head, { b: 12, t: 0, seed: 231, rim: 1.6 }), slab(cheek, { b: 7, h: 9, t: 1, seed: 233 }), ram.map((P) => slab(P, { b: 6, h: 4, t: 3, rim: 1.2 })),
+        only(both((s) => paint(side([[1272, -140], [1284, -148], [1284, -112], [1277, -118]], s))), trench(690, -11, 560, 22, 14, 1.5), plaque(634, 0, 46, 26, '01', 16))),
+      systems: [windows(aft, 12, 223, (x) => x < 290), windows(stern, 12, 227, (x, y) => x > 310 && x < 600), windows(roof, 8, 229), windows(neck, 8, 225, (x) => x > 690 && x < 1230), windows(head, 12, 231, (x) => x > 1300 && x < 1480), windows(cheek, 7, 233, (x, y) => x < 1450 && Math.abs(y) > 60),
+        both((s) => turret(350, s * 122, 0.85) + turret(460, s * 122, 0.85) + turret(1448, s * 100, 0.6, 2)), e.hot,
+        // el escudo: un arco de luz por delante de las placas
+        '<path d="M1488 -156C1562 -104 1562 104 1488 156" fill="none" stroke="#22d3ee" stroke-opacity=".16" stroke-width="22"/><path d="M1490 -156C1564 -104 1564 104 1490 156" fill="none" stroke="#4fd0e8" stroke-opacity=".5" stroke-width="5"/><path d="M1491 -156C1565 -104 1565 104 1491 156" fill="none" stroke="#e6fdff" stroke-opacity=".9" stroke-width="1.8"/>',
+        dots(both((s) => [[1270, s * 145]]).flat())].flat().join(''),
+      rooms: {
+        hangar: { at: [1406, 178], to: [1380, 148], pieces: hangar(bays) },
+        academy: { at: [880, -128], to: [850, -78], pieces: levels(join(both((s) => school(box(800, s * 72 - 25, 98, 50, 7), 19 + s))), join(both((s) => school(box(1024, s * 72 - 25, 98, 50, 7), 24 + s))), school(box(872, -33, 178, 66, 10), 29)) },
+        nav: { at: [410, 178], to: [410, 70], pieces: levels(scope(384, -52, 100, 22), scope(384, 52, 100, 22), sensors(334, -24, 40, 48), inter(392, 0, 96), radome(518, 0, 17)) },
+        bridge: { at: [1180, -128], to: [1322, -38], pieces: bridge(1384, 0, 0.94) },
+      },
+    };
+  },
+
+  // Ciudadela: un acorazado escalonado como un zigurat, con la base ancha y los pisos subiendo
+  // hacia una acrópolis central (el Puente y una torre de tiro), la Academia en los primeros pisos,
+  // la Astrometría en la cubierta de proa y cuatro bahías en los costados.
+  ciudadela() {
+    const e = engines([[106, 0, 74, 74, 92], [112, -58, 54, 62, 84], [112, 58, 54, 62, 84], [124, -104, 34, 46, 68], [124, 104, 34, 46, 68]]);
+    const spine = sym([[220, -16], [1300, -14], [1490, -8], [1552, 0]]);
+    const aft = sym([[150, -88], [164, -122], [224, -138], [318, -134], [380, -108], [410, -52]]);
+    const base = sym([[320, -92], [380, -124], [470, -142], [760, -152], [1120, -150], [1300, -128], [1430, -92], [1520, -46], [1548, -14], [1552, 0]]);
+    const t1 = sym([[376, -96], [430, -108], [560, -112], [1180, -110], [1252, -96], [1298, -60]]);
+    const t2 = sym([[500, -78], [548, -88], [1120, -86], [1180, -66], [1214, -36]]);
+    const t3 = sym([[640, -58], [690, -64], [1040, -62], [1090, -44], [1124, -24]]);
+    const fore = sym([[1264, -62], [1320, -76], [1400, -64], [1470, -38], [1504, -18], [1512, 0]]);
+    const bays = [
+      { x: 560, y: 111, w: 180, h: 36, s: 1 }, { x: 560, y: -147, w: 180, h: 36, s: -1 },
+      { x: 980, y: 114, w: 180, h: 36, s: 1 }, { x: 980, y: -150, w: 180, h: 36, s: -1 },
+    ];
+    return {
+      span: [100, 1555], bays, glow: e.glow,
+      keel: join(slab(spine, { b: 6, t: 1, seed: 121, rim: 1 })),
+      frame: join(ribs(steps(380, 1420, 92), 44)),
+      engines: join(e, slab(aft, { b: 11, t: 1, seed: 122, rim: 1.6 }), only(both((s) => paint(side([[166, -100], [184, -114], [184, -100], [166, -86]], s), 0.38)))),
+      hull: join(
+        slab(base, { b: 11, h: 0, t: 0, seed: 131, rim: 1.8, plates: { rh: [14, 26], pw: [36, 110] } }),
+        slab(t1, { b: 10, h: 12, t: 1, seed: 132, rim: 1 }),
+        slab(t2, { b: 9, h: 11, t: 2, seed: 133, rim: 1 }),
+        slab(t3, { b: 8, h: 10, t: 3, seed: 134, rim: 1.2 }),
+        only(trench(662, -10, 230, 20, 16, 1.6)),
+        slab(fore, { b: 5, h: 6, t: 2, seed: 136, rim: 1.2 }),
+        only(plaque(442, 0, 46, 24, '01', 15)),
+        only(both((s) => paint(side([[1436, -73], [1458, -62], [1458, -46], [1436, -54]], s), 0.42))),
+      ),
+      systems: [
+        windows(aft, 11, 122, (x) => x < 250),
+        windows(base, 11, 131, (x) => x > 330 && (x < 520 || x > 1240)),
+        windows(t1, 10, 132, (x) => x < 460 || (x > 1200 && x < 1250)),
+        windows(t2, 9, 133, (x) => x < 540 || x > 1130),
+        windows(t3, 8, 134, (x) => x < 930 || x > 1060),
+        windows(fore, 5, 136, (x) => x > 1490),
+        both((s) => [[600, 98, 0.55], [780, 98, 0.55], [960, 98, 0.55], [1110, 98, 0.55]].map(([x, y, k]) => turret(x, s * y, k, 2)).join('')),
+        turret(1090, 0, 0.74, 3),
+        e.hot,
+        dots([[1548, 0], [1512, 0], [420, -102], [420, 102], [1262, -86], [1262, 86]]),
+      ].join(''),
+      rooms: {
+        hangar: { at: [620, 172], to: [650, 130], pieces: hangar(bays) },
+        academy: {
+          at: [420, -160], to: [440, -60],
+          pieces: levels(
+            join(both((s) => school(side(box(392, -72, 100, 40, 5), s), 135 + s))),
+            join(both((s) => school(side(box(516, -60, 110, 32, 4), s), 137 + s))),
+            school(box(1134, -20, 68, 40, 6), 139),
+          ),
+        },
+        nav: {
+          at: [1420, 164], to: [1410, 14],
+          pieces: levels(scope(1282, -26, 102, 19), scope(1282, 26, 102, 19), sensors(1268, -11, 34, 22), inter(1396, 0, 54), radome(1476, 0, 16)),
+        },
+        bridge: { at: [1376, -138], to: [1036, -34], pieces: bridge(985, 0, 0.95) },
       },
     };
   },

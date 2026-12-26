@@ -223,7 +223,9 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
   assert.equal(u.kind, 'flagship');
   const txt = u.lines.join(' ');
   assert.match(txt, /fundador/);
-  for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(txt.includes(h.name), h.name);
+  // los cascos que llegaron después salen en su propia novedad: la primera ya se vio y no se repite
+  const every = UPDATES.filter((x) => x.kind === 'flagship').flatMap((x) => x.lines).join(' ');
+  for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(every.includes(h.name), h.name);
   for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
   assert.ok(txt.includes(`${FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0).toLocaleString('es-ES', { useGrouping: 'always' })} ¢`));
   assert.match(txt, /oficial de enlace/);
@@ -238,12 +240,15 @@ test('el encargo: pestañas de casco, un solo visor y el contrato de construcci�
   const fv = await src('js/ui/flagship-view.js');
   assert.match(fv, /data-flag="pick"/);
   // los nombres de los cascos; el código de cada uno no cambia
-  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_HULLS).map(([k, h]) => [k, h.name])), { cuna: 'Baluarte', lanza: 'Pica', portanaves: 'Albatros' });
+  assert.deepEqual(Object.fromEntries(Object.entries(FLAGSHIP_HULLS).map(([k, h]) => [k, h.name])), { cuna: 'Baluarte', lanza: 'Pica', portanaves: 'Albatros', goleta: 'Goleta', ariete: 'Ariete', ciudadela: 'Ciudadela' });
   assert.match(fv, /cuna:'Una fortaleza con la proa partida en dos/);
+  // cada casco, con su línea: sin ella el encargo diría «undefined»
+  const lines = fv.slice(fv.indexOf('const HULL_LINE={'), fv.indexOf('const INTRO_BUILD'));
+  for (const k of Object.keys(FLAGSHIP_HULLS)) assert.match(lines, new RegExp(`^  ${k}:'.{40,}\\.',$`, 'm'), k);
   assert.match(fv, /aria-pressed/);
   assert.match(fv, /win\('pick',pickArt\(h\),\{pick:true\}\)/);
   assert.match(fv, /Firmar el contrato de construcción<\/span><span[^>]*>nave insignia · tipo \$\{name\}/);
-  assert.match(fv, /los tres dan lo mismo, solo cambia cómo se ve\. No se puede cambiar después/);
+  assert.match(fv, /todos dan lo mismo, solo cambia cómo se ve\. No se puede cambiar después/);
   assert.match(fv, /title\.textContent='Contrato de construcción'/);
   for (const s of ['Encarga', 'Objeto', 'Obra', 'Condiciones']) assert.match(fv, new RegExp(`row\\('${s}'`), s);
   assert.match(fv, /que la fundó/);
