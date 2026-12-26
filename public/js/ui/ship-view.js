@@ -22,6 +22,7 @@ import { SHIP_NAME_DEFAULT, areaName, gameView, state } from '../store.js';
 import { sysOf, sysPrep } from '../systems.js';
 import { abandonContract, acceptOffer, chooseBeat, chooseEvent, chooseLeg, closeAnswer, discardOffer, offerDiscarding, offerSailing, payDebtNow, repairMod, sweep, toggleShield, useCrewAbility } from './actions.js';
 import { render } from './commander.js';
+import { renderGalley } from './cantina-view.js';
 import { renderCrew, renderRank } from './crew-view.js';
 import { paintDockSheet, refitChip, refitStatus, renderRefit } from './dock-view.js';
 import { condBar, shipSystems, WRENCH } from './systems-list.js';
@@ -552,6 +553,7 @@ export function renderShip(){
 
   renderRank();
   renderCrew();
+  renderGalley();
 
   // estado: en el Sistema Madre o en misión
   const ss=document.getElementById('shipStatus');

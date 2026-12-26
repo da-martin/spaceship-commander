@@ -67,6 +67,24 @@ export function normFatigue(f){
   const pts=Number.isFinite(+f?.pts)?Math.max(0,Math.min(1e6,r2(+f.pts))):0;
   return {day,pts,overtime:f?.overtime===true};
 }
+// La cantina y la cocina (core/cantina.js): lo ya oído, lo de hoy y las misiones por comentar.
+// Las partidas de antes empiezan sin nada oído. Los ids de textos que ya no existan los salta
+// quien los lee: así una versión nueva y otra antigua de la app no se borran nada.
+export const HEARD_MAX=600;
+export function normCantina(x){
+  const id=(v)=>typeof v==='string'&&SAFE_ID.test(v), day=(v)=>typeof v==='string'&&DAY_RE.test(v);
+  const obj=(v)=>v&&typeof v==='object'?v:{};
+  const rounds={}, galley={};
+  for(const [k,r] of Object.entries(obj(x?.rounds))) if(Object.hasOwn(SYSTEMS,k)&&Array.isArray(r?.told))
+    rounds[k]={free:r.free===true,told:r.told.filter(t=>id(t?.who)&&id(t.id)).slice(0,10).map(t=>({who:t.who,id:t.id}))};
+  for(const k of ['mission','jump']){
+    const g=obj(x?.galley)[k]; if(!id(g?.id)) continue;
+    galley[k]={id:g.id,...(crewName(g.name)&&Object.hasOwn(ROLES,g.role??'')?{name:crewName(g.name),role:g.role}:{})};
+  }
+  return {heard:[...new Set((Array.isArray(x?.heard)?x.heard:[]).filter(id))].slice(-HEARD_MAX),
+    day:day(x?.day)?x.day:null, rounds, galley,
+    events:(Array.isArray(x?.events)?x.events:[]).filter(e=>e?.k==='mission'&&typeof e.topic==='string'&&day(e.day)).slice(-10).map(e=>({k:e.k,topic:e.topic.slice(0,40),day:e.day}))};
+}
 // Contadores diarios de roles (core/ship.js): {day, pilot, medic}. `pilot` son los
 // Progresos pagados por Pilotaje hoy (tope PILOT_PROGRESS_DAY); `medic`, los puntos
 // curados por Mantenimiento hoy (tope MEDIC_EXTRA_DAY). Un día antiguo se conserva
@@ -275,6 +293,8 @@ export function normShip(s){
     flag:normFlag(s?.flag),
     // tu oficial de enlace en la nave insignia; se queda contigo aunque cambies de alianza
     liaison:normLiaison(s?.liaison),
+    // la cantina y la cocina (core/cantina.js); en las partidas de antes, nada oído
+    cantina:normCantina(s?.cantina),
     // reparaciones de aliados ya aplicadas (core/allyrepair.js): sus id, las últimas 50
     allyRepairs:[...new Set(Array.isArray(s?.allyRepairs)?s.allyRepairs.filter(x=>Number.isInteger(x)&&x>0):[])].slice(-50),
     recentMissions:(Array.isArray(s?.recentMissions)?s.recentMissions:[]).filter(id=>typeof id==='string'&&MISSION_BY_ID[id]).slice(-RECENT_MAX)

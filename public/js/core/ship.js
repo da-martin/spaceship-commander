@@ -8,6 +8,7 @@ import { logShip } from './log.js';
 import { finishContract, logBoardNews, missionStory, traitMult } from './missions.js';
 import { checkLegs, finishLeg } from './route.js';
 import { checkBeats } from './beats.js';
+import { noteWin } from './cantina.js';
 import { SPEC_PCT, hullManeuver } from './hulls.js';
 import { hullPrep } from './refit.js';
 import { addFatigue, undoFatigue } from './fatigue.js';
@@ -151,6 +152,7 @@ export function finishIfDone(day=todayStr()){
   // cuándo se hizo: lo del repaso de ayer, como hecho al empezar ese día
   const when=day===todayStr()?Date.now():dayParse(day).getTime();
   finishLeg(c);   // el último tramo da lo suyo (material, reparación) antes de cobrar
+  noteWin(c,day);   // en la cantina se comentará (core/cantina.js)
   const p=finishContract(1,true); state.cmd.stats.missions++; p.xp=addXP(missionXp(c));
   const ch=c.story&&MISSION_BY_ID[c.mid];   // capítulo de historia: el siguiente llega al tablón
   if(ch?.system){ sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter); chronicle({k:'done',sys:ch.system,n:ch.chapter,at:when}); }
