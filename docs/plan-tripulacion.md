@@ -46,6 +46,8 @@ Detalles:
 
 A 360 px de ancho, cada una se queda en unos 63 px, y Nave aún tiene que llevar el chip «Señal» o el contador del reactor. Con cuatro se quedan en 82, como ahora.
 
+En el móvil, cada pestaña mide según su texto, VR Training se llama **VR** y los puntos de Tripulación y Alianza van detrás del texto, en la misma línea. Así no se montan sobre las letras ni a 320 px con el chip «Señal».
+
 ## En misión
 
 La pestaña está en el mismo sitio en puerto, en misión, en un salto y en Aquerón. Lo que se usa durante la misión se queda en Nave.

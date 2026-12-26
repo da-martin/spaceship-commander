@@ -64,3 +64,12 @@ test('puntos: el ámbar no sale en el botón Spaceship, y ninguno donde ya se es
   assert.deepEqual(crewDots('red', true, true), { tab: null, btn: null });
   assert.deepEqual(crewDots(null, false, false), { tab: null, btn: null });
 });
+
+test('HTML: los puntos de las pestañas van detrás del texto, no encima; VR, corto solo en el móvil', () => {
+  const nav = html.slice(html.indexOf('<nav id="shipTabs"'), html.indexOf('</nav>', html.indexOf('<nav id="shipTabs"')));
+  for (const dot of ['data-crewdot', 'data-allydot']) {
+    const cls = nav.match(new RegExp(`${dot} class="([^"]*)"`))[1].split(' ');
+    assert.ok(cls.includes('inline-block') && !cls.includes('absolute'), dot);
+  }
+  assert.match(nav, /<span class="sm:hidden">VR<\/span><span class="hidden sm:inline">VR Training<\/span>/);
+});

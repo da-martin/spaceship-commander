@@ -438,13 +438,14 @@
      estrecha y la cabecera se queda donde está. -->
 <div id="views">
 
-<!-- PESTAÑAS DE SPACESHIP: la nave y la alianza viven en el mismo modo -->
+<!-- PESTAÑAS DE SPACESHIP. En el móvil, cada una mide según su texto y los puntos de aviso van
+     detrás de él, en la misma línea: así no se montan sobre las letras ni a 320 px. -->
 <nav id="shipTabs" aria-label="Spaceship" class="hidden max-w-6xl mx-auto px-4 pt-4">
   <div class="flex border-b border-slate-800">
-    <button type="button" data-stab="ship" aria-pressed="true" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Nave<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full" aria-hidden="true"></span></button>
-    <button type="button" data-stab="crew" aria-pressed="false" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Tripulación<span data-crewdot class="hidden absolute top-1 right-0 sm:right-1.5 w-2 h-2 rounded-full"><span data-crewdot-txt class="sr-only"></span></span></button>
-    <button type="button" data-stab="alliance" aria-pressed="false" class="stab relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">Alianza<span data-allydot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span></button>
-    <button type="button" id="vrTab" data-stab="vr" aria-pressed="false" class="stab hidden relative flex-1 sm:flex-none sm:px-6 h-11 text-sm">VR Training</button>
+    <button type="button" data-stab="ship" aria-pressed="true" class="stab relative flex-auto sm:flex-none sm:px-6 h-11 text-sm">Nave<span data-sigalert class="hidden mono sig-alert" title="Una señal espera respuesta en la misión">Señal</span><span data-reactor-count class="hidden ml-1 mono text-[10px] px-1 py-px rounded border border-orange-500/60 text-orange-300 leading-none" title="Cosas en el reactor"></span><span data-logdot class="hidden absolute top-2.5 right-2 sm:right-1.5 w-2 h-2 rounded-full" aria-hidden="true"></span></button>
+    <button type="button" data-stab="crew" aria-pressed="false" class="stab relative flex-auto sm:flex-none sm:px-6 h-11 text-sm">Tripulación<span data-crewdot class="hidden inline-block align-middle ml-1.5 w-2 h-2 rounded-full"><span data-crewdot-txt class="sr-only"></span></span></button>
+    <button type="button" data-stab="alliance" aria-pressed="false" class="stab relative flex-auto sm:flex-none sm:px-6 h-11 text-sm">Alianza<span data-allydot class="hidden inline-block align-middle ml-1.5 w-2 h-2 rounded-full bg-cyan-400" aria-hidden="true"></span></button>
+    <button type="button" id="vrTab" data-stab="vr" aria-pressed="false" class="stab hidden relative flex-auto sm:flex-none sm:px-6 h-11 text-sm"><span class="sm:hidden">VR</span><span class="hidden sm:inline">VR Training</span></button>
   </div>
 </nav>
 
