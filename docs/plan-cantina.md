@@ -77,7 +77,7 @@ Un día cualquiera, uno de los dos puede contar un rumor en vez de una historia.
 | El casco nuevo | Se apunta al terminar el cambio. Solo si aún lo llevas |
 | La nave insignia, recién botada | Se apunta cuando la copia de la partida (`state.ship.flag`) pasa a botada |
 
-Todo sale de tu propia partida, así que funciona sin conexión. Los rumores sobre las misiones que hizo tu amigo **por su cuenta** necesitarían los avisos del chat de la alianza, y se dejan para la fase 4.
+Todo sale de tu propia partida, así que funciona sin conexión. Los rumores sobre las misiones que hizo tu amigo **por su cuenta** necesitarían los avisos del chat de la alianza, y se dejan para la fase 5.
 
 ## La cocina
 
@@ -125,7 +125,29 @@ Quien entra en una alianza avanzada oye solo las historias que valen siempre, ha
 
 **En qué orden:** cada persona se presenta primero (la primera de su lista, que nunca lleva límites), después cuenta lo que tiene que ver con los capítulos y luego lo demás. Así se comenta lo que acabáis de hacer, y lo que caduca no se pierde esperando su turno.
 
-Sobre Aquerón, **en las cantinas no se habla**. La señal es cosa de a bordo, y que nadie en los puertos la mencione da más miedo.
+Sobre Aquerón, **en las cantinas nadie saca el tema**. La señal es cosa de a bordo, y que nadie en los puertos la mencione da más miedo. Se puede preguntar por ella, pero nadie sabe nada de verdad (ver «La señal»).
+
+## La señal (por programar)
+
+Entre la primera pista de Aquerón y el viaje, la señal se puede comentar. Los textos están en [cantina-senal.md](cantina-senal.md), en borrador.
+
+**Cuándo:** desde que la bitácora anuncia la primera pista (`state.ship.clues` mayor que 0) hasta que zarpas hacia Aquerón. Tampoco sale si tu crónica ya tiene la llegada, ni si la alianza ha empezado esa historia (`state.ship.story.aqueron`).
+
+**En la cantina, pregunta el jugador:**
+
+- Con la ronda pagada, cada vecino lleva un botón: «¿Te suena una señal que no sale en ningún mapa?».
+- **Una pregunta al día**, a uno de los dos, contando todos los puertos. No cuesta nada más, y la respuesta se puede releer hasta el día siguiente.
+- Cada vecino tiene tres respuestas, en orden variable: una en la que no sabe nada y dos leyendas. No se repiten: cuando las ha dado todas, su botón desaparece.
+
+**En la cocina, lo comentan ellos:** 10 frases, 5 de misión y 5 de salto. Mientras quede alguna sin oír, sale más o menos uno de cada tres días, para que no se pierda entre las demás.
+
+**Sin spoilers:**
+
+- El nombre de Aquerón no sale nunca, aunque a bordo ya lo usen.
+- Las leyendas son falsas a propósito y se cuentan en serio, sin chistes. Si una acertara por casualidad, también destriparía la historia. Los temas prohibidos están en el documento de los textos, y un test buscará esas palabras.
+- **No se anuncia como novedad:** revelaría que hay una señal a quien aún no la ha descubierto.
+
+**En la partida:** la pregunta del día se guarda en la ronda de su sistema (`rounds`), y lo oído, en `heard`, como lo demás. No hace falta tocar el servidor.
 
 ## Muestras
 
@@ -309,7 +331,8 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás.
 2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, llegó en la fase 3, con su cantina, y hace la número 61.
 3. **Hecha. Los otros cuatro sistemas**, uno por PR, y los demás rumores. Con ella llega la novedad en la bitácora.
-4. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
+4. **Textos en revisión. La señal:** preguntar por ella en las cantinas y comentarios en la cocina.
+5. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
 
 ## Fuera de este plan
 
@@ -320,6 +343,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 ## Decidido
 
 - **Dos personas al día**, no tres: hay algo menos de ambiente, pero las historias duran más.
+- **Por la señal se pregunta una vez al día**, y las leyendas se cuentan en serio.
 - **La cantina se paga**, con una ronda simbólica al día. La cocina, no.
 - **El cocinero se llama Tizón**, y en la cocina habla también gente sin nombre, no solo la tripulación contratada.
 
