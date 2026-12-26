@@ -136,6 +136,9 @@ export function flagSection(a, me, on, now = Date.now()) {
   if (f.launchedAt == null) return 'build';
   return f.arrivesAt > now ? 'transit' : 'here';
 }
+// ¿Puede `me` cambiar el casco? Solo el fundador, con la nave botada y si el servidor dice que aún le
+// queda la elección (`repick`: las encargadas cuando solo había tres cascos). Es gratis y una sola vez.
+export const canRepick = (a, me) => !!me && a?.founderId === me && a.flagship?.repick === true && a.flagship.launchedAt != null;
 // Botada, aún sin la alianza y con destino el Sistema Madre: no viaja, espera en el astillero a
 // que llegue la alianza. Pasa si la alianza salta al Sistema Madre con la nave de camino (sail le
 // cambia el rumbo) o si la bota mientras salta hacia allí (flagArrival, src/alliance.js).
@@ -243,6 +246,7 @@ export function flagNotice(kind, body, name) {
     // al Sistema Madre llega la alianza: la nave la esperaba en el astillero (flagWaits)
     case 'flag_arrive': return { big: true, txt: b.s === HOME ? 'La alianza ha llegado al Sistema Madre, donde la esperaba la nave insignia' : `La nave insignia ha llegado a la alianza${b.s ? `, ${sysPrep(sysOf(b.s), 'en')}` : ''}` };
     case 'flag_name': return { big: false, txt: body ? `${who} ha rebautizado la nave insignia: «${body}»` : `${who} ha devuelto a la nave insignia su nombre de siempre` };
+    case 'flag_hull': return { big: true, txt: `${who} ha cambiado la nave insignia: ahora es de tipo ${FLAGSHIP_HULLS[body]?.name || 'desconocido'}` };
     default: return null;
   }
 }

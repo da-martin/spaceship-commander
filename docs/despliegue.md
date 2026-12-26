@@ -360,6 +360,10 @@ necesita) y `true` en `public/js/config.js`. Para cerrarla, se ponen las dos a
 `"0"` y `false`: las rutas vuelven a responder 404 y la foto deja de traer la
 nave, pero sus datos se quedan en la base.
 
+La migración `0019_flagship_repick.sql` deja que las naves encargadas antes de aplicarla
+cambien de casco una vez, gratis. Se aplica igual, y también da igual hacerlo antes o
+después de desplegar: sin ella solo falta esa sección.
+
 ## Notificaciones push de la alianza
 
 Avisan en el móvil o en el ordenador, con la app cerrada, cuando alguien escribe

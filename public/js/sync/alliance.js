@@ -90,3 +90,4 @@ export const ackRepairs=(ids)=>chatCall('/repair/ack',jsonPost({ids}));
 export const orderFlag=(hull)=>allyAct('/flagship/order',{hull});
 export const giveFlag=(room,mc)=>allyAct('/flagship/give',{room,mc});
 export const nameFlag=(name)=>allyAct('/flagship/name',{name});
+export const repickFlag=(hull)=>allyAct('/flagship/repick',{hull});

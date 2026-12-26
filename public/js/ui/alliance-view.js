@@ -7,7 +7,7 @@ import { allyRepairOpts, cardMissing, payAllyRepair, settleAllyRepair } from '..
 import { cardHealth, cleanCard, liveCard, shipCard } from '../core/card.js';
 import { chapterOf, chapterPts, followChapter, isFinale, isGroup, leftAlliance, pointsToSend } from '../core/chapters.js';
 import { hasChronicle } from '../core/chronicle.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, flagSection, navFlagLv } from '../core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, canRepick, flagSection, navFlagLv } from '../core/flagship.js';
 import { checkContractEnd } from '../core/missions.js';
 import { dockTxt, refitting } from '../core/refit.js';
 import { allianceTarget, allyPhase, followJump, joinAlliance, jumpSavedMs, jumping, navCut, navSavedMs, proposedByMe, savedTxt } from '../core/travel.js';
@@ -233,7 +233,7 @@ function alliancePanel(a){
       ${confirmBtns('leave','Salir de la alianza',a.members.length===1?`Eres el último: la alianza desaparecerá.${flag?' '+FLAG_DISBAND_TXT:''} ¿Salir?`:`${flag?FLAG_LEAVE_TXT+' ':''}${founder?'El cargo de fundador pasará al más antiguo. ¿Salir?':'¿Salir de la alianza?'}`)}
       ${founder&&a.members.length>1?confirmBtns('disband','Disolver',`Se disolverá para todos.${flag?' '+FLAG_DISBAND_TXT:''} ¿Seguro?`):''}
     </section>`;
-  return allianceLayout({top,panes,foot,tab:ui.tab,unread:!!a.unread});
+  return allianceLayout({top,panes,foot,tab:ui.tab,unread:!!a.unread,choose:flagshipOn()&&canRepick(a,me)});
 }
 
 // La pestaña Rumbo: la historia del sistema y los viajes. Con un salto o una votación en

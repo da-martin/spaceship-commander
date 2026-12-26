@@ -2,7 +2,7 @@
 
 Añadir **Ciudadela** a los cascos que el fundador puede elegir al encargar la nave insignia. Da exactamente lo mismo que los demás (salas, niveles, ventajas y precios): solo cambia cómo se ve. Las naves ya encargadas conservan su casco y no hay migración.
 
-Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con la Goleta y el Ariete: los tres cascos entraron a la vez, en el orden Goleta, Ariete y Ciudadela. La novedad que los anuncia, conjunta, queda guardada para más adelante en `docs/plan-nave-insignia.md`. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
+Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con la Goleta y el Ariete: los tres cascos entraron a la vez, en el orden Goleta, Ariete y Ciudadela. La novedad que los anuncia, conjunta, es `flagship-hulls-2026-12`. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
 
 ## La nave
 
@@ -148,7 +148,7 @@ En móvil (360–390 px), iPad y escritorio:
 
 ## Decisiones
 
-1. **La novedad.** Una nueva, conjunta para los tres cascos (`flagship-hulls-2026-12`), que se publicará más adelante. Editar `flagship-2026-12` no avisaría a quien ya la vio: cada partida guarda los `id` recibidos (`core/log.js`).
+1. **La novedad.** Una nueva, conjunta para los tres cascos (`flagship-hulls-2026-12`). Editar `flagship-2026-12` no avisaría a quien ya la vio: cada partida guarda los `id` recibidos (`core/log.js`).
 2. **La matrícula.** `01`, como en todos los cascos que la llevan. El `04` del boceto era su número en la galería de propuestas.
 
 La rejilla de pestañas ya no es una decisión: se queda en `grid-cols-3`. Con cuatro cascos deja 3 + 1; con los seis, 3 + 3. Si al final la Ciudadela fuera la única nueva, `grid-cols-2 sm:grid-cols-4` quedaría mejor, y esas clases ya están en `tailwind.css`.

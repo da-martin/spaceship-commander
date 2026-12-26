@@ -42,9 +42,21 @@ Ninguna alianza empieza con nave insignia.
 - **Lo hace el fundador.** Elige uno de los seis cascos (ver «El casco») y pulsa **Encargar la nave**. Sin encargo no hay obra ni colecta.
 - **Hasta el encargo, los demás miembros no ven nada:** ni la sección, ni los cascos, ni un aviso de espera. Para ellos, la nave insignia aparece de golpe con el anuncio del chat: «Ana ha encargado una nave insignia de tipo lanza».
 - **Cómo se enteran de que existe:** por la novedad que se publica al encender la función, que llega a todos los jugadores y dice que el fundador de cada alianza puede encargarla.
-- **El casco no se cambia después**, ni durante la obra ni una vez botada. Si el fundador se va, la nave se queda como está.
+- **El casco no se cambia después**, ni durante la obra ni una vez botada, salvo las naves de cuando solo había tres (ver «La selección»). Si el fundador se va, la nave se queda como está.
 - **En una alianza de uno**, el fundador es quien juega: encarga y construye.
 - **Una excepción a la regla de no bloquear** (`docs/ideas-gamificacion.md`): sin el fundador no hay nave insignia. Se acepta porque no bloquea nada más del juego, y porque el fundador ya tiene esa última palabra en los viajes. Si un día el cargo pasa a otro miembro cuando el fundador lleva mucho sin entrar, este caso queda cubierto.
+
+### La selección
+
+Las naves encargadas cuando solo había tres cascos pueden cambiar **una vez, gratis y al momento** a cualquiera de los seis (diciembre de 2026).
+
+- **Quién:** solo el fundador, con la nave ya botada (también de camino). Si estaba en obra, la elección le espera a la botadura. Si el cargo pasa a otro miembro, la elección pasa con él.
+- **Dónde:** en la pestaña Insignia, una sección **Selección de nave insignia** encima de la nave, con los seis cascos y el actual marcado. Mientras no elija, la pestaña lleva un punto. Los demás miembros no la ven.
+- **Quedarse con la actual también es elegir:** la sección desaparece y ya no vuelve. Una hoja lo confirma antes, en los dos casos.
+- **Qué se conserva:** el nombre, las salas con sus niveles y sus botes, y el viaje si va de camino. Si el casco cambia, el chat lo cuenta; si no, no.
+- **Las que se encarguen después no la tienen:** ya eligen entre los seis.
+- **Cómo se enteran:** por la novedad `flagship-hulls-2026-12`, que anuncia los tres cascos nuevos y el cambio.
+- **En el servidor:** la columna `repick` de la migración `0019_flagship_repick.sql`, que la pone a 1 en las naves que ya estaban. Sin ella no sale la sección y todo lo demás sigue igual: da igual desplegar antes o después de migrar.
 
 ### Las etapas
 
@@ -387,6 +399,7 @@ CREATE TABLE alliance_flagship_rooms (
 - `/flagship/give` `{room, mc}`: suma al bote como mucho lo que falta; responde la foto con `given`, lo aceptado. Si llena el bote, sube el nivel y deja el aviso en el chat; si es la última etapa, fija `launched_at` y, si la alianza no está en el Sistema Madre o está saltando, `arrives_at`.
 - `/flagship/order` `{hull}`: el encargo. Solo el fundador y solo una vez: crea la fila de `alliance_flagship` y deja el anuncio en el chat. Antes del encargo, `give` responde 409.
 - `/flagship/name` `{name}`: solo el fundador.
+- `/flagship/repick` `{hull}`: solo el fundador, con la nave botada y una sola vez (ver «La selección»). La foto trae `repick: true` mientras le quede.
 
 **El viaje en el servidor:**
 
@@ -560,28 +573,12 @@ La sala de «Más adelante», cuando las cuatro primeras estén probadas.
 - Puente: solo exhibición. El nivel cambia lo que se ve dentro y por fuera, no da ventajas.
 - **Sin adornos ni estilos de núcleo** en la primera versión.
 - **Tres cascos de nave capital** (cuña, lanza y portanaves), con el detalle industrial de las naves de los jugadores y sin diferencias de juego.
-- **El fundador encarga la nave** eligiendo el casco; sin encargo no hay obra. El casco no se cambia después.
+- **El fundador encarga la nave** eligiendo el casco; sin encargo no hay obra. El casco no se cambia después, salvo una vez las naves de cuando solo había tres.
 - **Antes del encargo, los demás miembros no ven nada.**
 - **El dibujo**, muy alargado, en una ventana con scroll horizontal y botones para ir a cada sala.
 - **Las naves de los miembros escoltan** a la nave insignia y entran en su hangar cuando cambian de casco.
 - El nombre lo cambia el fundador.
 - La interfaz: una sección en Spaceship › Alianza, y los cascos en el Astillero de Starport donde esté la alianza.
-
-## Novedad guardada: los tres cascos nuevos
-
-La Goleta, el Ariete y la Ciudadela están en el juego, pero **aún no se anuncian** (decidido el 25 de diciembre de 2026). Quien vaya a encargar su nave ya los ve; a los demás no les sale ningún aviso.
-
-Para publicarla, añadir esto al final de `UPDATES` (`public/js/config.js`), con el mes del `id` al día, y vaciar la lista `later` de `test/flagship-view.test.js`:
-
-```js
-  {id:'flagship-hulls-2026-12', kind:'flagship', title:'Novedad: tres cascos más para la nave insignia', lines:[
-    'El fundador de una alianza que aún no ha encargado su nave insignia tiene ahora seis cascos para elegir. A Baluarte, Pica y Albatros se suman tres:',
-    'Goleta: un casco esbelto con tres pares de velas solares.',
-    'Ariete: un martillo blindado con su escudo por delante.',
-    'Ciudadela: un acorazado escalonado con cuatro bahías en los costados.',
-    'Todos dan lo mismo: solo cambia cómo se ve la nave. Las que ya están encargadas conservan su casco.',
-  ]},
-```
 
 ## Pendiente de decidir
 
