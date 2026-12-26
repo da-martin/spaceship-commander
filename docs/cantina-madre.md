@@ -83,7 +83,7 @@ Dueña de la cantina. Seca, rápida y con buena memoria para las deudas.
 **nela-12**
 > «Cuando llega un convoy de familias, no cobro la leche. No está escrito en ningún sitio, así que no lo cuentes. Una vez se supo y esto se llenó de estibadores con cara de niño.»
 
-## Evaristo
+## Julián
 
 Estibador jubilado. Sigue viniendo a la hora a la que empezaba su turno.
 
@@ -182,7 +182,7 @@ Mensajera de los muelles. Joven, siempre con prisa. Se sabe los horarios de toda
 > «Un novio me pagó el triple por llevar un anillo al muelle dos. Corrí como nunca y llegué con un minuto de sobra. La novia llegó tres horas tarde. Venía a pie, por el pasillo. Tengo que enseñarle lo de la lavandería.»
 
 **pia-11**
-> «Evaristo dice que no corra, que en los muelles solo corren quienes llegan tarde y quienes se escapan. Le dije que yo soy de las primeras. “Por ahora”, me contestó.»
+> «Julián dice que no corra, que en los muelles solo corren quienes llegan tarde y quienes se escapan. Le dije que yo soy de las primeras. “Por ahora”, me contestó.»
 
 **pia-12**
 > «Llevo un año intentando entregar el mismo paquete. El destinatario siempre se muda antes de que llegue. Eso sí, deja la dirección nueva en la puerta. Muy educado.»

@@ -37,7 +37,7 @@ Después:
 **senal-nela-03**
 > «Sigo sin nada. Aquí se sabe quién debe dinero en tres sistemas, y de tu señal no hay ni un chisme. Ni siquiera uno inventado. Eso es lo que no entiendo.»
 
-### Evaristo, estibador jubilado · incomodidad
+### Julián, estibador jubilado · incomodidad
 
 **senal-evaristo-01**
 > «Cuarenta años en este muelle y es la primera vez que me lo preguntan. No me gusta. A mi edad, las primeras veces ya se habían acabado.»
@@ -61,7 +61,7 @@ Después:
 
 ## Betelgeuse
 
-### Sabela, camarera del turno de noche · no averigua nada
+### Rin, camarera del turno de noche · no averigua nada
 
 **senal-sabela-01**
 > «No. En esta ciudad, todo lo que parpadea quiere venderte algo. Si esa señal no vende nada, no sé qué decirte.»
@@ -72,7 +72,7 @@ Después:
 **senal-sabela-03**
 > «Anoche, al cerrar, me quedé un rato escuchando, por si acaso. Solo llovía. No sé qué esperaba. Me fui a casa más deprisa que otros días.»
 
-### Ovidio, técnico de anuncios · avería
+### Niko, técnico de anuncios · avería
 
 **senal-ovidio-01**
 > «¿Sin origen? Eso es la antena. Siempre es la antena. La gente quiere un misterio, y lo que tiene es un cable flojo.»
@@ -83,7 +83,7 @@ Después:
 **senal-ovidio-03**
 > «¿Que la antena y el receptor están bien? Entonces es el cable. Y si no es el cable, prefiero que no me lo digas.»
 
-### Dimas, fundidor del turno de tarde · burlas
+### Dren, fundidor del turno de tarde · burlas
 
 **senal-dimas-01**
 > «No me suena. Pregunto en la fundición y te digo.»
@@ -96,7 +96,7 @@ Después:
 
 ## Umbral
 
-### Odalys, que lleva la cantina y el invernadero · no averigua nada
+### Maren, que lleva la cantina y el invernadero · no averigua nada
 
 **senal-odalys-01**
 > «No sé nada de eso. Pero gracias por preguntarlo bajito. Las lechugas no se asustan. La gente, sí.»
@@ -107,7 +107,7 @@ Después:
 **senal-odalys-03**
 > «Nadie sabe nada. Te he guardado unos rábanos. No tienen que ver con la señal, pero no quería que te fueras con las manos vacías.»
 
-### Casilda, piloto de la lanzadera · no averigua nada
+### Tove, piloto de la lanzadera · no averigua nada
 
 **senal-casilda-01**
 > «No. Y mira que paso horas ahí fuera, oyendo cosas que no debería. Esa no la he oído nunca.»
@@ -118,7 +118,7 @@ Después:
 **senal-casilda-03**
 > «He repasado las grabaciones de todo el año. No está. Así que, o no ha pasado por aquí, o solo la oís vosotros.»
 
-### Nicanor, relojero de la estación · avería
+### Halvard, relojero de la estación · avería
 
 **senal-nicanor-01**
 > «Una señal que aparece y se va es un aparato mal ajustado. No es una ofensa. Nos pasa a todos.»
@@ -142,7 +142,7 @@ Después:
 **senal-renko-03**
 > «He mirado el registro de mi remolcador. Años de viaje y ni una línea sobre eso. Claro que a mí tampoco me menciona.»
 
-### Leandra, archivera del Consorcio · incomodidad
+### Sorel, archivera del Consorcio · incomodidad
 
 **senal-leandra-01**
 > «No consta. Cuando digo que algo no consta, casi siempre miento. Esta vez es verdad, y es una sensación rarísima.»
@@ -153,7 +153,7 @@ Después:
 **senal-leandra-03**
 > «Me han cambiado de mesa. Dicen que es por la luz. En la nueva no hay ninguna. No vuelvas a preguntármelo.»
 
-### Jacinta, soldadora de refinería · avería
+### Kovac, soldadora de refinería · avería
 
 **senal-jacinta-01**
 > «Eso es la nave. El metal se encoge con el frío y se queja. Todas lo hacen. La vuestra será más sentida.»
@@ -166,7 +166,7 @@ Después:
 
 ## Canopo
 
-### Tadea, aguadora · incomodidad
+### Naira, aguadora · incomodidad
 
 **senal-tadea-01**
 > «No la conozco. Pero pregunto. Aquí baja todo el que tiene sed, y en Canopo eso es todo el mundo.»
@@ -177,7 +177,7 @@ Después:
 **senal-tadea-03**
 > «He dejado de preguntar. La última vez, alguien se fue sin terminarse el agua. En Canopo. Todavía tengo el vaso ahí.»
 
-### Baltasar, piloto de Canopo retirado · no averigua nada
+### Levan, piloto de Canopo retirado · no averigua nada
 
 **senal-baltasar-01**
 > «No. Pero un piloto de Canopo nunca dice que no sabe algo. Haz como si te hubiera dicho que no puedo contártelo.»
@@ -188,7 +188,7 @@ Después:
 **senal-baltasar-03**
 > «Volví a preguntarles, por si era un secreto. Los secretos se notan en la cara. No era eso. No lo saben, y ya está.»
 
-### Macario, vendedor de sombra · burlas
+### Samir, vendedor de sombra · burlas
 
 **senal-macario-01**
 > «¿Una señal misteriosa? Eso te lo ha vendido alguien. Dime cuánto pagaste y te digo si te engañaron mucho.»

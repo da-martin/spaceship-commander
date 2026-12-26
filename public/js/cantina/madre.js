@@ -22,7 +22,7 @@ export default {
   ],
   people:[
     {id:'nela', name:'Nela', job:'Dueña de la cantina'},
-    {id:'evaristo', name:'Evaristo', job:'Estibador jubilado'},
+    {id:'evaristo', name:'Julián', job:'Estibador jubilado'},
     {id:'pia', name:'Pía', job:'Mensajera de los muelles'},
   ],
   stories:[
@@ -70,7 +70,7 @@ export default {
       more:{ask:'¿Y cómo lo recoge?', text:'«No puede. Se para al lado y pita. Lo recojo yo, y él se va tan contento.»'}},
     {id:'pia-09', who:'pia', text:'«Para entregar un paquete necesito una firma. Me han puesto equis, huellas, el dibujo de un pez y una vez un poema. No cabía en la casilla. Volví al día siguiente con un formulario más grande.»'},
     {id:'pia-10', who:'pia', text:'«Un novio me pagó el triple por llevar un anillo al muelle dos. Corrí como nunca y llegué con un minuto de sobra. La novia llegó tres horas tarde. Venía a pie, por el pasillo. Tengo que enseñarle lo de la lavandería.»'},
-    {id:'pia-11', who:'pia', text:'«Evaristo dice que no corra, que en los muelles solo corren quienes llegan tarde y quienes se escapan. Le dije que yo soy de las primeras. “Por ahora”, me contestó.»'},
+    {id:'pia-11', who:'pia', text:'«Julián dice que no corra, que en los muelles solo corren quienes llegan tarde y quienes se escapan. Le dije que yo soy de las primeras. “Por ahora”, me contestó.»'},
     {id:'pia-12', who:'pia', text:'«Llevo un año intentando entregar el mismo paquete. El destinatario siempre se muda antes de que llegue. Eso sí, deja la dirección nueva en la puerta. Muy educado.»',
       more:{ask:'¿Y no te cansas?', text:'«Ayer había una nota: “No se rinda. Ya casi me apetece abrirlo”.»'}},
   ],

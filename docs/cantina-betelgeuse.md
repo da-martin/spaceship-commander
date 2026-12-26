@@ -9,7 +9,7 @@ Están en `public/js/cantina/betelgeuse.js`: si se cambia algo aquí, hay que ca
 - El código (`sabela-01`) sirve para decir cuál cambiar.
 - **Después del capítulo 5**: solo la oye quien ha vivido ese capítulo. **Hasta terminar el capítulo 5**: deja de salir cuando la alianza lo termina.
 - Nadie en el bar sabe lo que la nave descubre a partir del capítulo 6. Quien ha vivido el final puede reconocer algo en lo que cuentan, pero ellos no lo entienden.
-- Dimas no aclara nunca si es sintético.
+- Dren no aclara nunca si es sintético.
 - De la `13` a la `15`, cada vecino cuenta algo del trasfondo del lugar. Van repartidas entre las demás.
 
 ## El sitio
@@ -26,11 +26,11 @@ Una frase al entrar, distinta cada día:
 
 **Si no te llega** («Hoy invita la casa»):
 
-- Sabela: «Guárdate eso. La lluvia va por cuenta de la ciudad, y el vaso, por la mía.»
-- Sabela te acerca un vaso antes de que pidas. «Lo ha dejado pagado alguien que no ha querido decir su nombre. Aquí pasa mucho.»
-- Sabela: «Sin dinero también se tiene frío. Bebe.»
+- Rin: «Guárdate eso. La lluvia va por cuenta de la ciudad, y el vaso, por la mía.»
+- Rin te acerca un vaso antes de que pidas. «Lo ha dejado pagado alguien que no ha querido decir su nombre. Aquí pasa mucho.»
+- Rin: «Sin dinero también se tiene frío. Bebe.»
 
-## Sabela
+## Rin
 
 Camarera del turno de noche. Directa y con poca paciencia para las preguntas que no le importan a nadie.
 
@@ -87,7 +87,7 @@ Camarera del turno de noche. Directa y con poca paciencia para las preguntas que
 **sabela-12** · Después del capítulo 9
 > «Tuve mucho tiempo un vaso boca abajo en la barra, por el carguero de la llamarada. La otra noche alguien le dio la vuelta y pidió que se lo llenara. No la conocía. Dejó propina para sesenta.»
 
-## Ovidio
+## Niko
 
 Técnico de anuncios. Trabaja colgado de las torres y habla como si tuviera que oírsele desde abajo.
 
@@ -148,7 +148,7 @@ Técnico de anuncios. Trabaja colgado de las torres y habla como si tuviera que 
 **ovidio-12** · Después del capítulo 9
 > «Entre el anuncio de la sopa y el del banco hay un hueco de un segundo. Hace unas noches que ahí suena un trozo de una canción de cuna. He subido tres veces a arreglarlo. Me quedo a escuchar y bajo sin tocar nada.»
 
-## Dimas
+## Dren
 
 Fundidor del turno de tarde. Tranquilo. Lo dice todo en el mismo tono, también lo que no es para decirlo en ese tono.
 

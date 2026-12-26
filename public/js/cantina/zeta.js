@@ -18,8 +18,8 @@ export default {
   ],
   people:[
     {id:'renko', name:'Renko', job:'Remolcador del Consorcio Varga'},
-    {id:'leandra', name:'Leandra', job:'Archivera del Consorcio'},
-    {id:'jacinta', name:'Jacinta', job:'Soldadora de refinería'},
+    {id:'leandra', name:'Sorel', job:'Archivera del Consorcio'},
+    {id:'jacinta', name:'Kovac', job:'Soldadora de refinería'},
   ],
   stories:[
     {id:'renko-01', who:'renko', text:'«He cruzado este sistema once veces y no lo he visto nunca. Te duermes en un muelle y te despiertas en otro, con la barba más larga. Si quieres, te describo el techo de mi cápsula.»'},

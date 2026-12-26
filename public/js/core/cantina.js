@@ -15,6 +15,8 @@
  *   galley — lo de la cocina: {mission:{id, name, role}, jump:…}; name y role, si habló un contratado
  *   events — lo que ha pasado y aún no se ha comentado, con su día: {k:'mission', topic},
  *            {k:'chapter', who:[nombres]}, {k:'arrive', sys}, {k:'hull', hull} y {k:'flag'}
+ * Los ids llevan el primer nombre de algunos parroquianos ('macario' es Samir): no se cambian, porque
+ * están en `heard` y se volvería a contar lo ya oído.
  * Nada de esto guarda: lo hace quien lo llama. */
 import BETELGEUSE from '../cantina/betelgeuse.js';
 import CANOPO from '../cantina/canopo.js';

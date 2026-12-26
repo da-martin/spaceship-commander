@@ -12,14 +12,14 @@ export default {
     'El cristal está empañado. Alguien ha dibujado un sol con el dedo, y nadie lo ha borrado.',
   ],
   free:[
-    'Sabela: «Guárdate eso. La lluvia va por cuenta de la ciudad, y el vaso, por la mía.»',
-    'Sabela te acerca un vaso antes de que pidas. «Lo ha dejado pagado alguien que no ha querido decir su nombre. Aquí pasa mucho.»',
-    'Sabela: «Sin dinero también se tiene frío. Bebe.»',
+    'Rin: «Guárdate eso. La lluvia va por cuenta de la ciudad, y el vaso, por la mía.»',
+    'Rin te acerca un vaso antes de que pidas. «Lo ha dejado pagado alguien que no ha querido decir su nombre. Aquí pasa mucho.»',
+    'Rin: «Sin dinero también se tiene frío. Bebe.»',
   ],
   people:[
-    {id:'sabela', name:'Sabela', job:'Camarera del turno de noche'},
-    {id:'ovidio', name:'Ovidio', job:'Técnico de anuncios'},
-    {id:'dimas', name:'Dimas', job:'Fundidor del turno de tarde'},
+    {id:'sabela', name:'Rin', job:'Camarera del turno de noche'},
+    {id:'ovidio', name:'Niko', job:'Técnico de anuncios'},
+    {id:'dimas', name:'Dren', job:'Fundidor del turno de tarde'},
   ],
   stories:[
     {id:'sabela-01', who:'sabela', text:'«Aquí no se pide el escáner en la puerta. Quien paga, bebe y se queja de la lluvia, para mí es una persona. Y he conocido a personas que no llegaban a las tres cosas.»'},

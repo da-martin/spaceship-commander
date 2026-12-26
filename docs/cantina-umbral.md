@@ -9,7 +9,7 @@ Están en `public/js/cantina/umbral.js`: si se cambia algo aquí, hay que cambia
 - El código (`odalys-01`) sirve para decir cuál cambiar.
 - **Después del capítulo 5**: solo la oye quien ha vivido ese capítulo. **Hasta terminar el capítulo 5**: deja de salir cuando la alianza lo termina.
 - Las historias sin límite valen tanto con los pioneros en la estación como después de mudarse: no dicen si ya hay un sitio donde quedarse.
-- Casilda y Nicanor siguen en la estación al final, como Odalys: ella lleva la lanzadera entre los mundos y él, los relojes.
+- Tove y Halvard siguen en la estación al final, como Maren: ella lleva la lanzadera entre los mundos y él, los relojes.
 - De la `13` a la `15`, cada vecino cuenta algo del trasfondo del lugar. Van repartidas entre las demás.
 
 ## El sitio
@@ -26,11 +26,11 @@ Una frase al entrar, distinta cada día:
 
 **Si no te llega** («Hoy invita la casa»):
 
-- Odalys: «Guárdate el dinero. Aquí solo sirve para comprar tornillos, y de esos tengo.»
-- Odalys: «Mi madre decía que a quien viene de lejos no se le cobra. Y de más lejos que vosotros no viene nadie.»
-- Odalys te sirve sin mirar lo que llevas. «Riega esa maceta al salir y estamos en paz.»
+- Maren: «Guárdate el dinero. Aquí solo sirve para comprar tornillos, y de esos tengo.»
+- Maren: «Mi madre decía que a quien viene de lejos no se le cobra. Y de más lejos que vosotros no viene nadie.»
+- Maren te sirve sin mirar lo que llevas. «Riega esa maceta al salir y estamos en paz.»
 
-## Odalys
+## Maren
 
 Lleva la cantina y el invernadero. Cariñosa y terca. Trata igual a las plantas y a los clientes.
 
@@ -87,7 +87,7 @@ Lleva la cantina y el invernadero. Cariñosa y terca. Trata igual a las plantas 
 **odalys-12** · Después del capítulo 5
 > «Llegó el primer saco de harina de Querencia. Lo abrí delante de todos y nadie fue capaz de decir nada. Hice pan. Se me quemó un poco. No quedó ni la corteza.»
 
-## Casilda
+## Tove
 
 Piloto de la lanzadera. Rápida y burlona. Ha pasado tan cerca de la Sima que sus años no coinciden con los de nadie.
 
@@ -144,7 +144,7 @@ Piloto de la lanzadera. Rápida y burlona. Ha pasado tan cerca de la Sima que su
 **casilda-12** · Después del capítulo 5
 > «Mi hermano se mudó a Querencia. Cada vez que bajo a verlo tiene más canas y más gallinas. La última vez me preguntó cuándo pienso envejecer. Le dije que esta semana no podía.»
 
-## Nicanor
+## Halvard
 
 Relojero de la estación. Preciso y solemne. Se toma muy en serio cosas que a los demás les hacen gracia.
 

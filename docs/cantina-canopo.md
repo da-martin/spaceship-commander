@@ -27,11 +27,11 @@ Una frase al entrar, distinta cada día:
 
 **Si no te llega** («Hoy invita la casa»):
 
-- Tadea: «Guarda eso. El agua se cobra. La sed, no.»
-- Tadea te llena el vaso hasta el borde y mira hacia otro lado. «Se me ha ido la mano. Vas a tener que bebértelo.»
-- Tadea: «A quien baja con esa cara no se le cobra. Se le sirve.»
+- Naira: «Guarda eso. El agua se cobra. La sed, no.»
+- Naira te llena el vaso hasta el borde y mira hacia otro lado. «Se me ha ido la mano. Vas a tener que bebértelo.»
+- Naira: «A quien baja con esa cara no se le cobra. Se le sirve.»
 
-## Tadea
+## Naira
 
 Aguadora. Mide el agua a ojo y no se equivoca nunca. No malgasta ni agua ni palabras.
 
@@ -84,7 +84,7 @@ Aguadora. Mide el agua a ojo y no se equivoca nunca. No malgasta ni agua ni pala
 **tadea-12** · Después del capítulo 9
 > «¿Que cuánto me debes? Nada. Llevo toda la vida cobrando el agua por gotas, y todavía me tiembla la mano cuando la regalo.»
 
-## Baltasar
+## Levan
 
 Piloto de Canopo retirado. Orgulloso de su gremio, con chaqueta planchada. Le cuesta reconocer un error, pero sabe hacerlo.
 
@@ -133,7 +133,7 @@ Piloto de Canopo retirado. Orgulloso de su gremio, con chaqueta planchada. Le cu
 **baltasar-12** · Después del capítulo 9
 > «Vi salir vuestra flota de la Gran Calima, en fila, sin faltar ninguna. Pregunté qué piloto de Canopo os había guiado. Me dijeron que ninguno. Desde entonces presumo bastante menos.»
 
-## Macario
+## Samir
 
 Vendedor de sombra. Hijo de una zahorí y de un comerciante. Tranquilo, socarrón y generoso a escondidas.
 
