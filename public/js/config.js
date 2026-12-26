@@ -760,10 +760,8 @@ export const UPDATES = [
     'Con el puerto cerrado, pásate por la cocina, en Spaceship › Nave. Es gratis, y allí manda Tizón, el cocinero.',
   ]},
   {id:'crew-tab-2026-12', kind:'crew', title:'Cambio en Spaceship: la pestaña Tripulación', lines:[
-    'Nave era demasiado larga. La tripulación a bordo y la cocina tienen ahora su propia pestaña en Spaceship: Tripulación. Está siempre, también en misión.',
-    'La Contabilidad está dentro, en Cuentas. Se enciende y se apaga en Ajustes › Contabilidad, como antes.',
-    'Un punto rojo en la pestaña avisa de que un sueldo no va a llegar. Uno ámbar, de que va justo o de que la tripulación está cansada.',
-    'En misión, las habilidades siguen en Nave. Si la tripulación se cansa, allí mismo puedes pagar las horas extra.',
+    'La tripulación a bordo y la cocina ya no están en Nave: tienen su propia pestaña, Tripulación.',
+    'La Contabilidad, si la tienes encendida, está ahí dentro, en Cuentas.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
