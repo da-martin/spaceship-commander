@@ -5,6 +5,7 @@
  *   at   — dónde: 'mission' (de misión o en un capítulo), 'jump' (en un salto, a cualquier destino)
  *          o 'aqueron' (allí, en misión o no: sin adelantar capítulos y con cualquiera de sus finales)
  *   role — solo si hay a bordo alguien contratado con ese rol
+ *   sys, from — solo si has vivido ese capítulo de la historia de ese sistema
  * `w`: cuánto sale cada uno. Con tripulación contratada, la mitad de las veces habla ella. */
 export const GALLEY_PEOPLE = {
   tizon:    {name:'Tizón', job:'Cocinero', w:12},
@@ -19,6 +20,7 @@ export const GALLEY_LINES = [
   {id:'tizon-03', who:'tizon', at:'mission', text:'«Hay dos clases de sopa: la que hago con lo que hay y la que hago con lo que queda. La de hoy todavía es de las primeras.»'},
   {id:'tizon-04', who:'tizon', at:'mission', text:'«He aprendido a cocinar con el cucharón atado a la muñeca. No es por la gravedad. Es por cómo se toman las curvas en esta nave.»'},
   {id:'guardia-01', who:'guardia', at:'mission', text:'«Esta noche he contado las luces del panel. Ciento doce. Ayer también eran ciento doce. No sabes lo bien que se duerme después de un turno así.»'},
+  {id:'maquinas-05', who:'maquinas', at:'mission', sys:'zeta', from:5, text:'«La gata duerme siempre encima del mismo conducto. He pensado en mirar qué hay dentro. Luego he pensado en la refinería y he fregado los platos.»'},
   {id:'maquinas-01', who:'maquinas', at:'mission', text:'«Abajo hay una tuerca que no es de ningún sitio. Apareció en el último repaso. Todo funciona. Nadie se atreve a tirarla.»'},
   {id:'nuevo-01', who:'nuevo', at:'mission', text:'«Todavía me pierdo. Ayer buscaba mi litera y acabé en la bodega. Me quedé un rato, por disimular. Ahora creen que llevo el inventario.»'},
   {id:'contrato-01', who:'crew', at:'mission', role:'engineer', text:'«La nevera hace un ruido nuevo. Lo he apuntado en la lista de ruidos. La lista ya va por la segunda página.»'},

@@ -1,12 +1,12 @@
 # La cocina de la nave
 
-Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 60 frases. Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
+Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 61 frases. Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
 
 - Las de **Aquerón** no adelantan nada de los capítulos y valen con cualquiera de los dos finales: hablan de lo que pasa dentro de la nave, no de la orilla, el río ni la radio.
 - Las de **tripulante contratado** salen con su nombre y su rol, y no marcan el género de quien habla.
 - Las de **salto** valen para cualquier destino, también para Aquerón, así que no hablan de lo que hay al llegar.
 
-## De misión o en un capítulo (25)
+## De misión o en un capítulo (26)
 
 ### Tizón, cocinero
 
@@ -26,6 +26,9 @@ Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambia
 
 **guardia-01** · La guardia de noche
 > «Esta noche he contado las luces del panel. Ciento doce. Ayer también eran ciento doce. No sabes lo bien que se duerme después de un turno así.»
+
+**maquinas-05** · Alguien de máquinas, después del capítulo 5 de Zeta Reticuli
+> «La gata duerme siempre encima del mismo conducto. He pensado en mirar qué hay dentro. Luego he pensado en la refinería y he fregado los platos.»
 
 **maquinas-01** · Alguien de máquinas
 > «Abajo hay una tuerca que no es de ningún sitio. Apareció en el último repaso. Todo funciona. Nadie se atreve a tirarla.»
