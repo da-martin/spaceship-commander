@@ -1,6 +1,6 @@
 # La cocina de la nave
 
-Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 61 frases. Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
+Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 61 frases, más las 10 de la señal, que están en [cantina-senal.md](cantina-senal.md). Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
 
 - Las de **Aquerón** no adelantan nada de los capítulos y valen con cualquiera de los dos finales: hablan de lo que pasa dentro de la nave, no de la orilla, el río ni la radio.
 - Las de **tripulante contratado** salen con su nombre y su rol, y no marcan el género de quien habla.

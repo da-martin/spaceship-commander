@@ -1,8 +1,8 @@
 /* La cantina (Starport) y la cocina de la nave (Spaceship › Tripulación): docs/plan-cantina.md.
  * Las reglas y lo que se cuenta están en core/cantina.js; aquí solo se pinta. */
 import { ROLES } from '../config.js';
-import { cantinaHere, cantinaOpen, galleyToday, galleyWhere, peopleToday, roundPrice, roundToday, sceneToday } from '../core/cantina.js';
-import { goToGalley, orderDrink } from './actions.js';
+import { cantinaHere, cantinaOpen, galleyToday, galleyWhere, peopleToday, roundPrice, roundToday, sceneToday, signalAsk, signalSaid } from '../core/cantina.js';
+import { askAboutSignal, goToGalley, orderDrink } from './actions.js';
 import { btnCls } from './ship-view.js';
 import { escapeHtml, fmtN, todayStr } from '../util.js';
 
@@ -15,10 +15,16 @@ const card=(name,job,body)=>`<li class="rounded-xl border border-slate-700 bg-sl
       <div class="min-w-0"><div class="font-semibold leading-tight break-words">${escapeHtml(name)}</div>${job?`<div class="mono text-[11px] text-slate-400 mt-0.5">${escapeHtml(job)}</div>`:''}</div>
     </div>${body}</li>`;
 const says=(txt)=>`<p class="text-sm text-slate-200 leading-relaxed mt-3">${escapeHtml(txt)}</p>`;
+const askBtn=(attr,txt)=>`<button type="button" ${attr} class="block mt-2 py-1.5 text-sm italic text-cyan-300 hover:text-cyan-200 underline underline-offset-2 text-left">${escapeHtml(txt)}</button>`;
+const answer=(id,ask,txt)=>`<div data-answer="${id}" tabindex="-1" class="outline-none"><p class="text-sm italic text-slate-400 mt-3">${escapeHtml(ask)}</p>${says(txt)}</div>`;
 function moreHtml(t){
   if(!t.more) return '';
-  if(!opened.has(t.id)) return `<button type="button" data-more="${t.id}" class="mt-2 py-1.5 text-sm italic text-cyan-300 hover:text-cyan-200 underline underline-offset-2 text-left">${escapeHtml(t.more.ask)}</button>`;
-  return `<div data-answer="${t.id}" tabindex="-1" class="outline-none"><p class="text-sm italic text-slate-400 mt-3">${escapeHtml(t.more.ask)}</p>${says(t.more.text)}</div>`;
+  return opened.has(t.id)?answer(t.id,t.more.ask,t.more.text):askBtn(`data-more="${t.id}"`,t.more.ask);
+}
+// Preguntar por la señal, a uno de los dos y una vez al día (core/cantina.js, signalAsk).
+function signalHtml(who,day){
+  const said=signalSaid(day), ask=signalAsk(who,day);
+  return said?.who===who?answer('signal',said.ask,said.text):ask?askBtn(`data-signal="${who}"`,ask):'';
 }
 
 export function renderCantina(){
@@ -36,10 +42,14 @@ export function renderCantina(){
     return;
   }
   el.innerHTML=`${scene}${r.freeTxt?`<p class="text-sm text-slate-300 leading-relaxed mb-4">${escapeHtml(r.freeTxt)}</p>`:''}
-    <ul data-round tabindex="-1" aria-label="Lo que cuentan hoy" class="grid sm:grid-cols-2 gap-3 items-start outline-none">${r.told.map(t=>card(t.who.name,t.who.job,says(t.text)+moreHtml(t))).join('')}</ul>`;
+    <ul data-round tabindex="-1" aria-label="Lo que cuentan hoy" class="grid sm:grid-cols-2 gap-3 items-start outline-none">${r.told.map(t=>card(t.who.name,t.who.job,says(t.text)+moreHtml(t)+signalHtml(t.who.id,day))).join('')}</ul>`;
   el.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{
     opened.add(b.dataset.more); renderCantina();
     el.querySelector(`[data-answer="${b.dataset.more}"]`)?.focus();
+  });
+  el.querySelectorAll('[data-signal]').forEach(b=>b.onclick=()=>{
+    askAboutSignal(b.dataset.signal);
+    el.querySelector('[data-answer="signal"]')?.focus();
   });
 }
 
