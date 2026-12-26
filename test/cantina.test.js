@@ -59,7 +59,7 @@ test('las frases de Aquerón no adelantan sus capítulos ni dependen del final q
 });
 
 test('nadie nombra Aquerón ni destripa capítulos', () => {
-  const spoiler = /aquer[oó]n|barquero|moneda|óbolo|cuenta atrás|\bilse\b|\biria\b|marea lenta|brumal|querencia|\bhondos\b|vedran|morcai/i;
+  const spoiler = /aquer[oó]n|barquero|moneda|óbolo|cuenta atrás|\bilse\b|\biria\b|marea lenta|brumal|\bhondos\b|vedran|morcai/i;
   const texts = [...STORIES.flatMap((s) => [s.text, s.more?.ask, s.more?.text]), ...RUMORS.map((r) => r.text), ...GALLEY_LINES.map((x) => x.text),
     ...Object.values(CANTINAS).flatMap((c) => [...c.scene, ...c.free])].filter(Boolean);
   for (const t of texts) assert.doesNotMatch(t, spoiler);
@@ -70,6 +70,15 @@ test('Betelgeuse: sin haberlo vivido no se cuenta nada de los capítulos, y nunc
   for (const s of CANTINAS.betelgeuse.stories) {
     assert.doesNotMatch(said(s), /trigal|rojal|moret|cápsula|nacieron|han nacido/i, s.id);
     if (!s.from) assert.doesNotMatch(said(s), /carguero|asilo|llamarada|canción|inspectores|\bcuna\b/i, s.id);
+  }
+});
+
+test('Umbral: Querencia, Krohn y los demás, solo tras su capítulo; de los pulsos de la Sima no habla nadie', () => {
+  const said = (s) => [s.text, s.more?.ask, s.more?.text].filter(Boolean).join(' ');
+  const since = [[1, /mundo de agua/i], [2, /krohn/i], [3, /rozar/i], [5, /querencia/i], [6, /reloj de a bordo/i]];
+  for (const s of STORIES) {
+    assert.doesNotMatch(said(s), /pulsos|gravímetro/i, s.id);
+    for (const [n, re] of since) if (re.test(said(s))) assert.ok(CANTINAS.umbral.stories.includes(s) && s.from >= n, s.id);
   }
 });
 

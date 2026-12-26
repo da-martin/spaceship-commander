@@ -16,6 +16,7 @@
  * Nada de esto guarda: lo hace quien lo llama. */
 import BETELGEUSE from '../cantina/betelgeuse.js';
 import MADRE from '../cantina/madre.js';
+import UMBRAL from '../cantina/umbral.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../cantina/cocina.js';
 import { MISSION_RUMORS } from '../cantina/rumores.js';
 import { spend } from './books.js';
@@ -26,7 +27,7 @@ import { isJump } from './travel.js';
 import { state } from '../store.js';
 import { addDays, hash01, todayStr } from '../util.js';
 
-export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE};
+export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE, umbral:UMBRAL};
 export const PEOPLE_DAY = 2, RUMOR_DAYS = 7, EVENTS_MAX = 10;
 
 const pickBy=(a,seed)=>a[Math.floor(hash01(seed)*a.length)];
