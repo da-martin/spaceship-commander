@@ -4,196 +4,200 @@
 
 ## Cómo leerlo
 
-- Cada vecino tiene una respuesta en la que **no sabe nada** (la `01`) y dos **leyendas** (la `02` y la `03`). Salen en orden variable.
+- Cada vecino da tres respuestas, **siempre en este orden** y en días distintos: `01`, la primera vez que se le pregunta; `02`, después de preguntar por su cuenta; `03`, la última. Después ya no se le puede preguntar más.
+- **Nadie averigua nada.** Junto al nombre pone qué se encuentra cada uno: seis no averiguan nada, tres se topan con burlas, tres creen que es una avería de la nave y tres encuentran a alguien incómodo.
+- **La incomodidad es la excepción**: como mucho, un vecino por sistema. Si fueran más, parecería una conspiración. Nunca se aclara si quien se incomoda sabe algo o solo tiene miedo.
 - El código (`senal-nela-01`) sirve para decir cuál cambiar.
-- Las leyendas se cuentan en serio. Lo absurdo está en la historia, y lo que hace dudar es quien la cuenta.
-- **Todas son falsas a propósito.** Ninguna puede acertar, ni por casualidad.
 - Las de la cocina no explican qué es la señal: solo cómo la lleva la gente de a bordo. Las de tripulante contratado no marcan el género de quien habla.
 
 ## Lo que no puede salir
 
-El nombre de Aquerón, voces, radio, muertos, ríos, orillas, naves perdidas o quietas, gente que pide ayuda, monedas, listas de nombres, relojes y cuentas atrás, sueños, dibujos, mapas borrados, puertas o pasos que se abren y se cierran, y sistemas sin estrella.
+El nombre de Aquerón, voces, radio, muertos, ríos, orillas, naves perdidas o quietas, gente que pide ayuda, monedas, listas de nombres, relojes y cuentas atrás, sueños, dibujos, mapas borrados, puertas o pasos que se abren y se cierran, y sistemas sin estrella. Tampoco ninguna teoría sobre qué es la señal, salvo que sea una avería.
 
 ## La pregunta
 
-El botón, en la tarjeta de cada vecino:
+El botón, en la tarjeta de cada vecino. La primera vez:
 
 > *¿Te suena una señal que no sale en ningún mapa?*
 
+Después:
+
+> *¿Has averiguado algo de la señal?*
+
 ## Sistema Madre
 
-### Nela, dueña de la cantina
+### Nela, dueña de la cantina · no averigua nada
 
-**senal-nela-01** · No sabe
+**senal-nela-01**
 > «No. Y por esta barra pasa todo lo que se cuenta en el puerto. Si no ha pasado por aquí, no sé qué decirte. Y no me pasa mucho.»
 
-**senal-nela-02** · Leyenda
-> «Un fogonero me contó que es el último remache del universo, que está flojo y vibra. Dejó pagada una ronda para quien suba a apretarlo. Todavía no la ha pedido nadie.»
+**senal-nela-02**
+> «He preguntado en la barra, turno por turno. Nadie sabe nada. Uno me ha pedido que, si me entero, se lo cuente. Ya somos dos esperando.»
 
-**senal-nela-03** · Leyenda
-> «Dicen que es una campana. La colgaron en mitad de la nada para que los capitanes supieran cuándo dejar de beber. El que me lo contó no la había oído nunca, y brindaba por ella.»
+**senal-nela-03**
+> «Sigo sin nada. Aquí se sabe quién debe dinero en tres sistemas, y de tu señal no hay ni un chisme. Ni siquiera uno inventado. Eso es lo que no entiendo.»
 
-### Evaristo, estibador jubilado
+### Evaristo, estibador jubilado · incomodidad
 
-**senal-evaristo-01** · No sabe
+**senal-evaristo-01**
 > «Cuarenta años en este muelle y es la primera vez que me lo preguntan. No me gusta. A mi edad, las primeras veces ya se habían acabado.»
 
-**senal-evaristo-02** · Leyenda
-> «Es una grúa, la más grande que se ha hecho. La montaron para mover planetas y nadie se acordó de apagarla. Mi abuelo decía que media docena los puso ella donde están.»
+**senal-evaristo-02**
+> «Le pregunté a un compañero con el que cargué media vida. Me dijo que no con la cabeza antes de que acabara la frase.»
 
-**senal-evaristo-03** · Leyenda
-> «Un contramaestre me juró que es una caja. La primera que se cargó, antes de que hubiera puertos. Se les cayó y sigue cayendo, y lo que oís es la tapa. Él siempre miraba arriba antes de cruzar el muelle.»
+**senal-evaristo-03**
+> «Ya no viene a jugar a las cartas. Cuarenta años de amistad, y ha sido por una pregunta. Mejor lo dejamos.»
 
-### Pía, mensajera de los muelles
+### Pía, mensajera de los muelles · burlas
 
-**senal-pia-01** · No sabe
+**senal-pia-01**
 > «No la he oído. Y yo reparto en los once muelles. Si alguien supiera algo, ya me habría pedido que lo llevara en un sobre.»
 
-**senal-pia-02** · Leyenda
-> «En el muelle seis cuentan que es una carta. La mandaron antes de que hubiera direcciones, y va de sistema en sistema buscando un buzón. Yo la repartiría. Solo pido que quepa en la bolsa.»
+**senal-pia-02**
+> «Pregunté por tu señal en el muelle seis. Se rieron tanto que vinieron los del siete a ver qué pasaba. Ahora me saludan haciendo pitidos.»
 
-**senal-pia-03** · Leyenda
-> «Un maquinista dice que es el eco del primer motor que se encendió. Que ha dado la vuelta a todo y ya viene de regreso. Le pregunté cuándo llega. Me dijo que un jueves.»
+**senal-pia-03**
+> «Siguen con los pitidos. Hoy uno me ha dado un sobre para ti. Dentro pone “bip”. Lo siento, tenía que entregarlo.»
 
 ## Betelgeuse
 
-### Sabela, camarera del turno de noche
+### Sabela, camarera del turno de noche · no averigua nada
 
-**senal-sabela-01** · No sabe
+**senal-sabela-01**
 > «No. En esta ciudad, todo lo que parpadea quiere venderte algo. Si esa señal no vende nada, no sé qué decirte.»
 
-**senal-sabela-02** · Leyenda
-> «Un cliente cuenta que hay un planeta donde la lluvia cae hacia arriba, y que ese es el ruido que hace al chocar con el cielo. Lo cuenta muy serio, con el paraguas entre los pies.»
+**senal-sabela-02**
+> «He preguntado a los de mi turno. Nada. Dicen que descanses, y que la lluvia también suena a cosas si la escuchas mucho rato.»
 
-**senal-sabela-03** · Leyenda
-> «Dicen que es una tormenta que se hartó de esta ciudad y se marchó sola. Que anda por ahí, buscando dónde llover. En mi calle hay quien le deja la ventana abierta.»
+**senal-sabela-03**
+> «Anoche, al cerrar, me quedé un rato escuchando, por si acaso. Solo llovía. No sé qué esperaba. Me fui a casa más deprisa que otros días.»
 
-### Ovidio, técnico de anuncios
+### Ovidio, técnico de anuncios · avería
 
-**senal-ovidio-01** · No sabe
-> «No. Y llevo media vida colgado entre antenas. Cuando no sé de dónde sale algo, bajo de la cuerda y cambio de tema.»
+**senal-ovidio-01**
+> «¿Sin origen? Eso es la antena. Siempre es la antena. La gente quiere un misterio, y lo que tiene es un cable flojo.»
 
-**senal-ovidio-02** · Leyenda
-> «En el gremio se cuenta que es un anuncio, el primero de todos. Lo encendieron tan lejos que la luz aún no ha llegado. Solo el zumbido. Nadie sabe qué vendía, y hay quien ya está ahorrando.»
+**senal-ovidio-02**
+> «Se lo he contado a otro técnico. Dice que no es la antena, que es el receptor. Hemos discutido una hora. En que es una avería estamos de acuerdo.»
 
-**senal-ovidio-03** · Leyenda
-> «Mi maestro decía que es una letra. Una sola, del tamaño de un planeta, que se descolgó de un rótulo. Me enseñó la escalera con la que iba a ir a buscarla. Tenía seis peldaños.»
+**senal-ovidio-03**
+> «¿Que la antena y el receptor están bien? Entonces es el cable. Y si no es el cable, prefiero que no me lo digas.»
 
-### Dimas, fundidor del turno de tarde
+### Dimas, fundidor del turno de tarde · burlas
 
-**senal-dimas-01** · No sabe
-> «No me suena. Pregunta a los del turno de noche. Aunque, si la hubieran oído, ya me lo habrían contado.»
+**senal-dimas-01**
+> «No me suena. Pregunto en la fundición y te digo.»
 
-**senal-dimas-02** · Leyenda
-> «En la fundición dicen que es un horno. Que se encendió solo, antes que ningún sol, y que nadie ha sabido apagarlo. Un compañero asegura que las cejas las perdió allí.»
+**senal-dimas-02**
+> «Lo conté en la fundición. Se rieron todos. Yo también me reí, un segundo más tarde, como hago siempre.»
 
-**senal-dimas-03** · Leyenda
-> «Un capataz contaba que es un martillo. Que alguien está forjando una luna, golpe a golpe, y va por la mitad. Decía que su padre trabajó en ese taller. Su padre vendía sillas.»
+**senal-dimas-03**
+> «Ahora, cuando algo pita en el taller, gritan que ha llegado mi señal. Hoy ha sido la olla del comedor. Me han aplaudido.»
 
 ## Umbral
 
-### Odalys, que lleva la cantina y el invernadero
+### Odalys, que lleva la cantina y el invernadero · no averigua nada
 
-**senal-odalys-01** · No sabe
+**senal-odalys-01**
 > «No sé nada de eso. Pero gracias por preguntarlo bajito. Las lechugas no se asustan. La gente, sí.»
 
-**senal-odalys-02** · Leyenda
-> «En el viaje hasta aquí se contaba que es una semilla. Que cayó entre dos sistemas y está echando raíces en el vacío. El que lo contaba guardaba un dedal de agua para ella.»
+**senal-odalys-02**
+> «He preguntado a los más mayores. No les suena. Uno me ha pedido que se lo contara otra vez. Creo que solo quería charlar.»
 
-**senal-odalys-03** · Leyenda
-> «Dicen que es un bosque sin planeta. Árboles enormes, sueltos, y que lo que suena son las ramas. Un hombre me vendió una hoja de allí. Era de lechuga, y de las mías.»
+**senal-odalys-03**
+> «Nadie sabe nada. Te he guardado unos rábanos. No tienen que ver con la señal, pero no quería que te fueras con las manos vacías.»
 
-### Casilda, piloto de la lanzadera
+### Casilda, piloto de la lanzadera · no averigua nada
 
-**senal-casilda-01** · No sabe
+**senal-casilda-01**
 > «No. Y mira que paso horas ahí fuera, oyendo cosas que no debería. Esa no la he oído nunca.»
 
-**senal-casilda-02** · Leyenda
-> «Los de las lanzaderas dicen que es una montaña que vuela. Que pasa una vez por generación y silba con el viento que levanta. Al que me lo contó le daban vértigo las escaleras.»
+**senal-casilda-02**
+> «En el último vuelo subí el volumen de todo, por si la oía. Se oía el casco, el motor y al pasajero, que me pidió que lo bajara.»
 
-**senal-casilda-03** · Leyenda
-> «Cuentan que alguien tendió un cable de una punta a otra del espacio, y que vibra cuando lo roza un cometa. No me lo creo. Pero hay un tramo que siempre paso despacio.»
+**senal-casilda-03**
+> «He repasado las grabaciones de todo el año. No está. Así que, o no ha pasado por aquí, o solo la oís vosotros.»
 
-### Nicanor, relojero de la estación
+### Nicanor, relojero de la estación · avería
 
-**senal-nicanor-01** · No sabe
-> «No. Y lo siento, porque me gusta tener respuesta para todo. Me lo apunto. Es la primera página de esa libreta.»
+**senal-nicanor-01**
+> «Una señal que aparece y se va es un aparato mal ajustado. No es una ofensa. Nos pasa a todos.»
 
-**senal-nicanor-02** · Leyenda
-> «Mi maestro hablaba de un engranaje más grande que un sol. Decía que mueve a todos los demás y que le falta aceite. Se pasó la vida ahorrando para el aceite.»
+**senal-nicanor-02**
+> «He consultado el manual de vuestro escáner. Página treinta: “pueden aparecer lecturas sin origen”. No dice por qué, pero lo dice con mucha seguridad.»
 
-**senal-nicanor-03** · Leyenda
-> «Cuentan que es un violín. Que lo dejaron afinándose en el frío y todavía no está a punto. Un pasajero me aseguró que tenía el arco. Era una caña de pescar, muy bien cuidada.»
+**senal-nicanor-03**
+> «Me he leído el manual entero. Esa frase sale una vez y no se vuelve a mencionar. Ni en el índice. Yo lo dejaría en mal ajustado.»
 
 ## Zeta Reticuli
 
-### Renko, remolcador del Consorcio Varga
+### Renko, remolcador del Consorcio Varga · no averigua nada
 
-**senal-renko-01** · No sabe
+**senal-renko-01**
 > «No la he oído. Claro que, de lo que pasa ahí fuera, yo me he perdido la mitad. Pregunta a alguien que viaje despierto.»
 
-**senal-renko-02** · Leyenda
-> «Entre remolcadores se cuenta que es un nudo. Que alguien ató dos sistemas para que no se separaran, y que eso es la cuerda, que cruje. He hecho muchos nudos. Ese no lo firmaría.»
+**senal-renko-02**
+> «Pregunté a unos que acababan de despertar. Fue mala idea. No sabían nada de una señal, ni de qué día era, ni de quién era yo.»
 
-**senal-renko-03** · Leyenda
-> «Un compañero juraba que es una chimenea, la de una fábrica que hace nubes. Llevaba un frasco con una muestra. Estaba vacío, y no dejaba que lo tocara nadie.»
+**senal-renko-03**
+> «He mirado el registro de mi remolcador. Años de viaje y ni una línea sobre eso. Claro que a mí tampoco me menciona.»
 
-### Leandra, archivera del Consorcio
+### Leandra, archivera del Consorcio · incomodidad
 
-**senal-leandra-01** · No sabe
+**senal-leandra-01**
 > «No consta. Cuando digo que algo no consta, casi siempre miento. Esta vez es verdad, y es una sensación rarísima.»
 
-**senal-leandra-02** · Leyenda
-> «En el archivo se cuenta que es un planeta de repuesto. Que el Consorcio lo compró por si fallaba otro, lo dejó embalado y perdió la factura. Lo que captáis sería la alarma del embalaje.»
+**senal-leandra-02**
+> «Pedí el expediente de tu señal. Me contestaron que no existe. Todavía no les había dicho cuál quería.»
 
-**senal-leandra-03** · Leyenda
-> «Un ordenanza dice que es un ascensor. Que lleva subiendo desde el principio del universo, sin parar en ningún piso, y que eso es el motor. Él va siempre por las escaleras.»
+**senal-leandra-03**
+> «Me han cambiado de mesa. Dicen que es por la luz. En la nueva no hay ninguna. No vuelvas a preguntármelo.»
 
-### Jacinta, soldadora de refinería
+### Jacinta, soldadora de refinería · avería
 
-**senal-jacinta-01** · No sabe
-> «No. Yo conozco los ruidos que hace el metal. Los que vienen de más lejos no son asunto mío, y prefiero que siga así.»
+**senal-jacinta-01**
+> «Eso es la nave. El metal se encoge con el frío y se queja. Todas lo hacen. La vuestra será más sentida.»
 
-**senal-jacinta-02** · Leyenda
-> «Es una veta de metal que cruza el espacio de lado a lado, y zumba si la golpean. Un soldador me enseñó un trozo. Era un tornillo, pero lo guardaba en una caja con llave.»
+**senal-jacinta-02**
+> «He preguntado en el taller. Que le deis un golpe al escáner. Sin rabia, en el lado izquierdo. Funciona con casi todo.»
 
-**senal-jacinta-03** · Leyenda
-> «Las veteranas del taller dicen que es una soldadura, la que une las dos mitades del cielo. Que está mal hecha y chisporrotea. Cada una asegura que fue cosa de otra.»
+**senal-jacinta-03**
+> «¿Le disteis el golpe y sigue? Pues dadle otro. No se me ocurre nada más, y mira que llevo años escuchando metal.»
 
 ## Canopo
 
-### Tadea, aguadora
+### Tadea, aguadora · incomodidad
 
-**senal-tadea-01** · No sabe
-> «No la conozco. Y no te voy a contar un cuento por el precio de un vaso. Para eso está Macario.»
+**senal-tadea-01**
+> «No la conozco. Pero pregunto. Aquí baja todo el que tiene sed, y en Canopo eso es todo el mundo.»
 
-**senal-tadea-02** · Leyenda
-> «Mi abuela hablaba de una gota, la primera que hubo. Decía que sigue cayendo y que ese es el ruido. Cuando faltaba el agua, dejaba un vaso en el tejado.»
+**senal-tadea-02**
+> «He preguntado a los que han bajado esta semana. A nadie le suena. Pero uno se bebió el vaso de un trago, y aquí eso no lo hace nadie.»
 
-**senal-tadea-03** · Leyenda
-> «Un caravanero decía que es un glaciar que viaja solo, del tamaño de tres lunas, y que lo que suena es el hielo al partirse. Vendía botellas de su agua. Sabían a la mía.»
+**senal-tadea-03**
+> «He dejado de preguntar. La última vez, alguien se fue sin terminarse el agua. En Canopo. Todavía tengo el vaso ahí.»
 
-### Baltasar, piloto de Canopo retirado
+### Baltasar, piloto de Canopo retirado · no averigua nada
 
-**senal-baltasar-01** · No sabe
+**senal-baltasar-01**
 > «No. Pero un piloto de Canopo nunca dice que no sabe algo. Haz como si te hubiera dicho que no puedo contártelo.»
 
-**senal-baltasar-02** · Leyenda
-> «Los pilotos viejos lo llaman el Jardín. Un planeta entero de cristal, que suena cuando sopla el viento. Conozco a tres que lo han visto. Cada uno lo pinta de un color.»
+**senal-baltasar-02**
+> «He preguntado a los de mi promoción. Ninguno sabe nada, y lo han reconocido. Eso no había pasado nunca.»
 
-**senal-baltasar-03** · Leyenda
-> «En la academia se hablaba de un cometa que no da vueltas. Va en línea recta desde siempre, y silba. El instructor decía que lo había visto pasar dos veces. No le preguntamos cómo.»
+**senal-baltasar-03**
+> «Volví a preguntarles, por si era un secreto. Los secretos se notan en la cara. No era eso. No lo saben, y ya está.»
 
-### Macario, vendedor de sombra
+### Macario, vendedor de sombra · burlas
 
-**senal-macario-01** · No sabe
-> «Ni idea. Y a mi esquina vienen a contarme de todo, que a la sombra la gente se anima. De eso no me ha hablado nadie.»
+**senal-macario-01**
+> «¿Una señal misteriosa? Eso te lo ha vendido alguien. Dime cuánto pagaste y te digo si te engañaron mucho.»
 
-**senal-macario-02** · Leyenda
-> «Un cliente contaba que es un toldo. Que lo tendieron entre dos soles, cuando aún había gente así de alta, y que el viento lo sacude. Le pregunté la medida. Se puso muy serio y abrió los brazos.»
+**senal-macario-02**
+> «Se lo he contado a la clientela. Se han reído hasta la hora de comer. He vendido más sombra que en todo el mes. Si tienes otra, tráela.»
 
-**senal-macario-03** · Leyenda
-> «Mi madre decía que son dos planetas que se rozan, una vez al año, y saltan chispas. Las noches claras sacaba una silla para verlo. Yo nunca vi nada, pero la silla la conservo.»
+**senal-macario-03**
+> «Hoy me han pedido que lo contara otra vez. He empezado, y no le he encontrado la gracia. Será el calor.»
 
 ## La cocina
 

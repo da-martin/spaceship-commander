@@ -135,16 +135,17 @@ Entre la primera pista de Aquerón y el viaje, la señal se puede comentar. Los 
 
 **En la cantina, pregunta el jugador:**
 
-- Con la ronda pagada, cada vecino lleva un botón: «¿Te suena una señal que no sale en ningún mapa?».
+- Con la ronda pagada, cada vecino lleva un botón: «¿Te suena una señal que no sale en ningún mapa?». Si ya le has preguntado otro día, pone «¿Has averiguado algo de la señal?».
 - **Una pregunta al día**, a uno de los dos, contando todos los puertos. No cuesta nada más, y la respuesta se puede releer hasta el día siguiente.
-- Cada vecino tiene tres respuestas, en orden variable: una en la que no sabe nada y dos leyendas. No se repiten: cuando las ha dado todas, su botón desaparece.
+- Cada vecino tiene tres respuestas, siempre en el mismo orden: la primera vez que se lo preguntas, lo que pasa cuando pregunta por ti y cómo lo deja. No se repiten: cuando las ha dado todas, su botón desaparece.
+- **Nadie averigua nada.** De los quince, seis vuelven con las manos vacías, tres se topan con burlas, tres creen que es una avería de la nave y tres encuentran a alguien incómodo, como mucho uno por sistema: con más, parecería una conspiración.
 
 **En la cocina, lo comentan ellos:** 10 frases, 5 de misión y 5 de salto. Mientras quede alguna sin oír, sale más o menos uno de cada tres días, para que no se pierda entre las demás.
 
 **Sin spoilers:**
 
 - El nombre de Aquerón no sale nunca, aunque a bordo ya lo usen.
-- Las leyendas son falsas a propósito y se cuentan en serio, sin chistes. Si una acertara por casualidad, también destriparía la historia. Los temas prohibidos están en el documento de los textos, y un test buscará esas palabras.
+- Nadie propone qué puede ser la señal, salvo una avería, ni se aclara si quien se incomoda sabe algo. Los temas prohibidos están en el documento de los textos, y un test buscará esas palabras.
 - **No se anuncia como novedad:** revelaría que hay una señal a quien aún no la ha descubierto.
 
 **En la partida:** la pregunta del día se guarda en la ronda de su sistema (`rounds`), y lo oído, en `heard`, como lo demás. No hace falta tocar el servidor.
@@ -343,7 +344,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 ## Decidido
 
 - **Dos personas al día**, no tres: hay algo menos de ambiente, pero las historias duran más.
-- **Por la señal se pregunta una vez al día**, y las leyendas se cuentan en serio.
+- **Por la señal se pregunta una vez al día**, y nadie averigua nada. Se descartaron las leyendas de marinero: quitaban misterio, y contradecían al vecino que otro día decía no saber nada.
 - **La cantina se paga**, con una ronda simbólica al día. La cocina, no.
 - **El cocinero se llama Tizón**, y en la cocina habla también gente sin nombre, no solo la tripulación contratada.
 
