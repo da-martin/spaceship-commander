@@ -8,10 +8,10 @@
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, HULLS, LIAISON_NAME_MAX, LIAISON_TONES } from '../config.js';
 import { cardHealth, cleanCard, liveCard, shipCard } from '../core/card.js';
 import { LIAISON_LINES, liaisonOf, setLiaison } from '../core/liaison.js';
-import { FLAG_LV_MAX, FLAG_ROOMS, bridgeFresh, bridgeMap, bridgeWall, flagCost, flagJump, flagWaits, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive, storyDone } from '../core/flagship.js';
+import { FLAG_LV_MAX, FLAG_ROOMS, bridgeFresh, bridgeMap, bridgeWall, canRepick, flagCost, flagJump, flagWaits, flagLvTotal, flagWhereTxt, flagMissing, flagNameOf, flagSection, giveOpts, payGive, roomNext, roomNow, settleGive, storyDone } from '../core/flagship.js';
 import { save, state } from '../store.js';
 import { HOME, SYSTEMS, sysOf } from '../systems.js';
-import { ally, giveFlag, nameFlag, orderFlag } from '../sync/alliance.js';
+import { ally, giveFlag, nameFlag, orderFlag, repickFlag } from '../sync/alliance.js';
 import { cloud } from '../sync/cloud.js';
 import { syncFlag } from '../features/alliance-share.js';
 import { escapeHtml, fDate, fmtN, todayStr } from '../util.js';
@@ -26,6 +26,7 @@ export const flagshipOn=()=>{ if(FLAGSHIP_ON) return true; try{ return localStor
 const ERR={
   bad_hull:'Ese casco no existe.',
   already_ordered:'La nave insignia ya está encargada.',
+  no_repick:'La nave insignia ya no se puede cambiar.',
   no_flagship:'La alianza aún no tiene nave insignia.',
   not_launched:'Las salas se abren al botar la nave.',
   max_level:'Eso ya está al máximo.',
@@ -49,8 +50,8 @@ const HULL_LINE={
 const INTRO_BUILD='Una nave para toda la alianza. Construidla entre todos, etapa a etapa. Cuando esté botada os dejará cambiar de casco donde estéis, formará a la tripulación y acortará vuestros saltos.';
 const FOOT='Lo que aportas no se devuelve y nadie ve cuánto has puesto. Las ventajas son para todos los miembros.';
 
-// Lo que solo vive mientras miras la vista: el casco elegido antes de encargar, la hoja abierta
-// ({kind:'order'} | {kind:'give', room, mc} | {kind:'name'} | {kind:'liaison', tone, name}), el scroll de cada ventana y si
+// Lo que solo vive mientras miras la vista: el casco elegido antes de encargar o de cambiarlo, la hoja abierta
+// ({kind:'order', hull} | {kind:'repick', hull} | {kind:'give', room, mc} | {kind:'name'} | {kind:'liaison', tone, name}), el scroll de cada ventana y si
 // ya se ha centrado en el hangar. `bridge`: el cuadro del Puente está desplegado; `seen`: el último Puente visto.
 const ui={ pick:null, sheet:null, busy:false, scroll:{}, bridge:false, seen:undefined };
 let hooks={ rerender:()=>{}, reload:async()=>{}, open:()=>{} };
@@ -131,8 +132,8 @@ export function paintFlagClock(){
 export function flagPanel(a,me){
   const kind=flagSection(a,me,flagshipOn());
   if(!kind) return '';
-  if(kind==='order') return orderPanel(a);
-  return kind==='build'?buildPanel(a,me):shipPanel(a,me,kind);
+  if(kind==='order') return orderPanel();
+  return kind==='build'?buildPanel(a,me):(canRepick(a,me)?repickPanel(a):'')+shipPanel(a,me,kind);
 }
 const founderOf=(a,me)=>a.founderId===me;
 function footer(a,me){
@@ -156,19 +157,39 @@ const pickArt=(h)=>{
 };
 const buildTotal=()=>FLAGSHIP_BUILD.reduce((n,x)=>n+x.mc,0);
 const ORDER_INTRO=()=>`Una nave para toda la alianza. La encargas tú, que la fundaste, y la construís entre todos en el astillero del Sistema Madre: cuatro etapas, ${mcTxt(buildTotal())} en total. Botada, abre cuatro salas (el Hangar, la Academia, la Astrometría y el Puente) y cada miembro tiene a bordo su oficial de enlace.`;
-function orderPanel(a){
-  const h=FLAGSHIP_HULLS[ui.pick]?ui.pick:Object.keys(FLAGSHIP_HULLS)[0], name=FLAGSHIP_HULLS[h].name;
-  const tabs=Object.keys(FLAGSHIP_HULLS).map(k=>`<button type="button" data-flag="pick" data-hull="${k}" aria-pressed="${k===h}" class="${k===h?'btn-primary font-semibold':btn} h-11 rounded-lg text-sm">${FLAGSHIP_HULLS[k].name}</button>`).join('');
+// El casco que se está mirando: el que has tocado o, si aún ninguno, `first`.
+const picked=(first)=>FLAGSHIP_HULLS[ui.pick]?ui.pick:FLAGSHIP_HULLS[first]?first:Object.keys(FLAGSHIP_HULLS)[0];
+// Los cascos en botones, el visor y su línea. `now`: el que ya tiene la nave, si está botada.
+function hullPicker(h,now=null){
+  const tabs=Object.keys(FLAGSHIP_HULLS).map(k=>`<button type="button" data-flag="pick" data-hull="${k}" aria-pressed="${k===h}" class="${k===h?'btn-primary font-semibold':btn} h-11 rounded-lg text-sm leading-tight">${FLAGSHIP_HULLS[k].name}${k===now?'<span class="block text-[11px] font-normal">la actual</span>':''}</button>`).join('');
+  return `<div class="grid grid-cols-3 gap-2 mt-3" role="group" aria-label="El casco">${tabs}</div>
+      ${win('pick',pickArt(h),{pick:true})}
+      <p class="text-sm text-slate-300 mt-2"><span class="font-semibold text-slate-100">${FLAGSHIP_HULLS[h].name}.</span> ${HULL_LINE[h]}</p>`;
+}
+function orderPanel(){
+  const h=picked(), name=FLAGSHIP_HULLS[h].name;
   return `<section class="panel p-4 sm:p-5" id="flagSection">
       <div class="sys-label">Nave insignia</div>
       <p class="text-sm text-slate-300 mt-2">${ORDER_INTRO()}</p>
       <p class="text-sm text-slate-300 mt-2">Elige su casco: todos dan lo mismo, solo cambia cómo se ve. No se puede cambiar después.</p>
-      <div class="grid grid-cols-3 gap-2 mt-3" role="group" aria-label="El casco">${tabs}</div>
-      ${win('pick',pickArt(h),{pick:true})}
-      <p class="text-sm text-slate-300 mt-2"><span class="font-semibold text-slate-100">${name}.</span> ${HULL_LINE[h]}</p>
+      ${hullPicker(h)}
       <button type="button" data-flag="order" class="btn-primary w-full sm:w-auto min-h-[56px] px-5 py-2 rounded-lg mt-3 flex flex-col items-center justify-center leading-tight">
         <span class="font-semibold">Firmar el contrato de construcción</span><span class="text-[12px] opacity-90 mt-0.5">nave insignia · tipo ${name}</span></button>
       <p class="text-slate-400 text-xs mt-3">Los demás miembros la verán cuando firmes. ${FOOT}</p>
+    </section>`;
+}
+// La selección (solo el fundador, una vez): las naves encargadas cuando solo había tres cascos pueden
+// pasar a cualquiera, gratis y al momento, o quedarse con el suyo. Va encima de la nave y desaparece al elegir.
+function repickPanel(a){
+  const now=a.flagship.hull, h=picked(now), name=FLAGSHIP_HULLS[h].name, same=h===now;
+  return `<section class="panel p-4 sm:p-5" id="repickSection">
+      <div class="sys-label">Selección de nave insignia</div>
+      <p class="text-sm text-slate-300 mt-2">Hay cascos nuevos en el astillero. Como tu alianza ya tiene su nave insignia, puedes cambiarla por cualquiera de estos o quedarte con la actual: es gratis, inmediato y solo se elige una vez.</p>
+      <p class="text-sm text-slate-300 mt-2">Todos dan lo mismo, solo cambia cómo se ve. El nombre y las salas, con sus niveles y sus botes, se conservan.</p>
+      ${hullPicker(h,now)}
+      <button type="button" data-flag="repick" class="btn-primary w-full sm:w-auto min-h-[56px] px-5 py-2 rounded-lg mt-3 flex flex-col items-center justify-center leading-tight">
+        <span class="font-semibold">${same?'Quedarnos con':'Cambiar a'} ${name}</span><span class="text-[12px] opacity-90 mt-0.5">${same?'la nave que ya tenéis':'gratis e inmediato'}</span></button>
+      <p class="text-slate-400 text-xs mt-3">Esta sección solo la ve el fundador y desaparece cuando elijas.</p>
     </section>`;
 }
 // En obra: la nave entre andamios, las cuatro etapas y el bote de la que está en curso.
@@ -317,6 +338,15 @@ export function paintSheet(){
       </div>
       <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">Firmar el contrato</button>
       <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
+  } else if(s.kind==='repick'){
+    if(!canRepick(a,cloud.user?.id)||!FLAGSHIP_HULLS[s.hull]){ closeSheet(); return; }
+    const same=s.hull===f.hull, name=FLAGSHIP_HULLS[s.hull].name;
+    label.textContent='Nave insignia'; title.textContent='Selección de nave insignia';
+    html=`<p class="text-sm text-slate-300 mt-3">${same?`La nave insignia seguirá siendo de tipo <span class="font-semibold text-slate-100">${name}</span>.`
+        :`La nave insignia pasará a ser de tipo <span class="font-semibold text-slate-100">${name}</span> ahora mismo, gratis. Conserva su nombre y sus salas.`}</p>
+      <p class="text-sm text-amber-200 mt-2">Solo se elige una vez: después ya no podrás cambiarla.</p>
+      <button type="button" data-fg-go class="btn-primary w-full min-h-[48px] rounded-lg font-semibold mt-4">${same?'Quedarnos con':'Cambiar a'} ${name}</button>
+      <button type="button" data-fg-no class="w-full min-h-[44px] rounded-lg border border-slate-700 text-slate-300 hover:text-white mt-2">Ahora no</button>`;
   } else if(s.kind==='give'){
     const missing=flagMissing(f,s.room), opts=giveOpts(missing);
     if(!opts.length){ closeSheet(); return; }
@@ -366,6 +396,17 @@ async function doOrder(hull){
   const r=await orderFlag(hull);
   ui.busy=false;
   if(r.ok){ ui.pick=null; toast('Contrato firmado ✓'); }
+  else { toast(ERR[r.error]||ERR.network); if(r.error!=='network') await hooks.reload(); }
+  syncFlag(); hooks.rerender();
+}
+async function doRepick(hull){
+  if(ui.busy) return;
+  const same=hull===ally.data?.alliance?.flagship?.hull, name=FLAGSHIP_HULLS[hull].name;
+  ui.busy=true; closeSheet();
+  const r=await repickFlag(hull);
+  ui.busy=false;
+  // cada casco tiene su hangar en un sitio: la ventana se vuelve a centrar en él
+  if(r.ok){ ui.pick=null; delete ui.scroll.pick; delete ui.scroll.ship; toast(same?`Os quedáis con ${name} ✓`:`La nave insignia ya es de tipo ${name} ✓`); }
   else { toast(ERR[r.error]||ERR.network); if(r.error!=='network') await hooks.reload(); }
   syncFlag(); hooks.rerender();
 }
@@ -425,7 +466,8 @@ export function initFlag(body,h){
     const b=e.target.closest('[data-flag]'); if(!b) return;
     const k=b.dataset.flag, room=b.dataset.room;
     if(k==='pick'){ ui.pick=b.dataset.hull; delete ui.scroll.pick; return hooks.rerender(); }
-    if(k==='order') return openSheet({kind:'order',hull:FLAGSHIP_HULLS[ui.pick]?ui.pick:Object.keys(FLAGSHIP_HULLS)[0]});
+    if(k==='order') return openSheet({kind:'order',hull:picked()});
+    if(k==='repick') return openSheet({kind:'repick',hull:picked(ally.data?.alliance?.flagship?.hull)});
     if(k==='give') return openSheet({kind:'give',room,mc:null});
     if(k==='name') return openSheet({kind:'name'});
     if(k==='liaison') return openLiaison();
@@ -460,6 +502,7 @@ export function initFlag(body,h){
     if(e.target.closest('[data-fg-no]')) return closeSheet();
     const go=e.target.closest('[data-fg-go]'); if(!go||go.type==='submit') return;
     if(s.kind==='order') doOrder(s.hull);
+    else if(s.kind==='repick') doRepick(s.hull);
     else if(s.kind==='give'&&s.mc) doGive(s.room,s.mc);
   });
   sh.addEventListener('submit',e=>{ e.preventDefault(); const v=document.getElementById('fgName').value;

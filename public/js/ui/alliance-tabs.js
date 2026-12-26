@@ -23,11 +23,13 @@ export const pickAllyTab=(tab,ids)=>ids.includes(tab)?tab:ids[0];
 const COLS={1:'grid-cols-1',2:'grid-cols-2',3:'grid-cols-3',4:'grid-cols-4'};
 // `panes`: lo de cada pestaña, como función (solo se llama la abierta); sin ella, la
 // pestaña no sale. `unread`: hay mensajes sin leer; el punto va en Chat si no es la abierta.
-export function allianceLayout({top='',panes,foot='',tab,unread=false}){
+// `choose`: el fundador tiene por elegir la nave insignia; otro punto igual, en Insignia.
+export function allianceLayout({top='',panes,foot='',tab,unread=false,choose=false}){
   const ids=IDS.filter(id=>panes[id]), on=pickAllyTab(tab,ids);
   const tabs=ids.map(id=>{
     const sel=id===on, label=ALLY_TABS.find(t=>t.id===id).label;
-    const dot=id==='chat'?`<span data-allytabdot class="${unread&&!sel?'':'hidden '}absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400"><span class="sr-only">, mensajes sin leer</span></span>`:'';
+    const dot=id==='chat'?`<span data-allytabdot class="${unread&&!sel?'':'hidden '}absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400"><span class="sr-only">, mensajes sin leer</span></span>`
+      :id==='flag'&&choose&&!sel?'<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400"><span class="sr-only">, puedes elegir la nave insignia</span></span>':'';
     return `<button type="button" role="tab" id="allyTab-${id}" data-allytab="${id}" aria-selected="${sel}"${sel?' aria-controls="allyPane"':''} tabindex="${sel?0:-1}" class="home-tab relative min-h-[44px]">${label}${dot}</button>`;
   }).join('');
   return `${top}

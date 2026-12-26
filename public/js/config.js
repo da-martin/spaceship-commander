@@ -320,7 +320,8 @@ export const TRAVEL_ON = true;
 // FLAGSHIP_ON del Worker (wrangler.jsonc): sin ella, sus rutas responden 404 y la foto de la
 // alianza no la trae. Con false, se puede ver con localStorage 'spaceship-commander:flagship' = '1'.
 export const FLAGSHIP_ON = true;
-// Los cascos entre los que el fundador elige al encargarla. No se cambia después.
+// Los cascos entre los que el fundador elige al encargarla. No se cambia después, salvo las naves
+// de cuando solo había tres: una vez y gratis (canRepick, core/flagship.js).
 export const FLAGSHIP_HULLS = {cuna:{name:'Baluarte'}, lanza:{name:'Pica'}, portanaves:{name:'Albatros'}, goleta:{name:'Goleta'}, ariete:{name:'Ariete'}, ciudadela:{name:'Ciudadela'}};
 // La obra, en orden, en el astillero del Sistema Madre: 5 000 ¢ en total.
 export const FLAGSHIP_BUILD = [{name:'Quilla',mc:800},{name:'Casco',mc:1600},{name:'Motores',mc:1400},{name:'Sistemas',mc:1200}];
@@ -743,6 +744,14 @@ export const UPDATES = [
     'Aprovechando las capacidades del nuevo modelo Opus 5.6, se han rediseñado todos los cascos y las tres naves insignia: Baluarte, Pica y Albatros.',
     'Los cascos tienen ahora más volumen y detalle, y las toberas se encienden cuando la nave está en marcha.',
     'Solo cambia el aspecto: las especialidades, el Blindaje, la Maniobra y los precios siguen igual.',
+  ]},
+  {id:'flagship-hulls-2026-12', kind:'flagship', title:'Novedad: tres cascos más para la nave insignia', lines:[
+    'La nave insignia de la alianza tiene ahora seis cascos para elegir. A Baluarte, Pica y Albatros se suman tres:',
+    'Goleta: un casco esbelto con tres pares de velas solares.',
+    'Ariete: un martillo blindado con su escudo por delante.',
+    'Ciudadela: un acorazado escalonado con cuatro bahías en los costados.',
+    'Si vuestra alianza ya había encargado la suya, el fundador puede cambiarla una sola vez, gratis y al momento, cuando esté botada. Se elige en Spaceship › Alianza › Insignia, y también vale quedarse con la actual.',
+    'Todos los cascos dan lo mismo: solo cambia cómo se ve la nave. Al cambiarla se conservan el nombre y las salas.',
   ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).

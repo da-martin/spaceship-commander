@@ -44,7 +44,7 @@
  * cada sala). Al botarla sale del Sistema Madre y, si la alianza está en otro sistema,
  * hace el salto hasta ella; la llegada se anuncia sin relojes, en `settle`. Sus rutas
  * responden 404 mientras la variable FLAGSHIP_ON del Worker no sea "1", y 503 sin la
- * migración 0016.
+ * migración 0016. Las encargadas antes de la 0019 pueden cambiar de casco una vez.
  *
  * Notificaciones push (src/push.js): un mensaje escrito y una propuesta de
  * viaje o de capítulo avisan a los demás miembros; una reparación, a quien la recibe. Se envían con
@@ -444,6 +444,7 @@ export async function alliance(request, env, user, url, ctx) {
     if (path === '/flagship/order') return flagOrder(request, env, user);
     if (path === '/flagship/give') return flagGive(request, env, user);
     if (path === '/flagship/name') return flagName(request, env, user);
+    if (path === '/flagship/repick') return flagRepick(request, env, user);
   }
   return fail('not_found', 404);
 }
@@ -1143,7 +1144,7 @@ async function setShip(request, env, user) {
 
 /* ---------- la nave insignia (docs/plan-nave-insignia.md) ---------- */
 
-// Los cascos que puede elegir el fundador al encargarla. No se cambian después.
+// Los cascos que puede elegir el fundador al encargarla. No se cambian después, salvo con flagRepick.
 export const FLAGSHIP_HULLS = ['cuna', 'lanza', 'portanaves', 'goleta', 'ariete', 'ciudadela'];
 // Lo que cuesta cada paso: las cuatro etapas de la obra ('build') y los niveles de cada
 // sala. Son los de public/js/config.js (un test lo comprueba).
@@ -1175,18 +1176,33 @@ async function flagshipReady(env) {
   return true;
 }
 const flagshipLive = async (env) => flagshipOn(env) && (await flagshipReady(env));
+// ¿Está aplicada la migración 0019? Sin ella nadie puede cambiar de casco y todo lo demás
+// sigue igual: da igual desplegar antes o después de migrar.
+const repickCol = new WeakSet();
+async function repickReady(env) {
+  if (repickCol.has(env.DB)) return true;
+  try { await env.DB.prepare('SELECT repick FROM alliance_flagship LIMIT 0').all(); }
+  catch (err) {
+    if (/no such (table|column)/i.test(String(err?.message))) return false;
+    throw err;
+  }
+  repickCol.add(env.DB);
+  return true;
+}
 
 // La nave insignia de una alianza para la foto, o null si el fundador aún no la ha encargado.
-// `rooms` trae siempre la obra y las cuatro salas, a 0 las que nadie ha tocado.
+// `rooms` trae siempre la obra y las cuatro salas, a 0 las que nadie ha tocado. `repick: true`
+// solo si aún se puede cambiar de casco.
 async function flagshipOf(env, allianceId) {
+  const extra = (await repickReady(env)) ? ', repick' : '';
   const [ship, rooms] = await env.DB.batch([
-    env.DB.prepare('SELECT hull, name, ordered_at AS orderedAt, launched_at AS launchedAt, arrives_at AS arrivesAt, bound FROM alliance_flagship WHERE alliance_id = ?').bind(allianceId),
+    env.DB.prepare(`SELECT hull, name, ordered_at AS orderedAt, launched_at AS launchedAt, arrives_at AS arrivesAt, bound${extra} FROM alliance_flagship WHERE alliance_id = ?`).bind(allianceId),
     env.DB.prepare('SELECT room, lv, pot FROM alliance_flagship_rooms WHERE alliance_id = ?').bind(allianceId),
   ]);
-  const f = ship.results[0];
-  if (!f) return null;
+  if (!ship.results[0]) return null;
+  const { repick, ...f } = ship.results[0];
   const by = Object.fromEntries(rooms.results.map((x) => [x.room, { lv: x.lv, pot: x.pot }]));
-  return { ...f, rooms: Object.fromEntries(FLAG_ROOMS.map((k) => [k, by[k] ?? { lv: 0, pot: 0 }])) };
+  return { ...f, ...(repick ? { repick: true } : {}), rooms: Object.fromEntries(FLAG_ROOMS.map((k) => [k, by[k] ?? { lv: 0, pot: 0 }])) };
 }
 
 // Cuándo llega a la alianza (en `system`) una nave insignia que sale en `at` del astillero
@@ -1292,6 +1308,25 @@ async function flagName(request, env, user) {
   const res = await env.DB.prepare('UPDATE alliance_flagship SET name = ? WHERE alliance_id = ?').bind(name || null, mine.id).run();
   if (!res.meta.changes) return fail('no_flagship', 409);
   await notice(env, mine.id, 'flag_name', user.id, name).run();
+  return snapshot(env, user);
+}
+
+// {hull}: el fundador cambia el casco de la nave ya botada, gratis y al momento. Una sola vez, y
+// solo con la migración 0019 (`repick`). Elegir el que ya tiene también gasta la elección, sin
+// aviso en el chat: no ha cambiado nada. El nombre, las salas y el viaje no se tocan.
+async function flagRepick(request, env, user) {
+  if (!(await repickReady(env))) return fail('not_ready', 503);
+  const hull = str((await readBody(request))?.hull);
+  if (!FLAGSHIP_HULLS.includes(hull)) return fail('bad_hull');
+  const mine = await membership(env, user.id);
+  if (!mine) return fail('no_alliance', 409);
+  if (mine.founderId !== user.id) return fail('not_founder', 403);
+  const f = await flagshipOf(env, mine.id);
+  if (!f) return fail('no_flagship', 409);
+  // La condición va en el UPDATE: con dos peticiones a la vez, solo vale la primera.
+  const res = await env.DB.prepare('UPDATE alliance_flagship SET hull = ?, repick = 0 WHERE alliance_id = ? AND repick = 1 AND launched_at IS NOT NULL').bind(hull, mine.id).run();
+  if (!res.meta.changes) return fail('no_repick', 409);
+  if (hull !== f.hull) await notice(env, mine.id, 'flag_hull', user.id, hull).run();
   return snapshot(env, user);
 }
 

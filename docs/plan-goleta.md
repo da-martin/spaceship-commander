@@ -2,7 +2,7 @@
 
 Añadir **Goleta** a los cascos que el fundador puede elegir al encargar la nave insignia. Da exactamente lo mismo que los demás (salas, niveles, ventajas y precios): solo cambia cómo se ve. Las naves ya encargadas conservan su casco y no hay migración.
 
-Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con el Ariete y la Ciudadela: los tres cascos entraron a la vez, en el orden Goleta, Ariete y Ciudadela. La novedad que los anuncia, conjunta, queda guardada para más adelante en `docs/plan-nave-insignia.md`. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
+Este documento es el plan. **Hecho** (25 de diciembre de 2026), junto con el Ariete y la Ciudadela: los tres cascos entraron a la vez, en el orden Goleta, Ariete y Ciudadela. La novedad que los anuncia, conjunta, es `flagship-hulls-2026-12`. Se ha visto en la app en local, en móvil, iPad y escritorio: el encargo, el contrato, las cuatro etapas, la nave botada con las salas al máximo y el Puente. El hangar lleno y el salto, solo en el dibujo.
 
 ## La nave
 
@@ -110,7 +110,7 @@ Los tres planes tocan las mismas líneas (las dos listas, el texto del encargo, 
 
 ## Decisiones
 
-1. **La novedad.** Una nueva, conjunta para los tres cascos, que se publicará más adelante. Cada partida guarda los `id` que ya ha visto (`core/log.js`), así que editar `flagship-2026-12` no avisaría a quien ya la leyó.
+1. **La novedad.** Una nueva, conjunta para los tres cascos. Cada partida guarda los `id` que ya ha visto (`core/log.js`), así que editar `flagship-2026-12` no avisaría a quien ya la leyó.
 2. **La matrícula.** `01`, como en todos los cascos que la llevan.
 
 ## Riesgos

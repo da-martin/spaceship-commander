@@ -2,6 +2,7 @@
 // colecta, la botadura, el viaje hasta la alianza y el nombre.
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS as GAME_HULLS, FLAGSHIP_ROOMS } from '../public/js/config.js';
 import { FLAGSHIP_COST, FLAGSHIP_HULLS } from '../src/alliance.js';
 import { server } from './server.js';
@@ -46,7 +47,7 @@ test('apagada: sin FLAGSHIP_ON las rutas no existen y la foto no la trae', async
 });
 
 test('sin la migración 0016: las rutas responden 503 y la foto no la trae', async () => {
-  s = server(ON, ['0016']);
+  s = server(ON, ['0016', '0019']);   // la 0019 altera una tabla de la 0016
   const ana = s.player('Ana');
   await s.allianceOf(ana);
   assert.equal((await ana.post('/flagship/order', { hull: 'cuna' })).status, 503);
@@ -87,6 +88,83 @@ test('encargo: el servidor acepta todos los cascos del juego', async () => {
     assert.equal(r.status, 200, hull);
     assert.equal(r.alliance.flagship.hull, hull);
   }
+});
+
+// Una nave encargada antes de la migración 0019: su UPDATE la marca con `repick`.
+const old = (id) => s.env.DB.raw.prepare('UPDATE alliance_flagship SET repick = 1 WHERE alliance_id = ?').run(id);
+
+test('selección: la migración 0019 da la elección a las naves que ya estaban y no a las nuevas', async () => {
+  s = server(ON, ['0019']);
+  const ana = s.player('Ana'), bea = s.player('Bea');
+  await s.allianceOf(ana);
+  await ana.post('/flagship/order', { hull: 'cuna' });
+  // sin migrar, todo sigue igual y no se puede cambiar
+  const r = await launch(ana);
+  assert.equal('repick' in r.alliance.flagship, false);
+  assert.equal((await ana.post('/flagship/repick', { hull: 'goleta' })).status, 503);
+  // al migrar, el mismo Worker la ofrece sin volver a desplegar
+  s.env.DB.raw.exec(readFileSync(new URL('../migrations/0019_flagship_repick.sql', import.meta.url), 'utf8'));
+  assert.equal((await ana.get()).alliance.flagship.repick, true);
+  await s.allianceOf(bea);
+  await bea.post('/flagship/order', { hull: 'goleta' });
+  assert.equal('repick' in (await launch(bea)).alliance.flagship, false);
+  assert.equal((await bea.post('/flagship/repick', { hull: 'cuna' })).error, 'no_repick');
+});
+
+test('selección: el fundador cambia de casco una vez; lo demás no se toca y el chat lo cuenta', async () => {
+  const ana = s.player('Ana'), bea = s.player('Bea'), sol = s.player('Sol');
+  const id = await s.allianceOf(ana, bea);
+  assert.equal((await ana.post('/flagship/repick', { hull: 'goleta' })).error, 'no_flagship');
+  await ana.post('/flagship/order', { hull: 'cuna' });
+  old(id);
+  assert.equal((await ana.post('/flagship/repick', { hull: 'goleta' })).error, 'no_repick');   // en obra, aún no
+  await launch(ana);
+  await ana.post('/flagship/name', { name: 'Aurora' });
+  await bea.post('/flagship/give', { room: 'hangar', mc: 1300 });
+  await bea.post('/flagship/give', { room: 'hangar', mc: 300 });
+  const before = (await ana.get()).alliance.flagship;
+  assert.equal(before.repick, true);
+
+  assert.equal((await sol.post('/flagship/repick', { hull: 'goleta' })).error, 'no_alliance');
+  assert.equal((await bea.post('/flagship/repick', { hull: 'goleta' })).status, 403);
+  assert.equal((await ana.post('/flagship/repick', { hull: 'acorazado' })).error, 'bad_hull');
+  assert.equal((await ana.get()).alliance.flagship.repick, true);   // un intento fallido no la gasta
+
+  const r = await ana.post('/flagship/repick', { hull: 'goleta' });
+  assert.equal(r.status, 200);
+  const { repick, ...rest } = before;
+  assert.deepEqual(r.alliance.flagship, { ...rest, hull: 'goleta' });
+  assert.equal((await bea.get()).alliance.flagship.hull, 'goleta');
+  assert.equal((await flagChat(bea)).at(-1), 'flag_hull:Ana:goleta');
+  // una sola vez
+  assert.equal((await ana.post('/flagship/repick', { hull: 'cuna' })).error, 'no_repick');
+  assert.equal((await ana.get()).alliance.flagship.hull, 'goleta');
+});
+
+test('selección: quedarse con la actual también gasta la elección, sin aviso en el chat', async () => {
+  const ana = s.player('Ana');
+  const id = await s.allianceOf(ana);
+  await ana.post('/flagship/order', { hull: 'lanza' });
+  old(id);
+  await launch(ana);
+  const chat = await flagChat(ana);
+  const r = await ana.post('/flagship/repick', { hull: 'lanza' });
+  assert.equal(r.status, 200);
+  assert.equal(r.alliance.flagship.hull, 'lanza');
+  assert.equal('repick' in r.alliance.flagship, false);
+  assert.deepEqual(await flagChat(ana), chat);
+  assert.equal((await ana.post('/flagship/repick', { hull: 'goleta' })).error, 'no_repick');
+});
+
+test('selección: con dos peticiones a la vez solo vale una', async () => {
+  const ana = s.player('Ana');
+  const id = await s.allianceOf(ana);
+  await ana.post('/flagship/order', { hull: 'cuna' });
+  old(id);
+  await launch(ana);
+  const rs = await Promise.all(['goleta', 'ariete'].map((hull) => ana.post('/flagship/repick', { hull })));
+  assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await flagChat(ana)).filter((x) => x.startsWith('flag_hull')).length, 1);
 });
 
 test('colecta: antes del encargo no se aporta; datos inválidos fuera', async () => {

@@ -5,7 +5,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FLAGSHIP_BUILD, FLAGSHIP_HULLS, FLAGSHIP_ON, FLAGSHIP_ROOMS, UPDATES } from '../public/js/config.js';
-import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, flagJump, flagLvTotal, flagWhereTxt, leftTxt, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
+import { FLAG_DISBAND_TXT, FLAG_LEAVE_TXT, FLAG_LV_MAX, canRepick, flagJump, flagLvTotal, flagWhereTxt, leftTxt, flagNameOf, flagNotice, flagSection, roomNext, roomNow } from '../public/js/core/flagship.js';
 import { hullsHere } from '../public/js/core/hulls.js';
 import { clock, fresh, restore, seed } from './helpers.js';
 
@@ -40,6 +40,25 @@ test('después del encargo la ven todos: en obra, de camino y con la alianza', (
   // llega a su hora aunque la foto aún diga la hora de llegada
   assert.deepEqual(at(ship({ launchedAt: T - 9 * H, arrivesAt: T - H, bound: 'canopo', rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
   assert.deepEqual(at(ship({ launchedAt: T - H, rooms: rooms({ build: { lv: 4, pot: 0 } }) })), ['here', 'here']);
+});
+
+test('la selección de nave insignia: solo el fundador, con la nave botada y si le queda la elección', async () => {
+  const launched = ship({ launchedAt: T - H, repick: true });
+  const can = (f, me = 'ana') => canRepick(ally({ flagship: f }), me);
+  assert.equal(can(launched), true);
+  assert.equal(can({ ...launched, arrivesAt: T + H, bound: 'canopo' }), true);   // de camino también
+  assert.equal(can(launched, 'luis'), false);
+  assert.equal(can(ship({ repick: true })), false);                              // en obra
+  assert.equal(can(ship({ launchedAt: T - H })), false);                         // ya elegida, o encargada con los seis
+  assert.equal(can(null), false);
+  assert.equal(canRepick(null, 'ana'), false);
+  assert.equal(canRepick(ally({ founderId: undefined, flagship: launched }), undefined), false);
+  assert.deepEqual(flagNotice('flag_hull', 'goleta', 'Ana'), { big: true, txt: 'Ana ha cambiado la nave insignia: ahora es de tipo Goleta' });
+  // va encima de la nave, y pide confirmación antes de gastar la única elección
+  const fv = await src('js/ui/flagship-view.js');
+  assert.match(fv, /\(canRepick\(a,me\)\?repickPanel\(a\):''\)\+shipPanel\(a,me,kind\)/);
+  assert.match(fv, /k==='repick'\) return openSheet\(\{kind:'repick'/);
+  assert.match(fv, /Solo se elige una vez/);
 });
 
 test('el salto de la alianza con la nave insignia: solo con ella ya allí y mientras dura', () => {
@@ -223,11 +242,11 @@ test('encendida: el juego y el Worker a la par, y la novedad en la bitácora', a
   assert.equal(u.kind, 'flagship');
   const txt = u.lines.join(' ');
   assert.match(txt, /fundador/);
-  // los cascos que llegaron después salen en su propia novedad: la primera ya se vio y no se repite.
-  // La de estos tres está guardada en docs/plan-nave-insignia.md: al publicarla, vaciar la lista.
-  const later = ['goleta', 'ariete', 'ciudadela'];
+  // los cascos que llegaron después salen en su propia novedad: la primera ya se vio y no se repite
   const every = UPDATES.filter((x) => x.kind === 'flagship').flatMap((x) => x.lines).join(' ');
-  for (const [k, h] of Object.entries(FLAGSHIP_HULLS)) assert.equal(every.includes(h.name), !later.includes(k), h.name);
+  for (const h of Object.values(FLAGSHIP_HULLS)) assert.ok(every.includes(h.name), h.name);
+  // la de los tres nuevos cuenta también que las naves de antes se pueden cambiar una vez
+  assert.match(UPDATES.find((x) => x.id === 'flagship-hulls-2026-12').lines.join(' '), /el fundador puede cambiarla una sola vez, gratis/);
   for (const R of Object.values(FLAGSHIP_ROOMS)) assert.ok(txt.includes(R.the), R.the);
   assert.ok(txt.includes(`${FLAGSHIP_BUILD.reduce((n, x) => n + x.mc, 0).toLocaleString('es-ES', { useGrouping: 'always' })} ¢`));
   assert.match(txt, /oficial de enlace/);

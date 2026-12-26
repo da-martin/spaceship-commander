@@ -56,6 +56,12 @@ test('los mensajes sin leer ponen un punto en Chat, salvo que sea la pestaña ab
   assert.equal(allianceLayout({ panes: panes(), tab: 'members' }).match(/data-allytabdot/g).length, 1);
 });
 
+test('con la nave insignia por elegir, un punto en Insignia, salvo que sea la pestaña abierta', () => {
+  const at = (o) => allianceLayout({ panes: panes(), tab: 'chat', ...o });
+  assert.match(at({ choose: true }), /Insignia<span class="[^"]*"><span class="sr-only">, puedes elegir la nave insignia<\/span>/);
+  for (const o of [{}, { choose: true, tab: 'flag' }, { choose: true, panes: panes({ flag: null }) }]) assert.doesNotMatch(at(o), /puedes elegir/);
+});
+
 test('la vista reparte las secciones: arriba lo urgente; Chat, Miembros, Insignia y Rumbo; abajo salir', async () => {
   const view = await src('js/ui/alliance-view.js');
   const panel = view.slice(view.indexOf('function alliancePanel'), view.indexOf('/* ---------- notificaciones push'));
