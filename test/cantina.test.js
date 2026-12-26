@@ -46,9 +46,9 @@ test('los textos: ids únicos, cada historia con su parroquiano y rumores para c
   for (const [k, l] of Object.entries(MISSION_RUMORS)) assert.equal(l.length, 3, k);
 });
 
-test('la cocina: 71 frases, cada una de alguien, y en cada situación también sin contratados', () => {
+test('la cocina: 91 frases, cada una de alguien, y en cada situación también sin contratados', () => {
   const n = (f) => GALLEY_LINES.filter(f).length;
-  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [31, 23, 17]);
+  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [51, 23, 17]);
   for (const x of GALLEY_LINES) {
     assert.ok(x.who === 'crew' || Object.hasOwn(GALLEY_PEOPLE, x.who), x.id);
     assert.ok(['mission', 'jump', 'aqueron'].includes(x.at), x.id);

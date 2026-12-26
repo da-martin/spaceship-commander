@@ -293,7 +293,7 @@ En Aquerón:
 | Historias de parroquianos | 12 por cada uno, 36 por sistema, **180** en total | Unos 18 días de puerto en cada sistema sin repetir |
 | Rumores | 3 por cada tipo de misión (8 tipos), 4 de capítulos y 3 por cada uno de los otros tres hechos, **37** | Uno al día, como mucho |
 | La señal | 3 respuestas por parroquiano, **45**, y 10 frases de la cocina | Mientras dura la espera hasta el viaje |
-| Frases de la cocina, sin contar las de la señal | **61**: 26 de misión, 18 de salto y 17 de Aquerón. Por quién habla: 24 de Tizón, 15 de gente sin nombre, 16 de contratados y 6 del ordenador | De dos a cuatro semanas en cada situación. Sin contratados quedan 45, algo menos |
+| Frases de la cocina, sin contar las de la señal | **81**: 46 de misión, 18 de salto y 17 de Aquerón. Por quién habla: 31 de Tizón, 21 de gente sin nombre, 21 de contratados y 8 del ordenador | Unas seis semanas de misión, y de dos a tres en salto y en Aquerón. Sin contratados quedan 60, algo menos |
 
 Las historias con límites de capítulo no están disponibles todas a la vez, así que en la práctica los 18 días serán algo menos.
 
@@ -331,7 +331,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 ## Fases
 
 1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás.
-2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, llegó en la fase 3, con su cantina, y hace la número 61.
+2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, llegó en la fase 3, con su cantina, y hace la número 61. Después se añadieron 20 más de misión.
 3. **Hecha. Los otros cuatro sistemas**, uno por PR, y los demás rumores. Con ella llega la novedad en la bitácora.
 4. **Hecha. La señal:** preguntar por ella en las cantinas y comentarios en la cocina.
 5. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.

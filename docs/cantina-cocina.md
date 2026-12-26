@@ -1,12 +1,12 @@
 # La cocina de la nave
 
-Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 61 frases, más las 10 de la señal, que están en [cantina-senal.md](cantina-senal.md). Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
+Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 81 frases, más las 10 de la señal, que están en [cantina-senal.md](cantina-senal.md). Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
 
 - Las de **Aquerón** no adelantan nada de los capítulos y valen con cualquiera de los dos finales: hablan de lo que pasa dentro de la nave, no de la orilla, el río ni la radio.
 - Las de **tripulante contratado** salen con su nombre y su rol, y no marcan el género de quien habla.
 - Las de **salto** valen para cualquier destino, también para Aquerón, así que no hablan de lo que hay al llegar.
 
-## De misión o en un capítulo (26)
+## De misión o en un capítulo (46)
 
 ### Tizón, cocinero
 
@@ -93,6 +93,68 @@ Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambia
 
 **ordenador-02** · El ordenador de a bordo
 > El ordenador de a bordo ha avisado a toda la nave de que la cocina está a la temperatura correcta. Nadie se había quejado. Un minuto después ha enviado otro aviso: «De nada».
+
+### Diciembre de 2026
+
+**tizon-27** · Tizón
+> «Pruebo la sopa tres veces: al empezar, a la mitad y al final. La cuarta es porque tengo hambre.»
+
+**tizon-28** · Tizón
+> «Me pidieron un menú, como en los sitios finos. Lo escribí. Ponía “cena”. Lo han enmarcado.»
+
+**tizon-29** · Tizón
+> «Hay un cajón que solo se abre si le hablas bien. He visto a gente muy seria pedirle por favor una cuchara.»
+
+**tizon-30** · Tizón
+> «Cuando la cosa se complica ahí fuera, pongo agua a hervir. No sé para qué. Pero siempre acaba haciendo falta.»
+
+**tizon-31** · Tizón
+> «La sal la guardo yo. No es desconfianza. Es que hubo un guiso, y hubo tres personas que quisieron arreglarlo a la vez.»
+
+**tizon-32** · Tizón
+> «El silencio en la mesa puede ser bueno o malo. Si se oyen las cucharas, es bueno.»
+
+**tizon-33** · Tizón
+> «Este cucharón ha estado en más naves que yo. Lo heredé de otro cocinero. Me dijo que no lo lavara con prisas, y es el mejor consejo que me han dado.»
+
+**guardia-08** · La guardia de noche
+> «A las tres de la mañana siempre hay alguien comiendo de pie, delante de la nevera abierta. Nos saludamos. Por la mañana ninguno ha visto nada.»
+
+**guardia-09** · La guardia de noche
+> «Lo mejor de mi turno es el final. Huele a pan, se encienden las luces y alguien me pregunta qué tal la noche. Digo que larga. Siempre es igual de larga.»
+
+**maquinas-07** · Alguien de máquinas
+> «Hemos puesto a secar los calcetines junto al reactor. Se secan en un minuto. No preguntes por los de ayer.»
+
+**maquinas-08** · Alguien de máquinas
+> «Subimos a cenar con las manos limpias, porque Tizón las revisa. A un motor lo engañas. A él, no.»
+
+**nuevo-06** · El último en embarcar
+> «Me han dado mi primera llave. No me han dicho qué abre. Llevo dos días probándola en todas partes, y así he conocido a todo el mundo.»
+
+**nuevo-07** · El último en embarcar
+> «Pregunté quién se sentaba en esa silla. Me dijeron que yo. No sabía que ya tenía silla.»
+
+**contrato-21** · Tripulante contratado, solo Pilotaje
+> «Tizón me pide que avise antes de girar. Le aviso. Entonces grita “¡curva!” y todo el mundo levanta su plato. Nos sale perfecto.»
+
+**contrato-22** · Tripulante contratado, solo Navegación
+> «He dibujado un mapa de la despensa. Tiene norte, escala y una zona sin explorar, detrás de las latas de remolacha.»
+
+**contrato-23** · Tripulante contratado, cualquier rol
+> «Receto sopa más que ninguna otra cosa. Funciona casi siempre. Tizón quiere que lo ponga por escrito.»
+
+**contrato-24** · Tripulante contratado, cualquier rol
+> «Cada noche, alguien cuenta de dónde viene. Hoy me tocaba a mí. Pensaba decir dos frases y se me ha enfriado la cena.»
+
+**contrato-25** · Tripulante contratado, cualquier rol
+> «En la pizarra de la cocina hay una lista de la compra. Alguien ha añadido “un día libre”. Debajo, otra letra ha puesto “dos”.»
+
+**ordenador-08** · El ordenador de a bordo
+> El ordenador de a bordo ha pedido la receta de la sopa para archivarla. Tizón le ha dicho que se hace «a ojo». El ordenador ha preguntado qué ojo.
+
+**ordenador-09** · El ordenador de a bordo
+> Alguien le ha dado las gracias al ordenador de a bordo por encender la luz de la cocina. Desde entonces la enciende un poco antes.
 
 ## En un salto (18)
 
