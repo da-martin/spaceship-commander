@@ -13,14 +13,14 @@ export default {
     'Nadie habla alto. No es un secreto: es que hablar seca la boca.',
   ],
   free:[
-    'Tadea: «Guarda eso. El agua se cobra. La sed, no.»',
-    'Tadea te llena el vaso hasta el borde y mira hacia otro lado. «Se me ha ido la mano. Vas a tener que bebértelo.»',
-    'Tadea: «A quien baja con esa cara no se le cobra. Se le sirve.»',
+    'Naira: «Guarda eso. El agua se cobra. La sed, no.»',
+    'Naira te llena el vaso hasta el borde y mira hacia otro lado. «Se me ha ido la mano. Vas a tener que bebértelo.»',
+    'Naira: «A quien baja con esa cara no se le cobra. Se le sirve.»',
   ],
   people:[
-    {id:'tadea', name:'Tadea', job:'Aguadora'},
-    {id:'baltasar', name:'Baltasar', job:'Piloto de Canopo retirado'},
-    {id:'macario', name:'Macario', job:'Vendedor de sombra'},
+    {id:'tadea', name:'Naira', job:'Aguadora'},
+    {id:'baltasar', name:'Levan', job:'Piloto de Canopo retirado'},
+    {id:'macario', name:'Samir', job:'Vendedor de sombra'},
   ],
   stories:[
     {id:'tadea-01', who:'tadea', text:'«El primer trago siempre es mío. No es por sed: si el agua está mala, que se entere antes quien la sirve.»'},

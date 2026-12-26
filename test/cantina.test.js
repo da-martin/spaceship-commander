@@ -2,7 +2,7 @@
 // repita, no cobre dos veces ni dé nada a cambio.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOOKS, ROLES, UPDATES } from '../public/js/config.js';
+import { BOOKS, CREW_FIRST, CREW_LAST, ROLES, UPDATES } from '../public/js/config.js';
 import { CANTINAS, askSignal, canTell, cantinaOpen, galleyToday, galleyWhere, noteWin, orderRound, peopleToday, roundPrice, roundToday, signalAsk, signalOpen, signalSaid, visitGalley } from '../public/js/core/cantina.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../public/js/cantina/cocina.js';
 import { EVENT_RUMORS, MISSION_RUMORS } from '../public/js/cantina/rumores.js';
@@ -105,6 +105,14 @@ test('Canopo: el asalto, la sierra y lo demás, solo tras su capítulo; lo que d
     if (/vedran|morcai|tamesh/i.test(said(s))) assert.ok(CANTINAS.canopo.stories.includes(s), s.id);
     for (const [n, re] of since) if (re.test(said(s))) assert.ok(CANTINAS.canopo.stories.includes(s) && s.from >= n, s.id);
   }
+});
+
+test('cada sistema, con sus nombres: sin repetir los de los tripulantes contratados, y con los ids de siempre', () => {
+  const names = (k) => Object.fromEntries(Object.values(CANTINAS).map((c) => [c.id, c.people.map((p) => p[k])]));
+  assert.deepEqual(names('name'), { madre: ['Nela', 'Julián', 'Pía'], betelgeuse: ['Rin', 'Niko', 'Dren'], umbral: ['Maren', 'Tove', 'Halvard'], zeta: ['Renko', 'Sorel', 'Kovac'], canopo: ['Naira', 'Levan', 'Samir'] });
+  // los ids están en las partidas: si cambian, se repite lo ya oído
+  assert.deepEqual(names('id'), { madre: ['nela', 'evaristo', 'pia'], betelgeuse: ['sabela', 'ovidio', 'dimas'], umbral: ['odalys', 'casilda', 'nicanor'], zeta: ['renko', 'leandra', 'jacinta'], canopo: ['tadea', 'baltasar', 'macario'] });
+  for (const n of Object.values(names('name')).flat()) assert.ok(![...CREW_FIRST, ...CREW_LAST].includes(n), n);
 });
 
 test('el trasfondo: tres historias por vecino, repartidas entre las demás, en los cuatro sistemas con homenaje', () => {

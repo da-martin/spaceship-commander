@@ -162,7 +162,7 @@ Cuando no te llega para la ronda:
 
 > «Hoy invito yo. Lo apunto, pero invito yo.»
 
-**Evaristo**, estibador jubilado. Sigue viniendo a la hora a la que empezaba su turno.
+**Julián**, estibador jubilado. Sigue viniendo a la hora a la que empezaba su turno.
 
 > «¿Ves la grúa tres? Lleva parada desde antes de que yo entrara a trabajar. Cada año viene alguien a desmontarla, la mira un rato y se va.»
 >
@@ -176,7 +176,7 @@ Cuando no te llega para la ronda:
 
 ### Canopo · Puerto Ceniza
 
-**Tadea**, aguadora. Mide el agua a ojo y no se equivoca nunca.
+**Naira**, aguadora. Mide el agua a ojo y no se equivoca nunca.
 
 > «El primer trago siempre es mío. No es por sed: si el agua está mala, que se entere antes quien la vende.»
 
@@ -194,7 +194,7 @@ Después del capítulo 9:
 
 ### Umbral · la estación Raíz
 
-**Odalys**, que lleva la cantina en un rincón del invernadero.
+**Maren**, que lleva la cantina en un rincón del invernadero.
 
 Hasta el capítulo 5:
 
@@ -224,7 +224,7 @@ Después del capítulo 9:
 
 ### Betelgeuse · Altamar
 
-**Sabela**, camarera del turno de noche. En Hollín, el turno de noche es el único que se distingue por algo: llueve igual, pero con más anuncios.
+**Rin**, camarera del turno de noche. En Hollín, el turno de noche es el único que se distingue por algo: llueve igual, pero con más anuncios.
 
 > «Aquí no se pide el escáner en la puerta. Quien paga, bebe y se queja de la lluvia, para mí es una persona. Y he conocido a personas que no llegaban a las tres cosas.»
 
@@ -350,6 +350,8 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 - **Por la señal se pregunta una vez al día**, y nadie averigua nada. Se descartaron las leyendas de marinero: quitaban misterio, y contradecían al vecino que otro día decía no saber nada.
 - **La cantina se paga**, con una ronda simbólica al día. La cocina, no.
 - **El cocinero se llama Tizón**, y en la cocina habla también gente sin nombre, no solo la tripulación contratada.
+
+- **Los nombres van con su sistema:** cortos y de calle en Betelgeuse (Rin, Niko, Dren), nórdicos en el Umbral (Maren, Tove, Halvard), por el apellido en Zeta Reticuli (Renko, Sorel, Kovac), suaves y antiguos en Canopo (Naira, Levan, Samir) y corrientes en el Sistema Madre (Nela, Julián, Pía). Los códigos de las historias conservan el nombre anterior (`macario-01` es de Samir): si cambiaran, se volvería a contar lo ya oído.
 
 ## Por decidir
 

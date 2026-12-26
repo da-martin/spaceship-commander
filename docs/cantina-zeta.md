@@ -83,7 +83,7 @@ Remolcador del Consorcio Varga. Ha pasado media vida dormido y lo cuenta sin ama
 **renko-12** · Después del capítulo 9
 > «Han sacado mapas nuevos. Donde estaba Brumal ya no hay ni gris. Han aprovechado el hueco para poner el logotipo.»
 
-## Leandra
+## Sorel
 
 Archivera del Consorcio. Habla bajo y elige las palabras. Cumple todas las normas, y a algunas les ha encontrado un uso.
 
@@ -140,7 +140,7 @@ Archivera del Consorcio. Habla bajo y elige las palabras. Cumple todas las norma
 **leandra-12** · Después del capítulo 9
 > «Me mandaron dar de baja una luna. No hay formulario para eso, así que usé el de mobiliario. Donde pone “motivo” escribí “deterioro”.»
 
-## Jacinta
+## Kovac
 
 Soldadora de refinería. Seca y supersticiosa a su manera: se fía más de los ruidos que de los sensores.
 

@@ -12,14 +12,14 @@ export default {
     'Es la hora del riego. Caen cuatro gotas en la mesa y todo el mundo tapa su vaso a la vez.',
   ],
   free:[
-    'Odalys: «Guárdate el dinero. Aquí solo sirve para comprar tornillos, y de esos tengo.»',
-    'Odalys: «Mi madre decía que a quien viene de lejos no se le cobra. Y de más lejos que vosotros no viene nadie.»',
-    'Odalys te sirve sin mirar lo que llevas. «Riega esa maceta al salir y estamos en paz.»',
+    'Maren: «Guárdate el dinero. Aquí solo sirve para comprar tornillos, y de esos tengo.»',
+    'Maren: «Mi madre decía que a quien viene de lejos no se le cobra. Y de más lejos que vosotros no viene nadie.»',
+    'Maren te sirve sin mirar lo que llevas. «Riega esa maceta al salir y estamos en paz.»',
   ],
   people:[
-    {id:'odalys', name:'Odalys', job:'Lleva la cantina y el invernadero'},
-    {id:'casilda', name:'Casilda', job:'Piloto de la lanzadera'},
-    {id:'nicanor', name:'Nicanor', job:'Relojero de la estación'},
+    {id:'odalys', name:'Maren', job:'Lleva la cantina y el invernadero'},
+    {id:'casilda', name:'Tove', job:'Piloto de la lanzadera'},
+    {id:'nicanor', name:'Halvard', job:'Relojero de la estación'},
   ],
   stories:[
     {id:'odalys-01', who:'odalys', text:'«La cantina está en el invernadero porque es el único sitio con calefacción. La pagan por las lechugas. Los demás, de momento, aprovechamos.»'},
