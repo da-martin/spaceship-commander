@@ -1,6 +1,6 @@
 # La cantina y la cocina: gente con la que hablar
 
-**Estado: fases 1 y 2 programadas, y de la fase 3, Betelgeuse, Umbral y Zeta Reticuli.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-umbral.md](cantina-umbral.md), [cantina-zeta.md](cantina-zeta.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
+**Estado: fases 1 y 2 programadas, y de la fase 3, los cuatro sistemas. Faltan los demás rumores y la novedad.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-umbral.md](cantina-umbral.md), [cantina-zeta.md](cantina-zeta.md), [cantina-canopo.md](cantina-canopo.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
 
 En los juegos de rol clásicos se podía ir a la taberna y escuchar a los locales, sin ganar nada con ello. Aquí el lore llega en informes, capítulos y viajes, y nunca de alguien que te lo cuente. Este plan añade dos sitios donde eso pasa:
 
@@ -288,7 +288,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 
 ### Tests (`test/cantina.test.js`)
 
-- Siempre está abierta la cantina o la cocina, y nunca las dos (completo desde la fase 3, con todos los sistemas).
+- Siempre está abierta la cantina o la cocina, y nunca las dos.
 - Dos partidas distintas ven a la misma gente el mismo día en el mismo sistema.
 - No se repite una historia mientras quede alguna por oír, y recargar no cambia la de hoy.
 - `from` y `to` se respetan, también al entrar en una alianza que va por delante.
@@ -301,14 +301,14 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 - Al volver el mismo día a un puerto ya pagado no se cobra otra vez, aunque se haya pasado por otro sistema.
 - La ronda se cobra una vez por sistema y día, también al recargar, y sale en Contabilidad.
 - Sin ¢ suficientes no se cobra nada, el monedero no baja de cero y se oye lo mismo.
-- (Fase 3) En Canopo cuesta 15 ¢, y nada con el capítulo 9 en tu crónica.
+- En Canopo cuesta 15 ¢, y nada con el capítulo 9 en tu crónica.
 - Aparte de la ronda, oír una historia no cambia el monedero, los méritos ni la nave. La cocina no cobra nunca.
 
 ## Fases
 
-1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás. Hasta la fase 3, en los demás puertos no sale la pestaña Cantina.
+1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás.
 2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, llegó en la fase 3, con su cantina, y hace la número 61.
-3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. Hechos Betelgeuse, Umbral y Zeta Reticuli; falta Canopo. La novedad en la bitácora se da al terminar esta fase.
+3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. Hechos los cuatro sistemas; faltan los demás rumores. La novedad en la bitácora se da al terminar esta fase.
 4. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
 
 ## Fuera de este plan

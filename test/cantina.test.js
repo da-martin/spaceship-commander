@@ -59,7 +59,7 @@ test('las frases de Aquerón no adelantan sus capítulos ni dependen del final q
 });
 
 test('nadie nombra Aquerón ni destripa capítulos', () => {
-  const spoiler = /aquer[oó]n|barquero|moneda|óbolo|cuenta atrás|\bilse\b|\biria\b|marea lenta|\bhondos\b|vedran|morcai/i;
+  const spoiler = /aquer[oó]n|barquero|moneda|óbolo|cuenta atrás|\bilse\b|\biria\b|marea lenta|\bhondos\b/i;
   const texts = [...STORIES.flatMap((s) => [s.text, s.more?.ask, s.more?.text]), ...RUMORS.map((r) => r.text), ...GALLEY_LINES.map((x) => x.text),
     ...Object.values(CANTINAS).flatMap((c) => [...c.scene, ...c.free])].filter(Boolean);
   for (const t of texts) assert.doesNotMatch(t, spoiler);
@@ -92,6 +92,16 @@ test('Zeta Reticuli: Cefeo, la gata y Alba, solo tras su capítulo; de lo que ha
   }
 });
 
+test('Canopo: el asalto, la sierra y lo demás, solo tras su capítulo; lo que descubre la nave no lo cuenta nadie', () => {
+  const said = (s) => [s.text, s.more?.ask, s.more?.text].filter(Boolean).join(' ');
+  const since = [[1, /ilara/i], [2, /cosechadora/i], [3, /asalto/i], [4, /sierra/i], [8, /oriane/i], [9, /calima|agua es gratis|cuánto me debes/i]];
+  for (const s of STORIES) {
+    assert.doesNotMatch(said(s), /precinto|desguace|sabotea|ocrita|llamados/i, s.id);
+    if (/vedran|morcai|tamesh/i.test(said(s))) assert.ok(CANTINAS.canopo.stories.includes(s), s.id);
+    for (const [n, re] of since) if (re.test(said(s))) assert.ok(CANTINAS.canopo.stories.includes(s) && s.from >= n, s.id);
+  }
+});
+
 /* ---------- dónde está cada una ---------- */
 test('en el puerto del Sistema Madre, la cantina; fuera, la cocina; nunca las dos', () => {
   const s = fresh();
@@ -104,11 +114,16 @@ test('en el puerto del Sistema Madre, la cantina; fuera, la cocina; nunca las do
   assert.deepEqual([cantinaOpen(), galleyWhere()], [false, 'jump']);
 });
 
-test('en los demás puertos aún no hay cantina; en Aquerón, solo cocina, en misión o no', () => {
+test('siempre hay un sitio abierto y solo uno: cantina en todos los puertos y, en Aquerón, cocina', () => {
   const s = fresh();
-  s.ship.system = 'canopo';
-  assert.deepEqual([cantinaOpen(), galleyWhere()], [false, null]);
-  assert.equal(orderRound(), null);
+  for (const sys of Object.keys(SYSTEMS)) {
+    s.ship.system = sys;
+    for (const c of [null, run(), jump()]) {
+      s.ship.contract = c;
+      assert.equal(cantinaOpen(), !galleyWhere(), sys);
+      assert.equal(cantinaOpen(), !c && SYSTEMS[sys].port, sys);
+    }
+  }
   s.ship.system = 'aqueron';
   for (const c of [null, run()]) { s.ship.contract = c; assert.deepEqual([cantinaOpen(), galleyWhere()], [false, 'aqueron']); }
   s.ship.contract = jump('madre');
@@ -239,6 +254,30 @@ test('lo que ya se ha contado hoy sigue ahí aunque el capítulo se termine entr
   s.ship.cantina.rounds = { betelgeuse: { free: false, told: [{ who: 'sabela', id: 'sabela-11' }] } }; s.ship.cantina.day = T;
   s.ship.story.betelgeuse = 7;
   assert.deepEqual(roundToday().told.map((t) => t.id), ['sabela-11']);
+});
+
+test('en Canopo el agua cuesta 15 ¢, y nada para quien ha vivido el capítulo 9', () => {
+  const canopo = (mc, ...n) => {
+    const s = fresh({ wallet: { mc } });
+    s.ship.system = 'canopo'; s.ship.story = { canopo: 9 };
+    s.ship.chronicle = n.map((i) => ({ k: 'done', sys: 'canopo', n: i, at: null }));
+    return s;
+  };
+  // la alianza ya lo terminó, pero tú no lo has vivido: el precio no te destripa el final
+  let s = canopo(100, 1, 8);
+  assert.deepEqual(roundPrice(), { mc: 15, free: false });
+  orderRound();
+  assert.equal(s.wallet.mc, 85);
+  assert.deepEqual(s.ship.books.days[T].out, { cantina: 15 });
+  canopo(14);
+  assert.deepEqual(roundPrice(), { mc: 15, free: true });
+  for (const mc of [100, 0]) {
+    s = canopo(mc, 9);
+    assert.deepEqual(roundPrice(), { mc: 0, free: false });
+    const r = orderRound();
+    assert.deepEqual([r.told.length, r.free, r.freeTxt, s.wallet.mc], [2, false, null, mc]);
+    assert.deepEqual(s.ship.books.days, {});
+  }
 });
 
 test('cada puerto cobra su ronda el mismo día', () => {
