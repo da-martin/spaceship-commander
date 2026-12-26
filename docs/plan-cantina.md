@@ -1,6 +1,6 @@
 # La cantina y la cocina: gente con la que hablar
 
-**Estado: fases 1 y 2 programadas, y de la fase 3, Betelgeuse.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
+**Estado: fases 1 y 2 programadas, y de la fase 3, Betelgeuse y Umbral.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-umbral.md](cantina-umbral.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
 
 En los juegos de rol clásicos se podía ir a la taberna y escuchar a los locales, sin ganar nada con ello. Aquí el lore llega en informes, capítulos y viajes, y nunca de alguien que te lo cuente. Este plan añade dos sitios donde eso pasa:
 
@@ -308,7 +308,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 
 1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás. Hasta la fase 3, en los demás puertos no sale la pestaña Cantina.
 2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, espera a la fase 3, con `from`.
-3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. Betelgeuse, hecho; faltan Umbral, Zeta Reticuli y Canopo. La novedad en la bitácora se da al terminar esta fase.
+3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. Hechos Betelgeuse y Umbral; faltan Zeta Reticuli y Canopo. La novedad en la bitácora se da al terminar esta fase.
 4. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
 
 ## Fuera de este plan
