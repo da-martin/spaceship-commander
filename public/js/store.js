@@ -358,13 +358,15 @@ export function seedChronicle(sh){
 export const LOG_KINDS=['mission','crew','wear','board','books','travel','refit','rank','vr','settings','market','reactor','flagship'], LOG_TONES=['win','warn','bad','info'];
 // Novedades retiradas: si ya llegaron a una partida, se borran de su bitácora.
 export const WITHDRAWN_UPDATES=['Novedad: capítulos de Aquerón con reglas y señales','Cambio en las habilidades: ya no dan XP'];
+// Una línea retirada de una novedad que sigue: también se borra de las ya entregadas.
+const WITHDRAWN_LINE=/^(• )?No dan nada a cambio: ni ¢/;
 export function normLog(a){
   const num=(v)=>Number.isFinite(+v)?+v:0;
   return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&LOG_KINDS.includes(e.kind)&&!(e.upd&&WITHDRAWN_UPDATES.includes(e.title))).map(e=>({
     id:String(e.id||uid()), at:num(e.at), day:typeof e.day==='string'?e.day:todayStr(), kind:e.kind,
     big:!!e.big, tone:LOG_TONES.includes(e.tone)?e.tone:'info', title:e.title,
     // «Simulacro de abordaje» pasó a llamarse «Peligro biológico»: la novedad ya entregada también
-    lines:(Array.isArray(e.lines)?e.lines:[]).filter(x=>typeof x==='string').map(x=>x.replace(/^(• )?Simulacro de abordaje$/,'$1Peligro biológico')),
+    lines:(Array.isArray(e.lines)?e.lines:[]).filter(x=>typeof x==='string'&&!(e.upd&&WITHDRAWN_LINE.test(x))).map(x=>x.replace(/^(• )?Simulacro de abordaje$/,'$1Peligro biológico')),
     story:typeof e.story==='string'&&e.story?e.story.slice(0,900):null,
     quote:typeof e.quote==='string'&&e.quote?e.quote.slice(0,200):null,
     rew:e.rew&&typeof e.rew==='object'?{mc:num(e.rew.mc),xp:num(e.rew.xp),mats:e.rew.mats&&typeof e.rew.mats==='object'?e.rew.mats:{}}:null,
