@@ -1,12 +1,12 @@
 # La cocina de la nave
 
-Textos de la fase 1. Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 15 de las 60 frases. Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
+Están en `public/js/cantina/cocina.js`: si se cambia algo aquí, hay que cambiarlo también allí. Son 60 frases. Las reglas y quién habla están en [plan-cantina.md](plan-cantina.md).
 
-- Aún no hay frases de Aquerón: llegan en la fase 2.
+- Las de **Aquerón** no adelantan nada de los capítulos y valen con cualquiera de los dos finales: hablan de lo que pasa dentro de la nave, no de la orilla, el río ni la radio.
 - Las de **tripulante contratado** salen con su nombre y su rol, y no marcan el género de quien habla.
 - Las de **salto** valen para cualquier destino, también para Aquerón, así que no hablan de lo que hay al llegar.
 
-## De misión o en un capítulo (10)
+## De misión o en un capítulo (25)
 
 ### Tizón, cocinero
 
@@ -44,7 +44,54 @@ Textos de la fase 1. Están en `public/js/cantina/cocina.js`: si se cambia algo 
 **contrato-03** · Cualquier rol
 > «Hay una partida de cartas que empezó hace dos misiones. Nadie recuerda quién va ganando. Por si acaso, todo el mundo dice que va perdiendo.»
 
-## En un salto (5)
+### Fase 2
+
+**tizon-07** · Tizón
+> «En esta cocina se puede discutir de todo hasta que hierve el agua. Luego se come. He visto arreglarse así cosas que llevaban semanas rotas, y una era la bomba de agua.»
+
+**tizon-08** · Tizón
+> «Quien friega elige la música. Es la única ley de a bordo que no ha escrito nadie, y la única que se cumple.»
+
+**tizon-09** · Tizón
+> «La receta es de mi madre. Los ingredientes son de la bodega. Donde ella ponía azafrán, yo pongo buena voluntad.»
+
+**tizon-10** · Tizón
+> «Siempre guardo un plato para quien llega tarde. Creen que es amabilidad. Es que, si no, me abren la despensa.»
+
+**tizon-11** · Tizón
+> «Me han pedido algo picante para celebrar lo del otro día. Nadie sabe decirme qué pasó el otro día. He hecho ración doble.»
+
+**tizon-12** · Tizón
+> «Tengo un cuaderno con lo que no le gusta a cada uno. Cuando dos se enfadan, sirvo algo que no soporte ninguno de los dos. Une muchísimo.»
+
+**guardia-03** · La guardia de noche
+> «De noche viene todo el mundo a por un vaso de agua. Nadie tiene sed. Se quedan un rato, hablan de cualquier cosa y se van a dormir.»
+
+**maquinas-02** · Alguien de máquinas
+> «Desde arriba preguntan si todo va bien. Desde abajo decimos que sí. Luego nos miramos y vamos corriendo a comprobarlo.»
+
+**nuevo-02** · El último en embarcar
+> «Ya me sé todos los nombres. Bueno, los de la cena. A los que comen antes los saludo con la cabeza y mucha seguridad.»
+
+**contrato-05** · Tripulante contratado, solo Intendencia
+> «He contado las cucharas y faltaban cuatro. No acusé a nadie: solo colgué el recuento en la puerta. Esta mañana faltaban dos.»
+
+**contrato-06** · Tripulante contratado, solo Mantenimiento
+> «Me preguntan cuándo voy a arreglar la silla que cojea. Nunca. Quien se sienta ahí come deprisa y vuelve al trabajo.»
+
+**contrato-07** · Tripulante contratado, solo Prospección
+> «La piedra del estante de las especias es mía. No es de adorno: es que aún no sé qué es. Tizón dice que puede quedarse mientras nadie la eche en la sopa.»
+
+**contrato-08** · Tripulante contratado, cualquier rol
+> «Mi turno acaba cuando empieza el desayuno. Para media nave es por la mañana y para mí es la cena. Nos damos los buenos días y las buenas noches a la vez, y funciona.»
+
+**contrato-09** · Tripulante contratado, cualquier rol
+> «En la cocina hay seis tazas y cada una es de alguien. No lo pone en ningún sitio. Te enteras cuando coges la que no es.»
+
+**ordenador-02** · El ordenador de a bordo
+> El ordenador de a bordo ha avisado a toda la nave de que la cocina está a la temperatura correcta. Nadie se había quejado. Un minuto después ha enviado otro aviso: «De nada».
+
+## En un salto (18)
 
 **tizon-05** · Tizón
 > «En los saltos, cada uno come a su hora. Dejo una olla al fuego y no pregunto. La olla baja sola. Nunca ha sido nadie.»
@@ -60,3 +107,99 @@ Textos de la fase 1. Están en `public/js/cantina/cocina.js`: si se cambia algo 
 
 **ordenador-01** · El ordenador de a bordo
 > Son las cinco y no hay nadie en la cocina. El ordenador de a bordo ha encendido la cafetera igualmente. En el registro ha escrito el motivo: costumbre.
+
+### Fase 2
+
+**tizon-13** · Tizón
+> «En los saltos cocino más y se come menos. Creo que a la gente le gusta que huela a comida aunque no tenga hambre. Así que dejo la puerta abierta.»
+
+**tizon-14** · Tizón
+> «Me preguntan a qué sabe el espacio. A nada. Por eso llevo yo las especias.»
+
+**tizon-15** · Tizón
+> «Una vez cociné con la hora de salida y serví con la de llegada. Comimos sopa de ayer recién hecha. Desde entonces, en los saltos, solo me fío del estómago.»
+
+**tizon-16** · Tizón
+> «La cocina no tiene ventana. Pedí una. Luego hice mi primer salto, miré por la del pasillo y retiré la petición.»
+
+**tizon-17** · Tizón
+> «Al empezar un salto, todos vienen a hablar. Al rato vienen a estar callados. Para eso hago galletas: con la boca llena no se nota.»
+
+**guardia-04** · La guardia de noche
+> «En un salto no hay nada que vigilar, pero hago la guardia igual. Miro la nada un par de horas, apunto “sin novedad” y le doy el parte a la cafetera.»
+
+**maquinas-03** · Alguien de máquinas
+> «Cuando la nave salta, los motores dan una nota. Yo digo que es un la. Mi compañera dice que es un sol. Llevamos tres saltos sin hablar de otra cosa.»
+
+**nuevo-03** · El último en embarcar
+> «Me dijeron que en los saltos se nota un cosquilleo. Llevo horas esperando el cosquilleo. Creo que era una broma, pero ya es tarde para preguntar.»
+
+**contrato-10** · Tripulante contratado, cualquier rol
+> «Antes de cada salto dejo una carta a medias. Así, al llegar, ya sé qué es lo primero que tengo que hacer.»
+
+**contrato-11** · Tripulante contratado, solo Pilotaje
+> «En un salto, pilotar es pasarse horas sin tocar nada. Cuesta más de lo que parece. Por eso me mandan aquí a pelar patatas.»
+
+**contrato-12** · Tripulante contratado, cualquier rol
+> «Hemos hecho una porra con la hora exacta de llegada. El ordenador no puede jugar. Dice que le da igual. Lo ha dicho ya cuatro veces.»
+
+**ordenador-03** · El ordenador de a bordo
+> El ordenador de a bordo ha calculado cuántos cafés se van a servir hasta la llegada. No ha querido dar la cifra. Solo ha pedido que alguien revise la cafetera.
+
+**ordenador-04** · El ordenador de a bordo
+> De madrugada, el ordenador de a bordo ha bajado las luces de la cocina hasta dejar solo la de la mesa. Allí había alguien que no podía dormir. No consta que nadie se lo pidiera.
+
+## En Aquerón (17)
+
+Una al día, estéis en misión o no.
+
+**tizon-18** · Tizón
+> «He puesto un plato de más. No me he dado cuenta hasta que estábamos cenando. Lo raro es que nadie ha dicho nada.»
+
+**tizon-19** · Tizón
+> «Esta noche no he apagado el fogón. No hace frío. Es que me gusta ver que algo sigue encendido.»
+
+**tizon-20** · Tizón
+> «Aquí no hay dónde comprar, así que llevo la despensa contada al gramo. Esta mañana la he vuelto a contar. No falta nada. Sobra una lata.»
+
+**tizon-21** · Tizón
+> «El pan no sube. La misma harina, la misma levadura, el mismo horno. Sale plano, y todos dicen que está muy rico. Nadie había dicho nunca que mi pan está muy rico.»
+
+**tizon-22** · Tizón
+> «Desde que llegamos, cenan todos a la misma hora. No lo he pedido yo. Se sientan juntos, en el mismo lado de la mesa, y dejan libre el que da la espalda a la puerta.»
+
+**tizon-23** · Tizón
+> «Hoy he hecho ruido con las cacerolas a propósito. Nadie se ha quejado. Al parar, me han pedido que siguiera.»
+
+**tizon-24** · Tizón
+> «Cada noche me preguntan tres veces qué hay de postre. Lo saben de sobra. Creo que solo quieren hablar de algo normal.»
+
+**guardia-05** · La guardia de noche
+> «Todas las noches cuento las luces del panel. Son ciento doce. Hoy me han salido ciento trece. He vuelto a contar y eran ciento doce. No voy a contar una tercera vez.»
+
+**guardia-06** · La guardia de noche
+> «Me han puesto compañía en la guardia. No la había pedido. Hablamos de tonterías hasta que se hace de día. Bueno, hasta que lo dice el reloj.»
+
+**maquinas-04** · Alguien de máquinas
+> «Había un ruido. Fuimos apagando máquinas, una a una, para saber cuál era. Con todas apagadas, seguía. Las hemos vuelto a encender. Así no se oye.»
+
+**nuevo-04** · El último en embarcar
+> «Ya no me pierdo. Me sé la nave de memoria: de mi litera a la cocina hay cuarenta pasos. Hoy han sido cuarenta y seis.»
+
+**contrato-13** · Tripulante contratado, cualquier rol
+> «Anoche dejé encendida la luz de mi litera. Por la mañana estaban encendidas todas. No lo hemos hablado. Hoy tampoco la voy a apagar.»
+
+**contrato-14** · Tripulante contratado, solo Navegación
+> «Siempre sé hacia dónde queda casa. Es una manía: la señalo sin pensar. Hoy me lo han preguntado y he señalado al suelo.»
+
+**contrato-15** · Tripulante contratado, cualquier rol
+> «Tenía una foto de casa en la puerta de la nevera. La he guardado. No le pasa nada. Es que no quiero que este sitio la vea.»
+
+**contrato-16** · Tripulante contratado, cualquier rol
+> «Alguien ha empezado a tararear en el pasillo, y los demás hemos seguido sin darnos cuenta. Al rato nos hemos callado todos a la vez. Nadie conocía la canción.»
+
+**ordenador-05** · El ordenador de a bordo
+> El ordenador de a bordo ha anotado que esta noche no ha entrado nadie en la cocina. Lo ha anotado cuatro veces, una cada hora. Nadie se lo había preguntado.
+
+**ordenador-06** · El ordenador de a bordo
+> El ordenador de a bordo ya no apaga la luz de la cocina por la noche. En el registro, donde va el motivo, ha dejado el espacio en blanco.

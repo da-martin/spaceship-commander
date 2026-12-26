@@ -1,4 +1,4 @@
-// La cantina y la cocina (docs/plan-cantina.md, fase 1): quién habla, qué cuesta y que no se
+// La cantina y la cocina (docs/plan-cantina.md, fases 1 y 2): quién habla, qué cuesta y que no se
 // repita, no cobre dos veces ni dé nada a cambio.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,13 +41,21 @@ test('los textos: ids únicos, cada historia con su parroquiano y rumores para c
   for (const [k, l] of Object.entries(MISSION_RUMORS)) assert.equal(l.length, 3, k);
 });
 
-test('la cocina: cada frase es de alguien, y hay para misión y para salto también sin contratados', () => {
+test('la cocina: 60 frases, cada una de alguien, y en cada situación también sin contratados', () => {
+  const n = (f) => GALLEY_LINES.filter(f).length;
+  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [25, 18, 17]);
   for (const x of GALLEY_LINES) {
     assert.ok(x.who === 'crew' || Object.hasOwn(GALLEY_PEOPLE, x.who), x.id);
-    assert.ok(['mission', 'jump'].includes(x.at), x.id);
+    assert.ok(['mission', 'jump', 'aqueron'].includes(x.at), x.id);
     if (x.role) assert.ok(x.who === 'crew' && Object.hasOwn(ROLES, x.role), x.id);
   }
-  for (const at of ['mission', 'jump']) assert.ok(GALLEY_LINES.some((x) => x.at === at && x.who !== 'crew'), at);
+  for (const at of ['mission', 'jump', 'aqueron']) assert.ok(n((x) => x.at === at && x.who !== 'crew') >= 13, at);
+});
+
+test('las frases de Aquerón no adelantan sus capítulos ni dependen del final que se elija', () => {
+  // lo que buscan los tests del catálogo (test/aqueron.test.js), y lo que cambia al sellar o abrir
+  const spoiler = /diario|naves|cementerio|\bvoz\b|voces|contest|moneda|óbolo|horas que faltan|taquilla|esclusa|barquero|baliza|\biria\b|marea lenta|\brío\b|orilla|radio|señal\b|polvo/i;
+  for (const x of GALLEY_LINES.filter((l) => l.at === 'aqueron')) assert.doesNotMatch(x.text, spoiler, x.id);
 });
 
 test('nadie nombra Aquerón ni destripa capítulos', () => {
@@ -69,14 +77,13 @@ test('en el puerto del Sistema Madre, la cantina; fuera, la cocina; nunca las do
   assert.deepEqual([cantinaOpen(), galleyWhere()], [false, 'jump']);
 });
 
-test('fase 1: en los demás puertos no hay cantina, y en Aquerón no hay cocina', () => {
+test('en los demás puertos aún no hay cantina; en Aquerón, solo cocina, en misión o no', () => {
   const s = fresh();
   s.ship.system = 'canopo';
   assert.deepEqual([cantinaOpen(), galleyWhere()], [false, null]);
   assert.equal(orderRound(), null);
   s.ship.system = 'aqueron';
-  for (const c of [null, run()]) { s.ship.contract = c; assert.deepEqual([cantinaOpen(), galleyWhere()], [false, null]); }
-  assert.equal(visitGalley(), null);
+  for (const c of [null, run()]) { s.ship.contract = c; assert.deepEqual([cantinaOpen(), galleyWhere()], [false, 'aqueron']); }
   s.ship.contract = jump('madre');
   assert.equal(galleyWhere(), 'jump');
 });
@@ -206,10 +213,25 @@ test('la cocina: una frase al día por situación, gratis y sin tocar nada más'
   assert.deepEqual(rest, before);
 });
 
+test('en Aquerón hay una frase al día, la misma al empezar y acabar una misión, y otra al zarpar', () => {
+  const s = fresh();
+  s.ship.contract = jump('aqueron');
+  const a = visitGalley();
+  s.ship.system = 'aqueron'; s.ship.contract = null;
+  assert.equal(galleyToday(), null);
+  const b = visitGalley();
+  assert.equal(GALLEY_LINES.find((x) => x.id === b.id).at, 'aqueron');
+  s.ship.contract = run();
+  setState(normState(clone(state)));
+  assert.deepEqual(visitGalley(), b);
+  state.ship.contract = jump('madre');
+  assert.deepEqual(galleyToday(), a);
+});
+
 test('sin contratados siempre habla alguien, y nunca con una frase de contratado', () => {
   const s = fresh();
-  for (const [at, c] of [['mission', run()], ['jump', jump()]]) {
-    s.ship.contract = c; s.ship.cantina = normCantina();
+  for (const [at, c, sys] of [['mission', run(), 'madre'], ['jump', jump(), 'madre'], ['aqueron', null, 'aqueron']]) {
+    s.ship.system = sys; s.ship.contract = c; s.ship.cantina = normCantina();
     const can = GALLEY_LINES.filter((x) => x.at === at && x.who !== 'crew').map((x) => x.id);
     const ids = days(can.length * 2).map((d) => { const g = visitGalley(d); assert.equal(g.role, null); return g.id; });
     assert.deepEqual(ids.slice(0, can.length).toSorted(), can.toSorted(), at);
