@@ -41,9 +41,9 @@ test('los textos: ids únicos, cada historia con su parroquiano y rumores para c
   for (const [k, l] of Object.entries(MISSION_RUMORS)) assert.equal(l.length, 3, k);
 });
 
-test('la cocina: 60 frases, cada una de alguien, y en cada situación también sin contratados', () => {
+test('la cocina: 61 frases, cada una de alguien, y en cada situación también sin contratados', () => {
   const n = (f) => GALLEY_LINES.filter(f).length;
-  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [25, 18, 17]);
+  assert.deepEqual(['mission', 'jump', 'aqueron'].map((at) => n((x) => x.at === at)), [26, 18, 17]);
   for (const x of GALLEY_LINES) {
     assert.ok(x.who === 'crew' || Object.hasOwn(GALLEY_PEOPLE, x.who), x.id);
     assert.ok(['mission', 'jump', 'aqueron'].includes(x.at), x.id);
@@ -59,7 +59,7 @@ test('las frases de Aquerón no adelantan sus capítulos ni dependen del final q
 });
 
 test('nadie nombra Aquerón ni destripa capítulos', () => {
-  const spoiler = /aquer[oó]n|barquero|moneda|óbolo|cuenta atrás|\bilse\b|\biria\b|marea lenta|brumal|\bhondos\b|vedran|morcai/i;
+  const spoiler = /aquer[oó]n|barquero|moneda|óbolo|cuenta atrás|\bilse\b|\biria\b|marea lenta|\bhondos\b|vedran|morcai/i;
   const texts = [...STORIES.flatMap((s) => [s.text, s.more?.ask, s.more?.text]), ...RUMORS.map((r) => r.text), ...GALLEY_LINES.map((x) => x.text),
     ...Object.values(CANTINAS).flatMap((c) => [...c.scene, ...c.free])].filter(Boolean);
   for (const t of texts) assert.doesNotMatch(t, spoiler);
@@ -79,6 +79,16 @@ test('Umbral: Querencia, Krohn y los demás, solo tras su capítulo; de los puls
   for (const s of STORIES) {
     assert.doesNotMatch(said(s), /pulsos|gravímetro/i, s.id);
     for (const [n, re] of since) if (re.test(said(s))) assert.ok(CANTINAS.umbral.stories.includes(s) && s.from >= n, s.id);
+  }
+});
+
+test('Zeta Reticuli: Cefeo, la gata y Alba, solo tras su capítulo; de lo que hay bajo las tormentas no habla nadie', () => {
+  const said = (s) => [s.text, s.more?.ask, s.more?.text].filter(Boolean).join(' ');
+  const since = [[1, /cefeo|\bgata\b/i], [6, /colonia alba/i], [7, /ceras/i], [9, /mapas nuevos|baja una luna/i]];
+  for (const s of STORIES) {
+    assert.doesNotMatch(said(s), /ovalad|casco antiguo|\bnido\b|advertencia|\bniña\b/i, s.id);
+    if (/brumal/i.test(said(s))) assert.ok(CANTINAS.zeta.stories.includes(s), s.id);
+    for (const [n, re] of since) if (re.test(said(s))) assert.ok(CANTINAS.zeta.stories.includes(s) && s.from >= n, s.id);
   }
 });
 
@@ -314,11 +324,21 @@ test('sin contratados siempre habla alguien, y nunca con una frase de contratado
   const s = fresh();
   for (const [at, c, sys] of [['mission', run(), 'madre'], ['jump', jump(), 'madre'], ['aqueron', null, 'aqueron']]) {
     s.ship.system = sys; s.ship.contract = c; s.ship.cantina = normCantina();
-    const can = GALLEY_LINES.filter((x) => x.at === at && x.who !== 'crew').map((x) => x.id);
+    const can = GALLEY_LINES.filter((x) => x.at === at && x.who !== 'crew' && !x.from).map((x) => x.id);
     const ids = days(can.length * 2).map((d) => { const g = visitGalley(d); assert.equal(g.role, null); return g.id; });
     assert.deepEqual(ids.slice(0, can.length).toSorted(), can.toSorted(), at);
     assert.deepEqual(ids.slice(can.length), ids.slice(0, can.length), at + ', segunda vuelta');
   }
+});
+
+test('la gata de Zeta Reticuli sale en la cocina solo si la recogisteis vosotros', () => {
+  const heard = (chronicle) => {
+    const s = fresh();
+    s.ship.contract = run(); s.ship.chronicle = chronicle; s.ship.story = { zeta: 9 };
+    return days(40).map((d) => visitGalley(d).id);
+  };
+  assert.ok(!heard([{ k: 'done', sys: 'zeta', n: 4, at: null }]).includes('maquinas-05'));
+  assert.ok(heard([{ k: 'done', sys: 'zeta', n: 5, at: null }]).includes('maquinas-05'));
 });
 
 test('con contratados, hablan ellos más o menos la mitad de las veces, con su nombre y su rol', () => {
