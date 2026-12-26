@@ -109,12 +109,13 @@ export function saveRename(id,name){
 
 /* ---------- tablón y misión en curso ---------- */
 /* acciones del tablón, módulos y mercado */
-export let offerSailing=null;   // primer toque de «Aceptar y zarpar» pide confirmación
+export let offerOpen=null;   // la misión del tablón que está abierta: solo una (ui/offer-card.js)
+export function toggleOffer(id){ offerOpen=offerOpen===id?null:id; offerDiscarding=null; render(); }
+// Sin confirmación: el botón solo existe con la tarjeta abierta, y abrirla ya es el primer toque.
 export function acceptOffer(id){
   const sh=state.ship; if(sh.contract||!missionsUnlocked()||advanceDebt()>0) return;   // con deuda del Anticipo, el tablón está bloqueado
   const o=sh.board.offers.find(x=>x.id===id); if(!o) return;
-  if(offerSailing!==id){ offerSailing=id; offerDiscarding=null; render(); return; }
-  offerSailing=null;
+  offerOpen=offerDiscarding=null;
   sh.contract=contractFrom(o);
   sh.board.offers=sh.board.offers.filter(x=>x.id!==id);
   onAccepted(sh.contract);   // capítulo de historia: su relato va a la bitácora
@@ -196,9 +197,9 @@ export function sweep(){
   subW('mc',cost); spend(cost,'sweep'); b.signal=0; b.offers.push(freshOffer(b.offers));
   save(); render(); toast(`Barrido de señal: nueva transmisión · −${fmtN(cost)} ¢`);
 }
-export let offerDiscarding=null;   // primer toque de ✕ pide confirmación
+export let offerDiscarding=null;   // primer toque de «Descartar» pide confirmación
 export function discardOffer(id){
-  if(offerDiscarding!==id){ offerDiscarding=id; offerSailing=null; render(); return; }
+  if(offerDiscarding!==id){ offerDiscarding=id; render(); return; }
   offerDiscarding=null;
   const b=state.ship.board; if(b.offers.find(o=>o.id===id)?.story) return;   // la historia no se descarta
   b.offers=b.offers.filter(o=>o.id!==id);

@@ -763,6 +763,9 @@ export const UPDATES = [
     'La tripulación a bordo y la cocina ya no están en Nave: tienen su propia pestaña, Tripulación.',
     'La Contabilidad, si la tienes encendida, está ahí dentro, en Cuentas.',
   ]},
+  {id:'board-light-2026-12', kind:'board', title:'Cambio en el tablón: misiones plegadas', lines:[
+    'Las misiones del tablón salen plegadas. Toca una para ver todos sus detalles, aceptarla o descartarla.',
+  ]},
 ];
 // El catálogo de misiones vive en missions.js (MISSIONS).
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m=>[m.id,m]));

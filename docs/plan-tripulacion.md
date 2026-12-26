@@ -1,6 +1,6 @@
 # Tripulación: una pestaña propia en Spaceship
 
-**Estado: fases 1 y 2 programadas; la 3, pendiente.**
+**Estado: programadas las tres fases.**
 
 La pestaña Nave es demasiado larga. La tripulación y la cocina se mudan a una pestaña nueva, **Tripulación**, y las Cuentas pasan a vivir dentro de ella.
 
@@ -83,7 +83,7 @@ Hoy el aviso de impago se ve en Nave, y el punto rojo solo sale con Contabilidad
 2. **Cuentas** como subpestaña. Desaparece la pestaña Contabilidad.
 3. **Aligerar el tablón**, que pasa a ser lo más largo de Nave: plegar los textos de ayuda fijos y dejar cada misión en título, esfuerzo, pago y etiquetas, con el detalle al tocarla.
 
-Las fases 1 y 2 van en el mismo PR, para no mover las cosas de sitio dos veces. La 3 va aparte, con su propio diseño, porque cambia cómo se eligen las misiones.
+Las fases 1 y 2 van en el mismo PR, para no mover las cosas de sitio dos veces. La 3 va aparte, con su propio diseño ([plan-tablon-ligero.md](plan-tablon-ligero.md)), porque cambia cómo se eligen las misiones.
 
 ## En el código (fases 1 y 2)
 
