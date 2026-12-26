@@ -15,6 +15,7 @@
  *   events — misiones completadas de las que aún no se ha hablado: [{k:'mission', topic, day}]
  * Nada de esto guarda: lo hace quien lo llama. */
 import BETELGEUSE from '../cantina/betelgeuse.js';
+import CANOPO from '../cantina/canopo.js';
 import MADRE from '../cantina/madre.js';
 import UMBRAL from '../cantina/umbral.js';
 import ZETA from '../cantina/zeta.js';
@@ -28,7 +29,7 @@ import { isJump } from './travel.js';
 import { state } from '../store.js';
 import { addDays, hash01, todayStr } from '../util.js';
 
-export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE, umbral:UMBRAL, zeta:ZETA};
+export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE, umbral:UMBRAL, zeta:ZETA, canopo:CANOPO};
 export const PEOPLE_DAY = 2, RUMOR_DAYS = 7, EVENTS_MAX = 10;
 
 const pickBy=(a,seed)=>a[Math.floor(hash01(seed)*a.length)];
@@ -46,7 +47,7 @@ function nextOf(list){
 }
 
 /* ---------- la cantina ---------- */
-// La de este sistema, o null si no tiene (Aquerón, y los que aún no tienen textos).
+// La de este sistema, o null si no tiene (Aquerón, que no tiene puerto).
 export const cantinaHere=()=>Object.hasOwn(CANTINAS,state.ship.system)?CANTINAS[state.ship.system]:null;
 export const cantinaOpen=()=>portOpen()&&!!cantinaHere();
 export const sceneToday=(day=todayStr())=>pickBy(cantinaHere().scene,`cantina:${day}:${state.ship.system}:scene`);
@@ -59,7 +60,8 @@ export function peopleToday(day=todayStr()){
 // Si una historia se puede contar ya, y todavía. `from` mira tu crónica, lo que has vivido tú, para
 // no destripar nada a quien entra en una alianza que va por delante; `to`, la historia de la
 // alianza, que es cómo está el mundo ahora.
-export const canTell=(x,sys)=>(!x.from||state.ship.chronicle.some(e=>e.k==='done'&&e.sys===sys&&e.n===x.from))
+const lived=(sys,n)=>state.ship.chronicle.some(e=>e.k==='done'&&e.sys===sys&&e.n===n);
+export const canTell=(x,sys)=>(!x.from||lived(sys,x.from))
   &&(!x.to||(state.ship.story[sys]||0)<x.to);
 // Lo que cuenta hoy alguien: primero su presentación (la primera de su lista), después lo que tiene
 // que ver con los capítulos, que es lo que se comenta y lo que puede caducar, y después lo demás.
@@ -67,9 +69,10 @@ function storyOf(c,who){
   const [first,...rest]=c.stories.filter(x=>x.who===who&&canTell(x,c.id)), tied=(x)=>!!(x.from||x.to);
   return nextOf([first,...rest.filter(tied),...rest.filter(x=>!tied(x))]);
 }
-// Lo que cuesta la ronda ahora: {mc, free}. `free`: no te llega, y hoy invita la casa.
+// Lo que cuesta la ronda ahora: {mc, free}. `free`: no te llega, y hoy invita la casa. Con `mc` 0 es
+// gratis para todos: el agua de Canopo, si has vivido el capítulo en que se reparte (`freeFrom`).
 export function roundPrice(){
-  const mc=cantinaHere().price;
+  const c=cantinaHere(), mc=c.freeFrom&&lived(c.id,c.freeFrom)?0:c.price;
   return {mc,free:state.wallet.mc<mc};
 }
 const RUMORS=Object.values(MISSION_RUMORS).flat();
@@ -99,7 +102,7 @@ export function orderRound(day=todayStr()){
   if(!cantinaOpen()) return null;
   if(roundToday(day)) return roundToday(day);
   const c=cantinaHere(), s=openDay(day), {mc,free}=roundPrice();
-  if(!free){ subW('mc',mc); spend(mc,'cantina',day); }
+  if(mc&&!free){ subW('mc',mc); spend(mc,'cantina',day); }
   const people=peopleToday(day), rumor=takeRumor(day), gossip=rumor&&pickBy(people,`cantina:${day}:${c.id}:rumor`);
   const told=people.map(p=>({who:p.id,id:(p===gossip?rumor:storyOf(c,p.id)).id}));
   for(const t of told) markHeard(t.id);

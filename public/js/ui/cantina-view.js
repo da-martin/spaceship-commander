@@ -31,7 +31,7 @@ export function renderCantina(){
     const {mc,free}=roundPrice();
     el.innerHTML=`${scene}<div class="sys-label mb-2">Hoy están</div>
       <ul class="grid sm:grid-cols-2 gap-3">${peopleToday(day).map(p=>card(p.name,p.job,'')).join('')}</ul>
-      <button type="button" data-order class="${btnCls(true)} w-full sm:w-auto sm:px-5 mt-4">${free?'Hoy invita la casa':`Pedir ${escapeHtml(c.drink)} · ${fmtN(mc)} ¢`}</button>`;
+      <button type="button" data-order class="${btnCls(true)} w-full sm:w-auto sm:px-5 mt-4">${free?'Hoy invita la casa':`Pedir ${escapeHtml(c.drink)} · ${mc?`${fmtN(mc)} ¢`:'gratis'}`}</button>`;
     el.querySelector('[data-order]').onclick=()=>{ orderDrink(); el.querySelector('[data-round]')?.focus(); };
     return;
   }
