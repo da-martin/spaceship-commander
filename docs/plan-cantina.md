@@ -1,6 +1,6 @@
 # La cantina y la cocina: gente con la que hablar
 
-**Estado: fases 1 y 2 programadas, y de la fase 3, los cuatro sistemas. Faltan los demás rumores y la novedad.** Sin novedad en la bitácora todavía, que se da al terminar la fase 3. Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-umbral.md](cantina-umbral.md), [cantina-zeta.md](cantina-zeta.md), [cantina-canopo.md](cantina-canopo.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
+**Estado: fases 1 a 3 programadas.** Sus textos: [cantina-madre.md](cantina-madre.md), [cantina-betelgeuse.md](cantina-betelgeuse.md), [cantina-umbral.md](cantina-umbral.md), [cantina-zeta.md](cantina-zeta.md), [cantina-canopo.md](cantina-canopo.md), [cantina-rumores.md](cantina-rumores.md) y [cantina-cocina.md](cantina-cocina.md).
 
 En los juegos de rol clásicos se podía ir a la taberna y escuchar a los locales, sin ganar nada con ello. Aquí el lore llega en informes, capítulos y viajes, y nunca de alguien que te lo cuente. Este plan añade dos sitios donde eso pasa:
 
@@ -67,15 +67,15 @@ Pagar convierte «abrir una pestaña» en «ir a tomar algo». El precio es simb
 
 ### Rumores
 
-Un día cualquiera, uno de los dos puede contar un rumor en vez de una historia. Como mucho hay **uno al día**, y solo si ha pasado algo en los **últimos 7 días**. Cada hecho se comenta una sola vez. Las misiones hechas en Aquerón no dan rumores.
+Un día cualquiera, uno de los dos puede contar un rumor en vez de una historia. Como mucho hay **uno al día**, y solo si ha pasado algo en los **últimos 7 días**. Cada hecho se comenta una sola vez. Lo que pasa menos (todo lo que no son misiones) se comenta antes que las misiones, que si no lo taparían. De Aquerón no sale ningún rumor, ni de los epílogos, que son sus pistas.
 
 | De qué hablan | De dónde sale |
 |---|---|
-| Una misión completada, según su tipo (Rescate, Minería…) | **Hay que guardarlo.** `recentMissions` apunta las ofrecidas, no las completadas |
-| Un capítulo terminado, y con quién fuiste | La crónica (`done`, y los compañeros en `go`) |
-| La llegada a un sistema por primera vez | La crónica (`arrive`) |
-| El casco nuevo | `state.ship.hull`; hay que guardar cuándo se cambió |
-| La nave insignia, recién botada | La copia que ya guarda la partida (`state.ship.flag`) |
+| Una misión completada, según su tipo (Rescate, Minería…) | Se apunta al completarla |
+| Un capítulo terminado, y con quién fuiste | Se apunta al terminarlo, con los compañeros que siguieron hasta el final |
+| La llegada a un sistema por primera vez | Se apunta al llegar, si la crónica no lo tenía. Solo se oye en ese sistema |
+| El casco nuevo | Se apunta al terminar el cambio. Solo si aún lo llevas |
+| La nave insignia, recién botada | Se apunta cuando la copia de la partida (`state.ship.flag`) pasa a botada |
 
 Todo sale de tu propia partida, así que funciona sin conexión. Los rumores sobre las misiones que hizo tu amigo **por su cuenta** necesitarían los avisos del chat de la alianza, y se dejan para la fase 4.
 
@@ -268,7 +268,7 @@ En Aquerón:
 | Qué | Cantidad | Para qué da |
 |---|---|---|
 | Historias de parroquianos | 12 por cada uno, 36 por sistema, **180** en total | Unos 18 días de puerto en cada sistema sin repetir |
-| Rumores | 3 por cada tipo de misión (8 tipos) y 3 por cada uno de los otros cuatro hechos, **36** | Uno al día, como mucho |
+| Rumores | 3 por cada tipo de misión (8 tipos), 4 de capítulos y 3 por cada uno de los otros tres hechos, **37** | Uno al día, como mucho |
 | Frases de la cocina | **61**: 26 de misión, 18 de salto y 17 de Aquerón. Por quién habla: 24 de Tizón, 15 de gente sin nombre, 16 de contratados y 6 del ordenador | De dos a cuatro semanas en cada situación. Sin contratados quedan 45, algo menos |
 
 Las historias con límites de capítulo no están disponibles todas a la vez, así que en la práctica los 18 días serán algo menos.
@@ -281,7 +281,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 - **Reglas:** `public/js/core/cantina.js`, sin DOM: quién hay hoy, qué cuesta la ronda, qué cuenta cada uno y qué rumor toca. La gente del día sale de `hash01` (`util.js`), que ya se usa para los precios del mercado.
 - **Partida:** `state.ship.cantina = {heard, day, rounds, galley, events}`: lo ya oído; de hoy, las rondas pagadas (`rounds`, por sistema, con lo que contaron) y las frases de la cocina (`galley`, por situación), para que nada cambie al recargar ni se cobre dos veces; y los hechos recientes para los rumores. Al cambiar de día se vacían `rounds` y `galley`. Se normaliza en `store.js`. Una partida antigua empieza vacía.
 - **El cobro:** sale del monedero y se apunta con `spend` (`core/books.js`) en una categoría de gasto nueva de `BOOKS` (`config.js`), «Cantina».
-- **Misiones completadas:** se apuntan en `finishIfDone` (`core/ship.js`). Los capítulos en grupo no pasan por ahí, porque los termina el servidor; esos salen de la crónica.
+- **Misiones completadas:** se apuntan en `finishIfDone` (`core/ship.js`). Los capítulos en grupo, que los termina el servidor, en `finish` (`core/chapters.js`).
 - **Vista:** `public/js/ui/cantina-view.js`, con la pestaña en `starport-view.js` y la tarjeta en `ship-view.js`. Los botones, en `actions.js` (`orderDrink` y `goToGalley`). En el móvil, las pestañas de Starport pasan de una fila de tres a dos filas de dos.
 - **Nombres de jugadores y tripulantes:** siempre con `escapeHtml`.
 - **Servidor:** no se toca. No hay migraciones.
@@ -308,7 +308,7 @@ Las historias con límites de capítulo no están disponibles todas a la vez, as
 
 1. **Hecha. Prueba con un sistema y una cocina pequeña.** La cantina del Sistema Madre, con sus tres parroquianos, la ronda y los rumores de misiones, y la cocina con unas **15 frases**: 10 de misión y 5 de salto (6 de Tizón, 4 de gente sin nombre, 4 de contratados y 1 del ordenador). Sin la cocina, la prueba no sería justa: buena parte del tiempo se pasa fuera de puerto. Sirve para ver si engancha antes de escribir lo demás.
 2. **Hecha. La cocina entera**, hasta las 60 frases, con Aquerón. Las de Aquerón no adelantan capítulos y valen con cualquiera de los dos finales. La frase de la gata, que depende del capítulo 5 de Zeta Reticuli, llegó en la fase 3, con su cantina, y hace la número 61.
-3. **Los otros cuatro sistemas**, uno por PR, y los demás rumores. Hechos los cuatro sistemas; faltan los demás rumores. La novedad en la bitácora se da al terminar esta fase.
+3. **Hecha. Los otros cuatro sistemas**, uno por PR, y los demás rumores. Con ella llega la novedad en la bitácora.
 4. **Si gusta:** rumores sobre las misiones de los aliados y un apartado en la Crónica para releer lo oído.
 
 ## Fuera de este plan

@@ -3,7 +3,7 @@
  *
  * - La cantina, con el puerto abierto (portOpen): dos parroquianos al día, los mismos para todos
  *   los que estén en ese sistema. Se paga una ronda, una vez por sistema y día, y cada uno cuenta
- *   una historia, o un rumor de tu última misión. Sin ¢ para la ronda, invita la casa.
+ *   una historia, o un rumor de lo último que habéis hecho. Sin ¢ para la ronda, invita la casa.
  * - La cocina de la nave, con el puerto cerrado: una persona al día en misión, otra en un salto y
  *   otra en Aquerón, estéis en misión allí o no. Es gratis.
  *
@@ -12,7 +12,8 @@
  *   day    — el día de `rounds` y `galley`; al cambiar de día se vacían
  *   rounds — la ronda de cada sistema: {madre:{free, told:[{who, id}]}}
  *   galley — lo de la cocina: {mission:{id, name, role}, jump:…}; name y role, si habló un contratado
- *   events — misiones completadas de las que aún no se ha hablado: [{k:'mission', topic, day}]
+ *   events — lo que ha pasado y aún no se ha comentado, con su día: {k:'mission', topic},
+ *            {k:'chapter', who:[nombres]}, {k:'arrive', sys}, {k:'hull', hull} y {k:'flag'}
  * Nada de esto guarda: lo hace quien lo llama. */
 import BETELGEUSE from '../cantina/betelgeuse.js';
 import CANOPO from '../cantina/canopo.js';
@@ -20,13 +21,15 @@ import MADRE from '../cantina/madre.js';
 import UMBRAL from '../cantina/umbral.js';
 import ZETA from '../cantina/zeta.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../cantina/cocina.js';
-import { MISSION_RUMORS } from '../cantina/rumores.js';
+import { EVENT_RUMORS, MISSION_RUMORS } from '../cantina/rumores.js';
+import { HULLS, MISSION_BY_ID } from '../config.js';
 import { spend } from './books.js';
 import { portOpen } from './missions.js';
 import { subW } from './rewards.js';
 import { here } from './ship.js';
 import { isJump } from './travel.js';
 import { state } from '../store.js';
+import { SYSTEMS } from '../systems.js';
 import { addDays, hash01, todayStr } from '../util.js';
 
 export const CANTINAS = {madre:MADRE, betelgeuse:BETELGEUSE, umbral:UMBRAL, zeta:ZETA, canopo:CANOPO};
@@ -75,26 +78,40 @@ export function roundPrice(){
   const c=cantinaHere(), mc=c.freeFrom&&lived(c.id,c.freeFrom)?0:c.price;
   return {mc,free:state.wallet.mc<mc};
 }
-const RUMORS=Object.values(MISSION_RUMORS).flat();
+const RUMORS=[...Object.values(MISSION_RUMORS),...Object.values(EVENT_RUMORS)].flat();
+// El nombre que falta en un rumor. `arg` se guarda con la ronda: lo de hoy no cambia al releerlo.
+const fill=(text,arg)=>text.replace(/\{(quien|casco)\}/g,(_,k)=>arg||(k==='casco'?'otro casco':'alguien'));
 // La ronda de hoy en este sistema, o null si aún no se ha pedido:
 // {free, freeTxt, told:[{who:{id,name,job}, id, text, more}]}.
 export function roundToday(day=todayStr()){
   const s=state.ship.cantina, c=cantinaHere(), r=s.day===day&&c?s.rounds[c.id]:null; if(!r) return null;
   const told=r.told.map(t=>{
     const who=c.people.find(p=>p.id===t.who), x=c.stories.find(y=>y.id===t.id)||RUMORS.find(y=>y.id===t.id);
-    return who&&x?{who,id:x.id,text:x.text,more:x.more||null}:null;
+    return who&&x?{who,id:x.id,text:fill(x.text,t.arg),more:x.more||null}:null;
   }).filter(Boolean);
   return {free:r.free,freeTxt:r.free?pickBy(c.free,`cantina:${day}:${c.id}:free`):null,told};
 }
-// El rumor que toca: de la última misión completada de los últimos RUMOR_DAYS días, si queda
-// alguna sin comentar y hoy no se ha oído ya uno (tampoco en otro puerto). null si no hay.
+// Los rumores que valen para un hecho, aquí y ahora: [] si ya no viene a cuento (otro sistema, otro
+// casco, sin nave insignia).
+function rumorsFor(e){
+  const sh=state.ship;
+  if(e.k==='mission') return Object.hasOwn(MISSION_RUMORS,e.topic)?MISSION_RUMORS[e.topic]:[];
+  if(e.k==='chapter') return EVENT_RUMORS.chapter.filter(x=>e.who.length||!x.text.includes('{quien}'));
+  if(e.k==='arrive'?e.sys!==sh.system:e.k==='hull'?e.hull!==sh.hull:!sh.flag?.built) return [];
+  return EVENT_RUMORS[e.k];
+}
+// El rumor que toca, {id, arg}: de lo último que ha pasado en RUMOR_DAYS días, si queda algo sin
+// comentar y hoy no se ha oído ya uno (tampoco en otro puerto). Lo que pasa menos va antes que las
+// misiones, que si no lo taparían. null si no hay.
 function takeRumor(day){
   const c=state.ship.cantina;
   if(Object.values(c.rounds).some(r=>r.told.some(t=>RUMORS.some(x=>x.id===t.id)))) return null;
   c.events=c.events.filter(e=>e.day>addDays(day,-RUMOR_DAYS));
-  const i=c.events.findLastIndex(e=>Object.hasOwn(MISSION_RUMORS,e.topic)); if(i<0) return null;
-  const [e]=c.events.splice(i,1);
-  return nextOf(MISSION_RUMORS[e.topic]);
+  const last=(ok)=>c.events.findLastIndex(e=>ok(e)&&rumorsFor(e).length);
+  const rare=last(e=>e.k!=='mission'), i=rare<0?last(()=>true):rare; if(i<0) return null;
+  const [e]=c.events.splice(i,1), x=nextOf(rumorsFor(e));
+  const arg=e.k==='hull'?HULLS[e.hull].the:x.text.includes('{quien}')?pickBy(e.who,`cantina:${day}:quien`):null;
+  return {id:x.id,...(arg?{arg}:{})};
 }
 // Pedir la ronda: se paga (o invita la casa) y hablan los dos. Si ya se pidió hoy aquí, no se
 // cobra otra vez. Devuelve la ronda, o null con la cantina cerrada.
@@ -104,18 +121,34 @@ export function orderRound(day=todayStr()){
   const c=cantinaHere(), s=openDay(day), {mc,free}=roundPrice();
   if(mc&&!free){ subW('mc',mc); spend(mc,'cantina',day); }
   const people=peopleToday(day), rumor=takeRumor(day), gossip=rumor&&pickBy(people,`cantina:${day}:${c.id}:rumor`);
-  const told=people.map(p=>({who:p.id,id:(p===gossip?rumor:storyOf(c,p.id)).id}));
+  const told=people.map(p=>({who:p.id,...(p===gossip?rumor:{id:storyOf(c,p.id).id})}));
   for(const t of told) markHeard(t.id);
   s.rounds[c.id]={free,told};
   return roundToday(day);
 }
-// Una misión del tablón completada: habrá quien lo comente. Las de Aquerón no: en los puertos
-// nadie habla de ese sitio. Los capítulos tendrán sus rumores aparte (fase 3).
-export function noteWin(c,day=todayStr()){
-  if(c.story||!here().port) return;
+// Algo que se comentará en los puertos. De Aquerón no se habla, así que nada de allí se apunta.
+function note(e,day){
   const s=state.ship.cantina;
-  s.events=[...s.events,{k:'mission',topic:c.topic,day}].slice(-EVENTS_MAX);
+  s.events=[...s.events,{...e,day}].slice(-EVENTS_MAX);
 }
+// Una misión del tablón o un capítulo, completados. Los epílogos no: son las pistas de Aquerón.
+// `c.crew`: con quién fuiste, si salió la alianza en grupo (core/chapters.js).
+export function noteWin(c,day=todayStr()){
+  if(!here().port) return;
+  if(!c.story) return note({k:'mission',topic:c.topic},day);
+  const m=MISSION_BY_ID[c.mid]; if(!m?.system||m.epilogue) return;
+  note({k:'chapter',who:(c.crew||[]).filter(x=>!x.me&&!x.left&&x.name).map(x=>x.name)},day);
+}
+// La primera vez que llegas a un sistema.
+export function noteArrival(sys,day=todayStr()){ if(SYSTEMS[sys].port) note({k:'arrive',sys},day); }
+// El casco que acabas de montar. Solo se comenta el último.
+export function noteHull(hull,day=todayStr()){
+  const s=state.ship.cantina;
+  s.events=s.events.filter(e=>e.k!=='hull');
+  note({k:'hull',hull},day);
+}
+// La nave insignia de la alianza, botada.
+export function noteFlag(day=todayStr()){ note({k:'flag'},day); }
 
 /* ---------- la cocina ---------- */
 // Dónde estáis para la cocina: 'jump', 'aqueron' (el único sistema sin puerto), 'mission' o null (en puerto).

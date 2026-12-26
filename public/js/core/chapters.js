@@ -25,6 +25,7 @@
 import { DIFFS, hasQuota, HORIZON_STRIKES, MISSION_BY_ID, STORY_FINAL_PTS, STORY_FINAL_WINDOW, STORY_PTS, STORY_WINDOW, threatFor, TRAITS, XP_CONTRACT } from '../config.js';
 import { noteClues } from './aqueron.js';
 import { beatLost, checkBeats } from './beats.js';
+import { noteWin } from './cantina.js';
 import { returnHome } from './crew.js';
 import { chronicle } from './chronicle.js';
 import { logShip } from './log.js';
@@ -136,6 +137,7 @@ const ruleLines=(c)=>chapterRules(c).map(k=>`Regla del capítulo: ${TRAITS[k].na
 function finish(c,ch){
   const sh=state.ship, m=MISSION_BY_ID[c.mid];
   const per=perHead(c), frac=per>0?Math.min(1,Math.max(0,c.progress/per)):0;
+  noteWin(c);   // en la cantina se comentará (core/cantina.js)
   const p=finishContract(frac,true); state.cmd.stats.missions++; p.xp=addXP(Math.round(XP_CONTRACT*per/60));
   sh.story[ch.system]=Math.max(sh.story[ch.system]||0,ch.chapter);
   if(ch.ending) sh.endings[ch.system]=ch.ending;   // el final es el tuyo: no hace falta contártelo otra vez (noteEnding)

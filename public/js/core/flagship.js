@@ -10,6 +10,7 @@
  * servidor acepta como mucho lo que falta y la partida devuelve el resto. */
 import { FLAGSHIP_BUILD, FLAGSHIP_GIVE, FLAGSHIP_HULLS, FLAGSHIP_JUMP_MAX, FLAGSHIP_ROOMS } from '../config.js';
 import { spend, unspend } from './books.js';
+import { noteFlag } from './cantina.js';
 import { logShip } from './log.js';
 import { addW, subW } from './rewards.js';
 import { state } from '../store.js';
@@ -74,6 +75,7 @@ export function adoptFlag(data) {
   state.ship.flag = next;
   if (prev && next) {
     if (!prev.built && next.built) {
+      noteFlag();   // en la cantina se comentará
       const to = f.bound && next.arrivesAt ? sysOf(f.bound) : null;
       logShip({ kind: 'flagship', tone: 'win', big: true, title: 'La nave insignia ha salido del astillero',
         lines: [flagWaits(f) ? 'Sale del astillero y espera en el Sistema Madre a que llegue la alianza.'

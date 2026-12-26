@@ -1,11 +1,12 @@
-# Cantina · Rumores de misiones
+# Cantina · Rumores
 
-Textos de la fase 1. Están en `public/js/cantina/rumores.js`: si se cambia algo aquí, hay que cambiarlo también allí. Las reglas están en [plan-cantina.md](plan-cantina.md).
+Están en `public/js/cantina/rumores.js`: si se cambia algo aquí, hay que cambiarlo también allí. Las reglas están en [plan-cantina.md](plan-cantina.md).
 
-Los puede contar cualquier parroquiano de cualquier sistema, así que ninguno depende de quién habla ni de dónde está. Solo se sabe el **tipo** de misión, y por eso no dan detalles: tienen que valer para todas las de su tipo.
+Los puede contar cualquier parroquiano de cualquier sistema, así que ninguno depende de quién habla ni de dónde está. De una misión solo se sabe el **tipo**, y por eso no dan detalles: tienen que valer para todas las de su tipo.
 
-- Hay uno al día como mucho, de una misión **completada** en los últimos 7 días.
-- **No salen por capítulos de historia**, que tendrán los suyos en la fase 3, **ni por misiones hechas en Aquerón**: en los puertos nadie habla de ese sitio.
+- Hay uno al día como mucho, de algo que ha pasado en los últimos 7 días. De una misión, solo si se ha **completado**.
+- Lo que pasa menos (un capítulo, una llegada, un casco o la nave insignia) va antes que las misiones.
+- **No salen por nada de Aquerón** (misiones, capítulos o llegada), **ni por los epílogos**, que son sus pistas: en los puertos nadie habla de ese sitio.
 
 ## Exploración
 
@@ -94,3 +95,56 @@ Los puede contar cualquier parroquiano de cualquier sistema, así que ninguno de
 
 **esc-03**
 > «He oído a un piloto contar vuestra última escolta como si hubiera estado allí. No estuvo. Pero lo cuenta muy bien.»
+
+## Un capítulo de la historia
+
+Al terminarlo, sin decir cuál: tienen que valer para todos. Las que llevan `{quien}` solo salen si fuisteis más de uno, con el nombre de alguien que te acompañó.
+
+**cap-01**
+> «No sé en qué habéis andado esta vez, y no me lo contéis. Prefiero la versión que corre por aquí. Salís más altos.»
+
+**cap-02**
+> «Lo que hicisteis {quien} y tú ya se cuenta en tres mesas. En la mía erais dos naves. En la del fondo vais por una flota entera.»
+
+**cap-03**
+> «Aquí se dice que {quien} iba delante. Seguro que {quien} va diciendo que ibas tú. Así se sabe quién ha viajado junto de verdad.»
+
+**cap-04**
+> «Ha venido uno a contarme vuestra última historia. Le he dejado acabar, aunque el final se lo estaba inventando. Lo contaba muy bien.»
+
+## La primera vez en un sistema
+
+Solo se oyen en ese sistema.
+
+**lle-01**
+> «Es la primera vez que venís, ¿verdad? Se os nota en que lo miráis todo. A la tercera ya solo se mira dónde hay sitio para sentarse.»
+
+**lle-02**
+> «Hay una apuesta sobre cuánto vais a durar por aquí. No os digo lo que he puesto yo. Pero me vendría bien que os quedarais hasta el jueves.»
+
+**lle-03**
+> «Acabáis de llegar y ya se sabe cuántos sois, de dónde venís y qué habéis pedido. Imaginaos mañana.»
+
+## Un casco recién cambiado
+
+`{casco}` es el casco, con su artículo: «el Halcón», «la Sombra».
+
+**cas-01**
+> «Así que ahora voláis con {casco}. Mi cuñado dice que es mala elección. Mi cuñado no ha pisado una nave en su vida.»
+
+**cas-02**
+> «Con {casco} no os reconocía nadie en el muelle. Luego habéis atracado igual que siempre y se ha quedado todo el mundo más tranquilo.»
+
+**cas-03**
+> «Dos mecánicos han estado mirando {casco} un buen rato, sin decir nada. Es buena señal. Cuando algo no les gusta, lo dicen.»
+
+## La nave insignia, recién botada
+
+**ins-01**
+> «Dicen que vuestra alianza ha botado una nave tan grande que dentro hay eco. Un crío me ha preguntado si también se hace de noche. No he sabido qué decirle.»
+
+**ins-02**
+> «He oído que la nave insignia la pagasteis entre todos y que nadie dice cuánto puso. Así se compran las cosas importantes.»
+
+**ins-03**
+> «El día que botaron vuestra nave insignia, medio astillero se paró a mirar. El otro medio dice que también, pero que estaba trabajando.»
