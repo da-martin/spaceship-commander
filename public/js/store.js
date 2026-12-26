@@ -67,23 +67,35 @@ export function normFatigue(f){
   const pts=Number.isFinite(+f?.pts)?Math.max(0,Math.min(1e6,r2(+f.pts))):0;
   return {day,pts,overtime:f?.overtime===true};
 }
-// La cantina y la cocina (core/cantina.js): lo ya oído, lo de hoy y las misiones por comentar.
+// La cantina y la cocina (core/cantina.js): lo ya oído, lo de hoy y lo que falta por comentar.
 // Las partidas de antes empiezan sin nada oído. Los ids de textos que ya no existan los salta
 // quien los lee: así una versión nueva y otra antigua de la app no se borran nada.
 export const HEARD_MAX=600;
 export function normCantina(x){
   const id=(v)=>typeof v==='string'&&SAFE_ID.test(v), day=(v)=>typeof v==='string'&&DAY_RE.test(v);
   const obj=(v)=>v&&typeof v==='object'?v:{};
+  const name=(v)=>typeof v==='string'?v.replace(/[\u0000-\u001F\u007F]/g,' ').trim().slice(0,40):'';
   const rounds={}, galley={};
   for(const [k,r] of Object.entries(obj(x?.rounds))) if(Object.hasOwn(SYSTEMS,k)&&Array.isArray(r?.told))
-    rounds[k]={free:r.free===true,told:r.told.filter(t=>id(t?.who)&&id(t.id)).slice(0,10).map(t=>({who:t.who,id:t.id}))};
+    rounds[k]={free:r.free===true,told:r.told.filter(t=>id(t?.who)&&id(t.id)).slice(0,10).map(t=>({who:t.who,id:t.id,...(name(t.arg)?{arg:name(t.arg)}:{})}))};
   for(const k of ['mission','jump','aqueron']){
     const g=obj(x?.galley)[k]; if(!id(g?.id)) continue;
     galley[k]={id:g.id,...(crewName(g.name)&&Object.hasOwn(ROLES,g.role??'')?{name:crewName(g.name),role:g.role}:{})};
   }
+  // lo que falta por comentar: cada hecho con lo suyo, y lo que no se entiende, fuera
+  const fact=(e)=>({
+    mission:()=>typeof e.topic==='string'&&{topic:e.topic.slice(0,40)},
+    chapter:()=>({who:(Array.isArray(e.who)?e.who:[]).map(name).filter(Boolean).slice(0,10)}),
+    arrive:()=>Object.hasOwn(SYSTEMS,e.sys??'')&&{sys:e.sys},
+    hull:()=>Object.hasOwn(HULLS,e.hull??'')&&{hull:e.hull},
+    flag:()=>({}),
+  });
+  const events=(Array.isArray(x?.events)?x.events:[]).map(e=>{
+    const F=obj(e).k&&day(e.day)?fact(e):null, d=F&&Object.hasOwn(F,e.k)?F[e.k]():null;
+    return d?{k:e.k,...d,day:e.day}:null;
+  }).filter(Boolean).slice(-10);
   return {heard:[...new Set((Array.isArray(x?.heard)?x.heard:[]).filter(id))].slice(-HEARD_MAX),
-    day:day(x?.day)?x.day:null, rounds, galley,
-    events:(Array.isArray(x?.events)?x.events:[]).filter(e=>e?.k==='mission'&&typeof e.topic==='string'&&day(e.day)).slice(-10).map(e=>({k:e.k,topic:e.topic.slice(0,40),day:e.day}))};
+    day:day(x?.day)?x.day:null, rounds, galley, events};
 }
 // Contadores diarios de roles (core/ship.js): {day, pilot, medic}. `pilot` son los
 // Progresos pagados por Pilotaje hoy (tope PILOT_PROGRESS_DAY); `medic`, los puntos

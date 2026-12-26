@@ -15,6 +15,7 @@
  * Mientras se cambia, state.ship.hull sigue siendo el de antes (`from`). */
 import { HULLS, REFIT_BACK_MAX, REFIT_BACK_MIN } from '../config.js';
 import { spend } from './books.js';
+import { noteHull } from './cantina.js';
 import { returnHome } from './crew.js';
 import { emit } from './events.js';
 import { hangarHours } from './flagship.js';
@@ -110,7 +111,7 @@ export function finishRefit(now=Date.now()){
     logShip({kind:'refit',tone:'info',title:`Vuelta ${hullPrep(c.from,'a')} terminada`,
       lines:[`Sigue en tu flota: montar ${T.the} costará ${fmtN(q.mc)} ¢ y ${spanTxt(q.hours*H)}.`,home].filter(Boolean)});
   } else {
-    sh.hull=c.to; sh.hulls[c.to]={worn:true};
+    sh.hull=c.to; sh.hulls[c.to]={worn:true}; noteHull(c.to);
     logShip({kind:'refit',big:true,tone:'win',title:c.first?`Casco nuevo: ${T.name}`:`De nuevo con ${T.the}`,
       story:`${inHangar()?'Las grúas del hangar':'Los brazos del anillo'} se retiran y ${T.the} enciende ${c.first?'por primera vez ':''}sus luces de posición. ${hullSays('aboard')||'La tripulación sube a bordo.'}`,   // sh.hull ya es el casco nuevo
       lines:[`${F.name} → ${T.name}`,'Ya puedes aceptar misiones y viajar.',home].filter(Boolean)});

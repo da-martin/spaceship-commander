@@ -2,11 +2,15 @@
 // repita, no cobre dos veces ni dé nada a cambio.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOOKS, ROLES } from '../public/js/config.js';
+import { BOOKS, ROLES, UPDATES } from '../public/js/config.js';
 import { CANTINAS, canTell, cantinaOpen, galleyToday, galleyWhere, noteWin, orderRound, peopleToday, roundPrice, roundToday, visitGalley } from '../public/js/core/cantina.js';
 import { GALLEY_LINES, GALLEY_PEOPLE } from '../public/js/cantina/cocina.js';
-import { MISSION_RUMORS } from '../public/js/cantina/rumores.js';
+import { EVENT_RUMORS, MISSION_RUMORS } from '../public/js/cantina/rumores.js';
+import { followChapter } from '../public/js/core/chapters.js';
+import { adoptFlag } from '../public/js/core/flagship.js';
+import { cancelRefit, finishRefit } from '../public/js/core/refit.js';
 import { finishIfDone } from '../public/js/core/ship.js';
+import { arrive } from '../public/js/core/travel.js';
 import { MISSIONS } from '../public/js/missions.js';
 import { normCantina, normState, setState, state } from '../public/js/store.js';
 import { SYSTEMS } from '../public/js/systems.js';
@@ -18,7 +22,7 @@ beforeEach(() => { clock(T + 'T10:00:00'); seed(); });
 afterEach(restore);
 
 const STORIES = Object.values(CANTINAS).flatMap((c) => c.stories);
-const RUMORS = Object.values(MISSION_RUMORS).flat();
+const RUMORS = [...Object.values(MISSION_RUMORS), ...Object.values(EVENT_RUMORS)].flat();
 const isRumor = (id) => RUMORS.some((r) => r.id === id);
 const run = () => ({ id: 'c1', kind: 'open', mid: 'min-draga', topic: 'Minería', quota: 10, progress: 0, acceptedAt: Date.now(), acceptedOn: T, reward: { mc: 50, mats: {} } });
 const jump = (to = 'zeta') => ({ id: 'j1', kind: 'jump', to, acceptedAt: Date.now(), endsAt: Date.now() + 24 * H });
@@ -319,6 +323,121 @@ test('no se comentan los capítulos, ni lo de Aquerón, ni las misiones que no s
   s.ship.system = 'madre'; s.ship.contract = { ...run(), progress: 9 };
   assert.equal(finishIfDone(), false);
   assert.deepEqual(s.ship.cantina.events, []);
+});
+
+// los hechos que no son misiones: un capítulo, una llegada, un casco y la nave insignia
+const gossip = (day = T) => orderRound(day).told.find((t) => isRumor(t.id)) || null;
+const kind = (r) => r && Object.keys(EVENT_RUMORS).find((k) => EVENT_RUMORS[k].some((x) => x.id === r.id));
+const facts = () => state.ship.cantina.events.map(({ day, ...e }) => e);
+const trip = (system, chapter, crew) => (status) => ({ story: { [system]: status === 'done' ? chapter : chapter - 1 },
+  mine: { id: 't1', system, chapter, quota: 60, status, departedAt: Date.now(), doneAt: Date.now(), crew } });
+const ANA = { id: 'me', name: 'Ana', points: 30, left: false }, BEA = { id: 'b', name: 'Bea <i>', points: 30, left: false }, LEO = { id: 'l', name: 'Leo', points: 0, left: true };
+const play = (system, chapter, crew) => {
+  const s = fresh({ wallet: { mc: 1e4 } }), snap = trip(system, chapter, crew);
+  s.ship.system = system; s.ship.story = { [system]: chapter - 1 };
+  assert.equal(followChapter(snap('sailing'), 'me'), 'go');
+  assert.equal(followChapter(snap('done'), 'me'), 'done');
+  return s;
+};
+
+test('un capítulo en grupo se comenta, con el nombre de quien fue de verdad y sin {marcas}', () => {
+  play('zeta', 1, [ANA, BEA, LEO]);
+  assert.deepEqual(facts(), [{ k: 'chapter', who: ['Bea <i>'] }]);
+  const seen = [];
+  for (const d of days(4)) {
+    noteWin({ story: true, mid: 'inventado' }, d);   // no es ningún capítulo: no se apunta
+    state.ship.cantina.events = [{ k: 'chapter', who: ['Bea <i>'], day: d }];
+    const g = gossip(d);
+    assert.equal(kind(g), 'chapter');
+    assert.doesNotMatch(g.text, /[{}]/);
+    seen.push(g);
+  }
+  assert.equal(new Set(seen.map((g) => g.id)).size, 4);
+  assert.equal(seen.filter((g) => g.text.includes('Bea <i>')).length, 2);
+});
+
+test('quien va solo no oye el nombre de nadie', () => {
+  play('zeta', 1, [ANA]);
+  assert.deepEqual(facts(), [{ k: 'chapter', who: [] }]);
+  for (const d of days(6)) {
+    state.ship.cantina.events = [{ k: 'chapter', who: [], day: d }];
+    assert.ok(['cap-01', 'cap-04'].includes(gossip(d).id));
+  }
+});
+
+test('ni los epílogos ni los capítulos de Aquerón se comentan', () => {
+  play('zeta', SYSTEMS.zeta.story.length, [ANA, BEA]);
+  assert.deepEqual(facts(), []);
+  play('aqueron', 1, [ANA, BEA]);
+  assert.deepEqual(facts(), []);
+});
+
+test('la primera llegada se comenta allí mismo; volver, no, y la de Aquerón, tampoco', () => {
+  const s = fresh({ wallet: { mc: 1e4 } });
+  const land = (to) => { s.ship.contract = { ...jump(to), days: 1, told: 1, endsAt: Date.now() - 1 }; assert.equal(arrive(), true); };
+  land('betelgeuse');
+  assert.deepEqual(facts(), [{ k: 'arrive', sys: 'betelgeuse' }]);
+  s.ship.system = 'madre';
+  assert.equal(gossip(), null);   // en otro puerto no viene a cuento, y no se gasta
+  s.ship.system = 'betelgeuse';
+  assert.equal(kind(gossip()), 'arrive');
+  land('madre'); land('betelgeuse'); land('aqueron');
+  assert.deepEqual(facts(), []);
+});
+
+test('el casco recién montado se comenta con su nombre, y solo si aún lo llevas', () => {
+  const s = fresh({ wallet: { mc: 1e4 } });
+  const refit = (to) => { s.ship.contract = { id: 'r', kind: 'refit', from: s.ship.hull, to, acceptedAt: Date.now() - 48 * H, endsAt: Date.now() - 1, hours: 24, paid: 0, told: 1, back: false }; };
+  refit('sombra'); finishRefit(); refit('halcon'); finishRefit();
+  assert.deepEqual(facts(), [{ k: 'hull', hull: 'halcon' }]);   // solo el último
+  const g = gossip();
+  assert.equal(kind(g), 'hull');
+  assert.match(g.text, /el Halcón/);
+  setState(normState(clone(state)));
+  assert.equal(roundToday().told.find((t) => isRumor(t.id)).text, g.text);
+  state.ship.hull = 'faro';   // lo de hoy no cambia al releerlo
+  assert.equal(roundToday().told.find((t) => isRumor(t.id)).text, g.text);
+  state.ship.cantina.events = [{ k: 'hull', hull: 'halcon', day: addDays(T, 1) }];
+  assert.equal(gossip(addDays(T, 1)), null);
+  // un cambio cancelado no se comenta
+  state.ship.cantina.events = [];
+  state.ship.contract = { id: 'r', kind: 'refit', from: 'faro', to: 'mantis', acceptedAt: Date.now() - H, endsAt: Date.now() + H, hours: 2, paid: 0, told: 1, back: false };
+  cancelRefit(); state.ship.contract.endsAt = Date.now() - 1; finishRefit();
+  assert.deepEqual(facts(), []);
+});
+
+test('la nave insignia se comenta al botarla, no al entrar en una alianza que ya la tiene', () => {
+  const s = fresh({ wallet: { mc: 1e4 } });
+  const snap = (launchedAt) => ({ alliance: { flagship: { launchedAt, arrivesAt: null, rooms: {} } } });
+  adoptFlag(snap(1));
+  assert.deepEqual(facts(), []);
+  s.ship.flag = null;
+  adoptFlag(snap(null)); adoptFlag(snap(1));
+  assert.deepEqual(facts(), [{ k: 'flag' }]);
+  assert.equal(kind(gossip()), 'flag');
+  s.ship.cantina.events = [{ k: 'flag', day: addDays(T, 1) }]; s.ship.flag = null;   // ya sin alianza
+  assert.equal(gossip(addDays(T, 1)), null);
+});
+
+test('lo que pasa menos se comenta antes que las misiones, y las misiones esperan', () => {
+  const s = fresh({ wallet: { mc: 1e4 } });
+  s.ship.cantina.events = [{ k: 'chapter', who: [], day: addDays(T, -2) }, { k: 'mission', topic: 'Rescate', day: T }];
+  assert.equal(kind(gossip()), 'chapter');
+  assert.deepEqual(facts(), [{ k: 'mission', topic: 'Rescate' }]);
+  assert.match(gossip(addDays(T, 1)).id, /^res-/);
+});
+
+test('la partida guarda los hechos por comentar, y lo que no se entiende se descarta', () => {
+  const good = [{ k: 'chapter', who: ['Bea'], day: T }, { k: 'arrive', sys: 'zeta', day: T }, { k: 'hull', hull: 'halcon', day: T }, { k: 'flag', day: T }];
+  assert.deepEqual(normCantina({ events: good }).events, good);
+  assert.deepEqual(normCantina({ events: [{ k: 'arrive', sys: 'marte', day: T }, { k: 'hull', hull: 'x', day: T }, { k: 'toString', day: T }, { k: 'flag', day: 'ayer' }, { k: 'chapter', who: 'Bea', day: T }, 3] }).events,
+    [{ k: 'chapter', who: [], day: T }]);
+});
+
+test('la novedad llega a la bitácora y no nombra Aquerón', () => {
+  const u = UPDATES.find((x) => x.id === 'cantina-2026-12');
+  assert.doesNotMatch([u.title, ...u.lines].join(' '), /aquer|señal|capítulo 9|gratis en canopo/i);
+  assert.match(u.lines.join(' '), /5 ¢/);
 });
 
 /* ---------- la cocina ---------- */

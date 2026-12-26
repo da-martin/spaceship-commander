@@ -15,6 +15,7 @@
  * followJump aplica el salto que votó, y joinAlliance lleva al que entra hasta
  * donde está ella. */
 import { FLAGSHIP_JUMP_MAX, FLAGSHIP_ROOMS, hasQuota, NAV_JUMP, NAV_JUMP_MAX } from '../config.js';
+import { noteArrival } from './cantina.js';
 import { missionCrewXp, returnHome } from './crew.js';
 import { emit } from './events.js';
 import { chronicle } from './chronicle.js';
@@ -122,7 +123,7 @@ export function arrive(now=Date.now()){
   sh.system=Object.hasOwn(SYSTEMS,c.to)?c.to:HOME;
   const sys=sysOf(sh.system), b=sh.board, after=sys.after[sh.endings[sys.id]];
   b.offers=[]; b.signal=0; b.sigAt=null;   // tickBoard da la primera transmisión al momento
-  chronicle({k:'arrive',sys:sh.system,at:c.endsAt});
+  if(chronicle({k:'arrive',sys:sh.system,at:c.endsAt})) noteArrival(sh.system);   // la primera vez, se comentará en la cantina
   // Por ruta conocida, la llegada corta (la del final, si lo hay); si no, el relato de llegada.
   const story=c.known?after?.known?.arrive||sys.known.arrive||sys.intro:after?.intro||sys.intro;
   logShip({kind:'travel',big:true,tone:'win',title:'Llegada '+sysPrep(sys,'a'),quote:sys.quote||null,story:story||null,

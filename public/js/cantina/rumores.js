@@ -43,3 +43,29 @@ export const MISSION_RUMORS = {
     {id:'esc-03', text:'«He oído a un piloto contar vuestra última escolta como si hubiera estado allí. No estuvo. Pero lo cuenta muy bien.»'},
   ],
 };
+// Lo demás que se comenta: un capítulo terminado, la primera vez en un sistema, un casco recién
+// cambiado y la nave insignia recién botada. {quien}: alguien que fue contigo al capítulo (sin
+// compañía, esos no salen); {casco}: el casco, con su artículo.
+export const EVENT_RUMORS = {
+  chapter:[
+    {id:'cap-01', text:'«No sé en qué habéis andado esta vez, y no me lo contéis. Prefiero la versión que corre por aquí. Salís más altos.»'},
+    {id:'cap-02', text:'«Lo que hicisteis {quien} y tú ya se cuenta en tres mesas. En la mía erais dos naves. En la del fondo vais por una flota entera.»'},
+    {id:'cap-03', text:'«Aquí se dice que {quien} iba delante. Seguro que {quien} va diciendo que ibas tú. Así se sabe quién ha viajado junto de verdad.»'},
+    {id:'cap-04', text:'«Ha venido uno a contarme vuestra última historia. Le he dejado acabar, aunque el final se lo estaba inventando. Lo contaba muy bien.»'},
+  ],
+  arrive:[
+    {id:'lle-01', text:'«Es la primera vez que venís, ¿verdad? Se os nota en que lo miráis todo. A la tercera ya solo se mira dónde hay sitio para sentarse.»'},
+    {id:'lle-02', text:'«Hay una apuesta sobre cuánto vais a durar por aquí. No os digo lo que he puesto yo. Pero me vendría bien que os quedarais hasta el jueves.»'},
+    {id:'lle-03', text:'«Acabáis de llegar y ya se sabe cuántos sois, de dónde venís y qué habéis pedido. Imaginaos mañana.»'},
+  ],
+  hull:[
+    {id:'cas-01', text:'«Así que ahora voláis con {casco}. Mi cuñado dice que es mala elección. Mi cuñado no ha pisado una nave en su vida.»'},
+    {id:'cas-02', text:'«Con {casco} no os reconocía nadie en el muelle. Luego habéis atracado igual que siempre y se ha quedado todo el mundo más tranquilo.»'},
+    {id:'cas-03', text:'«Dos mecánicos han estado mirando {casco} un buen rato, sin decir nada. Es buena señal. Cuando algo no les gusta, lo dicen.»'},
+  ],
+  flag:[
+    {id:'ins-01', text:'«Dicen que vuestra alianza ha botado una nave tan grande que dentro hay eco. Un crío me ha preguntado si también se hace de noche. No he sabido qué decirle.»'},
+    {id:'ins-02', text:'«He oído que la nave insignia la pagasteis entre todos y que nadie dice cuánto puso. Así se compran las cosas importantes.»'},
+    {id:'ins-03', text:'«El día que botaron vuestra nave insignia, medio astillero se paró a mirar. El otro medio dice que también, pero que estaba trabajando.»'},
+  ],
+};
