@@ -290,12 +290,14 @@ En Aquerón:
 
 | Qué | Cantidad | Para qué da |
 |---|---|---|
-| Historias de parroquianos | 12 por cada uno, 36 por sistema, **180** en total | Unos 18 días de puerto en cada sistema sin repetir |
+| Historias de parroquianos | 15 por cada uno (3 de ellas, de trasfondo) y 12 en el Sistema Madre, **216** en total | Unos 22 días de puerto en cada sistema sin repetir, y 18 en el Sistema Madre |
 | Rumores | 3 por cada tipo de misión (8 tipos), 4 de capítulos y 3 por cada uno de los otros tres hechos, **37** | Uno al día, como mucho |
 | La señal | 3 respuestas por parroquiano, **45**, y 10 frases de la cocina | Mientras dura la espera hasta el viaje |
 | Frases de la cocina, sin contar las de la señal | **81**: 46 de misión, 18 de salto y 17 de Aquerón. Por quién habla: 31 de Tizón, 21 de gente sin nombre, 21 de contratados y 8 del ordenador | Unas seis semanas de misión, y de dos a tres en salto y en Aquerón. Sin contratados quedan 60, algo menos |
 
-Las historias con límites de capítulo no están disponibles todas a la vez, así que en la práctica los 18 días serán algo menos.
+Las historias con límites de capítulo no están disponibles todas a la vez, así que en la práctica los días serán algo menos.
+
+**El trasfondo:** en los cuatro sistemas con homenaje, tres historias de cada vecino explican cómo es ese mundo y cómo llegó a ser así, contadas desde su oficio y sin nombres, frases ni escenas de la obra original. Van repartidas entre las demás, así que salen a veces. Lo que se deja fijado: los pioneros del Umbral se fueron porque fallaban las cosechas y nadie sabe de dónde salió el Paso; en Betelgeuse, los animales de verdad son un lujo; en las cuadrillas del Consorcio va alguien que quizá no sea humano (solo se insinúa); y en Canopo el mineral tiene que ver con los saltos, sin decir cómo, y el gobierno lo reparte alguien de fuera.
 
 **Cómo se escriben:** borradores con un LLM a partir de la ficha del personaje y del lore del sistema, y después **una persona los revisa todos**. Como en la holocubierta, el texto se aprueba primero en un documento (`docs/cantina-<sistema>.md`) y luego se pasa al código. El juego no llama a ningún LLM.
 

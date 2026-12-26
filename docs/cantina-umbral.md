@@ -10,6 +10,7 @@ Están en `public/js/cantina/umbral.js`: si se cambia algo aquí, hay que cambia
 - **Después del capítulo 5**: solo la oye quien ha vivido ese capítulo. **Hasta terminar el capítulo 5**: deja de salir cuando la alianza lo termina.
 - Las historias sin límite valen tanto con los pioneros en la estación como después de mudarse: no dicen si ya hay un sitio donde quedarse.
 - Casilda y Nicanor siguen en la estación al final, como Odalys: ella lleva la lanzadera entre los mundos y él, los relojes.
+- De la `13` a la `15`, cada vecino cuenta algo del trasfondo del lugar. Van repartidas entre las demás.
 
 ## El sitio
 
@@ -42,6 +43,9 @@ Lleva la cantina y el invernadero. Cariñosa y terca. Trata igual a las plantas 
 **odalys-03**
 > «Les hablo a las tomateras. No crecen más por eso. Pero dicen menos tonterías que los que esperan mesa.»
 
+**odalys-13**
+> «Me preguntan por qué nos fuimos. No hubo un gran día. Un año falló el trigo. Al siguiente, el maíz. Cuando mi madre empezó a guardar semillas en los calcetines, lo entendí.»
+
 **odalys-04**
 > «Guardo una hoja de cada cosecha que ha salido bien. Las meto en el libro de cuentas, que era el único gordo que había. Es el primer balance de esta estación que da gusto abrir.»
 
@@ -52,6 +56,9 @@ Lleva la cantina y el invernadero. Cariñosa y terca. Trata igual a las plantas 
 >
 > «Entonces sí que habrá que volver.»
 
+**odalys-14**
+> «En el primer viaje venía un rebaño entero, y cabía en un cajón. Vacas, ovejas, dos clases de cabra, todas congeladas y sin nacer. Un señor las contaba por la noche, para dormirse.»
+
 **odalys-06**
 > «La primera fresa que dio el invernadero la partimos entre todos. Éramos cuarenta. No tocamos a nada. Hay gente que todavía habla de aquel postre.»
 
@@ -61,6 +68,9 @@ Lleva la cantina y el invernadero. Cariñosa y terca. Trata igual a las plantas 
 > *¿Y quién los lee?*
 >
 > «Nadie. La tierra está siempre empapada. Este año ha salido una seta y ya le han puesto nombre.»
+
+**odalys-15**
+> «Cada familia pudo traer una maleta. Nadie trajo lo que debía. Había cucharas, un tapón de bañera y un saco de tierra de una huerta. Esa tierra está en el bancal tres. Es donde salen mejor los tomates.»
 
 **odalys-08**
 > «A quien baja de una nave le pregunto en qué año cree que está. No es por los relojes. Es para saber qué noticias tengo que darle sentado.»
@@ -94,17 +104,26 @@ Piloto de la lanzadera. Rápida y burlona. Ha pasado tan cerca de la Sima que su
 **casilda-03**
 > «La gente espera que la Sima ruja. No hace ruido. Lo que se oye es el casco, que se queja, y al pasajero, que pregunta si eso es normal. Siempre digo que sí.»
 
+**casilda-13**
+> «Antes que la gente, por el Paso cruzaron doce sondas. Nadie sabía si al otro lado había algo. Eran doce máquinas del tamaño de una mesa. Cuando me quejo de la cabina, me acuerdo de ellas.»
+
 **casilda-04**
 > «Antes de salir dejo un plato en remojo. Si vuelvo y sigue ahí, es que el viaje ha sido corto. Una vez volví y habían cambiado el fregadero.»
 
 **casilda-05**
 > «Aquí nadie dice “hasta luego”. Da mala suerte. Decimos “hasta cuando sea”. Y casi siempre lo es.»
 
+**casilda-14**
+> «El tiempo te lo explico con sopa. Cerca de la Sima es espeso, como el fondo de la olla. Lejos, corre como el caldo. Tú remueves igual en los dos sitios. Pero en uno, cuando levantas la cabeza, los demás ya han cenado.»
+
 **casilda-06**
 > «Me pierdo mis cumpleaños, sí. Pero cuando vuelvo me los celebran todos juntos. La última vez soplé tres tartas seguidas. Las tres eran de zanahoria.»
 
 **casilda-07**
 > «El Paso se cruza mejor con los ojos cerrados. Se lo digo a todos los pasajeros. Lo malo es que la que pilota soy yo.»
+
+**casilda-15**
+> «El anillo de la Sima no es fuego. Es luz que no consigue irse y da vueltas. Un ingeniero me lo explicó con números. A mí me bastó con lo de que no consigue irse.»
 
 **casilda-08**
 > «Un niño me dio un diente de leche para que no envejeciera. Me lo llevé a dar unas vueltas junto a la Sima. Cuando se lo devolví, el niño ya se afeitaba.»
@@ -142,17 +161,26 @@ Relojero de la estación. Preciso y solemne. Se toma muy en serio cosas que a lo
 >
 > «Le sigo dando cuerda. Hay uno que lleva nueve años en el estante. Va de maravilla.»
 
+**nicanor-13**
+> «El Paso no lo hizo nadie, que se sepa. Un día no estaba, y al otro sí. Hay quien da las gracias al cruzarlo, por si hay alguien a quien dárselas.»
+
 **nicanor-04**
 > «Me preguntan qué hora es de verdad. Digo que la de comer. Todavía no ha protestado nadie.»
 
 **nicanor-05**
 > «Hay un reloj que no he querido arreglar. Se paró cuando cruzamos el Paso. Da bien la hora de aquí dos veces al día, y la de casa, siempre.»
 
+**nicanor-14**
+> «Al principio cada uno vivía con su hora. Unos desayunaban cuando otros se acostaban, y todos se quejaban del ruido. Para eso se puso la campana del comedor. No da la hora. Da la sopa.»
+
 **nicanor-06**
 > «Para los niños inventé una regla: ha pasado un año cuando dejan de valerte los zapatos. Algunos adultos me han pedido que se la aplique.»
 
 **nicanor-07**
 > «Una pareja discutía porque ella decía que llevaban diez años casados, y él, que trece. Ella pilota. Saqué la tabla de desfases y tenían razón los dos. Se enfadaron conmigo.»
+
+**nicanor-15**
+> «Cuando salimos, un niño nos despidió con un pañuelo. Me escribe desde entonces. Según mis cuentas, ya es mayor que yo. En la última carta me daba consejos.»
 
 **nicanor-08**
 > «Cada reloj va a lo suyo. Pero de vez en cuando, por casualidad, suenan todos a la vez. Dura un segundo. Yo vengo a trabajar por eso.»

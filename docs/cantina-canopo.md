@@ -11,6 +11,7 @@ Están en `public/js/cantina/canopo.js`: si se cambia algo aquí, hay que cambia
 - El precio también cuenta la historia: el agua es cara hasta que has vivido el capítulo 9.
 - Entre los capítulos 3 y 9 manda la Casa Morcai, y en la cantina se habla con cuidado.
 - Los vecinos no saben qué les hicieron a los motores ni qué es la ocrita: eso lo descubre la nave.
+- De la `13` a la `15`, cada vecino cuenta algo del trasfondo del lugar. Van repartidas entre las demás.
 
 ## El sitio
 
@@ -43,17 +44,26 @@ Aguadora. Mide el agua a ojo y no se equivoca nunca. No malgasta ni agua ni pala
 **tadea-03**
 > «Aquí, cuando alguien llora, le pongo un vaso debajo. Los de fuera creen que es una burla. Los de aquí dan las gracias.»
 
+**tadea-13**
+> «Aquí, si alguien te ofrece agua, no se dan las gracias. Se bebe despacio y se deja que lo vea. Las gracias se dan por un favor. Esto es más serio.»
+
 **tadea-04**
 > «Un niño me preguntó qué es nadar. Se lo expliqué lo mejor que pude. Me escuchó con mucha educación y se fue corriendo a contárselo a los demás, para que se rieran también.»
 
 **tadea-05**
 > «Este vaso era de mi abuela. Está rayado por dentro, de la arena. Ella decía que las rayas también guardan agua. Lo he medido y no la guardan. Pero no pienso cambiarlo.»
 
+**tadea-14**
+> «De noche ponemos telas en los tejados, para el rocío. Al amanecer subimos todos con un cuenco. Si hay suerte, sacas medio vaso. Es la única hora del día en que los vecinos no discuten.»
+
 **tadea-06**
 > «Aquí los vasos se friegan con arena. A los de fuera les cambia la cara cuando se enteran. Procuro decírselo cuando ya van por la mitad.»
 
 **tadea-07**
 > «Todos se callan cuando sirvo. No es por educación. Es que quieren oírla caer.»
+
+**tadea-15**
+> «En las bodas, cada invitado trae un trago de agua de su casa, y se echan todos en la misma jarra. La pareja la guarda sin abrirla. La mía ha durado más que el marido.»
 
 **tadea-08**
 > «A los forasteros se les nota en que dejan un dedo de agua en el vaso. Yo no la tiro. En la trastienda tengo una planta que vive de la mala educación.»
@@ -87,17 +97,26 @@ Piloto de Canopo retirado. Orgulloso de su gremio, con chaqueta planchada. Le cu
 **baltasar-03**
 > «Me preguntan por qué no vendemos motores a los de fuera. Porque los abrirían. Y entonces solo nos quedaría el uniforme.»
 
+**baltasar-13**
+> «Las casas mandan en la arena, y se pelean por ella. Pero ninguna mueve su flota sin uno de los nuestros a los mandos. Nunca hemos tenido que levantar la voz.»
+
 **baltasar-04**
 > «Desde arriba, Tamesh es liso y amarillo. Pasé cuarenta años por encima. Luego me jubilé, bajé y se me llenaron los zapatos de arena. Nadie me había dicho que era de verdad.»
 
 **baltasar-05**
 > «Al jubilarte, juras que has olvidado las rutas. Yo cumplo. Las olvido todas las noches, una por una y en orden, para no dejarme ninguna.»
 
+**baltasar-14**
+> «Durante un salto, un piloto de Canopo cierra los ojos y no se mueve. Los pasajeros creen que reza o que duerme. Nunca hemos aclarado cuál de las dos cosas es. Así se paga mejor.»
+
 **baltasar-06**
 > «En el gremio nadie dice “no lo sé”. Se dice “no está autorizado”. Se lo contesté una vez a mi hija, que preguntaba de dónde vienen los niños. Ahora es abogada.»
 
 **baltasar-07**
 > «En las cartas de Tamesh pone “arena” en medio mapa. Es mi palabra favorita. Quiere decir que ahí hay algo, pero que el cartógrafo quería cenar.»
+
+**baltasar-15**
+> «¿Que para qué quieren todos ese mineral? No está autorizado. Pero fíjate en quién lo compra sin preguntar el precio, y en que esos llegan siempre a su hora.»
 
 **baltasar-08**
 > «Echo de menos el silencio de justo antes de un salto. El que más se le parece es el de esta barra, cuando hay un vaso lleno y nadie ha bebido todavía.»
@@ -127,11 +146,17 @@ Vendedor de sombra. Hijo de una zahorí y de un comerciante. Tranquilo, socarró
 **macario-03**
 > «Mi madre era zahorí. Andaba por la arena sin llevar el paso, para que lo de abajo no la oyera. Yo aprendí a andar así. Por eso no me saca nadie a bailar.»
 
+**macario-13**
+> «Quién manda aquí lo decide alguien que vive muy lejos y no ha pisado la arena. Manda un papel con un sello, y en la ciudad cambian las banderas. Los toldos, no.»
+
 **macario-04**
 > «Los zahoríes no dicen “buen viaje”. Dicen “que te borre el viento”. Suena fatal. Quiere decir que ojalá nadie pueda seguirte.»
 
 **macario-05**
 > «Un rico me alquiló una sombra para él solo, un mes entero. A la segunda semana me pidió que dejara sentarse a alguien más. No aguantaba tanto sitio.»
+
+**macario-14**
+> «Los zahoríes no miden las distancias en kilómetros. Las miden en tragos. “Está a tres tragos”, te dicen. Depende de quién camine, claro. Por eso primero preguntan quién va.»
 
 **macario-06**
 > «Cuando tiembla el suelo, los de fuera miran hacia abajo. Nosotros miramos el vaso. Si el agua hace un círculo, está lejos. Si hace dos, nos subimos a la mesa.»
@@ -142,6 +167,9 @@ Vendedor de sombra. Hijo de una zahorí y de un comerciante. Tranquilo, socarró
 
 **macario-07**
 > «Le vendí un toldo a un hombre que vivía solo en mitad de las dunas. Me dijo que el sol le daba igual. Lo que quería era un sitio al que volver.»
+
+**macario-15**
+> «Mi madre decía que un día habría un árbol en esta plaza. Su madre también lo decía. El sitio está guardado, con sus piedras alrededor. Llevo años vendiendo sombra al lado, y nadie me deja poner un toldo encima.»
 
 **macario-08**
 > «La arena se mete en el pan, en la cama y en los relojes. Mi padre se pasó la vida barriéndola. Mi madre le abría la puerta y le daba los buenos días.»

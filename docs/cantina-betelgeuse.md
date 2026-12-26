@@ -10,6 +10,7 @@ Están en `public/js/cantina/betelgeuse.js`: si se cambia algo aquí, hay que ca
 - **Después del capítulo 5**: solo la oye quien ha vivido ese capítulo. **Hasta terminar el capítulo 5**: deja de salir cuando la alianza lo termina.
 - Nadie en el bar sabe lo que la nave descubre a partir del capítulo 6. Quien ha vivido el final puede reconocer algo en lo que cuentan, pero ellos no lo entienden.
 - Dimas no aclara nunca si es sintético.
+- De la `13` a la `15`, cada vecino cuenta algo del trasfondo del lugar. Van repartidas entre las demás.
 
 ## El sitio
 
@@ -42,6 +43,9 @@ Camarera del turno de noche. Directa y con poca paciencia para las preguntas que
 **sabela-03**
 > «Me preguntan qué lleva lo que sirvo. Agua caliente. Lo demás cambia según la semana. Si preguntas mucho, cambia mientras miras.»
 
+**sabela-13**
+> «En el mercado venden pájaros. Los de cuerda son baratos. Los de verdad tienen un papel que lo certifica. Yo compré uno barato. Canta igual, y no se me va a morir.»
+
 **sabela-04**
 > «Debajo de la barra hay un escáner. Lo dejó la Corporación para que lo usara con los clientes. Lo uso todas las noches: calza la pata de la nevera.»
 >
@@ -52,11 +56,17 @@ Camarera del turno de noche. Directa y con poca paciencia para las preguntas que
 **sabela-05**
 > «Los paraguas de la entrada no son de nadie. Coges uno al salir y dejas otro al volver. En veinte años no ha faltado ninguno, y en esta ciudad me han robado hasta el felpudo.»
 
+**sabela-14**
+> «La sopa sale de una cuba, en el nivel dos. Lleva de todo y no ha visto nunca un campo. A veces alguien me pide que sepa a algo de verdad. Le echo sal.»
+
 **sabela-06**
 > «El taburete del fondo era de un cliente de todas las noches. Un día no vino. Pregunté en la fundición y me dijeron que lo habían retirado. No jubilado. Retirado. Desde entonces el taburete cojea, y no pienso arreglarlo.»
 
 **sabela-07**
 > «En los niveles altos hay bares desde los que se ve el cielo. Fui una vez. Era rojo, y la copa costaba lo que mi alquiler. Aquí, por lo menos, la gotera es gratis.»
+
+**sabela-15**
+> «Aquí abajo hablamos un revuelto: una palabra de cada barco que llegó y la gramática de ninguno. Los de arriba traen intérprete. Para pedir sopa basta con levantar un dedo.»
 
 **sabela-08**
 > «Cuando alguien cumple años, saco una vela. Algunos se ponen nerviosos, porque no saben qué día es el suyo. Les digo que hoy me viene bien.»
@@ -94,11 +104,17 @@ Técnico de anuncios. Trabaja colgado de las torres y habla como si tuviera que 
 >
 > «Ese no se ha estropeado nunca. Y si se estropea, en la central no se van a enterar. Llevo la pieza de repuesto en el bolsillo.»
 
+**ovidio-13**
+> «La ciudad no creció hacia arriba. Se fue hundiendo. Cuando el barro llegaba a las ventanas, construían otro piso encima. Mi portal está en la planta treinta. Debajo hay veintinueve más, y dicen que en alguna todavía hay luz.»
+
 **ovidio-04**
 > «Dicen que la lluvia de Hollín mancha. Mentira. Lo que mancha es la ciudad. La lluvia solo lo va bajando de piso en piso, hasta que le toca a alguien.»
 
 **ovidio-05**
 > «Los drones de los anuncios siguen al que duda. Es verdad: buscan a quien se para. Por eso en Altamar todo el mundo anda deprisa y casi nadie sabe adónde.»
+
+**ovidio-14**
+> «Los anuncios viejos hablaban de la ciudad: zapatos, bailes, helados. Los de ahora hablan de irse a otro mundo. Se ven desde todas partes, y no puede pagar el billete nadie que los mire desde abajo.»
 
 **ovidio-06**
 > «En la torre nueve hay un anuncio de una empresa que cerró antes de que yo naciera. Sigue pagado. Cada año llega el dinero, y cada año subo a limpiarlo. Es una señora que sonríe con una tostadora.»
@@ -109,6 +125,9 @@ Técnico de anuncios. Trabaja colgado de las torres y habla como si tuviera que 
 
 **ovidio-07**
 > «Mi cuerda lleva un contador de metros. Según el contador, he bajado más de lo que mide el planeta. Que alguien me explique por qué sigo en el mismo barrio.»
+
+**ovidio-15**
+> «De pequeño me dijeron que la estrella ya se había apagado y que solo veíamos la luz de antes. No es verdad, lo pregunté. Pero aquí la gente vive como si lo fuera. Se nota en lo poco que ahorra.»
 
 **ovidio-08**
 > «Al que le tengo respeto es al anuncio de perfume, porque huele de verdad. Subes a cambiar un tubo y bajas oliendo a boda. En casa tuve que dar explicaciones.»
@@ -152,6 +171,9 @@ Fundidor del turno de tarde. Tranquilo. Lo dice todo en el mismo tono, también 
 **dimas-05**
 > «Un compañero cuenta las chispas. Otro reza. Yo repaso la lista de la compra. El hierro sale igual de bien con las tres cosas.»
 
+**dimas-14**
+> «Me han pasado el escáner tres veces. No duele. Un zumbido, una luz y un señor que mira la pantalla y luego te mira a ti. La tercera vez, apagó la pantalla antes de mirarla. Buena persona.»
+
 **dimas-06**
 > «Me dieron una medalla por veinte años de servicio. Pone “gracias por su esfuerzo”, y el hueco del nombre venía en blanco. Me dijeron que lo rellenara yo.»
 >
@@ -161,6 +183,9 @@ Fundidor del turno de tarde. Tranquilo. Lo dice todo en el mismo tono, también 
 
 **dimas-07**
 > «Fuera de la fundición siempre tengo frío. El médico me dijo que es normal. No me dijo para quién.»
+
+**dimas-15**
+> «Antes, en las fundiciones, había gente de contrato. Se cansaban, enfermaban, pedían los domingos. Entonces Aldane dijo que tenía la solución. Ahora nos cansamos igual. Lo de los domingos lo seguimos pidiendo.»
 
 **dimas-08**
 > «En el nivel tres crece una planta en una grieta. No da flores ni sirve para nada. Cada uno le lleva un poco de agua limpia cuando puede. Este año tiene cuatro hojas. Nos turnamos para contarlas.»
@@ -184,3 +209,10 @@ Fundidor del turno de tarde. Tranquilo. Lo dice todo en el mismo tono, también 
 > *¿Y quiénes eran?*
 >
 > «No lo sé. Pero desde entonces en mi turno hay gente que silba.»
+
+**dimas-13** · Después del capítulo 2
+> «Dicen que a los sintéticos les ponen recuerdos, para que trabajen tranquilos. Una cocina, una madre, una bicicleta. No sé quién los elige. Pero alguien ha tenido que pararse a pensar en esa bicicleta.»
+>
+> *¿Y tú tienes alguno?*
+>
+> «Una bicicleta. Azul. Supongo que la habrá tenido mucha gente.»

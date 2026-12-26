@@ -40,7 +40,7 @@ test('los textos: ids únicos, cada historia con su parroquiano y rumores para c
     assert.equal(c.people.length, 3);
     assert.ok(c.price > 0 && c.scene.length && c.free.length);
     for (const s of c.stories) assert.ok(c.people.some((p) => p.id === s.who), s.id);
-    for (const p of c.people) assert.equal(c.stories.filter((s) => s.who === p.id).length, 12, p.id);
+    for (const p of c.people) assert.equal(c.stories.filter((s) => s.who === p.id).length, c.id === 'madre' ? 12 : 15, p.id);
   }
   assert.deepEqual(Object.keys(MISSION_RUMORS).sort(), [...new Set(MISSIONS.map((m) => m.topic))].sort());
   for (const [k, l] of Object.entries(MISSION_RUMORS)) assert.equal(l.length, 3, k);
@@ -104,6 +104,13 @@ test('Canopo: el asalto, la sierra y lo demás, solo tras su capítulo; lo que d
     assert.doesNotMatch(said(s), /precinto|desguace|sabotea|ocrita|llamados/i, s.id);
     if (/vedran|morcai|tamesh/i.test(said(s))) assert.ok(CANTINAS.canopo.stories.includes(s), s.id);
     for (const [n, re] of since) if (re.test(said(s))) assert.ok(CANTINAS.canopo.stories.includes(s) && s.from >= n, s.id);
+  }
+});
+
+test('el trasfondo: tres historias por vecino, repartidas entre las demás, en los cuatro sistemas con homenaje', () => {
+  for (const c of Object.values(CANTINAS)) for (const p of c.people) {
+    const ids = c.stories.filter((s) => s.who === p.id).map((s) => s.id), at = [13, 14, 15].map((n) => ids.indexOf(`${p.id}-${n}`));
+    assert.deepEqual(at, c.id === 'madre' ? [-1, -1, -1] : p.id === 'dimas' ? [14, 5, 8] : [3, 6, 9], p.id);   // dimas-13 va tras un capítulo: al final, para no adelantarse a lo que caduca
   }
 });
 
@@ -242,7 +249,7 @@ test('quien entra en una alianza que va por delante oye solo lo que vale siempre
   assert.deepEqual(can().filter((id) => TIED.some((x) => x.id === id)), []);
   const heard = days(60).flatMap((d) => orderRound(d).told.map((t) => t.id));
   assert.ok(!heard.some((id) => TIED.some((x) => x.id === id)));
-  assert.equal(new Set(heard).size, 24);
+  assert.equal(new Set(heard).size, 32);
 });
 
 test('primero se presentan, y después va lo de los capítulos, antes que lo demás', () => {
@@ -251,7 +258,7 @@ test('primero se presentan, y después va lo de los capítulos, antes que lo dem
   for (const d of days(20)) for (const t of orderRound(d).told) by[t.who.id].push(t.id);
   assert.deepEqual(by.sabela.slice(0, 3), ['sabela-01', 'sabela-11', 'sabela-02']);
   assert.deepEqual(by.ovidio.slice(0, 3), ['ovidio-01', 'ovidio-11', 'ovidio-02']);
-  assert.deepEqual(by.dimas.slice(0, 3), ['dimas-01', 'dimas-11', 'dimas-02']);
+  assert.deepEqual(by.dimas.slice(0, 3), ['dimas-01', 'dimas-11', 'dimas-13']);
 });
 
 test('lo que ya se ha contado hoy sigue ahí aunque el capítulo se termine entretanto', () => {
