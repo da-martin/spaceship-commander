@@ -1,6 +1,6 @@
 # Tripulación: una pestaña propia en Spaceship
 
-**Estado: propuesta, sin programar.**
+**Estado: fases 1 y 2 programadas; la 3, pendiente.**
 
 La pestaña Nave es demasiado larga. La tripulación y la cocina se mudan a una pestaña nueva, **Tripulación**, y las Cuentas pasan a vivir dentro de ella.
 
@@ -18,7 +18,7 @@ Alto de Nave en un móvil de 390 × 844, con una partida de ejemplo (3 tripulant
 | Hoja de servicios (plegada) | 111 | 111 |
 | **Total, con márgenes** | **3874 (4,6 pantallas)** | **3297 (3,9)** |
 
-Sin tripulación ni cocina, Nave quedaría en unos 2580 px en puerto y unos 1820 en misión. Son estimaciones: hay que volver a medir al terminar.
+Sin tripulación ni cocina, Nave quedaría en unos 2580 px en puerto y unos 1820 en misión. Medido al terminar las fases 1 y 2, con una partida igual: unos 2460 en puerto y entre 1660 y 1800 en misión, según las misiones que salgan y si la tripulación está cansada.
 
 ## Cómo queda
 
@@ -88,8 +88,9 @@ Las fases 1 y 2 van en el mismo PR, para no mover las cosas de sitio dos veces. 
 - **`public/index.html`:** botón `data-stab="crew"` en `#shipTabs`, en lugar de `#booksTab`, y `<main id="crew-view">` con las dos subpestañas. Se mudan allí la sección de la tripulación, `#galleyPanel` y `#booksBody`, con los mismos ids.
 - **`ui/mode.js`:** la vista `'crew'` en `SHIP_TABS`, en la pestaña recordada (`STABKEY`) y en `setMode`. `setMode('books')` pasa a abrir Tripulación › Cuentas, o A bordo si el ajuste está apagado.
 - **`store.js`:** `'crew'` en `GAME_VIEWS`. `'books'` se queda, porque puede estar guardada como última vista.
+- **`ui/crew-tabs.js`:** las subpestañas y qué punto sale en cada sitio, sin DOM. `core/forecast.js` (`crewAlert`) decide el color.
 - **`ui/crew-view.js`:** pinta la vista y sus subpestañas, con el teclado de `ui/tabkeys.js`. `renderCrew` y `renderGalley` salen de `renderShip` (`ui/ship-view.js`), que solo pinta Nave.
-- **`ui/books-view.js`:** `renderBooks` pinta si la subpestaña está abierta. `paintDots` pasa a la tripulación y deja de depender de `showLedger`.
+- **`ui/books-view.js`:** `renderBooks` pinta si la subpestaña está abierta. `paintDots` pasa a `ui/crew-view.js` (`paintCrewDots`) y deja de depender de `showLedger`.
 - **`ui/ship-view.js`:** la línea de tripulación cansada, junto a `abilityCards`.
 - **`ui/settings.js`:** al apagar Contabilidad con Cuentas abierta, se vuelve a A bordo.
 - **Textos:** «Se paga en Nave › Tripulación» (`books-view.js`) pasa a «Tripulación › A bordo».
@@ -110,6 +111,6 @@ La partida no cambia. Quien tuviera Contabilidad como última vista o última pe
 - **En el navegador:** a 320, 360, 390 y 1280 px, en puerto, en misión y en un salto. Volver a medir el alto de Nave.
 - `npm test` entero.
 
-## Por decidir
+## Decidido
 
-- El nombre de la segunda subpestaña: **Cuentas**, el corto que ya se usa en el móvil, o **Contabilidad**, como en Ajustes. Propuesta: Cuentas en todos los tamaños.
+- La segunda subpestaña se llama **Cuentas** en todos los tamaños. En Ajustes, el interruptor sigue siendo Contabilidad.

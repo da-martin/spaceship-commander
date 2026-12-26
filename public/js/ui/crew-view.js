@@ -1,8 +1,10 @@
-/* Hoja de servicios: rango y tripulación. La tripulación a bordo se pinta en
- * Spaceship (renderCrew); los candidatos de la semana, en Starport (renderCands). */
+/* Vista Tripulación (pestaña de Spaceship): sus subpestañas, A bordo y Cuentas
+ * (ui/crew-tabs.js), los puntos de aviso y la tripulación a bordo (renderCrew). Además, la
+ * hoja de servicios de Nave (renderRank) y los candidatos de Starport (renderCands). */
 import { ABILITIES, ABILITY_CD, CREW_DAYS, CREW_NAME_MAX, CREW_LV, CREW_XP_DAY, CREW_XP_RUN, EF_XP, EFFORT, FATIGUE_PTS, missionXp, payRound, RANKS, ROLES, SHIP_LV_MAX, XP_PROGRESS, XP_ROUND } from '../config.js';
 import { incomeFn, incomeForecast } from '../core/books.js';
 import { crewHint, crewUnlocked, dayWage, debtOf, settleOf, hireBlock, nextLv, overtimeCost, payDue, payForecast, promoteBlock, working, xpReady } from '../core/crew.js';
+import { crewAlert } from '../core/forecast.js';
 import { crewTired, fatigueOf } from '../core/fatigue.js';
 import { daysDone } from '../core/habits.js';
 import { missionsUnlocked, portOpen } from '../core/missions.js';
@@ -10,8 +12,13 @@ import { rankIdx, wageOf } from '../core/rewards.js';
 import { berths, berthsUsable, portPrep } from '../core/ship.js';
 import { state } from '../store.js';
 import { cancelRename, crewReleasing, crewRenameDraft, crewRenaming, draftRename, hireCrew, payOvertimeNow, promoteCrew, rehireCrew, releaseCrew, saveRename, settleDebt, startRename, takeRenameFocus, toggleCancel } from './actions.js';
+import { renderBooks } from './books-view.js';
+import { renderGalley } from './cantina-view.js';
+import { CREW_TABS, CREWTABKEY, crewDots, pickCrewTab, savedCrewTab } from './crew-tabs.js';
+import { SHIP_TABS, uiMode } from './mode.js';
 import { btnCls } from './ship-view.js';
 import { openStarport } from './starport-view.js';
+import { tabKey } from './tabkeys.js';
 import { addDays, dayParse, escapeHtml, fDate, fmtN, todayStr, weekStart } from '../util.js';
 
 /* ---------- render: rango y tripulación ---------- */
@@ -108,7 +115,12 @@ function crewAct(e){
   if(a==='rename') startRename(id); else if(a==='rename-cancel') cancelRename(); else
   if(a==='hire') hireCrew(id); else if(a==='cancel') toggleCancel(id); else if(a==='rehire') rehireCrew(id); else if(a==='promote') promoteCrew(id); else if(a==='debt') settleDebt(id); else if(a==='release') releaseCrew(id); else if(a==='board') openStarport('crew'); else if(a==='overtime') payOvertimeNow();
 }
-export function renderCrew(){
+// El botón de las horas extra: en la tarjeta de fatiga y, con la tripulación cansada, en la misión (ui/ship-view.js).
+export function overtimeBtn(){
+  const cost=overtimeCost(), ok=state.wallet.mc>=cost;
+  return `<button type="button" data-crew="overtime" class="${btnCls(ok)} w-full mt-2" ${ok?'':'disabled'}>Pagar horas extra · ${fmtN(cost)} ¢</button>${ok?'':`<div class="mono text-[11px] text-red-300 mt-1">Faltan ${fmtN(cost-state.wallet.mc)} ¢</div>`}`;
+}
+function renderCrew(){
   const sh=state.ship, cf=document.getElementById('crewFatigue');
   // Bloqueada: se rellenan los mismos destinos con la pista y se sale antes de
   // cablear los clics. El marcado no se borra porque abajo se escribe en tres
@@ -129,8 +141,7 @@ export function renderCrew(){
       :tired?'Cansada: sin bonos de tripulación ni habilidades hasta mañana.'
       :active?`Los bonos y habilidades se apagan al llegar a ${FATIGUE_PTS} pts de esfuerzo pagados hoy.`
       :'Sin tripulantes en activo: no hay bonos ni habilidades que apagar.';
-    const canPay=active&&!over&&state.wallet.mc>=cost;
-    const payBtn=active&&!over?`<button type="button" data-crew="overtime" class="${btnCls(canPay)} w-full mt-2" ${canPay?'':'disabled'}>Pagar horas extra · ${fmtN(cost)} ¢</button>${canPay?'':`<div class="mono text-[11px] text-red-300 mt-1">Faltan ${fmtN(cost-state.wallet.mc)} ¢</div>`}`:'';
+    const payBtn=active&&!over?overtimeBtn():'';
     cf.classList.remove('hidden');
     cf.innerHTML=`<div class="rounded-xl border ${over&&active?'border-emerald-700':tired?'border-amber-600':'border-slate-700'} bg-slate-900/70 p-3">
       <div class="flex flex-wrap items-center gap-2">
@@ -223,4 +234,45 @@ export function renderCands(){
     </div>`;
   }).join('')||'<div class="text-sm text-slate-400 border border-dashed border-slate-700 rounded-lg p-4 text-center sm:col-span-2">Ya contrataste a todos los candidatos de esta semana.</div>';
   cand.onclick=crewAct;
+}
+
+/* ---------- la vista: subpestañas y puntos de aviso ---------- */
+let crewTab=savedCrewTab(k=>localStorage.getItem(k));
+export const crewTabNow=()=>pickCrewTab(crewTab,state.settings.showLedger);
+function keepTab(t){ crewTab=t; try{ localStorage.setItem(CREWTABKEY,t); }catch{} }
+export const pickBooksTab=()=>keepTab('books');
+
+const DOT_BG={red:'#f87171',amber:'#fbbf24'}, DOT_TXT={red:', un sueldo no va a llegar',amber:', un sueldo va justo o la tripulación está cansada'};
+function paintCrewDots(){
+  const d=crewDots(crewAlert(),uiMode==='crew',SHIP_TABS.includes(uiMode));
+  document.querySelectorAll('[data-crewdot]').forEach(e=>{
+    const tone=e.closest('#shipTabs')?d.tab:d.btn, txt=e.querySelector('[data-crewdot-txt]');
+    e.classList.toggle('hidden',!tone); e.style.background=DOT_BG[tone]||'';
+    if(txt) txt.textContent=DOT_TXT[tone]||'';
+  });
+}
+
+// Los puntos, siempre; lo demás, solo con la vista abierta.
+export function renderCrewView(){
+  paintCrewDots();
+  if(uiMode==='crew'){
+    const tab=crewTabNow();
+    document.getElementById('crewTabsBox').classList.toggle('hidden',!state.settings.showLedger);
+    document.querySelectorAll('[data-crewtab]').forEach(t=>{ const on=t.dataset.crewtab===tab; t.setAttribute('aria-selected',on); t.tabIndex=on?0:-1; });
+    document.querySelectorAll('[data-crewpane]').forEach(p=>p.classList.toggle('hidden',p.dataset.crewpane!==tab));
+    renderGalley();
+    renderCrew();
+  }
+  renderBooks();
+}
+
+/* ---------- wiring: lo llama main.js al arrancar ---------- */
+export function init(){
+  const tabs=document.getElementById('crewTabs'), show=(t)=>{ keepTab(t); renderCrewView(); };
+  tabs.addEventListener('click',e=>{ const t=e.target.closest('[data-crewtab]'); if(t) show(t.dataset.crewtab); });
+  tabs.addEventListener('keydown',e=>{
+    const t=e.target.closest('[data-crewtab]'), next=t&&tabKey(t.dataset.crewtab,e.key,CREW_TABS); if(!next) return;
+    e.preventDefault(); show(next);
+    tabs.querySelector(`[data-crewtab="${next}"]`).focus();
+  });
 }

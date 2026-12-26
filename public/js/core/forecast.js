@@ -3,7 +3,8 @@
  * saldo que quedaría cada día. Solo calcula; lo pinta ui/books-view.js. */
 import { BOOKS, CREW_DAYS, WAGE_CUT } from '../config.js';
 import { incomeFn, incomeForecast } from './books.js';
-import { dayWage, debtOf, payForecast, working } from './crew.js';
+import { dayWage, debtOf, overtimeCost, payForecast, working } from './crew.js';
+import { crewTired } from './fatigue.js';
 import { eff } from './ship.js';
 import { state } from '../store.js';
 import { addDays, todayStr } from '../util.js';
@@ -52,5 +53,11 @@ export function payDetail(p){
 }
 
 export const inName=(c)=>BOOKS.in[c]||c, outName=(c)=>BOOKS.out[c]||c;
-// Hay algo en rojo: un cobro que no llega ni con lo previsto.
-export const booksAlert=()=>weekPlan().risks.length>0;
+
+// Lo que avisa la pestaña Tripulación: 'red' si un sueldo de los próximos 7 días no llega ni con
+// lo previsto; 'amber' si llega solo ganando lo de siempre, o si está cansada y las horas extra
+// lo arreglan; si no, null. No depende de que la Contabilidad esté encendida.
+export function crewAlert(){
+  const pays=payForecast(CREW_DAYS,incomeFn(incomeForecast()));
+  return pays.some(p=>!p.ok)?'red':pays.some(p=>p.tight)||(crewTired()&&overtimeCost()>0)?'amber':null;
+}

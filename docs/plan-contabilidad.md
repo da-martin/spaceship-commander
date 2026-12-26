@@ -1,5 +1,7 @@
 # Contabilidad
 
+> Desde diciembre de 2026 no es una pestaña aparte: está en Spaceship › Tripulación, como **Cuentas**, y el punto rojo sale también con ella apagada. Ver [plan-tripulacion.md](plan-tripulacion.md).
+
 Una pestaña nueva en Spaceship, junto a Nave, Alianza y VR Training. Muestra los próximos 7 días, **de mañana a dentro de 7 días**, con las entradas y los gastos de ¢ previstos para cada día y el saldo que quedaría. Al pulsar una cifra se abre un modal que explica de dónde sale.
 
 Lo primero que se hace es el **aviso de impago**: decir con días de antelación qué tripulante no podrá cobrar y cuánto falta para pagarle.

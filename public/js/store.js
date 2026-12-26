@@ -391,7 +391,8 @@ export function normFocus(f){
 // La parte del juego: Spaceship (Nave, Alianza, VR Training, Contabilidad) y Starport.
 // Solo ahí salen los informes y los avisos de la bitácora; en Commander y en el
 // Protocolo Forster no aparece nada de la gamificación (features/log.js).
-export const GAME_VIEWS = ['ship', 'alliance', 'vr', 'books', 'starport'];
+// 'books' ya no es una vista (es Tripulación › Cuentas), pero puede estar guardada como la última: setMode la lleva allí.
+export const GAME_VIEWS = ['ship', 'crew', 'alliance', 'vr', 'books', 'starport'];
 export const gameView = (m) => GAME_VIEWS.includes(m);
 export const START_VIEWS = ['focus', ...GAME_VIEWS];
 export function startMode(saved, settings){ return !settings?.startCommander && START_VIEWS.includes(saved) ? saved : 'commander'; }
